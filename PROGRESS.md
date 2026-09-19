@@ -4,11 +4,19 @@ Registro vivo do projeto. Atualizado ao fim de cada passo e **antes** de começa
 
 ## Fase atual
 
-**Fase 0 — Nome e identidade** · aguardando aprovação da identidade (checkpoint).
+**Fase 0 — Nome e identidade** · marca completa entregue, aguardando aprovação (checkpoint).
 
 ## Próxima ação exata
 
-Revisar o PR da branch `docs/phase-0-brand` (`docs/brand/`). Aprovado → merge → abrir a branch `docs/phase-1-research` e começar por `docs/research/owasp-top-10.md`.
+Revisar o PR da branch `docs/phase-0-brand`. Para ver a marca montada:
+
+```bash
+python -m http.server 5178 --directory docs/brand
+# http://localhost:5178/brand-board.html
+```
+
+Aprovado → merge do PR → abrir a branch `docs/phase-1-research` e começar por `docs/research/owasp-top-10.md`.
+Pedidos de ajuste → aplicar na mesma branch (geometria do logo em `tool/brand/build_logo.py`, cores em `docs/brand/color.md` + `brand-board.css`).
 
 ## Feito
 
@@ -16,13 +24,14 @@ Revisar o PR da branch `docs/phase-0-brand` (`docs/brand/`). Aprovado → merge 
 |---|---|---|
 | 2026-09-19 | Plano mestre das Fases 0–9 aprovado | — |
 | 2026-09-19 | Nome escolhido: **Cajui** | `docs/brand/naming.md` |
-| 2026-09-19 | Repositório criado (privado), `.gitignore`, `.gitattributes`, `.editorconfig` | commit `chore: bootstrap repository` |
+| 2026-09-19 | Repositório privado criado; `.gitignore`, `.gitattributes`, `.editorconfig` | `main` |
+| 2026-09-19 | Marca: plataforma, voz e microcopy, logo (8 variantes geradas por script), paleta com contraste medido, tipografia, iconografia com estudo 3D, movimento e som, prancha visual | branch `docs/phase-0-brand` |
 
 ## Em andamento
 
 | Branch | O que é | Onde parei |
 |---|---|---|
-| `docs/phase-0-brand` | Identidade mínima: pesquisa de nome, conceito de logo, paleta semente, posicionamento e voz | aguardando revisão |
+| `docs/phase-0-brand` | Branding completo em `docs/brand/` | Completo; aguardando revisão no PR |
 
 ## Roteiro
 
@@ -64,8 +73,9 @@ Pré-requisitos ainda não atendidos (só bloqueiam a Fase 6):
 
 | Fase | Pergunta |
 |---|---|
+| 0 | Aprovar a marca: símbolo, assinatura "Todo mês rebrota.", paleta, par tipográfico Fraunces + Geist. |
 | 2 | Compra parcelada no cartão entra no orçamento pela data da compra ou pelo mês da fatura? |
 | 2 | Sobra de vale alimentação acumula para o mês seguinte ou zera? |
 | 2 | A semana do limite semanal é a de calendário ou uma fatia do mês? |
-| 3 | Déficit em vermelho (padrão de mercado) ou neutro informativo com ênfase na ação? |
+| 3 | Déficit em vermelho (padrão de mercado) ou "barro" neutro com ênfase na ação? As duas versões lado a lado. |
 | 4 | Meta de Lighthouse ≥ 90 no Flutter Web: confirmar com medição no spike antes de assumir. |
