@@ -4,19 +4,13 @@ Registro vivo do projeto. Atualizado ao fim de cada passo e **antes** de começa
 
 ## Fase atual
 
-**Fase 0 — Nome e identidade** · marca completa entregue, aguardando aprovação (checkpoint).
+**Fase 2 — Especificação funcional** · a iniciar. A Fase 1 (pesquisa) está concluída.
 
 ## Próxima ação exata
 
-Revisar o PR da branch `docs/phase-0-brand`. Para ver a marca montada:
+Abrir a branch `docs/phase-2-spec` a partir de `main` e começar por `docs/spec/problem.md` (o problema real, a lógica da planilha e o conceito "cartão é forma de pagamento"). Em seguida, nesta ordem: `glossary.md` · `business-rules.md` (RN-001…) · `data-model.md` · `use-cases.md` · `sharing-flow.md` · `feedback.md` · `assistant.md` · `personas-and-journeys.md` · `non-functional.md` · `README.md`.
 
-```bash
-python -m http.server 5178 --directory docs/brand
-# http://localhost:5178/brand-board.html
-```
-
-Aprovado → merge do PR → abrir a branch `docs/phase-1-research` e começar por `docs/research/owasp-top-10.md`.
-Pedidos de ajuste → aplicar na mesma branch (geometria do logo em `tool/brand/build_logo.py`, cores em `docs/brand/color.md` + `brand-board.css`).
+Antes de escrever as regras de negócio, levar ao dono do produto as decisões pendentes da Fase 2 listadas abaixo. A Fase 2 termina em **checkpoint**: parar e esperar aprovação.
 
 ## Feito
 
@@ -25,21 +19,22 @@ Pedidos de ajuste → aplicar na mesma branch (geometria do logo em `tool/brand/
 | 2026-09-19 | Plano mestre das Fases 0–9 aprovado | — |
 | 2026-09-19 | Nome escolhido: **Cajui** | `docs/brand/naming.md` |
 | 2026-09-19 | Repositório privado criado; `.gitignore`, `.gitattributes`, `.editorconfig` | `main` |
-| 2026-09-19 | Marca: plataforma, voz e microcopy, logo (8 variantes geradas por script), paleta com contraste medido, tipografia, iconografia com estudo 3D, movimento e som, prancha visual | branch `docs/phase-0-brand` |
+| 2026-09-19 | Pesquisa: 10 fontes normativas lidas + 26 referências de UX financeira com DOI conferido; 221 decisões rastreáveis; 21 pontos em que a pesquisa muda o plano | `docs/research/`, PR #2 |
+| 2026-09-19 | Marca aprovada: plataforma, voz e microcopy, logo (8 variantes geradas por script), paleta com contraste medido, tipografia, iconografia com estudo 3D, movimento e som, prancha visual | PR #1, `ea205fa` |
 
 ## Em andamento
 
 | Branch | O que é | Onde parei |
 |---|---|---|
-| `docs/phase-0-brand` | Branding completo em `docs/brand/` | Completo; aguardando revisão no PR |
+| — | Nenhuma branch aberta | — |
 
 ## Roteiro
 
 | Fase | Entrega | Checkpoint | Estado |
 |---|---|---|---|
-| 0 | Nome e identidade (`docs/brand/`) | sim | em revisão |
-| 1 | Pesquisa (`docs/research/`): 10 fontes + literatura de UX financeira | não | a fazer |
-| 2 | Especificação funcional (`docs/spec/`) | sim | a fazer |
+| 0 | Nome e identidade (`docs/brand/`) | sim | **concluída** |
+| 1 | Pesquisa (`docs/research/`): 10 fontes + literatura de UX financeira | não | **concluída** |
+| 2 | Especificação funcional (`docs/spec/`) | sim | próxima |
 | 3 | Design system e sample navegável (gallery Flutter) | sim | a fazer |
 | 4 | Arquitetura (`docs/architecture/`): C4, ADRs e 3 spikes medidos | sim | a fazer |
 | 5 | Segurança (`docs/security/`): STRIDE e ASVS nível 2 — contínua | não | a fazer |
@@ -67,15 +62,19 @@ Pré-requisitos ainda não atendidos (só bloqueiam a Fase 6):
 | 2026-09-19 | Custo fixo alvo: R$ 0 por mês. Sem compra de domínio; único custo variável aceito são os tokens da DeepSeek. |
 | 2026-09-19 | Repositório privado no GitHub durante o desenvolvimento; torna-se público na Fase 9, após varredura do histórico em busca de segredos. |
 | 2026-09-19 | Som desligado por padrão com controle visível; o onboarding oferece ligar, com prévia. |
+| 2026-09-19 | Marca aprovada: símbolo (fruto + castanha em C), assinatura "Todo mês rebrota.", paleta do Cerrado, par Fraunces + Geist. |
+| 2026-09-19 | Design system é fonte única: componentes e tokens vivem em `packages/design_system`, a gallery é a referência viva e o app só consome o pacote. Mudar a cor de todos os botões de ação = editar um token. Um lint próprio proíbe cor e widget Material cru em `app/`. |
 | 2026-09-19 | Barra de qualidade de UX: alto padrão — microcopy, tom de voz, paleta e iconografia (com 3D onde couber) tratados como entregáveis, não acabamento. |
 
 ## Decisões pendentes
 
 | Fase | Pergunta |
 |---|---|
-| 0 | Aprovar a marca: símbolo, assinatura "Todo mês rebrota.", paleta, par tipográfico Fraunces + Geist. |
-| 2 | Compra parcelada no cartão entra no orçamento pela data da compra ou pelo mês da fatura? |
+| 2 | Compra parcelada no cartão entra no orçamento pela data da compra ou pelo mês da fatura? A literatura sustenta a data da compra (D-UX-05). |
 | 2 | Sobra de vale alimentação acumula para o mês seguinte ou zera? |
 | 2 | A semana do limite semanal é a de calendário ou uma fatia do mês? |
+| 2 | Meta de SEO do Lighthouse: shell indexável sem dado nenhum, ou `noindex` com a meta registrada como exceção? (BL-020) |
+| 2 | Redação da meta de segurança: "autoavaliado contra o ASVS 5.0.0 L2, com exceções listadas" (BL-013). |
 | 3 | Déficit em vermelho (padrão de mercado) ou "barro" neutro com ênfase na ação? As duas versões lado a lado. |
-| 4 | Meta de Lighthouse ≥ 90 no Flutter Web: confirmar com medição no spike antes de assumir. |
+| 4 | Meta de Lighthouse ≥ 90 no Flutter Web: confirmar com medição no spike, com a semântica ligada, antes de assumir. |
+| 4 | Autenticação do modo consulta na web: QR a partir do Android, passkey ou camada da Vercel (BL-011). |
