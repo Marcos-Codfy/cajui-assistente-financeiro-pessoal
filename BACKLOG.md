@@ -27,7 +27,6 @@ Formato: `ID · fase em que deve ser resolvido · descrição · por que importa
 | BL-017 | 3 | Classe `segurança` no catálogo de erros | Erro de login, sessão e pinning tem de ser vago de propósito (WCAG 3.3.3 abre a exceção; o ASVS exige). A regra "nenhum erro genérico" ganha essa exceção explícita, com mensagem que ainda diz o que o usuário pode fazer. |
 | BL-018 | 3 | Veículo de erro que não some sozinho | Snackbar temporizado é barreira de acessibilidade. Definir o componente de erro persistente e reservar o aviso temporário para confirmações. |
 | BL-019 | 4 | Protótipo de semântica do Flutter Web com leitor de tela | A semântica nasce desligada e a documentação não diz o que cada widget emite na web. Montar diálogo, dropdown, abas, switch, slider e tooltip, inspecionar o DOM e ouvir no NVDA. Medir o custo de `ensureSemantics()` no mesmo spike do Lighthouse (BL-002). |
-| BL-020 | 2 | Decidir a meta de SEO do Lighthouse | `noindex` derruba a categoria para a faixa de 60 a 70. Escolher entre shell indexável sem dado nenhum e `noindex` com a meta de SEO registrada como exceção. |
 | BL-021 | 4 | Política de cache e CSP para o build do Flutter | Os arquivos do build não têm hash no nome: nada de `immutable`. A CSP precisa permitir WebAssembly e o que o motor exigir; testar em modo Report-Only e hospedar localmente CanvasKit e fontes. Confirmar no spike. |
 | BL-022 | 6 | Controles compensatórios do repositório privado gratuito | Sem proteção de branch, regras ou varredura de segredos no plano Free privado. Compensar com hooks (`pre-commit` com gitleaks, `commit-msg` validando Conventional Commits) via `core.hooksPath`, CI após o push, e varredura do histórico inteiro antes de abrir o repositório. CodeQL não cobre Dart: sai do plano. |
 | BL-023 | 6 | Dividir o CI em leve (PR) e pesado (`main`) | Build Android, build web em wasm, job arm64 e Lighthouse em todo PR estouram os 2.000 minutos mensais da conta gratuita. |
@@ -35,4 +34,6 @@ Formato: `ID · fase em que deve ser resolvido · descrição · por que importa
 
 ## Fechados
 
-Nenhum ainda.
+| ID | Fechado em | Resolução |
+|---|---|---|
+| BL-020 | 2026-09-19 | Decidido: a web usa `noindex`. A meta de Lighthouse vale para performance, acessibilidade e boas práticas; SEO é exceção documentada nos requisitos não-funcionais. |
