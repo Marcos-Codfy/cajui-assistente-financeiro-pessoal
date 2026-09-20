@@ -31,6 +31,8 @@ Formato: `ID · fase em que deve ser resolvido · descrição · por que importa
 | BL-022 | 6 | Controles compensatórios do repositório privado gratuito | Sem proteção de branch, regras ou varredura de segredos no plano Free privado. Compensar com hooks (`pre-commit` com gitleaks, `commit-msg` validando Conventional Commits) via `core.hooksPath`, CI após o push, e varredura do histórico inteiro antes de abrir o repositório. CodeQL não cobre Dart: sai do plano. |
 | BL-023 | 6 | Dividir o CI em leve (PR) e pesado (`main`) | Build Android, build web em wasm, job arm64 e Lighthouse em todo PR estouram os 2.000 minutos mensais da conta gratuita. |
 | BL-024 | 3 | Revisar os efeitos de movimento contra a WCAG 2.2.2 | Contagem de número, cascata e herói em laço são conteúdo que se move sozinho: disparo único e curto, ou controle de pausa. |
+| BL-025 | 4 | Emagrecer as fontes para caber no orçamento da web | Medido em 2026-09-20: Fraunces 246 KB + Geist 87 KB comprimidas = 333 KB, contra o teto de 200 KB da RNF-WEB-06. Caminho: recortar para Latin e fixar os eixos `SOFT` e `WONK` da Fraunces com o instanciador do fontTools; servir em WOFF2. Medir de novo no spike da web (BL-002). |
+| BL-026 | 6 | Converter os sons de WAV para formato comprimido | Os 10 WAV somam 185 KB (152 KB comprimidos). Cabe no APK, mas pesa na web. Avaliar OGG/Opus contra a latência de decodificação no spike de áudio (BL-009). |
 
 ## Fechados
 
