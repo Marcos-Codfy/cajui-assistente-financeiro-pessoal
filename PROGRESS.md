@@ -4,52 +4,48 @@ Registro vivo do projeto. Atualizado ao fim de cada passo e **antes** de começa
 
 ## Fase atual
 
-**Fase 3 — Design system e sample navegável** · entregue no PR #4, **aguardando aprovação no checkpoint**. Nada da Fase 4 começa antes disso.
+**Fase 6 — Implementação**, com a **Fase 5 — Segurança** correndo junto (ela é contínua). Não há mais checkpoint até o fim: cada passo é uma branch, com testes e PR próprio, e o relatório vem depois.
 
 ## Como retomar
 
-1. `git status` e `git log --oneline -5` na branch `feat/design-system`.
-2. Ir à lista abaixo: o trabalho continua no **primeiro item desmarcado**. Item marcado tem commit; item desmarcado com arquivos no disco está pela metade — conferir o que existe antes de refazer.
-3. Comandos úteis: `export PATH="/c/dev/flutter/bin:$PATH"` · `flutter analyze` e `flutter test` dentro de `packages/design_system` · `flutter run -d chrome` dentro de `packages/design_system/gallery`.
+1. `git status`, `git branch --show-current` e `git log --oneline -5`.
+2. Ir às listas abaixo: o trabalho continua no **primeiro item desmarcado**. Item marcado tem commit; item desmarcado com arquivos no disco está pela metade — conferir o que existe antes de refazer.
+3. Comandos úteis, da raiz: `export PATH="/c/dev/flutter/bin:$PATH"` · `flutter analyze` (cobre o workspace) · `dart run tool/code_metrics/bin/check.dart` · `flutter test` em `packages/design_system` e em `packages/design_system/gallery` · `dart test` em `tool/code_metrics` e em `packages/domain`.
 
-## Lista de verificação da Fase 3
+## Pendências do dono
 
-Cada item termina num commit. Marcar aqui no mesmo commit, ou no seguinte.
+O que só o dono do produto pode fazer. Guias passo a passo: [Oracle Cloud](docs/ops/guia-oracle-cloud.md) · [DeepSeek](docs/ops/guia-deepseek.md).
 
-### Fundação
-- [x] **F3-01** Workspace pub na raiz e `analysis_options.yaml` estrito
-- [x] **F3-02** Pacote `packages/design_system` criado e compilando
-- [x] **F3-03** Fontes empacotadas (Fraunces, Geist) e `assets/CREDITS.md`
+| # | Pendência | Estado | Trava o quê |
+|---|---|---|---|
+| 1 | Criar a conta na Oracle Cloud e escolher a região de origem (São Paulo ou Vinhedo) | aberta | Fase 7 |
+| 2 | Decidir se converte a conta para pagamento por uso, com orçamento de US$ 1 (recomendado: evita o recolhimento da VM) | aberta | Fase 7 |
+| 3 | Criar a conta na DeepSeek, colocar o menor crédito e gerar a chave de API — guardada no gerenciador de senhas, nunca no repositório | aberta | F6-04 com a IA de verdade; Fase 8 |
+| 4 | Conectar um celular Android com depuração USB | aberta | Spike C (F4-04) e F6-07 |
+| 5 | Criar conta na Vercel e num DNS dinâmico gratuito | aberta | Fase 7 |
 
-### Tokens
-- [x] **F3-04** Tokens primitivos: paleta (com BL-016 corrigido), espaçamento, raio, elevação, duração, curva
-- [x] **F3-05** Tokens semânticos (claro e escuro). Os tokens de componente nascem junto de cada componente, em F3-08 a F3-11
-- [x] **F3-06** Teste automatizado de contraste (RNF-A11Y-02) e `docs/brand/color.md` atualizado
-- [x] **F3-07** Escala tipográfica e `CajuiTheme`
+## Lista de verificação — Fase 6, com a Fase 5 embutida
 
-### Componentes, cada um com todos os estados
-- [x] **F3-08** Ação: botão, botão de ícone, chip, chave — sobre a base `CajuiPressable` (estados, mola, teclado, semântica, alvo de 48 dp), `FocusRing`, `CajuiFeedback` e `CajuiIcon` com 16 ícones de traço. Testes em `test/components/action_components_test.dart`; ambiente de teste em `test/support/host.dart`
-- [x] **F3-09** Conteúdo: cartão, linha de lista, valor monetário (com `BrlFormatter`), medidor, indicador de confiança. Testes em `test/components/content_components_test.dart`
-- [x] **F3-10** Entrada: campo de texto, campo de valor (com `CentsInputFormatter`), campo de escolha e lista de opções, todos sobre `CajuiFieldFrame`. Testes em `test/components/field_components_test.dart`
-- [x] **F3-11** Estado: `CajuiNotice` (aviso persistente com a fórmula do guia de voz), estado vazio, esqueleto, carregando, e o ícone-herói `CajuiHeroFruit` em vetor. Testes em `test/components/state_components_test.dart`
+Cada passo: uma branch, testes junto do código, PR com descrição. O que é de segurança entra no passo em que o risco nasce, e não num documento no fim.
 
-### Movimento e som
-- [x] **F3-12** Movimento: `MotionLevelResolver` (sistema > medição > preferência), `FrameBudgetWindow` + `FrameBudgetMonitor` (RNF-PERF-02), `CajuiEntrance` (cascata) e `CajuiCountUp`. Testes em `test/motion/motion_test.dart`
-- [x] **F3-13** Som: 10 sons sintetizados por `tool/sound/build_sounds.py` (semente fixa), token `CajuiSound`, `SoundSettings` (som nasce desligado), porta `SoundPlayer` + `AudioplayersSoundPlayer`, e `SoundAndHapticFeedback` (som e toque juntos, velocidade variando a cada disparo). Testes em `test/sound/sound_feedback_test.dart`
-
-### Gallery (o sample navegável)
-- [x] **F3-14** Casca navegável (`GalleryApp` → `GalleryShell`: menu lateral em tela larga, chips em tela estreita; `GalleryController` guarda tema, versão da falta do mês, movimento e som) e páginas Cores, Contraste (ao vivo, via `ContrastAudit`), Tipografia e Espaço/raio/sombra. Página nova = um valor em `GalleryDestination` + um caso no `switch` de `gallery_shell.dart`. Teste de fumaça em `gallery/test/gallery_smoke_test.dart`. Para ver: `flutter build web` na gallery e servir `build/web` (config `gallery` em `.claude/launch.json`, porta 5180)
-- [x] **F3-15** Páginas de componentes com todos os estados, em `gallery/lib/src/pages/components/`: Ação, Conteúdo, Campos e Estados. Cada exemplar é um `GallerySpecimen` com o nome do estado escrito. O teste de fumaça usa tempo fixo (`_settle`) porque há animação em laço
-- [x] **F3-16** Telas de estado, em `gallery/lib/src/pages/screens/`: Painel (10 estados), Captura (17, texto de `sharing-flow.md`), Fatura (9), Fechamento (9), Dívidas (7) e Assistente (10). Base em `shared/` (`ScreenStatePage` = seletor de estado + `PhoneFrame`; `MockScreen`; `CommonVariants` = carregando/erro/sem rede; `StatCard`). Tela nova = pasta com `<tela>_page.dart` devolvendo um `ScreenStatePage`, mais o destino em `GalleryDestination`. O teste de fumaça percorre todo estado de toda tela
-- [x] **F3-17** Falta do mês em vermelho × em "barro", lado a lado: página "Falta: barro × vermelho" no grupo Decisões (`screens/shortfall/shortfall_compare_page.dart`). Mostra o fechamento com falta duas vezes, cada uma sob um `CajuiTheme` que só troca o `ShortfallStyle`, com o contraste medido ao vivo
-- [x] **F3-18** Mesa de som (`pages/senses/sound_desk_page.dart`: cada som com timbre, uso, duração e botão Tocar, que toca direto pelo `SoundPlayer` do `GalleryScope`; preferências de som e volume) e mesa de movimento (`motion_desk_page.dart`: nível de qualidade, pistas de curva e duração em `curve_track.dart`, cascata e contagem de número)
-
-### Documentos e verificação
-- [x] **F3-19** `docs/spec/error-catalog.md`: 45 códigos (os 36 provisórios + 9 novos), 12 classes, formato do erro na API, regras de redação e rastreabilidade. Conferido por script: nenhum código provisório ficou de fora, nenhuma referência pendurada. Os textos da gallery (assistente, captura) batem com o catálogo
-- [x] **F3-20** `docs/design/`: `README.md` (regra de fonte única, como ver a gallery, garantias por teste, como acrescentar), `tokens.md`, `components.md` e `performance-budget.md` com tamanhos medidos. A medição achou as fontes acima do teto da web (333 KB contra 200 KB): BL-025. Sons em WAV: BL-026
-- [x] **F3-21** Verificador próprio em `tool/code_metrics` (pacote do workspace, sobre `package:analyzer`, só sintático): ≤ 300 linhas/arquivo, ≤ 30 linhas/função, ≤ 3 níveis de bloco de controle, 1 tipo público/arquivo. Em teste, `main` não tem limite de linhas. Rodar da raiz: `dart run tool/code_metrics/bin/check.dart` (sai com 1 se houver violação). Achou 8 funções de 31 a 37 linhas; todas corrigidas — 138 arquivos, zero violações
-- [x] **F3-22** `flutter analyze` limpo na raiz; testes passando (60 no pacote, 7 na gallery, 10 no verificador); verificador de tamanho sem violações; `flutter build web` da gallery sem erro, console do navegador limpo, os 10 sons carregando (200). Conferência visual no navegador embutido: Cores, Ação e Painel no tema claro, e Painel/Erro no tema escuro. As demais páginas ficaram cobertas pelo teste de fumaça (toda página, todo estado de tela) — o painel do navegador para de desenhar com a janela oculta, então a volta completa de olho fica para o checkpoint
-- [x] **F3-23** PR aberto: https://github.com/Marcos-Codfy/cajui/pull/4 — **parado no checkpoint**, esperando a aprovação do dono do produto (design system, falta do mês em barro × vermelho, sons). Aprovado: `gh pr merge 4 --merge --delete-branch --subject "feat(design-system): design system, gallery e catálogo de erros (Fase 3)"`, registrar as decisões abaixo e abrir a Fase 4
+- [x] **F4-close** Fase 4 mergeada (PR #5, `d51a0dd`); as 16 ADRs aceitas; RNF-PERF-06 ajustada pela ADR-007; preço da DeepSeek lido (BL-001); Android SDK instalado e `flutter doctor` limpo (BL-008); guias de Oracle e DeepSeek escritos
+- [ ] **F4-04** Spike C · Android em aparelho real — **espera a pendência 4**. Pode ser feito a qualquer momento; não trava os passos 1 a 6
+- [ ] **F5-01** `docs/security/threat-model.md`: STRIDE sobre as três fronteiras de confiança do `c4.md`
+- [ ] **F5-02** `docs/security/asvs-checklist.md`: ASVS 5.0 nível 2, com as exceções do BL-013 justificadas
+- [ ] **F6-01** Domínio puro em `packages/domain`: `Money`, `Tender`, `Entry` + `PaymentLine`, blocos, faixas, cartão e fatura derivada, dívidas, indicadores do mês, limite semanal. Um teste por regra, nomeado pela `RN-xxx`. Cobertura acima de 80%
+- [ ] **F6-02** Persistência: registro de eventos em JSON Lines cifrado por registro, resumos, `dbtool`. Testes de queda no meio da escrita, de cadeia quebrada e de carga
+- [ ] **F6-03** Backend: `packages/api_contract`, rotas `/v1`, autenticação por desafio, limite de taxa, erro no formato do catálogo
+- [ ] **F6-04** Integração com a DeepSeek + classificador por regras + mascaramento + suíte de comprovantes maliciosos (F5)
+- [ ] **F6-05** App: navegação, tema e design system ligados; regra de importação por camada no verificador
+- [ ] **F6-06** Lançamento manual de despesa, com pagamento dividido e vale
+- [ ] **F6-07** Recebimento de compartilhamento + OCR + classificação (módulo nativo em Kotlin)
+- [ ] **F6-08** Painel e indicadores
+- [ ] **F6-09** Resumos diário, semanal e mensal
+- [ ] **F6-10** Assistente
+- [ ] **F6-11** Biometria e chave no Keystore; pareamento da web
+- [ ] **F6-12** Build web de consulta
+- [ ] **F6-13** Polimento: animação, som, microinteração
+- [ ] **F6-14** Auditoria Lighthouse sobre o app
 
 ## Feito
 
@@ -59,6 +55,10 @@ Cada item termina num commit. Marcar aqui no mesmo commit, ou no seguinte.
 | 2026-09-19 | Marca aprovada: nome, plataforma, voz, logo, paleta, tipografia, iconografia, movimento e som | PR #1, `ea205fa` |
 | 2026-09-19 | Pesquisa: 10 fontes + 26 referências de UX financeira; 221 decisões rastreáveis | PR #2, `eba0775` |
 | 2026-09-20 | Especificação aprovada: 345 regras, 65 casos de uso, 134 requisitos não-funcionais | PR #3, `cba661f` |
+| 2026-09-20 | Design system aprovado: pacote `packages/design_system`, gallery com 62 estados de tela, catálogo de 45 erros, `docs/design/`, verificador de tamanho | PR #4, `42f65ab` |
+| 2026-09-20 | Arquitetura aprovada: C4, 16 ADRs, spike da web (Lighthouse 100/100/81) e spike do servidor (arm64 em 6 s) | PR #5, `d51a0dd` |
+
+Onde está cada coisa: design system em [docs/design/](docs/design/README.md) · arquitetura em [docs/architecture/](docs/architecture/README.md) · erros em [docs/spec/error-catalog.md](docs/spec/error-catalog.md).
 
 ## Roteiro
 
@@ -67,23 +67,13 @@ Cada item termina num commit. Marcar aqui no mesmo commit, ou no seguinte.
 | 0 | Nome e identidade (`docs/brand/`) | sim | **concluída** |
 | 1 | Pesquisa (`docs/research/`) | não | **concluída** |
 | 2 | Especificação funcional (`docs/spec/`) | sim | **concluída** |
-| 3 | Design system e sample navegável (gallery Flutter) | sim | em andamento |
-| 4 | Arquitetura (`docs/architecture/`): C4, ADRs e 3 spikes medidos | sim | a fazer |
-| 5 | Segurança (`docs/security/`): STRIDE e ASVS nível 2 — contínua | não | a fazer |
-| 6 | Implementação em 14 passos | não | a fazer |
-| 7 | Deploy: Oracle Cloud (ARM), Vercel, APK assinado | não | a fazer |
-| 8 | Estimativa de custo da IA (`docs/ops/ai-cost-estimate.md`) | não | a fazer |
+| 3 | Design system e sample navegável (gallery Flutter) | sim | **concluída** |
+| 4 | Arquitetura (`docs/architecture/`): C4, ADRs e spikes | sim | **concluída** — falta só a medição do spike C |
+| 5 | Segurança (`docs/security/`): STRIDE e ASVS nível 2 — contínua | não | em andamento |
+| 6 | Implementação em 14 passos | não | em andamento |
+| 7 | Deploy: Oracle Cloud (ARM), Vercel, APK assinado | não | a fazer — depende das pendências 1, 2 e 5 |
+| 8 | Estimativa de custo da IA (`docs/ops/ai-cost-estimate.md`) | não | a fazer — depende da pendência 3 |
 | 9 | README de portfólio | não | a fazer |
-
-## Bloqueios
-
-Nenhum no momento. A gallery roda no Chrome, sem depender do Android SDK.
-
-Pré-requisitos ainda não atendidos (só bloqueiam a Fase 6):
-
-- Android SDK não instalado (`ANDROID_HOME` indefinido).
-- Aparelho Android físico com depuração USB.
-- Contas: Oracle Cloud, DeepSeek, Vercel.
 
 ## Decisões registradas
 
@@ -101,12 +91,9 @@ Pré-requisitos ainda não atendidos (só bloqueiam a Fase 6):
 | 2026-09-19 | Design system é fonte única em `packages/design_system`; a gallery é a referência viva e o app só consome o pacote. Trocar a cor de todos os botões de ação = editar um token. |
 | 2026-09-19 | Barra de qualidade de UX: alto padrão — microcopy, tom de voz, paleta e iconografia tratados como entregáveis. |
 | 2026-09-20 | Especificação aprovada com as 18 propostas de modelagem de `docs/spec/README.md`. |
-
-## Decisões pendentes
-
-| Fase | Pergunta |
-|---|---|
-| 3 | Falta do mês em vermelho (padrão de mercado) ou em "barro" neutro com ênfase na ação? As duas versões lado a lado na gallery (F3-17). |
-| 3 | Aprovar cada som na mesa de som (F3-18). |
-| 4 | Meta de Lighthouse ≥ 90 no Flutter Web: confirmar com medição no spike, com a semântica ligada. |
-| 4 | Autenticação do modo consulta na web (BL-011). |
+| 2026-09-20 | Design system, telas de estado e sons aprovados como apresentados na gallery. |
+| 2026-09-20 | Falta do mês: fica o **barro** (`ShortfallStyle.calm`), a versão em vigor na gallery aprovada. O vermelho continua a um token de distância, se a decisão mudar. |
+| 2026-09-20 | A gallery será publicada como peça de portfólio: é tratada como produto, não como ferramenta interna (BL-027). |
+| 2026-09-20 | Arquitetura aprovada: as 16 ADRs aceitas, inclusive a exceção de boas práticas do Lighthouse (ADR-013) e o ajuste da RNF-PERF-06 (ADR-007), decididas por delegação do dono. |
+| 2026-09-20 | Spike C fica para quando houver aparelho conectado; a implementação segue sem esperar. |
+| 2026-09-20 | O dono autorizou a instalação do Android SDK e o aceite das suas licenças. |
