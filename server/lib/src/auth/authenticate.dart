@@ -14,6 +14,11 @@ abstract final class Authenticate {
   static const _publicPrefix = 'v1/auth/';
   static const _readMethods = {'GET', 'HEAD'};
 
+  /// A única rota que não é de leitura e é permitida à sessão da web
+  /// (RN-906): conversar não grava fato financeiro nenhum. O código que a
+  /// atende não tem porta de escrita no registro (RN-904).
+  static const _chatPath = 'v1/assistant/ask';
+
   /// A sessão da requisição [request], posta pelo middleware.
   static Session sessionOf(Request request) =>
       request.context[sessionKey]! as Session;
@@ -21,19 +26,22 @@ abstract final class Authenticate {
   /// O middleware. Sem token, com token desconhecido ou vencido: `E-AUTH-03`,
   /// igual nos três casos. Sessão da web tentando escrever: `E-AUTH-03`
   /// também — o servidor não explica a quem não devia estar tentando (T-12).
-  static Middleware middleware(SessionBook sessions) => (inner) => (request) {
-    if (request.url.path.startsWith(_publicPrefix)) return inner(request);
-    final header = request.headers['authorization'] ?? '';
-    final session = header.startsWith('Bearer ')
-        ? sessions.find(header.substring(7))
-        : null;
-    if (session == null) {
-      return Responses.error(request, ErrorCode.auth03, status: 401);
-    }
-    final writing = !_readMethods.contains(request.method);
-    if (writing && session.scope == SessionScope.webReadOnly) {
-      return Responses.error(request, ErrorCode.auth03, status: 403);
-    }
-    return inner(request.change(context: {sessionKey: session}));
-  };
+  static Middleware middleware(SessionBook sessions) =>
+      (inner) => (request) {
+        if (request.url.path.startsWith(_publicPrefix)) return inner(request);
+        final header = request.headers['authorization'] ?? '';
+        final session = header.startsWith('Bearer ')
+            ? sessions.find(header.substring(7))
+            : null;
+        if (session == null) {
+          return Responses.error(request, ErrorCode.auth03, status: 401);
+        }
+        final writing =
+            !_readMethods.contains(request.method) &&
+            request.url.path != _chatPath;
+        if (writing && session.scope == SessionScope.webReadOnly) {
+          return Responses.error(request, ErrorCode.auth03, status: 403);
+        }
+        return inner(request.change(context: {sessionKey: session}));
+      };
 }
