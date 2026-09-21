@@ -30,8 +30,8 @@ Cada passo: uma branch, testes junto do código, PR com descrição. O que é de
 
 - [x] **F4-close** Fase 4 mergeada (PR #5, `d51a0dd`); as 16 ADRs aceitas; RNF-PERF-06 ajustada pela ADR-007; preço da DeepSeek lido (BL-001); Android SDK instalado e `flutter doctor` limpo (BL-008); guias de Oracle e DeepSeek escritos
 - [ ] **F4-04** Spike C · Android em aparelho real — **espera a pendência 4**. Pode ser feito a qualquer momento; não trava os passos 1 a 6
-- [ ] **F5-01** `docs/security/threat-model.md`: STRIDE sobre as três fronteiras de confiança do `c4.md`
-- [ ] **F5-02** `docs/security/asvs-checklist.md`: ASVS 5.0 nível 2, com as exceções do BL-013 justificadas
+- [x] **F5-01** `docs/security/threat-model.md`: ativos, atores e 30 ameaças (numeradas de T-01 a T-38, por fronteira) em STRIDE sobre as três fronteiras de confiança, cada uma com o controle, a ADR e **o passo da Fase 6 em que o controle nasce**. Cada passo abre consultando a coluna "Nasce em"
+- [x] **F5-02** `docs/security/asvs-checklist.md`, gerado por `tool/security/build_asvs_checklist.py` a partir do CSV oficial do ASVS 5.0.0: 253 requisitos de nível 1 e 2 — 13 atendidos, 150 planejados (com o passo em que nascem), 86 que não se aplicam e 4 exceções com controle compensatório (BL-013). A cada passo da Fase 6, trocar "planejado" por "atende" na tabela `SECTIONS` do script e gerar de novo (o CSV se baixa pelo comando que está no cabeçalho do script)
 - [x] **F6-01** Domínio puro em `packages/domain` (branch `feat/domain-core`, PR #7). Um teste por regra, nomeado pela `RN-xxx`; cobertura acima de 80%. Cada subitem é um commit; as regras estão em `docs/spec/rules/<arquivo>.md`
   - [x] **a** Fundação: `Money` (RN-101 a 103), `Tender`, `TenderAmounts` (RN-110, 111), `CalendarDay`, `BudgetMonth`, `Result`/`Failure` selados, porta `Clock`. O verificador passou a contar uma hierarquia selada como um tipo só
   - [x] **b** Renda e vale (`income-and-tenders.md`): `VoucherAccount` (RN-120 a 123, com a falha `VoucherBalanceExceeded`), `IncomeSource`, `IncomeReceipt` e `MonthIncome` (RN-130 a 135). A elegibilidade ao vale (RN-112, 113) é atributo da categoria e entra no subitem c
