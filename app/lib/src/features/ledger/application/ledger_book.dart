@@ -1,5 +1,6 @@
 import 'package:cajui/src/features/budget/application/month_setup.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
+import 'package:cajui/src/features/ledger/application/ledger_projection.dart';
 import 'package:domain/domain.dart';
 import 'package:meta/meta.dart';
 
@@ -15,6 +16,13 @@ final class LedgerBook {
     required this.categories,
     required this.paymentMethods,
     this.entries = const [],
+    this.cards = const [],
+    this.settlements = const [],
+    this.receipts = const [],
+    this.reversals = const [],
+    this.debts = const [],
+    this.debtPayments = const {},
+    this.closes = const [],
     this.setup = MonthSetup.empty,
     VoucherAccount? voucher,
   }) : voucher = voucher ?? VoucherAccount();
@@ -22,11 +30,33 @@ final class LedgerBook {
   /// As categorias em que se pode lançar.
   final List<Category> categories;
 
-  /// As formas de pagamento cadastradas.
+  /// As formas de pagamento de fábrica: Pix, débito, dinheiro, vale, boleto.
+  /// Os cartões de crédito entram por [methods].
   final List<PaymentMethod> paymentMethods;
 
   /// Os lançamentos, na ordem em que foram gravados.
   final List<Entry> entries;
+
+  /// Os cartões de crédito cadastrados.
+  final List<CreditCard> cards;
+
+  /// As faturas já pagas.
+  final List<Settlement> settlements;
+
+  /// As rendas já recebidas, nas duas moedas.
+  final List<IncomeReceipt> receipts;
+
+  /// Os estornos: dinheiro de compra que voltou (RN-209).
+  final List<Reversal> reversals;
+
+  /// As dívidas cadastradas, com as parcelas pagas em dia (RN-501).
+  final List<Debt> debts;
+
+  /// Qual dívida cada lançamento de parcela pagou: lançamento → dívida.
+  final Map<String, String> debtPayments;
+
+  /// Os meses já fechados, cada um na revisão mais recente (RN-440).
+  final List<MonthClose> closes;
 
   /// O plano do mês em vigor.
   final MonthSetup setup;
@@ -34,31 +64,45 @@ final class LedgerBook {
   /// A conta do vale, com o saldo em vigor.
   final VoucherAccount voucher;
 
-  /// O livro depois de [event].
-  LedgerBook apply(LedgerEvent event) => switch (event) {
-    EntryRecorded(:final entry) => _with(
-      entries: [...entries, entry],
-      // O fato já foi aceito quando aconteceu. Se o registro antigo disser
-      // que o vale pagou mais do que tinha, o saldo para em zero: é melhor
-      // abrir com saldo zerado do que não abrir.
-      voucher:
-          voucher.pay(entry.paidByTender.mealVoucher).valueOrNull ??
-          VoucherAccount(),
-    ),
-    VoucherBalanceAdjusted(:final adjustment) => _with(
-      voucher: voucher.adjust(adjustment),
-    ),
-    PlanDefined(:final setup) => _with(setup: setup),
-  };
+  /// Tudo por onde dá para pagar: as formas de fábrica e, depois, cada
+  /// cartão cadastrado. Cartão é forma de pagamento, e só isso (RN-301).
+  List<PaymentMethod> get methods => [
+    ...paymentMethods,
+    for (final card in cards)
+      PaymentMethod(
+        id: card.id,
+        name: card.name,
+        kind: PaymentMethodKind.creditCard,
+      ),
+  ];
 
-  LedgerBook _with({
+  /// O livro depois de [event]. Como cada fato muda o livro está em
+  /// [LedgerProjection].
+  LedgerBook apply(LedgerEvent event) => LedgerProjection.apply(this, event);
+
+  /// O mesmo livro com as partes dadas trocadas.
+  LedgerBook copyWith({
     List<Entry>? entries,
+    List<CreditCard>? cards,
+    List<Settlement>? settlements,
+    List<IncomeReceipt>? receipts,
+    List<Reversal>? reversals,
+    List<Debt>? debts,
+    Map<String, String>? debtPayments,
+    List<MonthClose>? closes,
     VoucherAccount? voucher,
     MonthSetup? setup,
   }) => LedgerBook(
     categories: categories,
     paymentMethods: paymentMethods,
     entries: entries ?? this.entries,
+    cards: cards ?? this.cards,
+    settlements: settlements ?? this.settlements,
+    receipts: receipts ?? this.receipts,
+    reversals: reversals ?? this.reversals,
+    debts: debts ?? this.debts,
+    debtPayments: debtPayments ?? this.debtPayments,
+    closes: closes ?? this.closes,
     setup: setup ?? this.setup,
     voucher: voucher ?? this.voucher,
   );
@@ -74,10 +118,97 @@ final class LedgerBook {
         ..sort((a, b) => b.occurredOn.compareTo(a.occurredOn));
 
   /// O que foi gasto em [month], **por moeda**. Não existe total que some
-  /// dinheiro e vale (RN-111).
+  /// dinheiro e vale (RN-111). O estorno desconta no mês em que o dinheiro
+  /// voltou, e não no da compra (RN-209).
   TenderAmounts spentIn(BudgetMonth month) =>
       entriesIn(month)
-          .fold(TenderAmounts.zero, (sum, entry) => sum + entry.paidByTender);
+          .fold(TenderAmounts.zero, (sum, entry) => sum + entry.paidByTender) -
+      reversedIn(month);
+
+  /// O que voltou em [month], por moeda.
+  TenderAmounts reversedIn(BudgetMonth month) => reversals
+      .where((reversal) => month.contains(reversal.occurredOn))
+      .fold(
+        TenderAmounts.zero,
+        (sum, r) => sum + TenderAmounts.single(r.line.tender, r.line.amount),
+      );
+
+  /// Os estornos do lançamento [entryId].
+  List<Reversal> reversedOf(String entryId) => [
+    ...reversals.where((reversal) => reversal.entryId == entryId),
+  ];
+
+  /// Quanto ainda pode voltar de [entry] pela forma [paymentMethodId]: o que
+  /// a linha pagou menos o que já voltou por ela (RN-210).
+  Money reversibleOn(Entry entry, String paymentMethodId) {
+    final paid = entry.paymentLines
+        .where((line) => line.paymentMethodId == paymentMethodId)
+        .fold(Money.zero, (sum, line) => sum + line.amount);
+    final back = reversedOf(entry.id)
+        .where((r) => r.line.paymentMethodId == paymentMethodId)
+        .fold(Money.zero, (sum, r) => sum + r.line.amount);
+    return paid - back;
+  }
+
+  /// O lançamento de identificador [id], ou `null` — cancelado não aparece.
+  Entry? entryOf(String id) =>
+      entries.where((entry) => entry.id == id).firstOrNull;
+
+  /// O identificador da fonte de renda em dinheiro do plano. O plano tem uma
+  /// renda só; recebimento ligado a ela **substitui** o esperado no mês.
+  static const cashIncomeSourceId = 'cash-income';
+
+  /// A renda em dinheiro que vale em [month]: a recebida, se já houve
+  /// recebimento da fonte do plano, senão a esperada — mais as entradas
+  /// avulsas do mês (RN-131, RN-133). A conta é do domínio.
+  Money cashIncomeIn(BudgetMonth month) => MonthIncome.of(
+    month,
+    sources: [
+      IncomeSource(
+        id: cashIncomeSourceId,
+        name: 'Renda em dinheiro',
+        tender: Tender.cash,
+        expectedAmount: setup.cashIncome,
+        expectedDay: 5,
+      ),
+    ],
+    receipts: receipts,
+  ).amounts.cash;
+
+  /// As parcelas que vencem em [month]: as das dívidas cadastradas (RN-504)
+  /// e as das compras parceladas no cartão, que entram no mês como
+  /// compromisso do bloco de dívidas, e não como gasto variável (RN-311 e
+  /// RN-312). A conta é do domínio, que nunca conta a mesma parcela duas
+  /// vezes.
+  Money installmentsDueIn(BudgetMonth month) =>
+      DebtSchedule.dueIn(month, debts: debts, entries: entries);
+
+  /// A dívida de identificador [id], ou `null`.
+  Debt? debtOf(String id) => debts.where((debt) => debt.id == id).firstOrNull;
+
+  /// O fechamento de [month] na revisão mais recente, ou `null` se o mês
+  /// ainda não foi fechado.
+  MonthClose? closeOf(BudgetMonth month) =>
+      closes.where((close) => close.month == month).firstOrNull;
+
+  /// A renda em dinheiro que **de fato entrou** em [month]: só os
+  /// recebimentos registrados.
+  ///
+  /// Não é a mesma conta de [cashIncomeIn], que vale o esperado do plano
+  /// enquanto o recebimento não chega. Aqui, o que não foi registrado não
+  /// entrou: é o que o fechamento precisa saber (RN-623).
+  Money cashReceivedIn(BudgetMonth month) => receipts
+      .where(
+        (receipt) =>
+            receipt.tender == Tender.cash && month.contains(receipt.receivedOn),
+      )
+      .fold(Money.zero, (sum, receipt) => sum + receipt.amount);
+
+  /// O **resultado realizado** de [month]: a renda em dinheiro que entrou
+  /// menos as despesas em dinheiro contadas no mês (RN-623). É o número que
+  /// o fechamento congela.
+  Money cashResultIn(BudgetMonth month) =>
+      cashReceivedIn(month) - spentIn(month).cash;
 
   /// A categoria de identificador [id].
   Category categoryOf(String id) =>
@@ -85,5 +216,9 @@ final class LedgerBook {
 
   /// A forma de pagamento de identificador [id].
   PaymentMethod methodOf(String id) =>
-      paymentMethods.firstWhere((method) => method.id == id);
+      methods.firstWhere((method) => method.id == id);
+
+  /// O cartão de identificador [id], ou `null`.
+  CreditCard? cardOf(String id) =>
+      cards.where((card) => card.id == id).firstOrNull;
 }

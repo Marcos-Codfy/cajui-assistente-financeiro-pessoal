@@ -35,6 +35,7 @@ Um componente novo que se toca **não reimplementa** nada disso.
 |---|---|---|
 | `CajuiAppSurface` | O chão do app: entrega tema e retorno sensorial, pinta o fundo e define o texto padrão | `themeOf` segue o claro/escuro do aparelho e baixa o movimento quando o sistema pede ou quando o aparelho perde quadros. O app não escolhe cor de fundo nem estilo de texto |
 | `CajuiScreen` | O esqueleto de toda tela: título, conteúdo rolável, ação presa ao pé | O título rola com o conteúdo e é cabeçalho para o leitor de tela. Voltar só aparece quando há para onde voltar. Conteúdo limitado a 640 de largura |
+| `CajuiSectionTitle` | O título de uma seção dentro da tela: "Contas fixas", "Por onde foi pago" | Traz o próprio respiro — espaço de seção acima, pequeno abaixo —, para duas telas nunca separarem seções de jeitos diferentes. É cabeçalho para o leitor de tela |
 | `CajuiPageRoute` | A troca de tela | A tela nova sobe 4% enquanto aparece; em `reduced`, só esmaece |
 | `CajuiLocalizations` | Os textos de sistema que os componentes pedem ao Flutter | Existe para o app não importar o Material — o verificador reprova esse import (ADR-014) |
 
@@ -55,6 +56,8 @@ Um componente novo que se toca **não reimplementa** nada disso.
 ## Campos
 
 Todos sobre `CajuiFieldFrame`, que dá o rótulo sempre visível (fora do campo, nunca como dica que some), a ajuda e o erro.
+
+`CajuiFieldLabel` é esse rótulo, sozinho: serve ao que não é campo de texto — um grupo de chips, por exemplo —, porque grupo de escolhas sem rótulo deixa quem usa leitor de tela sem saber o que está escolhendo. Traz o próprio espaço (`CajuiFieldLabel.gap`) para o rótulo ficar sempre à mesma distância do que nomeia.
 
 | Componente | Estados | Regras |
 |---|---|---|
@@ -79,7 +82,7 @@ Todos sobre `CajuiFieldFrame`, que dá o rótulo sempre visível (fora do campo,
 |---|---|
 | `CajuiEntrance` | Entrada em cascata de itens de lista; o atraso de cada item vem do índice |
 | `CajuiCountUp` | O número conta do valor antigo ao novo |
-| `CajuiIcon` + `CajuiIconData` | 18 ícones de traço, desenhados como caminhos vetoriais: recibo, cartão, carteira, vale, dívida, calendário, gráfico, conversa, compartilhar, som, visto, fechar, mais, avançar, voltar, ajustes, informação, sem rede |
+| `CajuiIcon` + `CajuiIconData` | 19 ícones de traço, desenhados como caminhos vetoriais: recibo, câmera, cartão, carteira, vale, dívida, calendário, gráfico, conversa, compartilhar, som, visto, fechar, mais, avançar, voltar, ajustes, informação, sem rede |
 
 Os dois efeitos consultam o nível de movimento do tema e aparecem prontos em `reduced`. A revisão deles contra a WCAG 2.2.2 (conteúdo que se move sozinho) é o item BL-024.
 

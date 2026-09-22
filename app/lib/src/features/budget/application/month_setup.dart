@@ -23,7 +23,9 @@ final class MonthSetup {
   /// moeda, e nenhum total soma as duas (RN-111).
   final Money cashIncome;
 
-  /// O que sai por mês em parcelas de dívida.
+  /// As parcelas que saem todo mês e **não têm dívida cadastrada**: um valor
+  /// só, para quem não quer cadastrar uma a uma. As dívidas cadastradas
+  /// entram por fora (RN-504), somadas pelo domínio.
   final Money debtInstallments;
 
   /// As contas fixas.
@@ -40,15 +42,26 @@ final class MonthSetup {
       variableBudgets.isEmpty;
 
   /// O plano de [month], com [voucherAvailable] de vale para gastar nele.
-  MonthPlan planFor(BudgetMonth month, {required Money voucherAvailable}) =>
-      MonthPlan.of(
-        month: month,
-        cashIncome: cashIncome,
-        voucherAvailable: voucherAvailable,
-        fixedExpenses: fixedExpenses,
-        variableBudgets: variableBudgets,
-        debtInstallments: debtInstallments,
-      );
+  ///
+  /// [installmentsDue] são as parcelas que vencem no mês — das dívidas
+  /// cadastradas e das compras parceladas no cartão. Entram ao lado das
+  /// parcelas sem cadastro, como compromisso, e não consomem o orçamento dos
+  /// variáveis (RN-312).
+  MonthPlan planFor(
+    BudgetMonth month, {
+    required Money voucherAvailable,
+    Money installmentsDue = Money.zero,
+    Money? receivedCashIncome,
+  }) => MonthPlan.of(
+    month: month,
+    // Recebido vale no lugar do esperado, no mês em que foi recebido
+    // (RN-131).
+    cashIncome: receivedCashIncome ?? cashIncome,
+    voucherAvailable: voucherAvailable,
+    fixedExpenses: fixedExpenses,
+    variableBudgets: variableBudgets,
+    debtInstallments: debtInstallments + installmentsDue,
+  );
 
   /// O mesmo cadastro com a renda e as parcelas trocadas.
   MonthSetup withMoney({Money? cashIncome, Money? debtInstallments}) =>

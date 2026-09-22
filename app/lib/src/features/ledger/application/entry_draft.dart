@@ -18,8 +18,34 @@ final class EntryDraft {
     this.firstCents = 0,
     this.secondCents = 0,
     this.isSplit = false,
+    this.installments = 1,
     this.captureId,
+    this.correctionOf,
   });
+
+  /// O rascunho que abre a correção de [entry]: tudo como está gravado, para
+  /// a pessoa mexer só no que está errado (RN-208).
+  factory correcting(
+    Entry entry, {
+    required Category category,
+    required PaymentMethod Function(String id) methodOf,
+  }) {
+    final lines = entry.paymentLines;
+    final isSplit = lines.length > 1;
+    return EntryDraft(
+      correctionOf: entry.id,
+      occurredOn: entry.occurredOn,
+      amountCents: entry.amount.cents,
+      description: entry.description,
+      category: category,
+      method: methodOf(lines.first.paymentMethodId),
+      secondMethod: isSplit ? methodOf(lines.last.paymentMethodId) : null,
+      firstCents: isSplit ? lines.first.amount.cents : 0,
+      secondCents: isSplit ? lines.last.amount.cents : 0,
+      isSplit: isSplit,
+      installments: entry.installmentPlan?.installments.length ?? 1,
+    );
+  }
 
   /// O valor da compra, em centavos.
   final int amountCents;
@@ -52,10 +78,25 @@ final class EntryDraft {
   /// dizendo quanto falta.
   final int secondCents;
 
+  /// Em quantas vezes a compra foi feita no cartão de crédito. Uma vez é à
+  /// vista. Só vale com uma forma de pagamento só, e ela sendo cartão de
+  /// crédito: [installmentCount] é o que de fato vai para o domínio.
+  final int installments;
+
+  /// As parcelas que contam: mais de uma, só em compra paga inteira num
+  /// cartão de crédito. Em qualquer outro caso a compra é à vista.
+  int get installmentCount {
+    final onCard = method?.kind.isCreditCard ?? false;
+    return onCard && !isSplit && installments > 1 ? installments : 1;
+  }
+
   /// O identificador da captura de onde o rascunho nasceu; `null` quando foi
   /// digitado à mão. É a chave de idempotência do lançamento (RN-781): o
   /// mesmo comprovante confirmado duas vezes grava um fato só.
   final String? captureId;
+
+  /// O lançamento que este rascunho corrige; `null` quando é lançamento novo.
+  final String? correctionOf;
 
   /// De onde o lançamento vem.
   EntryOrigin get origin =>
@@ -99,8 +140,10 @@ final class EntryDraft {
     int? firstCents,
     int? secondCents,
     bool? isSplit,
+    int? installments,
   }) {
     return EntryDraft(
+      installments: installments ?? this.installments,
       amountCents: amountCents ?? this.amountCents,
       description: description ?? this.description,
       category: category ?? this.category,
@@ -111,6 +154,7 @@ final class EntryDraft {
       secondCents: secondCents ?? this.secondCents,
       isSplit: isSplit ?? this.isSplit,
       captureId: captureId,
+      correctionOf: correctionOf,
     );
   }
 
@@ -125,7 +169,9 @@ final class EntryDraft {
     firstCents: secondCents,
     secondCents: firstCents,
     isSplit: isSplit,
+    installments: installments,
     captureId: captureId,
+    correctionOf: correctionOf,
   );
 
   /// O mesmo rascunho sem a categoria e/ou sem a forma de pagamento. Tirar a
@@ -141,7 +187,9 @@ final class EntryDraft {
       firstCents: method ? 0 : firstCents,
       secondCents: method ? 0 : secondCents,
       isSplit: !method && isSplit,
+      installments: method ? 1 : installments,
       captureId: captureId,
+      correctionOf: correctionOf,
     );
   }
 }

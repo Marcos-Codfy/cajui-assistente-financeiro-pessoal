@@ -9,6 +9,7 @@ import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:cajui/src/features/ledger/presentation/date_section.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form_state.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form_view_model.dart';
+import 'package:cajui/src/features/ledger/presentation/installments_picker.dart';
 import 'package:cajui/src/features/ledger/presentation/option_picker_page.dart';
 import 'package:cajui/src/features/ledger/presentation/payment_section.dart';
 import 'package:design_system/design_system.dart';
@@ -30,10 +31,12 @@ class EntryFormPage extends ConsumerStatefulWidget {
   ///
   /// Os parâmetros existem para a conferência de um comprovante reaproveitar
   /// este formulário inteiro — mesmos campos, mesmas regras, mesmos erros —
-  /// mudando só a moldura: [title], o que vai acima dos campos ([header]), as
-  /// ações a mais no pé ([extraActions]) e o que acontece depois de gravar.
+  /// mudando só a moldura: [title], [submitLabel], o que vai acima dos campos
+  /// ([header]), as ações a mais no pé ([extraActions]) e o que acontece
+  /// depois de gravar. A correção de um lançamento faz o mesmo.
   const new({
     this.title = 'Nova despesa',
+    this.submitLabel = 'Lançar',
     this.header,
     this.extraActions = const [],
     this.onSaved,
@@ -43,6 +46,9 @@ class EntryFormPage extends ConsumerStatefulWidget {
 
   /// O título da tela.
   final String title;
+
+  /// O que o botão principal diz: "Lançar", ou "Guardar correção".
+  final String submitLabel;
 
   /// O que aparece acima dos campos. Recebe [EntryFormEdit], para trocar o
   /// rascunho **e** fazer os campos de valor mostrarem o número novo.
@@ -97,7 +103,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
       context,
       title: 'Por onde foi pago',
       // A mesma forma duas vezes não é dividir: é uma linha só.
-      options: [...book.paymentMethods.where((method) => method != taken)],
+      options: [...book.methods.where((method) => method != taken)],
       labelOf: (method) => method.name,
       selected: second ? draft.secondMethod : draft.method,
     );
@@ -107,6 +113,16 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
           ? d.copyWith(secondMethod: picked)
           : d.copyWith(method: picked),
     );
+  }
+
+  Future<void> _pickInstallments() async {
+    final draft = ref.read(entryFormProvider).draft;
+    final picked = await InstallmentsPicker.open(
+      context,
+      total: Money.fromCents(draft.amountCents),
+      selected: draft.installmentCount,
+    );
+    if (picked != null) _form.edit((d) => d.copyWith(installments: picked));
   }
 
   /// Troca o rascunho por iniciativa do app — um candidato de valor tocado,
@@ -228,6 +244,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
       lineError: draft.amountCents > 0 ? fieldError : null,
       onPickMethod: ({required second}) => _pickMethod(book, second: second),
       onToggleSplit: () => _byApp(_form.toggleSplit),
+      onPickInstallments: _pickInstallments,
       onLineCents: (cents, {required second}) => _form.edit(
         (d) => second
             ? d.copyWith(secondCents: cents)
@@ -251,7 +268,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
         ],
         WeekEffectLine(draft: state.draft),
         CajuiButton(
-          label: 'Lançar',
+          label: widget.submitLabel,
           expand: true,
           loading: state is EntryFormSaving,
           onPressed: state.draft.isComplete ? _form.submit : null,
