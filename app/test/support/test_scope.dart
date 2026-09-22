@@ -1,10 +1,15 @@
+import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/feedback/sound_player_provider.dart';
+import 'package:cajui/src/core/settings/no_preferences_store.dart';
+import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/core/storage/memory_event_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
-import 'package:cajui/src/features/assistant/infrastructure/unpaired_assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/speech_input.dart';
+import 'package:cajui/src/features/assistant/infrastructure/no_speech_input.dart';
 import 'package:cajui/src/features/ledger/application/ledger_journal.dart';
 import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
-import 'package:cajui/src/features/ledger/infrastructure/memory_ledger_journal.dart';
+import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/receipts/application/receipt_inbox.dart';
 import 'package:cajui/src/features/receipts/application/receipt_providers.dart';
 import 'package:cajui/src/features/receipts/application/receipt_reader.dart';
@@ -15,6 +20,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:persistence/event_store.dart';
 
+import 'memory_ledger_journal.dart';
 import 'mute_player.dart';
 
 /// O dia em que os testes acontecem: domingo, 20 de setembro de 2026.
@@ -43,6 +49,7 @@ List<Override> testOverrides({
   ReceiptReader? reader,
   EventStore? captureStore,
   AssistantGateway? assistant,
+  PreferencesStore? preferences,
 }) {
   var next = 0;
   return [
@@ -50,13 +57,87 @@ List<Override> testOverrides({
     ledgerJournalProvider.overrideWithValue(journal ?? MemoryLedgerJournal()),
     clockProvider.overrideWithValue(FixedClock(today ?? testToday)),
     newIdProvider.overrideWithValue(() => 'id-${next++}'),
-    receiptInboxProvider.overrideWithValue(inbox ?? const NoReceiptInbox()),
-    receiptReaderProvider.overrideWithValue(reader ?? const NoReceiptReader()),
-    captureShelfProvider.overrideWithValue(
-      EventStoreCaptureShelf(captureStore ?? MemoryEventStore()),
-    ),
+    ..._capture(inbox, reader, captureStore),
     assistantGatewayProvider.overrideWithValue(
-      assistant ?? const UnpairedAssistantGateway(),
+      assistant ?? const _SilentGateway(),
     ),
+    // O teste roda como celular cadastrado: é lá que a camada local
+    // responde, e o livro não sobe para lugar nenhum.
+    ledgerUplinkProvider.overrideWithValue(const _PairedUplink()),
+    speechInputProvider.overrideWithValue(const NoSpeechInput()),
+    ..._extras(preferences),
   ];
+}
+
+/// A captura: nada chega, a não ser que o teste mande.
+List<Override> _capture(
+  ReceiptInbox? inbox,
+  ReceiptReader? reader,
+  EventStore? captureStore,
+) => [
+  receiptInboxProvider.overrideWithValue(inbox ?? const NoReceiptInbox()),
+  receiptReaderProvider.overrideWithValue(reader ?? const NoReceiptReader()),
+  captureShelfProvider.overrideWithValue(
+    EventStoreCaptureShelf(captureStore ?? MemoryEventStore()),
+  ),
+];
+
+/// As trocas que nasceram depois e não cabem na lista principal sem
+/// estourar o limite de linhas.
+///
+/// As preferências do teste começam sempre no padrão, e não sobrevivem
+/// entre um teste e outro: teste que herda escolha de outro mente.
+List<Override> _extras(PreferencesStore? preferences) => [
+  preferencesStoreProvider.overrideWithValue(
+    preferences ?? const NoPreferencesStore(),
+  ),
+];
+
+/// Uma subida que diz "este aparelho tem livro próprio": é o celular
+/// cadastrado, onde a camada local de respostas vale. Não manda nada.
+final class _PairedUplink implements LedgerUplink {
+  const new();
+
+  @override
+  bool get isPaired => true;
+
+  @override
+  Future<(Set<String>, ErrorCode?)> remoteCategories() async =>
+      (const <String>{}, null);
+
+  @override
+  Future<(Set<String>, ErrorCode?)> remoteCards() async =>
+      (const <String>{}, null);
+
+  @override
+  Future<(Map<String, String>, ErrorCode?)> remoteEntries() async =>
+      (const <String, String>{}, null);
+
+  @override
+  Future<ErrorCode?> sendCategory(Map<String, Object?> category) async => null;
+
+  @override
+  Future<ErrorCode?> sendCard(Map<String, Object?> card) async => null;
+
+  @override
+  Future<ErrorCode?> sendEntry(CreateEntryRequest entry) async => null;
+
+  @override
+  Future<ErrorCode?> reviseEntry(CreateEntryRequest entry) async => null;
+
+  @override
+  Future<ErrorCode?> cancelEntry(String id) async => null;
+}
+
+/// Um assistente que nunca foi pareado. Vive aqui, e não em `lib/`: é dublê
+/// de teste, e código que só o teste usa não tem por que viajar no APK.
+final class _SilentGateway implements AssistantGateway {
+  const new();
+
+  @override
+  bool get isPaired => false;
+
+  @override
+  Future<AssistantReply> ask(String message) async =>
+      const AssistantNotPaired();
 }

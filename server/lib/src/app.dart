@@ -9,8 +9,10 @@ import 'package:server/src/auth/auth_routes.dart';
 import 'package:server/src/auth/authenticate.dart';
 import 'package:server/src/auth/challenge_book.dart';
 import 'package:server/src/auth/device_registry.dart';
+import 'package:server/src/auth/device_routes.dart';
 import 'package:server/src/auth/enrollment_codes.dart';
 import 'package:server/src/auth/session_book.dart';
+import 'package:server/src/auth/web_codes.dart';
 import 'package:server/src/http/middlewares.dart';
 import 'package:server/src/http/rate_limiter.dart';
 import 'package:server/src/ledger/ledger_routes.dart';
@@ -24,28 +26,66 @@ import 'package:shelf_router/shelf_router.dart';
 /// acontece com uma requisição antes de ela chegar a uma rota.
 final class App {
   /// Monta o servidor sobre o registro [store], já aberto.
+  ///
+  /// O cadastro de aparelhos e os códigos de convite são **os mesmos** para
+  /// as rotas públicas de autenticação e para as de dentro: um convite
+  /// emitido pelo celular é o que o cadastro do computador consome.
   new({
     required EventStore store,
     required Directory dataDirectory,
     required Clock clock,
+    required void Function(String line) log,
+    required SessionBook sessions,
+    RateLimiter? rateLimiter,
+    ReceiptClassifier classifier = const RuleBasedClassifier(),
+    AssistantService? assistant,
+  }) : this._shared(
+         store: store,
+         devices: DeviceRegistry(store),
+         codes: EnrollmentCodes(dataDirectory),
+         clock: clock,
+         log: log,
+         sessions: sessions,
+         rateLimiter: rateLimiter,
+         classifier: classifier,
+         assistant: assistant,
+         webCodes: WebCodes(),
+       );
+
+  new _shared({
+    required EventStore store,
+    required DeviceRegistry devices,
+    required EnrollmentCodes codes,
+    required Clock clock,
     required this._log,
     required this.sessions,
-    RateLimiter? rateLimiter,
-    this.classifier = const RuleBasedClassifier(),
-    this.assistant,
+    required RateLimiter? rateLimiter,
+    required this.classifier,
+    required this.assistant,
+    required WebCodes webCodes,
   }) : _clock = clock,
        _limiter = rateLimiter ?? RateLimiter(perOrigin: 120, global: 600),
        _auth = AuthRoutes(
-         devices: DeviceRegistry(store),
-         codes: EnrollmentCodes(dataDirectory),
+         devices: devices,
+         codes: codes,
          challenges: ChallengeBook(),
          sessions: sessions,
+         webCodes: webCodes,
        ),
-       _ledger = LedgerRoutes(
-         store: store,
-         state: LedgerState(store.events),
-         clock: clock,
-       );
+       _devices = DeviceRoutes(
+         devices: devices,
+         codes: codes,
+         sessions: sessions,
+         webCodes: webCodes,
+       ),
+       _ledger = _ledgerRoutes(store, clock);
+
+  static LedgerRoutes _ledgerRoutes(EventStore store, Clock clock) =>
+      LedgerRoutes(
+        store: store,
+        state: LedgerState(store.events),
+        clock: clock,
+      );
 
   /// As sessões abertas. Expostas para o teste abrir uma sem passar pela
   /// biometria.
@@ -63,6 +103,7 @@ final class App {
   final void Function(String line) _log;
   final RateLimiter _limiter;
   final AuthRoutes _auth;
+  final DeviceRoutes _devices;
   final LedgerRoutes _ledger;
 
   late final ReceiptRoutes _receipts = ReceiptRoutes(
@@ -77,6 +118,17 @@ final class App {
     service: assistant,
   );
 
+  /// "Estou de pé" — e nada além disso.
+  ///
+  /// É o que o deploy pergunta depois de subir o serviço e o que um vigia
+  /// perguntaria de fora. **Não diz versão, nem se a IA está ligada, nem
+  /// quantos lançamentos existem**: quem não está autenticado não aprende
+  /// nada sobre esta casa além de que ela responde.
+  Response _health(Request request) => Response.ok(
+    '{"status":"ok"}',
+    headers: const {'content-type': 'application/json; charset=utf-8'},
+  );
+
   /// O tratador de requisições, pronto para o `shelf_io`.
   ///
   /// A ordem importa: o identificador nasce primeiro, para todo o resto poder
@@ -85,7 +137,9 @@ final class App {
   /// errada também gaste cota.
   Handler get handler {
     final routes = Router()
+      ..get('/health', _health)
       ..mount('/v1/auth', _auth.router.call)
+      ..mount('/v1/devices', _devices.router.call)
       ..mount('/v1/receipts', _receipts.router.call)
       ..mount('/v1/assistant', _assistant.router.call)
       ..mount('/v1', _ledger.router.call);

@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Põe o Cajui de pé na VM, e pode rodar quantas vezes quiser.
+#
+# É idempotente de propósito: deploy que só funciona na primeira vez é
+# deploy que ninguém confia em rodar quando o serviço está fora do ar. Rode
+# duas vezes seguidas — a segunda não deve mudar nada.
+#
+# Uso, **na VM**:
+#   sudo ./deploy.sh /caminho/para/cajui-server
+#
+# O binário vem da conferência do GitHub (artefato `cajui-server-linux-x64`,
+# compilado em Ubuntu x86_64, a mesma arquitetura desta VM). Não há Dart aqui,
+# e não precisa haver.
+set -euo pipefail
+
+BINARIO="${1:-}"
+DOMINIO="${CAJUI_DOMAIN:-cajui-finance.duckdns.org}"
+RAIZ=/opt/cajui
+ETC=/etc/cajui
+
+if [[ $EUID -ne 0 ]]; then
+	echo "Rode com sudo: ele instala serviço e mexe em /etc." >&2
+	exit 1
+fi
+if [[ -z "$BINARIO" || ! -f "$BINARIO" ]]; then
+	echo "Uso: sudo ./deploy.sh /caminho/para/cajui-server" >&2
+	exit 1
+fi
+
+passo() { echo; echo "== $*"; }
+
+passo "usuário de serviço"
+# Sem shell e sem casa: se alguém entrar por aqui, não tem para onde ir.
+id -u cajui >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin cajui
+
+passo "pastas"
+install -d -o root -g root -m 0755 "$RAIZ"
+install -d -o root -g root -m 0750 "$ETC"
+install -d -o cajui -g cajui -m 0700 /var/lib/cajui
+
+passo "binário do servidor"
+# Confere o cabeçalho ELF antes de instalar (ADR-003). São quatro bytes de
+# leitura que evitam o dia perdido de subir a arquitetura errada — ou um
+# arquivo que nem é executável, porque o download falhou pela metade.
+magic=$(head -c 4 "$BINARIO" | od -An -tx1 | tr -d ' \n')
+if [[ "$magic" != "7f454c46" ]]; then
+	echo "isto não é um executável ELF: $BINARIO" >&2
+	exit 1
+fi
+arquitetura=$(od -An -tu1 -j 18 -N 1 "$BINARIO" | tr -d ' \n')
+if [[ "$arquitetura" != "62" ]]; then
+	echo "o binário não é x86-64 (e_machine=$arquitetura); esta VM é" >&2
+	exit 1
+fi
+install -o root -g root -m 0755 "$BINARIO" "$RAIZ/cajui-server"
+
+passo "chave que cifra os dados"
+# Ela nasce aqui, na própria máquina, e **nunca existe fora dela**: nem no
+# repositório, nem no PC de ninguém. Se esta chave se perder, o registro de
+# eventos vira ruído — é o backup que salva, e ele sai já cifrado com ela.
+if [[ ! -f "$ETC/cajui-data-key.cred" ]]; then
+	dart_key=$(head -c 32 /dev/urandom | base64 -w0)
+	printf '%s' "$dart_key" |
+		systemd-creds encrypt --name=cajui-data-key - "$ETC/cajui-data-key.cred"
+	unset dart_key
+	chmod 600 "$ETC/cajui-data-key.cred"
+	echo "chave de dados criada e cifrada nesta máquina"
+else
+	echo "chave de dados já existe"
+fi
+
+passo "credencial da IA"
+if [[ ! -f "$ETC/cajui-deepseek-key.cred" ]]; then
+	cat >&2 <<-'AVISO'
+		A chave da DeepSeek ainda não está cifrada nesta máquina.
+		Rode UMA VEZ, e cole a chave quando ele pedir (ela não vai para
+		o histórico do shell nem para arquivo em claro):
+
+		  sudo systemd-ask-password "chave da DeepSeek:" | \
+		    sudo systemd-creds encrypt --name=cajui-deepseek-key - \
+		    /etc/cajui/cajui-deepseek-key.cred
+
+		Sem ela o servidor sobe do mesmo jeito, classificando só pelas
+		regras locais — e o assistente diz que está fora do ar.
+	AVISO
+fi
+
+passo "serviço"
+install -m 0644 "$(dirname "$0")/../deploy/cajui-server.service" \
+	/etc/systemd/system/cajui-server.service
+# A credencial da IA só é exigida quando existe: obrigatória e ausente, o
+# systemd nem deixa o serviço subir — e faltar a chave da IA não pode
+# derrubar o app (RN-752).
+COMPLEMENTO=/etc/systemd/system/cajui-server.service.d
+if [[ -f "$ETC/cajui-deepseek-key.cred" ]]; then
+	install -d -m 0755 "$COMPLEMENTO"
+	cat >"$COMPLEMENTO/10-ia.conf" <<-'UNIDADE'
+		[Service]
+		LoadCredentialEncrypted=cajui-deepseek-key:/etc/cajui/cajui-deepseek-key.cred
+	UNIDADE
+else
+	rm -f "$COMPLEMENTO/10-ia.conf"
+fi
+systemctl daemon-reload
+systemctl enable cajui-server
+systemctl restart cajui-server
+
+passo "Caddy, para o TLS"
+if ! command -v caddy >/dev/null 2>&1; then
+	apt-get update -qq
+	apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https curl
+	curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key |
+		gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+	curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt |
+		tee /etc/apt/sources.list.d/caddy-stable.list >/dev/null
+	apt-get update -qq
+	apt-get install -y -qq caddy
+fi
+install -m 0644 "$(dirname "$0")/../deploy/Caddyfile" /etc/caddy/Caddyfile
+sed -i "s/cajui-finance\.duckdns\.org/$DOMINIO/" /etc/caddy/Caddyfile
+systemctl reload caddy || systemctl restart caddy
+
+passo "conferindo"
+sleep 2
+systemctl is-active --quiet cajui-server && echo "ok  serviço de pé" || {
+	echo "o serviço não subiu:" >&2
+	journalctl -u cajui-server -n 20 --no-pager >&2
+	exit 1
+}
+curl -fsS --max-time 10 http://127.0.0.1:8080/health >/dev/null &&
+	echo "ok  responde por dentro" ||
+	echo "atenção: /health não respondeu por dentro"
+curl -fsS --max-time 20 "https://$DOMINIO/health" >/dev/null &&
+	echo "ok  responde pela internet, com TLS" ||
+	echo "atenção: ainda não responde por fora (o certificado pode estar sendo emitido)"
+
+echo
+echo "Pronto. Rodar de novo não muda nada."

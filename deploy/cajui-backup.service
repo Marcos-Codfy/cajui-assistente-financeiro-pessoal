@@ -1,0 +1,25 @@
+[Unit]
+Description=Cajui — copia o registro cifrado para o Object Storage
+# Sem rede, não adianta tentar.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# O registro **já nasce cifrado** (ADR-005): o backup copia o arquivo como
+# está. A chave não vai junto — ela fica na máquina, e o dono guarda uma
+# cópia fora dela. Backup com a chave ao lado é backup que não protege de
+# quem leva os dois.
+ExecStart=/usr/local/bin/cajui-backup.sh
+# Só leitura do registro e escrita no destino: nada mais.
+#
+# `ProtectSystem=strict` deixa o sistema inteiro somente leitura, então o
+# destino do backup precisa ser declarado — e só ele. Sem esta linha o
+# serviço nem cria a pasta, que foi o que aconteceu na primeira tentativa:
+# a proteção funcionando, e não um defeito.
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+ReadOnlyPaths=/var/lib/cajui
+ReadWritePaths=/var/backups

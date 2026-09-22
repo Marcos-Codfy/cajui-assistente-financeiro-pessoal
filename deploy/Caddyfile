@@ -1,0 +1,37 @@
+# O Caddy termina o TLS e fala com o servidor do Cajui por dentro da máquina.
+#
+# Ele existe por três motivos: emite e renova o certificado do Let's Encrypt
+# sozinho (é isso ou lembrar de renovar a cada 90 dias), fala HTTP/2, e deixa
+# o servidor do Cajui escutando só em 127.0.0.1 — sem porta aberta para a
+# internet que não passe por aqui.
+
+cajui-finance.duckdns.org {
+	encode zstd gzip
+
+	# Cabeçalhos que o navegador obedece. HSTS com um ano: depois da primeira
+	# visita, o navegador se recusa a falar HTTP com este nome.
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		# O servidor só responde JSON; nada aqui carrega script de lugar nenhum.
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# A API. O app Android e a web de consulta batem aqui.
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	log {
+		output file /var/log/caddy/cajui.log {
+			roll_size 10MiB
+			roll_keep 3
+		}
+		# Sem corpo de requisição no log: é onde passariam valores e descrições
+		# (RNF-PRIV: log sem dado financeiro identificável).
+		format json
+	}
+}

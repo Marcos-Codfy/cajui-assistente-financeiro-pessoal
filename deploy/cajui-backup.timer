@@ -1,0 +1,14 @@
+[Unit]
+Description=Cajui — backup diário do registro de eventos
+
+[Timer]
+# Três da manhã, com até uma hora de folga: backup que começa sempre no
+# mesmo segundo em toda máquina do mundo é backup que derruba o servidor
+# de destino.
+OnCalendar=*-*-* 03:00:00
+RandomizedDelaySec=1h
+# Máquina desligada às 3h faz o backup assim que ligar.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

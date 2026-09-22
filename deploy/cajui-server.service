@@ -1,0 +1,73 @@
+# O servidor do Cajui como serviço do sistema.
+#
+# A chave da DeepSeek entra por **credencial cifrada do systemd** (ADR-005):
+# ela fica cifrada no disco, presa a esta máquina, e o systemd a decifra num
+# tmpfs que só este processo enxerga. Nunca existe em variável de ambiente —
+# variável de ambiente vaza em `ps`, em `/proc` e em relatório de erro.
+#
+# O resto são travas de contenção: se um dia alguém conseguir executar código
+# dentro deste processo, ele não tem por onde andar.
+
+[Unit]
+Description=Cajui — servidor do app de controle financeiro
+Documentation=https://github.com/Marcos-Codfy/cajui
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cajui
+Group=cajui
+WorkingDirectory=/opt/cajui
+# O binário recebe o subcomando e a pasta de dados: `serve <pasta>`.
+ExecStart=/opt/cajui/cajui-server serve /var/lib/cajui
+Restart=on-failure
+RestartSec=5s
+
+# Só escuta em 127.0.0.1: quem fala com a internet é o Caddy, que termina o
+# TLS. O servidor nunca é alcançado de fora sem passar por ele.
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+
+# Duas credenciais, ambas cifradas em disco e presas a esta máquina:
+#  - a chave que cifra o registro de eventos (ADR-005). **Sem ela o servidor
+#    não sobe**: é ela que abre os dados.
+#  - a chave da DeepSeek. Sem ela o servidor sobe do mesmo jeito, classificando
+#    só pelas regras locais (RN-752).
+# A da IA entra por um complemento (`.service.d/10-ia.conf`), posto pelo
+# deploy **só quando ela existe**: credencial obrigatória que falta impede o
+# serviço de subir, e faltar a chave da IA não pode derrubar o app.
+LoadCredentialEncrypted=cajui-data-key:/etc/cajui/cajui-data-key.cred
+
+# Onde os dados moram: registro cifrado de eventos (ADR-004 e ADR-005).
+StateDirectory=cajui
+
+# Contenção. Cada linha responde a "e se o processo for tomado?".
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6
+LockPersonality=true
+MemoryDenyWriteExecute=false
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+UMask=0077
+
+# 1 GB de RAM na VM, e o servidor usa dezenas de MB: o teto existe para um
+# defeito não derrubar a máquina inteira junto.
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
