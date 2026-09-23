@@ -31,8 +31,74 @@ final class LedgerSync {
     if (cadastro != null) return (0, cadastro);
     final (remote, failure) = await uplink.remoteEntries();
     if (failure != null) return (0, failure);
-    return await _sendEntries(book, remote);
+    final (sent, refused) = await _sendEntries(book, remote);
+    // O plano e o que entrou vão por último e não interrompem nada: sem eles
+    // o assistente ainda responde quanto saiu — só não responde quanto ainda
+    // cabe nem quanto sobrou de vale.
+    return (
+      sent,
+      refused ??
+          await _sendReversals(book) ??
+          await _sendPlan(book) ??
+          await _sendIncome(book),
+    );
   }
+
+  /// Os estornos (RN-209). Vão **depois** dos lançamentos, e não antes: o
+  /// servidor recusa estorno de lançamento que ele ainda não conhece — e
+  /// faz bem, porque é do lançamento que sai o que resta a estornar.
+  Future<ErrorCode?> _sendReversals(LedgerBook book) async {
+    if (book.reversals.isEmpty) return null;
+    final (known, failure) = await uplink.remoteReversals();
+    if (failure != null) return failure;
+    for (final reversal in book.reversals) {
+      if (known.contains(reversal.id)) continue;
+      final error = await uplink.sendReversal(ReversalCodec.encode(reversal));
+      if (error != null) return error;
+    }
+    return null;
+  }
+
+  /// O que entrou: recebimentos e acertos de saldo do vale (RN-132, RN-123).
+  ///
+  /// Vão como **fatos**, e não como um saldo pronto: o servidor recalcula o
+  /// saldo a partir deles e dos lançamentos, porque número vindo do cliente
+  /// não se usa para responder (T-05, RN-915).
+  Future<ErrorCode?> _sendIncome(LedgerBook book) async {
+    final (remote, failure) = await uplink.remoteIncome();
+    if (failure != null) return failure;
+    for (final receipt in book.receipts) {
+      if (remote.receipts.contains(receipt.id)) continue;
+      final error = await uplink.sendIncome(IncomeCodec.encode(receipt));
+      if (error != null) return error;
+    }
+    return await _sendAdjustments(book, remote.adjustments);
+  }
+
+  Future<ErrorCode?> _sendAdjustments(
+    LedgerBook book,
+    Set<String> known,
+  ) async {
+    for (final acerto in book.voucherAdjustments) {
+      if (known.contains(acerto.id)) continue;
+      final error = await uplink.sendVoucherAdjustment(
+        IncomeCodec.encodeAdjustment(
+          id: acerto.id,
+          adjustment: acerto.amount,
+          on: acerto.on,
+          reason: acerto.reason,
+        ),
+      );
+      if (error != null) return error;
+    }
+    return null;
+  }
+
+  /// Quem ainda não planejou não tem o que mandar, e um plano vazio subindo
+  /// apagaria no servidor o plano que já estava lá.
+  Future<ErrorCode?> _sendPlan(LedgerBook book) async => book.setup.isEmpty
+      ? null
+      : await uplink.sendPlan(MonthSetupCodec.encode(book.setup));
 
   /// O servidor recusa lançamento de categoria que ele não conhece, então as
   /// categorias vão primeiro.

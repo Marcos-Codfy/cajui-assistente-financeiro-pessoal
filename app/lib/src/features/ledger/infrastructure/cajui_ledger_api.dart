@@ -20,6 +20,9 @@ final class CajuiLedgerApi implements LedgerUplink {
   bool get isPaired => true;
 
   @override
+  bool get hasOpenSession => _api.isOpen;
+
+  @override
   Future<(Set<String>, ErrorCode?)> remoteCategories() async {
     final outcome = await _api.authenticated(
       (token) => _api.send('GET', '/v1/categories', token: token),
@@ -27,7 +30,7 @@ final class CajuiLedgerApi implements LedgerUplink {
     final list = outcome.body?['categories'] as List<Object?>? ?? const [];
     return (
       {for (final item in list) '${(item! as Map<String, Object?>)['id']}'},
-      outcome.error,
+      outcome.failure?.code,
     );
   }
 
@@ -39,7 +42,7 @@ final class CajuiLedgerApi implements LedgerUplink {
     final list = outcome.body?['cards'] as List<Object?>? ?? const [];
     return (
       {for (final item in list) '${(item! as Map<String, Object?>)['id']}'},
-      outcome.error,
+      outcome.failure?.code,
     );
   }
 
@@ -48,7 +51,52 @@ final class CajuiLedgerApi implements LedgerUplink {
     final outcome = await _api.authenticated(
       (token) => _api.post('/v1/cards', card, token: token),
     );
-    return outcome.error;
+    return outcome.failure?.code;
+  }
+
+  @override
+  Future<(RemoteIncome, ErrorCode?)> remoteIncome() async {
+    final outcome = await _api.authenticated(
+      (token) => _api.send('GET', '/v1/income', token: token),
+    );
+    return (
+      (
+        receipts: _idsOf(outcome.body?['receipts']),
+        adjustments: _idsOf(outcome.body?['voucherAdjustments']),
+      ),
+      outcome.failure?.code,
+    );
+  }
+
+  static Set<String> _idsOf(Object? list) => {
+    for (final item in (list as List<Object?>? ?? const []))
+      '${(item! as Map<String, Object?>)['id']}',
+  };
+
+  @override
+  Future<ErrorCode?> sendIncome(Map<String, Object?> receipt) async {
+    final outcome = await _api.authenticated(
+      (token) => _api.post('/v1/income', receipt, token: token),
+    );
+    return outcome.failure?.code;
+  }
+
+  @override
+  Future<ErrorCode?> sendVoucherAdjustment(
+    Map<String, Object?> adjustment,
+  ) async {
+    final outcome = await _api.authenticated(
+      (token) => _api.post('/v1/voucher/adjustments', adjustment, token: token),
+    );
+    return outcome.failure?.code;
+  }
+
+  @override
+  Future<ErrorCode?> sendPlan(Map<String, Object?> plan) async {
+    final outcome = await _api.authenticated(
+      (token) => _api.post('/v1/plan', plan, token: token),
+    );
+    return outcome.failure?.code;
   }
 
   @override
@@ -57,7 +105,7 @@ final class CajuiLedgerApi implements LedgerUplink {
       (token) => _api.send('GET', '/v1/entries', token: token),
     );
     final list = outcome.body?['entries'] as List<Object?>? ?? const [];
-    return ({for (final item in list) ..._signed(item)}, outcome.error);
+    return ({for (final item in list) ..._signed(item)}, outcome.failure?.code);
   }
 
   Map<String, String> _signed(Object? item) {
@@ -77,7 +125,7 @@ final class CajuiLedgerApi implements LedgerUplink {
     final outcome = await _api.authenticated(
       (token) => _api.post('/v1/categories', category, token: token),
     );
-    return outcome.error;
+    return outcome.failure?.code;
   }
 
   @override
@@ -85,7 +133,7 @@ final class CajuiLedgerApi implements LedgerUplink {
     final outcome = await _api.authenticated(
       (token) => _api.post('/v1/entries', entry.toJson(), token: token),
     );
-    return outcome.error;
+    return outcome.failure?.code;
   }
 
   @override
@@ -98,7 +146,27 @@ final class CajuiLedgerApi implements LedgerUplink {
         body: entry.toJson(),
       ),
     );
-    return outcome.error;
+    return outcome.failure?.code;
+  }
+
+  @override
+  Future<(Set<String>, ErrorCode?)> remoteReversals() async {
+    final outcome = await _api.authenticated(
+      (token) => _api.send('GET', '/v1/reversals', token: token),
+    );
+    return (_idsOf(outcome.body?['reversals']), outcome.failure?.code);
+  }
+
+  @override
+  Future<ErrorCode?> sendReversal(Map<String, Object?> reversal) async {
+    final outcome = await _api.authenticated(
+      (token) => _api.post(
+        '/v1/entries/${reversal['entryId']}/reversals',
+        reversal,
+        token: token,
+      ),
+    );
+    return outcome.failure?.code;
   }
 
   @override
@@ -106,6 +174,6 @@ final class CajuiLedgerApi implements LedgerUplink {
     final outcome = await _api.authenticated(
       (token) => _api.send('DELETE', '/v1/entries/$id', token: token),
     );
-    return outcome.error;
+    return outcome.failure?.code;
   }
 }

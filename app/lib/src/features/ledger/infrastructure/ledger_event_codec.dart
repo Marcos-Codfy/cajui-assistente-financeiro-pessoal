@@ -1,5 +1,4 @@
 import 'package:api_contract/api_contract.dart';
-import 'package:cajui/src/features/budget/infrastructure/month_setup_codec.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 
 import 'package:cajui/src/features/ledger/infrastructure/debt_codec.dart';
@@ -95,11 +94,12 @@ final class LedgerEventCodec {
     DebtDefined(:final debt) => DebtCodec.encodeDebt(debt),
     DebtInstallmentPaid() => DebtCodec.encodePayment(event),
     MonthClosed(:final close) => MonthCloseCodec.encode(close),
-    VoucherBalanceAdjusted(:final adjustment, :final on, :final reason) => {
-      'adjustmentCents': adjustment.cents,
-      'on': '$on',
-      'reason': reason,
-    },
+    VoucherBalanceAdjusted(:final adjustment) => IncomeCodec.encodeAdjustment(
+      id: adjustment.id,
+      adjustment: adjustment.amount,
+      on: adjustment.on,
+      reason: adjustment.reason,
+    ),
   };
 
   static Map<String, Object?> _encodeReceipt(IncomeReceipt receipt) => {
@@ -155,15 +155,14 @@ final class LedgerEventCodec {
     };
   }
 
+  /// O identificador do acerto vem do próprio fato quando ele está lá, e do
+  /// fato gravado quando não — registro antigo não trazia o campo.
   static VoucherBalanceAdjusted _decodeVoucher(
     String id,
     Map<String, Object?> payload,
   ) {
     return VoucherBalanceAdjusted(
-      id: id,
-      adjustment: Money.fromCents(payload['adjustmentCents']! as int),
-      on: EntryCodec.parseDate(payload['on']! as String),
-      reason: payload['reason']! as String,
+      IncomeCodec.decodeAdjustment(payload, orElse: id),
     );
   }
 
@@ -177,6 +176,10 @@ final class LedgerEventCodec {
       category: categoryOf(request.categoryId),
       today: _endOfTime,
       cardOf: cardOf,
+      // Este registro é deste aparelho, escrito por ele: o valor da parcela
+      // gravado vale, e o plano com juros volta com os juros (BL-054). O
+      // mesmo campo vindo da rede continua sendo ignorado.
+      fromOwnJournal: true,
     ).valueOrNull!;
   }
 }

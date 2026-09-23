@@ -23,6 +23,19 @@ final class LedgerState {
   /// domínio recusa o lançamento inteiro.
   static const cardDefined = 'card.defined';
 
+  /// O tipo do evento de plano do mês definido.
+  ///
+  /// O plano não tem histórico aqui: vale o último que chegou. Sem ele o
+  /// assistente sabe o que já saiu, mas não o que ainda cabe (BL-049).
+  static const planDefined = 'plan.defined';
+
+  /// O tipo do evento de recebimento: salário, crédito do vale, entrada
+  /// avulsa. **Não é lançamento** (RN-132).
+  static const incomeReceived = 'income.received';
+
+  /// O tipo do evento de acerto do saldo do vale (RN-123).
+  static const voucherAdjusted = 'voucher.adjusted';
+
   /// O tipo do evento de lançamento criado.
   static const entryCreated = 'entry.created';
 
@@ -35,9 +48,19 @@ final class LedgerState {
   /// visão (RN-995), mas não some do registro.
   static const entryCancelled = 'entry.cancelled';
 
+  /// O tipo do evento de **estorno**: dinheiro de uma compra que voltou.
+  ///
+  /// Sem ele o servidor contava o gasto inteiro depois de uma devolução, e
+  /// o assistente respondia com um número que o aparelho já sabia errado.
+  static const entryReversed = 'entry.reversed';
+
   final Map<String, Category> _categories = {};
   final Map<String, CreditCard> _cards = {};
   final List<Entry> _entries = [];
+  final Map<String, IncomeReceipt> _receipts = {};
+  final Map<String, Map<String, Object?>> _adjustments = {};
+  final Map<String, Reversal> _reversals = {};
+  MonthSetup _plan = MonthSetup.empty;
 
   /// As categorias, por identificador.
   Map<String, Category> get categories => Map.unmodifiable(_categories);
@@ -47,6 +70,51 @@ final class LedgerState {
 
   /// Os lançamentos, na ordem em que entraram.
   List<Entry> get entries => List.unmodifiable(_entries);
+
+  /// O plano do mês como o aparelho o cadastrou.
+  MonthSetup get plan => _plan;
+
+  /// Os estornos, por identificador.
+  Map<String, Reversal> get reversals => Map.unmodifiable(_reversals);
+
+  /// Os recebimentos, por identificador.
+  Map<String, IncomeReceipt> get receipts => Map.unmodifiable(_receipts);
+
+  /// Os acertos de saldo do vale, por identificador, como foram gravados.
+  Map<String, Map<String, Object?>> get voucherAdjustments =>
+      Map.unmodifiable(_adjustments);
+
+  /// O que entrou em [month], por moeda (RN-111).
+  TenderAmounts receivedIn(BudgetMonth month) => _receipts.values
+      .where((receipt) => month.contains(receipt.receivedOn))
+      .fold(
+        TenderAmounts.zero,
+        (total, receipt) =>
+            total + TenderAmounts.single(receipt.tender, receipt.amount),
+      );
+
+  /// O saldo do vale, **refeito a partir dos fatos**: créditos recebidos,
+  /// menos o que os lançamentos vivos pagaram em vale, mais os acertos
+  /// (RN-120). Ele passa inteiro de um mês para o outro (RN-121).
+  ///
+  /// É derivado, e não guardado ao lado, de propósito: corrigir e cancelar
+  /// um lançamento já mexem na lista de lançamentos, e um saldo guardado
+  /// teria de ser desfeito à mão em cada um desses caminhos.
+  Money get voucherBalance {
+    var total = _adjustments.values.fold(
+      Money.zero,
+      (sum, raw) => sum + Money.fromCents(raw['adjustmentCents']! as int),
+    );
+    for (final receipt in _receipts.values) {
+      if (receipt.tender == Tender.mealVoucher) total += receipt.amount;
+    }
+    for (final entry in _entries) {
+      total -= entry.paidByTender.mealVoucher;
+    }
+    // Registro antigo pode dizer que o vale pagou mais do que tinha; o saldo
+    // para em zero, como na projeção do aparelho (RN-122).
+    return total.isNegative ? Money.zero : total;
+  }
 
   /// Aplica um evento ao estado. Tipo desconhecido é ignorado: um servidor
   /// mais velho consegue subir sobre um registro mais novo.
@@ -58,6 +126,20 @@ final class LedgerState {
       case cardDefined:
         final card = CardCodec.decodeCard(event.payload);
         _cards[card.id] = card;
+      case planDefined:
+        _plan = MonthSetupCodec.decode(event.payload);
+      case incomeReceived:
+        final receipt = IncomeCodec.decode(event.payload);
+        _receipts[receipt.id] = receipt;
+      case voucherAdjusted:
+        _adjustments['${event.payload['id']}'] = event.payload;
+      case entryReversed:
+        // O estorno já foi aceito quando aconteceu; reaplicá-lo não pode
+        // falhar. Lançamento que sumiu da projeção leva o estorno junto.
+        if (entryOf('${event.payload['entryId']}') case final entry?) {
+          final reversal = tryReverse(event.payload, entry).valueOrNull;
+          if (reversal != null) _reversals[reversal.id] = reversal;
+        }
       case entryCreated:
         _entries.add(_replayed(event));
       case entryRevised:
@@ -111,6 +193,20 @@ final class LedgerState {
       cardOf: (id) => _cards[id],
     );
   }
+
+  /// O lançamento [id], ou `null` quando o servidor não o conhece.
+  Entry? entryOf(String id) =>
+      _entries.where((entry) => entry.id == id).firstOrNull;
+
+  /// Aplica as regras do domínio ao estorno descrito por [payload], sobre o
+  /// lançamento [entry]. O servidor confere de novo o que o app já conferiu
+  /// (T-05): o estorno não pode passar do que resta na linha (RN-210).
+  Result<Reversal> tryReverse(Map<String, Object?> payload, Entry entry) =>
+      ReversalCodec.decode(
+        payload,
+        entry: entry,
+        previous: _reversals.values.where((r) => r.entryId == entry.id),
+      );
 
   /// A mesma leitura de data do contrato; fica aqui para as rotas que
   /// recebem data fora de um lançamento.

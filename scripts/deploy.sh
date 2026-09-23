@@ -120,6 +120,20 @@ install -m 0644 "$(dirname "$0")/../deploy/Caddyfile" /etc/caddy/Caddyfile
 sed -i "s/cajui-finance\.duckdns\.org/$DOMINIO/" /etc/caddy/Caddyfile
 systemctl reload caddy || systemctl restart caddy
 
+passo "SSH que aguenta a varredura da porta 22"
+# Vai aqui, e não só na máquina, para uma VM refeita do zero nascer com o
+# conserto. Nunca se recarrega o `sshd` com configuração inválida: `sshd -t`
+# primeiro, e `reload` em vez de `restart`, que mantém as sessões abertas.
+install -m 0644 "$(dirname "$0")/../deploy/sshd-varredura.conf" \
+	/etc/ssh/sshd_config.d/99-cajui-varredura.conf
+if sshd -t; then
+	systemctl reload ssh
+	echo "ok  sshd recarregado"
+else
+	rm -f /etc/ssh/sshd_config.d/99-cajui-varredura.conf
+	echo "atenção: configuração de sshd recusada; nada foi trocado" >&2
+fi
+
 passo "conferindo"
 sleep 2
 systemctl is-active --quiet cajui-server && echo "ok  serviço de pé" || {

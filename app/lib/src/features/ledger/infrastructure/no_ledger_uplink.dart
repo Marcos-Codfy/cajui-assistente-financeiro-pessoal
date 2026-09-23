@@ -13,6 +13,9 @@ final class NoLedgerUplink implements LedgerUplink {
   bool get isPaired => false;
 
   @override
+  bool get hasOpenSession => false;
+
+  @override
   Future<(Set<String>, ErrorCode?)> remoteCategories() async =>
       (const <String>{}, ErrorCode.auth03);
 
@@ -22,6 +25,25 @@ final class NoLedgerUplink implements LedgerUplink {
 
   @override
   Future<ErrorCode?> sendCard(Map<String, Object?> card) async =>
+      ErrorCode.auth03;
+
+  @override
+  Future<(RemoteIncome, ErrorCode?)> remoteIncome() async => (
+    (receipts: const <String>{}, adjustments: const <String>{}),
+    ErrorCode.auth03,
+  );
+
+  @override
+  Future<ErrorCode?> sendIncome(Map<String, Object?> receipt) async =>
+      ErrorCode.auth03;
+
+  @override
+  Future<ErrorCode?> sendVoucherAdjustment(
+    Map<String, Object?> adjustment,
+  ) async => ErrorCode.auth03;
+
+  @override
+  Future<ErrorCode?> sendPlan(Map<String, Object?> plan) async =>
       ErrorCode.auth03;
 
   @override
@@ -38,6 +60,14 @@ final class NoLedgerUplink implements LedgerUplink {
 
   @override
   Future<ErrorCode?> reviseEntry(CreateEntryRequest entry) async =>
+      ErrorCode.auth03;
+
+  @override
+  Future<(Set<String>, ErrorCode?)> remoteReversals() async =>
+      (const <String>{}, ErrorCode.auth03);
+
+  @override
+  Future<ErrorCode?> sendReversal(Map<String, Object?> reversal) async =>
       ErrorCode.auth03;
 
   @override

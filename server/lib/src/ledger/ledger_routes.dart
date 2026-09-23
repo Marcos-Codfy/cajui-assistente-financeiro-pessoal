@@ -36,10 +36,14 @@ final class LedgerRoutes {
     ..post('/categories', _createCategory)
     ..get('/cards', _listCards)
     ..post('/cards', _createCard)
+    ..get('/plan', _readPlan)
+    ..post('/plan', _definePlan)
     ..get('/entries', _listEntries)
     ..post('/entries', _createEntry)
     ..put('/entries/<id>', _reviseEntry)
-    ..delete('/entries/<id>', _cancelEntry);
+    ..delete('/entries/<id>', _cancelEntry)
+    ..post('/entries/<id>/reversals', _reverseEntry)
+    ..get('/reversals', _listReversals);
 
   /// A âncora contra o corte do fim do registro (T-39): o app guarda o maior
   /// `seq` que já viu, e estranha um servidor que sabe menos do que ele.
@@ -115,22 +119,39 @@ final class LedgerRoutes {
     return Responses.json({'id': card.id}, status: 201);
   }
 
+  Response _readPlan(Request request) =>
+      Responses.json(MonthSetupCodec.encode(state.plan));
+
+  /// O plano inteiro de uma vez, e não campo a campo: é assim que ele vive no
+  /// aparelho, e mandar o conjunto evita um servidor com meio plano.
+  ///
+  /// A chave sai do próprio conteúdo, como na correção de lançamento:
+  /// reenviar o mesmo plano não cria fato novo, e um plano diferente cria.
+  Future<Response> _definePlan(Request request) async {
+    final setup = MonthSetupCodec.read(await JsonBody.read(request));
+    final payload = MonthSetupCodec.encode(setup);
+    final event = await store.append(
+      id: 'plan-${_fingerprint(payload)}',
+      type: LedgerState.planDefined,
+      payload: payload,
+    );
+    state.apply(event);
+    return Responses.json({'seq': event.seq});
+  }
+
   Response _listEntries(Request request) {
     final month = request.url.queryParameters['month'];
     final entries = state.entries.where(
       (entry) => month == null || '${entry.occurredOn.budgetMonth}' == month,
     );
+    // O lançamento **inteiro**, pelo mesmo codec que o app usa para gravar.
+    // Antes saíam só valor, data e categoria — e sem as linhas de pagamento
+    // não dá para saber o que foi dinheiro e o que foi vale, que é a regra
+    // central do produto (RN-111). A web precisa reconstruir o livro, não um
+    // resumo dele.
     return Responses.json({
       'entries': [
-        for (final entry in entries)
-          {
-            'id': entry.id,
-            'description': entry.description,
-            'amountCents': entry.amount.cents,
-            'occurredOn': '${entry.occurredOn}',
-            'categoryId': entry.categoryId,
-            'isExceptional': entry.isExceptional,
-          },
+        for (final entry in entries) EntryCodec.fromEntry(entry).toJson(),
       ],
     });
   }
@@ -177,6 +198,36 @@ final class LedgerRoutes {
     );
     state.apply(event);
     return Responses.json({'id': id});
+  }
+
+  Response _listReversals(Request request) => Responses.json({
+    'reversals': [
+      for (final reversal in state.reversals.values)
+        ReversalCodec.encode(reversal),
+    ],
+  });
+
+  /// O dinheiro de uma compra voltou (RN-209).
+  ///
+  /// Não altera o lançamento original: é fato próprio, e o servidor confere
+  /// de novo se ainda resta o que estornar naquela linha (RN-210, T-05).
+  Future<Response> _reverseEntry(Request request, String id) async {
+    final payload = ReversalCodec.read(await JsonBody.read(request));
+    if (payload['entryId'] != id) {
+      return Responses.error(request, ErrorCode.req02);
+    }
+    final entry = state.entryOf(id);
+    if (entry == null) return Responses.error(request, ErrorCode.req02);
+    final result = state.tryReverse(payload, entry);
+    final failure = result.failureOrNull;
+    if (failure != null) return _refuse(request, failure);
+    final event = await store.append(
+      id: 'reversal-${payload['id']}',
+      type: LedgerState.entryReversed,
+      payload: payload,
+    );
+    state.apply(event);
+    return Responses.json({'id': payload['id']}, status: 201);
   }
 
   /// Cancelar não apaga: grava o fato de que aquele lançamento não vale mais.

@@ -50,6 +50,7 @@ List<Override> testOverrides({
   EventStore? captureStore,
   AssistantGateway? assistant,
   PreferencesStore? preferences,
+  LedgerUplink? uplink,
 }) {
   var next = 0;
   return [
@@ -63,7 +64,7 @@ List<Override> testOverrides({
     ),
     // O teste roda como celular cadastrado: é lá que a camada local
     // responde, e o livro não sobe para lugar nenhum.
-    ledgerUplinkProvider.overrideWithValue(const _PairedUplink()),
+    ledgerUplinkProvider.overrideWithValue(uplink ?? const _PairedUplink()),
     speechInputProvider.overrideWithValue(const NoSpeechInput()),
     ..._extras(preferences),
   ];
@@ -101,6 +102,11 @@ final class _PairedUplink implements LedgerUplink {
   @override
   bool get isPaired => true;
 
+  /// Sem sessão aberta: o teste de tela não sobe nada sozinho, e continua
+  /// medindo só o que a tela faz.
+  @override
+  bool get hasOpenSession => false;
+
   @override
   Future<(Set<String>, ErrorCode?)> remoteCategories() async =>
       (const <String>{}, null);
@@ -120,10 +126,32 @@ final class _PairedUplink implements LedgerUplink {
   Future<ErrorCode?> sendCard(Map<String, Object?> card) async => null;
 
   @override
+  Future<(RemoteIncome, ErrorCode?)> remoteIncome() async =>
+      ((receipts: const <String>{}, adjustments: const <String>{}), null);
+
+  @override
+  Future<ErrorCode?> sendIncome(Map<String, Object?> receipt) async => null;
+
+  @override
+  Future<ErrorCode?> sendVoucherAdjustment(
+    Map<String, Object?> adjustment,
+  ) async => null;
+
+  @override
+  Future<ErrorCode?> sendPlan(Map<String, Object?> plan) async => null;
+
+  @override
   Future<ErrorCode?> sendEntry(CreateEntryRequest entry) async => null;
 
   @override
   Future<ErrorCode?> reviseEntry(CreateEntryRequest entry) async => null;
+
+  @override
+  Future<(Set<String>, ErrorCode?)> remoteReversals() async =>
+      (const <String>{}, null);
+
+  @override
+  Future<ErrorCode?> sendReversal(Map<String, Object?> reversal) async => null;
 
   @override
   Future<ErrorCode?> cancelEntry(String id) async => null;

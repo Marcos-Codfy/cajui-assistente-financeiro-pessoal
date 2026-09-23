@@ -1,5 +1,4 @@
 import 'package:cajui/src/features/budget/application/close_revision.dart';
-import 'package:cajui/src/features/budget/application/month_setup.dart';
 import 'package:cajui/src/features/ledger/application/correction_guard.dart';
 import 'package:cajui/src/features/ledger/application/default_catalog.dart';
 import 'package:cajui/src/features/ledger/application/entry_changes.dart';
@@ -7,6 +6,8 @@ import 'package:cajui/src/features/ledger/application/entry_draft.dart';
 import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
+import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
+import 'package:cajui/src/features/ledger/application/quiet_sync.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,7 +56,9 @@ class LedgerController extends AsyncNotifier<LedgerBook> {
       origin: origin,
       description: draft.description.trim(),
       amount: Money.fromCents(draft.amountCents),
-      occurredOn: draft.occurredOn,
+      // `isComplete` já garantiu os dois: o rascunho não chega aqui sem
+      // data nem sem categoria.
+      occurredOn: draft.occurredOn!,
       category: draft.category!,
       paymentLines: draft.lines,
       today: ref.read(clockProvider).today(),
@@ -139,11 +142,15 @@ class LedgerController extends AsyncNotifier<LedgerBook> {
   InstallmentPlan? _planOf(EntryDraft draft, LedgerBook book) {
     final card = book.cardOf(draft.method?.id ?? '');
     if (card == null || draft.installmentCount < 2) return null;
+    final each = draft.installmentAmountCents;
     return InstallmentPlan.forPurchase(
       card: card,
-      purchasedOn: draft.occurredOn,
+      purchasedOn: draft.occurredOn!,
       principal: Money.fromCents(draft.amountCents),
       count: draft.installmentCount,
+      // Parcela informada só quando ela **não** é o total dividido: aí a
+      // diferença é juros, e o domínio a guarda como tal (RN-314).
+      installmentAmount: each == null ? null : Money.fromCents(each),
     );
   }
 
@@ -232,10 +239,12 @@ class LedgerController extends AsyncNotifier<LedgerBook> {
     await _commit(
       book,
       VoucherBalanceAdjusted(
-        id: 'voucher-adjust-${ref.read(newIdProvider)()}',
-        adjustment: adjustment,
-        on: ref.read(clockProvider).today(),
-        reason: reason,
+        VoucherAdjustment(
+          id: ref.read(newIdProvider)(),
+          amount: adjustment,
+          on: ref.read(clockProvider).today(),
+          reason: reason,
+        ),
       ),
     );
   }
@@ -273,7 +282,11 @@ class LedgerController extends AsyncNotifier<LedgerBook> {
       next = next.apply(revision);
       state = AsyncData(next);
     }
+    quietSync.schedule(next);
   }
+
+  /// A cópia para o servidor, que acontece sozinha e não aparece na tela.
+  late final QuietSync quietSync = QuietSync(ref.read(ledgerUplinkProvider));
 }
 
 /// O livro de lançamentos em vigor.

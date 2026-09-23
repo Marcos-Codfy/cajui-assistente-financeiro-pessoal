@@ -21,27 +21,25 @@ final class AssistantContext {
     required LocalDate today,
     required Iterable<Entry> entries,
     required Map<String, Category> categories,
+    Iterable<Reversal> reversals = const [],
+    MonthSetup plan = MonthSetup.empty,
+    TenderAmounts received = TenderAmounts.zero,
+    Money voucherBalance = Money.zero,
   }) {
     final month = today.budgetMonth;
-    final byCategory = <String, TenderAmounts>{};
-    for (final entry in entries) {
-      final known = byCategory[entry.categoryId] ?? TenderAmounts.zero;
-      byCategory[entry.categoryId] = known + entry.spentIn(month);
-    }
-    final total = byCategory.values.fold(TenderAmounts.zero, (a, b) => a + b);
-    final labelled = [
-      for (final MapEntry(key: id, value: spent) in byCategory.entries)
-        // Nome de categoria é texto do usuário: passa pelo mascaramento
-        // antes de sair (RN-919).
-        ('Gasto em ${PiiRedactor.redact(categories[id]?.name ?? id)}', spent),
-      ('Gasto do mês', total),
-    ];
     return AssistantContext._(
       today: today,
       month: month,
       numbers: _numbered([
-        for (final (label, amounts) in labelled)
+        for (final (label, amounts) in _spent(
+          month,
+          entries,
+          categories,
+          reversals,
+        ))
           ..._byTender(label, month, amounts),
+        ..._planned(month, plan),
+        ..._received(month, received, voucherBalance),
       ]),
     );
   }
@@ -64,13 +62,65 @@ final class AssistantContext {
   /// Os números do contexto, cada um com origem, natureza e período.
   final List<ContextNumber> numbers;
 
+  /// O gasto do mês, por categoria e no total (RN-912).
+  static List<(String, TenderAmounts)> _spent(
+    BudgetMonth month,
+    Iterable<Entry> entries,
+    Map<String, Category> categories,
+    Iterable<Reversal> reversals,
+  ) {
+    final byCategory = <String, TenderAmounts>{};
+    for (final entry in entries) {
+      final known = byCategory[entry.categoryId] ?? TenderAmounts.zero;
+      byCategory[entry.categoryId] = known + entry.spentIn(month);
+    }
+    _subtract(byCategory, month, entries, reversals);
+    return [
+      for (final MapEntry(key: id, value: spent) in byCategory.entries)
+        // Nome de categoria é texto do usuário: passa pelo mascaramento
+        // antes de sair (RN-919).
+        ('Gasto em ${PiiRedactor.redact(categories[id]?.name ?? id)}', spent),
+      (
+        'Gasto do mês',
+        byCategory.values.fold(TenderAmounts.zero, (a, b) => a + b),
+      ),
+    ];
+  }
+
+  /// O estorno reduz o gasto da categoria **no mês em que o dinheiro
+  /// voltou** (RN-209), e pela moeda em que voltou (RN-211). Sem isto o
+  /// servidor contava a compra devolvida inteira, e o assistente respondia
+  /// um número que o aparelho já sabia errado.
+  static void _subtract(
+    Map<String, TenderAmounts> byCategory,
+    BudgetMonth month,
+    Iterable<Entry> entries,
+    Iterable<Reversal> reversals,
+  ) {
+    final categoryOf = {
+      for (final entry in entries) entry.id: entry.categoryId,
+    };
+    for (final reversal in reversals) {
+      if (!month.contains(reversal.occurredOn)) continue;
+      final category = categoryOf[reversal.entryId];
+      if (category == null) continue;
+      final back = TenderAmounts.single(
+        reversal.line.kind.tender,
+        reversal.line.amount,
+      );
+      byCategory[category] =
+          (byCategory[category] ?? TenderAmounts.zero) - back;
+    }
+  }
+
   /// Um número por moeda, e só das moedas com gasto: o contexto não tem campo
   /// de total que some dinheiro e vale.
   static Iterable<ContextNumber> _byTender(
     String label,
     BudgetMonth month,
-    TenderAmounts amounts,
-  ) sync* {
+    TenderAmounts amounts, {
+    ContextNumberKind kind = ContextNumberKind.fact,
+  }) sync* {
     for (final tender in Tender.values) {
       final amount = amounts.of(tender);
       if (amount.isZero) continue;
@@ -78,11 +128,63 @@ final class AssistantContext {
       yield ContextNumber(
         id: '',
         label: '$label, $currency',
-        kind: ContextNumberKind.fact,
+        kind: kind,
         period: '$month',
         amount: amount,
       );
     }
+  }
+
+  /// O que o mês **previa**, ao lado do que já aconteceu (RN-918).
+  ///
+  /// São quatro números, e não quarenta: o contexto cresce com a existência
+  /// do plano, não com o tamanho dele — quem tem trinta contas fixas manda o
+  /// mesmo tanto de texto que quem tem três.
+  static Iterable<ContextNumber> _planned(
+    BudgetMonth month,
+    MonthSetup plan,
+  ) sync* {
+    final ceiling = plan.variableBudgets.fold(
+      TenderAmounts.zero,
+      (total, budget) =>
+          total +
+          TenderAmounts.single(
+            // O teto de uma categoria que o vale paga é teto **de vale**:
+            // somar as duas moedas num teto só é o erro que a RN-111 proíbe.
+            budget.voucherEligible ? Tender.mealVoucher : Tender.cash,
+            budget.range.max,
+          ),
+    );
+    for (final (label, amounts) in [
+      ('Renda planejada', TenderAmounts(cash: plan.cashIncome)),
+      ('Contas fixas planejadas', TenderAmounts(cash: plan.fixedTotal)),
+      ('Parcelas previstas', TenderAmounts(cash: plan.debtInstallments)),
+      ('Teto dos gastos variáveis', ceiling),
+    ]) {
+      yield* _byTender(label, month, amounts, kind: ContextNumberKind.plan);
+    }
+  }
+
+  /// O que **entrou** e o que sobrou de vale.
+  ///
+  /// Os dois são fato, e não plano: o recebido vale no lugar do esperado no
+  /// mês em que foi recebido (RN-131), e o saldo do vale é o que existe
+  /// agora. O saldo não leva período porque não é do mês: ele passa inteiro
+  /// de um mês para o outro (RN-121).
+  static Iterable<ContextNumber> _received(
+    BudgetMonth month,
+    TenderAmounts received,
+    Money voucherBalance,
+  ) sync* {
+    yield* _byTender('Renda recebida', month, received);
+    if (voucherBalance.isZero) return;
+    yield ContextNumber(
+      id: '',
+      label: 'Saldo do vale hoje',
+      kind: ContextNumberKind.fact,
+      period: 'acumulado',
+      amount: voucherBalance,
+    );
   }
 
   /// Identificadores curtos e em sequência (`n1`, `n2`…): é por eles que a
