@@ -57,9 +57,11 @@ final class LedgerState {
   final Map<String, Category> _categories = {};
   final Map<String, CreditCard> _cards = {};
   final List<Entry> _entries = [];
+  final Set<String> _cancelled = {};
   final Map<String, IncomeReceipt> _receipts = {};
   final Map<String, Map<String, Object?>> _adjustments = {};
   final Map<String, Reversal> _reversals = {};
+  final Map<String, DeviceFact> _facts = {};
   MonthSetup _plan = MonthSetup.empty;
 
   /// As categorias, por identificador.
@@ -71,8 +73,19 @@ final class LedgerState {
   /// Os lançamentos, na ordem em que entraram.
   List<Entry> get entries => List.unmodifiable(_entries);
 
+  /// Os lançamentos que algum aparelho cancelou. Ficam listados para os
+  /// outros aparelhos cancelarem também, em vez de mandá-los de volta
+  /// (BL-062).
+  Set<String> get cancelledIds => Set.unmodifiable(_cancelled);
+
   /// O plano do mês como o aparelho o cadastrou.
   MonthSetup get plan => _plan;
+
+  /// Os fatos que só o aparelho interpreta — fatura paga, dívida, parcela
+  /// de dívida, mês fechado —, na ordem em que chegaram. O servidor não
+  /// faz conta com eles: guarda para o outro celular ter de onde trazer
+  /// (ADR-019).
+  List<DeviceFact> get facts => List.unmodifiable(_facts.values);
 
   /// Os estornos, por identificador.
   Map<String, Reversal> get reversals => Map.unmodifiable(_reversals);
@@ -100,20 +113,42 @@ final class LedgerState {
   /// É derivado, e não guardado ao lado, de propósito: corrigir e cancelar
   /// um lançamento já mexem na lista de lançamentos, e um saldo guardado
   /// teria de ser desfeito à mão em cada um desses caminhos.
-  Money get voucherBalance {
-    var total = _adjustments.values.fold(
-      Money.zero,
-      (sum, raw) => sum + Money.fromCents(raw['adjustmentCents']! as int),
-    );
+  Money get voucherBalance => voucher.balance;
+
+  /// A conta do vale, pela **mesma regra do aparelho**: a do domínio. A
+  /// ordem dos fatos não muda o resultado, e o que passar do saldo fica a
+  /// descoberto em vez de sumir (RN-124). O estorno em vale devolve saldo
+  /// (RN-211) — só o de lançamento vivo: cancelado leva os estornos junto.
+  VoucherAccount get voucher {
+    var account = VoucherAccount();
+    for (final raw in _adjustments.values) {
+      account = account.adjust(Money.fromCents(raw['adjustmentCents']! as int));
+    }
     for (final receipt in _receipts.values) {
-      if (receipt.tender == Tender.mealVoucher) total += receipt.amount;
+      if (receipt.tender != Tender.mealVoucher) continue;
+      account = account.credit(receipt.amount);
     }
     for (final entry in _entries) {
-      total -= entry.paidByTender.mealVoucher;
+      account = account.settle(entry.paidByTender.mealVoucher);
     }
-    // Registro antigo pode dizer que o vale pagou mais do que tinha; o saldo
-    // para em zero, como na projeção do aparelho (RN-122).
-    return total.isNegative ? Money.zero : total;
+    for (final reversal in _reversals.values) {
+      if (!_stillOnVoucher(reversal)) continue;
+      account = account.reverse(reversal.line.amount);
+    }
+    return account;
+  }
+
+  /// Se o estorno ainda devolve saldo ao vale: foi no vale, o lançamento
+  /// está vivo e **continua pago por ali**. Lançamento corrigido para outra
+  /// forma de pagamento não tem mais o que devolver ao vale — e o servidor
+  /// aceita a correção sem conferir os estornos, que no aparelho é papel
+  /// do `CorrectionGuard`.
+  bool _stillOnVoucher(Reversal reversal) {
+    if (reversal.line.tender != Tender.mealVoucher) return false;
+    final lines = entryOf(reversal.entryId)?.paymentLines ?? const [];
+    return lines.any(
+      (line) => line.paymentMethodId == reversal.line.paymentMethodId,
+    );
   }
 
   /// Aplica um evento ao estado. Tipo desconhecido é ignorado: um servidor
@@ -127,12 +162,48 @@ final class LedgerState {
         final card = CardCodec.decodeCard(event.payload);
         _cards[card.id] = card;
       case planDefined:
-        _plan = MonthSetupCodec.decode(event.payload);
+        // O plano mais novo pelo carimbo vence, e não o que chegou por
+        // último: dois celulares sincronizam em horas diferentes, e o que
+        // sincroniza tarde não pode apagar a edição mais recente do outro.
+        final incoming = MonthSetupCodec.decode(event.payload);
+        if (!_plan.isNewerThan(incoming)) _plan = incoming;
       case incomeReceived:
         final receipt = IncomeCodec.decode(event.payload);
         _receipts[receipt.id] = receipt;
       case voucherAdjusted:
         _adjustments['${event.payload['id']}'] = event.payload;
+      case entryCreated || entryRevised || entryCancelled || entryReversed:
+        _applyEntry(event);
+      case final type when DeviceFact.types.contains(type):
+        final id = '${event.payload['id']}';
+        _facts.putIfAbsent(id, () => _factOf(event));
+    }
+  }
+
+  /// O fato do aparelho como foi gravado: o evento leva o identificador e
+  /// o conteúdo do fato lado a lado.
+  static DeviceFact _factOf(StoredEvent event) => DeviceFact(
+    id: '${event.payload['id']}',
+    type: event.type,
+    payload: (event.payload['payload']! as Map).cast<String, Object?>(),
+  );
+
+  /// Os fatos que mexem nos lançamentos: criar, corrigir, cancelar, estornar.
+  void _applyEntry(StoredEvent event) {
+    switch (event.type) {
+      case entryCreated:
+        // Recriar o que já foi cancelado não acontece pela rota — ela recusa
+        // —, mas o registro é a fonte da verdade, e a projeção não pode
+        // depender de a rota ter existido.
+        final id = '${event.payload['id']}';
+        if (!_cancelled.contains(id) && entryOf(id) == null) {
+          _entries.add(_replayed(event));
+        }
+      case entryRevised:
+        _replace(_replayed(event));
+      case entryCancelled:
+        _entries.removeWhere((entry) => entry.id == event.payload['id']);
+        _cancelled.add('${event.payload['id']}');
       case entryReversed:
         // O estorno já foi aceito quando aconteceu; reaplicá-lo não pode
         // falhar. Lançamento que sumiu da projeção leva o estorno junto.
@@ -140,23 +211,24 @@ final class LedgerState {
           final reversal = tryReverse(event.payload, entry).valueOrNull;
           if (reversal != null) _reversals[reversal.id] = reversal;
         }
-      case entryCreated:
-        _entries.add(_replayed(event));
-      case entryRevised:
-        _replace(_replayed(event));
-      case entryCancelled:
-        _entries.removeWhere((entry) => entry.id == event.payload['id']);
     }
   }
 
   /// Põe [entry] no lugar da versão anterior, **na mesma posição**: corrigir
   /// um lançamento não o manda para o fim da lista.
+  ///
+  /// Versão mais velha que a que está não entra: o outro aparelho corrigiu
+  /// depois, e é a correção dele que vale (BL-062). A rota já recusa isso,
+  /// mas o registro é a fonte da verdade, e a projeção não pode depender
+  /// de a rota ter existido.
   void _replace(Entry entry) {
+    if (_cancelled.contains(entry.id)) return;
     final at = _entries.indexWhere((existing) => existing.id == entry.id);
     if (at < 0) {
       _entries.add(entry);
       return;
     }
+    if (_entries[at].isNewerThan(entry)) return;
     _entries[at] = entry;
   }
 
@@ -187,9 +259,10 @@ final class LedgerState {
       request,
       category: _categories[request.categoryId]!,
       today: today,
-      // Sem isto, toda compra parcelada é recusada: o plano de parcelas é
-      // **recalculado** a partir do cartão (T-05, nunca se confia na parcela
-      // que o app mandou), e sem o cartão não há de onde recalcular.
+      // Sem isto, toda compra parcelada é recusada: as datas das parcelas
+      // são **recalculadas** a partir do cartão (RN-311), e sem o cartão
+      // não há de onde recalcular. O valor da parcela é aceito só depois
+      // de conferido pelo codec (BL-063).
       cardOf: (id) => _cards[id],
     );
   }

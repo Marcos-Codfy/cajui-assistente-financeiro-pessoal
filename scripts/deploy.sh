@@ -58,13 +58,37 @@ passo "chave que cifra os dados"
 # Ela nasce aqui, na própria máquina, e **nunca existe fora dela**: nem no
 # repositório, nem no PC de ninguém. Se esta chave se perder, o registro de
 # eventos vira ruído — é o backup que salva, e ele sai já cifrado com ela.
-if [[ ! -f "$ETC/cajui-data-key.cred" ]]; then
+if [[ -n "${CAJUI_DATA_KEY_FILE:-}" && -f "$ETC/cajui-data-key.cred" ]]; then
+	# Ignorar calado seria o pior: a máquina ficaria com uma chave, os
+	# backups com outra, e o dono achando que restaurou.
+	echo "esta máquina JÁ TEM uma chave de dados: a do arquivo não foi usada." >&2
+	echo "Restaurar exige máquina sem chave; veja o runbook, Se a VM sumir." >&2
+	exit 1
+fi
+if [[ -n "${CAJUI_DATA_KEY_FILE:-}" ]]; then
+	# Restauração numa máquina nova: a chave que o dono guardou entra por
+	# arquivo. Conferida antes de valer — arquivo errado, vazio ou salvo
+	# pelo Windows em outro formato não pode virar uma credencial que
+	# depois impede o conserto.
+	chave=$(tr -d '[:space:]\357\273\277' <"$CAJUI_DATA_KEY_FILE")
+	if [[ ! "$chave" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
+		echo "o arquivo não traz uma chave de dados: são 44 caracteres." >&2
+		exit 1
+	fi
+	printf '%s' "$chave" |
+		systemd-creds encrypt --name=cajui-data-key - "$ETC/cajui-data-key.novo"
+	unset chave
+	chmod 600 "$ETC/cajui-data-key.novo"
+	mv "$ETC/cajui-data-key.novo" "$ETC/cajui-data-key.cred"
+	echo "chave de dados restaurada do arquivo informado"
+elif [[ ! -f "$ETC/cajui-data-key.cred" ]]; then
 	dart_key=$(head -c 32 /dev/urandom | base64 -w0)
 	printf '%s' "$dart_key" |
 		systemd-creds encrypt --name=cajui-data-key - "$ETC/cajui-data-key.cred"
 	unset dart_key
 	chmod 600 "$ETC/cajui-data-key.cred"
 	echo "chave de dados criada e cifrada nesta máquina"
+	echo "ATENÇÃO: guarde uma cópia dela fora daqui (runbook, A chave dos dados)"
 else
 	echo "chave de dados já existe"
 fi
@@ -105,6 +129,17 @@ systemctl daemon-reload
 systemctl enable cajui-server
 systemctl restart cajui-server
 
+passo "backup diário"
+# Vai aqui para o backup nunca ficar para trás do resto: script e unidades
+# sobem junto com o servidor, e a VM refeita do zero já nasce com eles.
+install -m 0755 "$(dirname "$0")/cajui-backup.sh" /usr/local/bin/cajui-backup.sh
+install -m 0644 "$(dirname "$0")/../deploy/cajui-backup.service" \
+	/etc/systemd/system/cajui-backup.service
+install -m 0644 "$(dirname "$0")/../deploy/cajui-backup.timer" \
+	/etc/systemd/system/cajui-backup.timer
+systemctl daemon-reload
+systemctl enable --now cajui-backup.timer
+
 passo "Caddy, para o TLS"
 if ! command -v caddy >/dev/null 2>&1; then
 	apt-get update -qq
@@ -116,9 +151,18 @@ if ! command -v caddy >/dev/null 2>&1; then
 	apt-get update -qq
 	apt-get install -y -qq caddy
 fi
-install -m 0644 "$(dirname "$0")/../deploy/Caddyfile" /etc/caddy/Caddyfile
-sed -i "s/cajui-finance\.duckdns\.org/$DOMINIO/" /etc/caddy/Caddyfile
-systemctl reload caddy || systemctl restart caddy
+# O arquivo é conferido **antes** de entrar no lugar do que está
+# funcionando. Sem isto, um Caddyfile com erro falhava no `reload`, caía
+# no `restart`, e o `restart` derrubava o HTTPS sem conseguir subir de
+# novo. O `sshd`, logo abaixo, já fazia assim.
+if caddy validate --adapter caddyfile \
+	--config "$(dirname "$0")/../deploy/Caddyfile" >/dev/null 2>&1; then
+	install -m 0644 "$(dirname "$0")/../deploy/Caddyfile" /etc/caddy/Caddyfile
+	sed -i "s/cajui-finance\.duckdns\.org/$DOMINIO/" /etc/caddy/Caddyfile
+	systemctl reload caddy || systemctl restart caddy
+else
+	echo "atenção: o Caddyfile novo não passa na conferência; o antigo continua valendo" >&2
+fi
 
 passo "SSH que aguenta a varredura da porta 22"
 # Vai aqui, e não só na máquina, para uma VM refeita do zero nascer com o
@@ -147,6 +191,14 @@ curl -fsS --max-time 10 http://127.0.0.1:8080/health >/dev/null &&
 curl -fsS --max-time 20 "https://$DOMINIO/health" >/dev/null &&
 	echo "ok  responde pela internet, com TLS" ||
 	echo "atenção: ainda não responde por fora (o certificado pode estar sendo emitido)"
+
+# A chave em claro só some depois de o serviço subir com ela: destruída
+# antes, um tropeço no meio deixaria a máquina sem chave e o dono sem
+# arquivo.
+if [[ -n "${CAJUI_DATA_KEY_FILE:-}" && -f "${CAJUI_DATA_KEY_FILE}" ]]; then
+	shred -u "$CAJUI_DATA_KEY_FILE"
+	echo "ok  o arquivo com a chave em claro foi destruído"
+fi
 
 echo
 echo "Pronto. Rodar de novo não muda nada."

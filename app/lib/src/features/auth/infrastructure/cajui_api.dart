@@ -53,20 +53,39 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
   final DateTime Function() _now;
 
   ServerSession? _session;
+  bool _refused = false;
 
-  /// Onde o servidor do Cajui mora. É um nome, e nunca um IP: o endereço da
-  /// VM muda quando ela é parada e ligada de novo.
+  @override
+  bool get isRefused => _refused;
+
+  /// Onde o servidor mora: um nome, nunca um IP — o da VM muda ao religar.
   static final Uri production = Uri.parse('https://cajui-finance.duckdns.org');
 
   /// Quanto tempo se espera pelo servidor antes de desistir.
   static const timeout = Duration(seconds: 20);
 
-  /// Uma falha que nasceu **no aparelho** — sem rede, Keystore recusando —
-  /// e por isso sem `ref`: não há ocorrência no registro do servidor.
+  /// Uma falha nascida **no aparelho** — sem rede, Keystore recusando —,
+  /// sem `ref`: não há ocorrência no registro do servidor.
   static ApiError _local(ErrorCode code) => ApiError(code: code, ref: '');
 
   /// Se há sessão aberta agora.
   bool get isOpen => _session?.isValidAt(_now()) ?? false;
+
+  @override
+  bool get hasSession => isOpen;
+
+  /// Abre a sessão **sem perguntar nada a ninguém**, se a chave do dia
+  /// ainda estiver liberada, e diz se há sessão (BL-061). Aparelho que o
+  /// servidor já recusou não insiste: o que falta a ele é o cadastro.
+  Future<bool> openQuietly() async {
+    if (isOpen || !_keys.exists || _refused) return isOpen;
+    final outcome = await _withKey(() async {
+      final probe = await _keys.signQuietly(Uint8List(1));
+      if (probe.isNotEmpty) return await _open(quietly: true);
+      return (body: null, failure: _local(ErrorCode.auth02));
+    });
+    return outcome.failure == null && isOpen;
+  }
 
   /// Cadastra este aparelho com o código mostrado pelo servidor. Código
   /// errado, usado ou vencido volta como `E-AUTH-04` (RN-906).
@@ -81,6 +100,7 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
         'publicKey': base64Encode(publicKey),
       });
     });
+    if (outcome.failure == null) _refused = false;
     return outcome.failure?.code;
   }
 
@@ -93,19 +113,13 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
       return (
         [
           for (final device in (body['devices'] as List?) ?? const [])
-            if (device is Map) _device(device.cast<String, Object?>()),
+            if (device is Map) KnownDevice.read(device),
         ],
         null,
       );
     }
     return (const <KnownDevice>[], outcome.failure?.code);
   }
-
-  KnownDevice _device(Map<String, Object?> json) => KnownDevice(
-    id: json['id'] as String? ?? '',
-    name: json['name'] as String? ?? 'Aparelho',
-    isWeb: json['kind'] == 'web',
-  );
 
   @override
   Future<(DeviceInvite?, ErrorCode?)> invite() => _invite('/v1/devices/codes');
@@ -171,7 +185,7 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
   }
 
   /// A sessão em vigor, ou uma nova, provada pela chave do aparelho.
-  Future<ApiOutcome> _open() async {
+  Future<ApiOutcome> _open({bool quietly = false}) async {
     if (isOpen) return (body: null, failure: null);
     // Sem chave — a web —, não há o que assinar: a sessão só entra pelo
     // código do celular, e enquanto ela não veio, o servidor é quem recusa.
@@ -182,7 +196,7 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
         'deviceId': deviceIdOf(publicKey),
       });
       if (challenge.body case final issued?) {
-        return await _sign(issued);
+        return await _sign(issued, quietly: quietly);
       }
       return challenge;
     });
@@ -201,9 +215,13 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
     }
   }
 
-  Future<ApiOutcome> _sign(Map<String, Object?> challenge) async {
+  Future<ApiOutcome> _sign(
+    Map<String, Object?> challenge, {
+    required bool quietly,
+  }) async {
     final nonce = base64Decode(challenge['nonce']! as String);
-    final signature = await _keys.sign(Uint8List.fromList(nonce));
+    final sign = quietly ? _keys.signQuietly : _keys.sign;
+    final signature = await sign(nonce);
     // Caixa de diálogo fechada sem confirmar: não há o que mandar, e o
     // servidor não precisa saber que alguém desistiu.
     if (signature.isEmpty) {
@@ -213,6 +231,7 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
       'challengeId': challenge['challengeId'],
       'signature': base64Encode(signature),
     });
+    _refused = opened.failure?.code == ErrorCode.auth03;
     if (opened.body case final session?) {
       final seconds = session['expiresInSeconds']! as int;
       _session = ServerSession(
@@ -231,8 +250,7 @@ final class CajuiApi implements DeviceEnrollment, DeviceDirectory {
     String? token,
   }) async => await _post(path, body, token: token);
 
-  /// Um pedido qualquer com a sessão já aberta, para quem precisa de outro
-  /// verbo além de POST.
+  /// Um pedido com a sessão já aberta, em qualquer verbo.
   Future<ApiOutcome> send(
     String method,
     String path, {

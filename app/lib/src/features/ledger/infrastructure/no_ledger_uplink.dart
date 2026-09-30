@@ -13,7 +13,7 @@ final class NoLedgerUplink implements LedgerUplink {
   bool get isPaired => false;
 
   @override
-  bool get hasOpenSession => false;
+  Future<bool> canSendQuietly() async => false;
 
   @override
   Future<(Set<String>, ErrorCode?)> remoteCategories() async =>
@@ -47,8 +47,14 @@ final class NoLedgerUplink implements LedgerUplink {
       ErrorCode.auth03;
 
   @override
-  Future<(Map<String, String>, ErrorCode?)> remoteEntries() async =>
-      (const <String, String>{}, ErrorCode.auth03);
+  Future<(RemoteEntries, ErrorCode?)> remoteEntries() async => (
+    (
+      signatures: const <String, String>{},
+      revisedAt: const <String, DateTime>{},
+      cancelled: const <String>{},
+    ),
+    ErrorCode.auth03,
+  );
 
   @override
   Future<ErrorCode?> sendCategory(Map<String, Object?> category) async =>
@@ -69,6 +75,13 @@ final class NoLedgerUplink implements LedgerUplink {
   @override
   Future<ErrorCode?> sendReversal(Map<String, Object?> reversal) async =>
       ErrorCode.auth03;
+
+  @override
+  Future<(Set<String>, ErrorCode?)> remoteFacts() async =>
+      (const <String>{}, ErrorCode.auth03);
+
+  @override
+  Future<ErrorCode?> sendFact(DeviceFact fact) async => ErrorCode.auth03;
 
   @override
   Future<ErrorCode?> cancelEntry(String id) async => ErrorCode.auth03;

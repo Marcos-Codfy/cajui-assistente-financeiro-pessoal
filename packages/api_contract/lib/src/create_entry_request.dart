@@ -21,6 +21,7 @@ final class CreateEntryRequest {
     this.installments,
     this.installmentAmountCents,
     this.origin,
+    this.revisedAt,
   });
 
   /// Lê o comando, recusando o que estiver fora do formato (`E-REQ-01`).
@@ -41,7 +42,17 @@ final class CreateEntryRequest {
     installments: reader.optionalInteger('installments'),
     installmentAmountCents: reader.optionalInteger('installmentAmountCents'),
     origin: reader.optionalString('origin', maxLength: 16),
+    revisedAt: reader.optionalInstant('revisedAt'),
   );
+
+  /// [json] só com os campos que este contrato conhece. É como o **cliente**
+  /// lê o que vem do servidor: um servidor mais novo, com um campo a mais,
+  /// não pode esvaziar a comparação e fazer o app reenviar o livro inteiro
+  /// a cada subida. O servidor continua lendo estrito.
+  static Map<String, Object?> known(Map<String, Object?> json) => {
+    for (final MapEntry(:key, :value) in json.entries)
+      if (_fields.contains(key)) key: value,
+  };
 
   /// Os campos que o pedido pode ter, e só eles: campo a mais é
   /// `E-REQ-01`, que é o que impede escrever em atributo não previsto.
@@ -56,6 +67,7 @@ final class CreateEntryRequest {
     'installments',
     'installmentAmountCents',
     'origin',
+    'revisedAt',
   };
 
   /// O identificador do lançamento, criado no aparelho.
@@ -86,11 +98,12 @@ final class CreateEntryRequest {
   /// O valor de cada parcela, quando a compra tem **juros** e as parcelas
   /// não são o valor dividido em partes iguais (RN-314).
   ///
-  /// O servidor **ignora** este campo, de propósito: parcela vinda do
-  /// cliente é número que alguém poderia forjar, e lá o plano é sempre
-  /// recalculado a partir do cartão (T-05, RN-311). Ele existe para o
-  /// aparelho reler o **próprio** registro sem perder os juros — antes do
-  /// BL-054, um plano com juros voltava com `interestTotal` zerado.
+  /// Até o BL-063 o servidor ignorava este campo, e por isso os juros não
+  /// chegavam ao outro celular. Agora ele vale **quando há juros de
+  /// verdade**: as datas das parcelas continuam recalculadas a partir do
+  /// cartão (RN-311), e valor que soma menos que a compra, ou que passa
+  /// dela, é ignorado. Quem manda é sempre um aparelho cadastrado do
+  /// próprio dono (ADR-008).
   final int? installmentAmountCents;
 
   /// Como o lançamento nasceu: `manual` ou `share`. Ausente vale `manual`.
@@ -98,6 +111,11 @@ final class CreateEntryRequest {
   /// Sem ele, todo lançamento relido virava manual e o "veio de comprovante"
   /// sumia ao reabrir o app (BL-054).
   final String? origin;
+
+  /// Quando o lançamento foi corrigido pela última vez, em UTC; ausente
+  /// quando nunca foi. Entre dois celulares, é o que decide qual correção
+  /// vale: a mais nova, e não a que chegou por último (BL-062).
+  final DateTime? revisedAt;
 
   /// O comando em JSON.
   Map<String, Object?> toJson() => {
@@ -113,5 +131,6 @@ final class CreateEntryRequest {
     'installments': ?installments,
     'installmentAmountCents': ?installmentAmountCents,
     'origin': ?origin,
+    'revisedAt': ?revisedAt?.toIso8601String(),
   };
 }

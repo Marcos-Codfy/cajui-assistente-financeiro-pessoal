@@ -1,3 +1,4 @@
+import 'package:cajui/src/features/ledger/application/device_facts.dart';
 import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:domain/domain.dart';
@@ -10,17 +11,24 @@ import 'package:domain/domain.dart';
 /// total — é ignorado, em vez de virar erro na abertura do app.
 abstract final class LedgerProjection {
   /// O livro [book] depois de [event].
+  ///
+  /// Os fatos que sobem ao servidor como estão ficam guardados no livro, e
+  /// o mesmo fato duas vezes muda o livro **uma**: duas descidas próximas
+  /// não contam a mesma parcela paga em dobro (ADR-019).
   static LedgerBook apply(LedgerBook book, LedgerEvent event) {
+    if (!DeviceFacts.covers(event)) return _applied(book, event);
+    if (book.factIds.contains(event.id)) return book;
+    return _applied(book.copyWith(trail: book.trail.keeping(event)), event);
+  }
+
+  static LedgerBook _applied(LedgerBook book, LedgerEvent event) {
     return switch (event) {
       EntryRecorded(:final entry) => _recorded(book, entry),
       EntryCorrected(:final entry) => _corrected(book, entry),
       EntryCancelled(:final entryId) => _cancelled(book, entryId),
       EntryReversed(:final reversal) => _reversed(book, reversal),
       IncomeReceived(:final receipt) => _received(book, receipt),
-      VoucherBalanceAdjusted(:final adjustment) => book.copyWith(
-        voucher: book.voucher.adjust(adjustment.amount),
-        voucherAdjustments: [...book.voucherAdjustments, adjustment],
-      ),
+      VoucherBalanceAdjusted(:final adjustment) => _adjusted(book, adjustment),
       PlanDefined(:final setup) => book.copyWith(setup: setup),
       StatementSettled(:final settlement) => book.copyWith(
         settlements: [...book.settlements, settlement],
@@ -38,24 +46,37 @@ abstract final class LedgerProjection {
     };
   }
 
-  static LedgerBook _closed(LedgerBook book, MonthClose close) => book.copyWith(
-    closes: [
-      ...book.closes.where((known) => known.month != close.month),
-      close,
-    ],
-  );
+  /// A revisão mais velha, chegando depois — de outro aparelho —, não passa
+  /// por cima da mais nova.
+  static LedgerBook _closed(LedgerBook book, MonthClose close) {
+    final known = book.closeOf(close.month);
+    if (known != null && known.revision > close.revision) return book;
+    return book.copyWith(
+      closes: [
+        ...book.closes.where((other) => other.month != close.month),
+        close,
+      ],
+    );
+  }
 
-  /// O fato já foi aceito quando aconteceu. Se o registro antigo disser que
-  /// o vale pagou mais do que tinha, o saldo para em zero: é melhor abrir
-  /// com saldo zerado do que não abrir.
+  /// O fato já foi aceito quando aconteceu — aqui ou em outro aparelho — e
+  /// não se recusa depois. Se os pagamentos passam do saldo, a conta mostra
+  /// zero e guarda a diferença a descoberto, em vez de esquecer o que já
+  /// somou: parar em zero no meio fazia dois celulares, com os mesmos
+  /// fatos em outra ordem, chegarem a saldos diferentes (RN-124).
   static VoucherAccount _paying(VoucherAccount account, Entry entry) =>
-      account.pay(entry.paidByTender.mealVoucher).valueOrNull ??
-      VoucherAccount();
+      account.settle(entry.paidByTender.mealVoucher);
 
-  static LedgerBook _recorded(LedgerBook book, Entry entry) => book.copyWith(
-    entries: [...book.entries, entry],
-    voucher: _paying(book.voucher, entry),
-  );
+  /// O mesmo fato duas vezes muda o livro **uma**: o registro já ignora o
+  /// repetido, e a projeção faz o mesmo — é o que impede duas descidas
+  /// próximas de contar um lançamento em dobro na tela (BL-062).
+  static LedgerBook _recorded(LedgerBook book, Entry entry) =>
+      book.entryOf(entry.id) != null
+      ? book
+      : book.copyWith(
+          entries: [...book.entries, entry],
+          voucher: _paying(book.voucher, entry),
+        );
 
   /// A versão corrigida entra **no lugar** da anterior, na mesma posição. O
   /// vale devolve o que a versão antiga tinha pago e paga o da nova.
@@ -84,6 +105,7 @@ abstract final class LedgerProjection {
         .fold(Money.zero, (sum, reversal) => sum + reversal.line.amount);
     final stillOut = entry.paidByTender.mealVoucher - alreadyBack;
     return book.copyWith(
+      trail: book.trail.cancelling(entryId),
       entries: [...book.entries.where((known) => known.id != entryId)],
       reversals: [...book.reversals.where((r) => r.entryId != entryId)],
       voucher: book.voucher.reverse(stillOut),
@@ -95,6 +117,7 @@ abstract final class LedgerProjection {
   /// O estorno volta pela mesma forma de pagamento: o de compra no vale
   /// devolve saldo ao vale (RN-211).
   static LedgerBook _reversed(LedgerBook book, Reversal reversal) {
+    if (book.reversals.any((known) => known.id == reversal.id)) return book;
     final onVoucher = reversal.line.tender == Tender.mealVoucher;
     return book.copyWith(
       reversals: [...book.reversals, reversal],
@@ -106,7 +129,16 @@ abstract final class LedgerProjection {
 
   /// O crédito do vale entra no saldo (RN-120); renda em dinheiro só fica
   /// registrada — o app não conhece o saldo da conta de ninguém.
+  static LedgerBook _adjusted(LedgerBook book, VoucherAdjustment adjustment) {
+    if (book.voucherAdjustments.any((a) => a.id == adjustment.id)) return book;
+    return book.copyWith(
+      voucher: book.voucher.adjust(adjustment.amount),
+      voucherAdjustments: [...book.voucherAdjustments, adjustment],
+    );
+  }
+
   static LedgerBook _received(LedgerBook book, IncomeReceipt receipt) {
+    if (book.receipts.any((known) => known.id == receipt.id)) return book;
     final onVoucher = receipt.tender == Tender.mealVoucher;
     return book.copyWith(
       receipts: [...book.receipts, receipt],
@@ -121,6 +153,11 @@ abstract final class LedgerProjection {
     DebtInstallmentPaid event,
   ) {
     if (book.debtPayments.containsKey(event.entryId)) return book;
+    // Parcela paga por um lançamento que não existe aqui não conta: ele foi
+    // cancelado, e no celular que recebe tudo do servidor ele nunca
+    // chegou a existir. Sem isto, pagar, cancelar e pagar de novo contava
+    // duas parcelas no aparelho reinstalado.
+    if (book.entryOf(event.entryId) == null) return book;
     return book.copyWith(
       debts: _withPaid(book, event.debtId, 1),
       debtPayments: {...book.debtPayments, event.entryId: event.debtId},

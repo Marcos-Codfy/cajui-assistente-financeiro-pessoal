@@ -94,10 +94,15 @@ final class EntryDraft {
   final int? installmentAmountCents;
 
   /// Quanto de juros a compra tem, em centavos; zero quando não há.
+  ///
+  /// Parcelas que somam **menos** que a compra não são juros negativos:
+  /// R$ 33,33 em 3× de R$ 100,00 é o arredondamento que a loja imprime.
+  /// Aí a compra é sem juros, e o total é dividido sem perder centavo.
   int get interestCents {
     final each = installmentAmountCents;
     if (each == null || installmentCount < 2) return 0;
-    return each * installmentCount - amountCents;
+    final interest = each * installmentCount - amountCents;
+    return interest > 0 ? interest : 0;
   }
 
   /// As parcelas que contam: mais de uma, só em compra paga inteira num
@@ -142,6 +147,23 @@ final class EntryDraft {
       first.line(Money.fromCents(firstCents)),
       second.line(Money.fromCents(secondCents)),
     ];
+  }
+
+  /// O plano de parcelas desta compra em [card]; `null` à vista ou sem
+  /// cartão. As parcelas saem do domínio, a partir do ciclo do cartão: a
+  /// primeira é cobrada na fatura do ciclo da compra (RN-311).
+  InstallmentPlan? installmentPlanFor(CreditCard? card) {
+    if (card == null || installmentCount < 2) return null;
+    final each = interestCents > 0 ? installmentAmountCents : null;
+    return InstallmentPlan.forPurchase(
+      card: card,
+      purchasedOn: occurredOn!,
+      principal: Money.fromCents(amountCents),
+      count: installmentCount,
+      // Parcela informada só quando ela **não** é o total dividido: aí a
+      // diferença é juros, e o domínio a guarda como tal (RN-314).
+      installmentAmount: each == null ? null : Money.fromCents(each),
+    );
   }
 
   /// O valor de parcela que sobrevive a uma troca.

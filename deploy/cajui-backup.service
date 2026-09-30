@@ -1,5 +1,5 @@
 [Unit]
-Description=Cajui — copia o registro cifrado para o Object Storage
+Description=Cajui — copia diária do registro cifrado
 # Sem rede, não adianta tentar.
 After=network-online.target
 Wants=network-online.target

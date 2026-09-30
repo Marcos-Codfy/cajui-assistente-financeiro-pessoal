@@ -96,24 +96,66 @@ void main() {
       ).valueOrNull!;
 
       final json = EntryCodec.fromEntry(comJuros).toJson();
-      Entry volta({required bool proprio}) => EntryCodec.toEntry(
-        CreateEntryRequest.fromJson(json),
+      Entry volta(Map<String, Object?> pedido) => EntryCodec.toEntry(
+        CreateEntryRequest.fromJson(pedido),
         category: _groceries,
         today: _today,
         cardOf: (id) => card,
-        fromOwnJournal: proprio,
       ).valueOrNull!;
 
-      final daqui = volta(proprio: true);
-      final daRede = volta(proprio: false);
+      final daqui = volta(json);
+      final semJuros = volta({...json}..remove('installmentAmountCents'));
 
       expect(daqui.installmentPlan!.interestTotal.cents, 12000);
       expect(daqui.origin, EntryOrigin.share, reason: 'a origem sobrevive');
       expect(
-        daRede.installmentPlan!.interestTotal,
+        semJuros.installmentPlan!.interestTotal,
         Money.zero,
-        reason: 'parcela vinda da rede não se usa: o plano é recalculado',
+        reason: 'sem o valor da parcela, é o total dividido',
       );
+    });
+
+    test('BL-063 · parcelas que somam menos que a compra são ignoradas: o '
+        'total é dividido, e o registro continua abrindo', () {
+      final json = {
+        ...EntryCodec.fromEntry(_split()).toJson(),
+        'amountCents': 96000,
+        'installments': 6,
+        'installmentAmountCents': 100,
+        'paymentLines': [
+          {
+            'paymentMethodId': 'card-1',
+            'kind': 'creditCard',
+            'amountCents': 96000,
+          },
+        ],
+      };
+      final card = CreditCard.create(
+        id: 'card-1',
+        name: 'Cartão',
+        closingDay: 25,
+        dueDay: 5,
+      ).valueOrNull!;
+
+      Entry lido(int parcela) => EntryCodec.toEntry(
+        CreateEntryRequest.fromJson({
+          ...json,
+          'installmentAmountCents': parcela,
+        }),
+        category: _groceries,
+        today: _today,
+        cardOf: (id) => card,
+      ).valueOrNull!;
+
+      // R$ 1,00 por parcela soma menos que a compra; R$ 9.999.999,99 passa
+      // da compra inteira. Nenhum dos dois é juros.
+      for (final parcela in [100, 999999999]) {
+        final plan = lido(parcela).installmentPlan!;
+
+        expect(plan.interestTotal, Money.zero);
+        expect(plan.total, const Money.fromCents(96000));
+      }
+      expect(lido(18000).installmentPlan!.interestTotal.cents, 12000);
     });
 
     test('BL-054 · lançamento à vista e digitado à mão não engorda o pedido '

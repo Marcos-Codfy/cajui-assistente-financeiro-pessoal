@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/ledger/application/default_catalog.dart';
 import 'package:cajui/src/features/ledger/application/ledger_book.dart';
+import 'package:cajui/src/features/ledger/application/ledger_sync.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/application/quiet_sync.dart';
 import 'package:domain/domain.dart';
@@ -25,7 +26,7 @@ final class _FakeUplink implements LedgerUplink {
   bool get isPaired => true;
 
   @override
-  bool get hasOpenSession => session;
+  Future<bool> canSendQuietly() async => session;
 
   @override
   Future<(Set<String>, ErrorCode?)> remoteCategories() async {
@@ -59,8 +60,14 @@ final class _FakeUplink implements LedgerUplink {
   Future<ErrorCode?> sendPlan(Map<String, Object?> plan) async => null;
 
   @override
-  Future<(Map<String, String>, ErrorCode?)> remoteEntries() async =>
-      (const <String, String>{}, null);
+  Future<(RemoteEntries, ErrorCode?)> remoteEntries() async => (
+    (
+      signatures: const <String, String>{},
+      revisedAt: const <String, DateTime>{},
+      cancelled: const <String>{},
+    ),
+    null,
+  );
 
   @override
   Future<ErrorCode?> sendCategory(Map<String, Object?> category) async => null;
@@ -80,6 +87,13 @@ final class _FakeUplink implements LedgerUplink {
 
   @override
   Future<ErrorCode?> sendReversal(Map<String, Object?> reversal) async => null;
+
+  @override
+  Future<(Set<String>, ErrorCode?)> remoteFacts() async =>
+      (const <String>{}, null);
+
+  @override
+  Future<ErrorCode?> sendFact(DeviceFact fact) async => null;
 
   @override
   Future<ErrorCode?> cancelEntry(String id) async => null;
@@ -108,20 +122,20 @@ LedgerBook _book(List<String> ids) {
 
 void main() {
   group('RN-781 · o livro sobe sozinho depois de lançar', () {
-    test('com sessão aberta, sobe sem ninguém pedir', () async {
+    test('com a chave do dia liberada, sobe sem ninguém pedir', () async {
       final uplink = _FakeUplink();
-      final quiet = QuietSync(uplink)..schedule(_book(['e1']));
+      final quiet = QuietSync(LedgerSync(uplink))..schedule(_book(['e1']));
 
       await quiet.settled;
 
       expect(uplink.sent, ['e1']);
     });
 
-    test('sem sessão aberta não sobe nada: abrir sessão pediria a digital '
+    test('sem a chave do dia não sobe nada: abrir sessão pediria a digital '
         'no meio do lançamento', () async {
       final uplink = _FakeUplink(session: false);
 
-      QuietSync(uplink).schedule(_book(['e1']));
+      QuietSync(LedgerSync(uplink)).schedule(_book(['e1']));
       await Future<void>.delayed(Duration.zero);
 
       expect(uplink.runs, 0);
@@ -131,7 +145,7 @@ void main() {
     test('lançar três coisas seguidas não abre três subidas, e a última '
         'sobe com o livro mais recente', () async {
       final uplink = _FakeUplink()..hold = Completer<void>();
-      final quiet = QuietSync(uplink)..schedule(_book(['e1']));
+      final quiet = QuietSync(LedgerSync(uplink))..schedule(_book(['e1']));
       await Future<void>.delayed(Duration.zero);
 
       quiet
@@ -148,7 +162,7 @@ void main() {
 
     test('falhar não chega à tela: o livro daqui já está gravado', () async {
       final uplink = _FakeUplink()..refuse = ErrorCode.srv01;
-      final quiet = QuietSync(uplink)..schedule(_book(['e1']));
+      final quiet = QuietSync(LedgerSync(uplink))..schedule(_book(['e1']));
 
       await expectLater(quiet.settled, completes);
       expect(uplink.sent, isEmpty);
