@@ -109,6 +109,33 @@ if [[ ! -f "$ETC/cajui-deepseek-key.cred" ]]; then
 	AVISO
 fi
 
+passo "chave da casa"
+# A chave que todos os aparelhos do dono apresentam (ADR-020). Nasce no PC
+# dele e chega aqui por arquivo, uma vez; fica cifrada e presa a esta
+# máquina, como a chave dos dados. Sem ela o servidor sobe e só aceita a
+# autenticação antiga, por aparelho cadastrado.
+if [[ -n "${CAJUI_ACCESS_KEY_FILE:-}" ]]; then
+	chave=$(tr -d '[:space:]ï»¿' <"$CAJUI_ACCESS_KEY_FILE")
+	if [[ ${#chave} -lt 16 ]]; then
+		echo "a chave da casa precisa ter ao menos 16 caracteres." >&2
+		exit 1
+	fi
+	printf '%s' "$chave" |
+		systemd-creds encrypt --name=cajui-access-key - "$ETC/cajui-access-key.novo"
+	unset chave
+	chmod 600 "$ETC/cajui-access-key.novo"
+	mv "$ETC/cajui-access-key.novo" "$ETC/cajui-access-key.cred"
+	shred -u "$CAJUI_ACCESS_KEY_FILE"
+	echo "chave da casa cifrada nesta máquina; o arquivo em claro foi destruído"
+elif [[ ! -f "$ETC/cajui-access-key.cred" ]]; then
+	cat >&2 <<-'AVISO'
+		A chave da casa ainda não está nesta máquina. No PC, com a chave
+		em Documentos\Cajui\chave\cajui-chave-da-casa.txt, rode
+		  .\scripts\servidor-atualizar.ps1 -ChaveDaCasa
+		Sem ela só os aparelhos cadastrados do jeito antigo entram.
+	AVISO
+fi
+
 passo "serviço"
 install -m 0644 "$(dirname "$0")/../deploy/cajui-server.service" \
 	/etc/systemd/system/cajui-server.service
@@ -124,6 +151,15 @@ if [[ -f "$ETC/cajui-deepseek-key.cred" ]]; then
 	UNIDADE
 else
 	rm -f "$COMPLEMENTO/10-ia.conf"
+fi
+if [[ -f "$ETC/cajui-access-key.cred" ]]; then
+	install -d -m 0755 "$COMPLEMENTO"
+	cat >"$COMPLEMENTO/20-casa.conf" <<-'UNIDADE'
+		[Service]
+		LoadCredentialEncrypted=cajui-access-key:/etc/cajui/cajui-access-key.cred
+	UNIDADE
+else
+	rm -f "$COMPLEMENTO/20-casa.conf"
 fi
 systemctl daemon-reload
 systemctl enable cajui-server

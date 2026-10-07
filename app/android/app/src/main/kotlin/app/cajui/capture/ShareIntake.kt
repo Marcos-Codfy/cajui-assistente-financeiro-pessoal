@@ -29,9 +29,21 @@ class ShareIntake(private val context: Context) {
         }
     }
 
+    /**
+     * Os arquivos que a pessoa escolheu no próprio aparelho, pelo seletor do
+     * Android (`FileIntake`). Passam pelas mesmas conferências do
+     * compartilhamento: tamanho, espaço, tipo pelos primeiros bytes.
+     */
+    fun receiveUris(uris: List<Uri>): List<Map<String, Any?>> =
+        uris.take(MAX_ITEMS).map { uri -> receiveStream(UUID.randomUUID().toString(), uri) }
+
     private fun receiveOne(intent: Intent, stream: Uri?): Map<String, Any?> {
         val id = UUID.randomUUID().toString()
         if (stream == null) return receiveText(id, intent.getStringExtra(Intent.EXTRA_TEXT))
+        return receiveStream(id, stream)
+    }
+
+    private fun receiveStream(id: String, stream: Uri): Map<String, Any?> {
         return try {
             receiveFile(id, stream)
         } catch (recusado: Exception) {
@@ -99,6 +111,7 @@ class ShareIntake(private val context: Context) {
             head.startsWith(0xFF, 0xD8, 0xFF) -> "image"
             head.startsWith(0x89, 0x50, 0x4E, 0x47) -> "image"
             read >= 12 && head.hasAscii(0, "RIFF") && head.hasAscii(8, "WEBP") -> "image"
+            read >= 12 && head.hasAscii(4, "ftyp") && head.heifBrand() -> "image"
             head.hasAscii(0, "%PDF") -> "pdf"
             else -> null
         }
@@ -117,6 +130,14 @@ class ShareIntake(private val context: Context) {
     private fun ByteArray.startsWith(vararg bytes: Int): Boolean =
         bytes.withIndex().all { (index, byte) -> this[index] == byte.toByte() }
 
+    /**
+     * Foto HEIC/HEIF, como a câmera do Galaxy grava com "fotos de alta
+     * eficiência". O Android decodifica desde a versão 9, e a imagem que vai
+     * para a IA sai em JPEG de qualquer jeito.
+     */
+    private fun ByteArray.heifBrand(): Boolean =
+        HEIF_BRANDS.any { brand -> hasAscii(8, brand) }
+
     private fun ByteArray.hasAscii(offset: Int, text: String): Boolean =
         text.withIndex().all { (index, char) -> this[offset + index] == char.code.toByte() }
 
@@ -132,5 +153,8 @@ class ShareIntake(private val context: Context) {
 
         /** Compartilhamento em lote é conferido um por vez; mais que isso é engano. */
         const val MAX_ITEMS = 10
+
+        /** As marcas do contêiner HEIF que as fotos de celular usam. */
+        val HEIF_BRANDS = listOf("heic", "heix", "hevc", "heim", "heis", "mif1", "msf1")
     }
 }

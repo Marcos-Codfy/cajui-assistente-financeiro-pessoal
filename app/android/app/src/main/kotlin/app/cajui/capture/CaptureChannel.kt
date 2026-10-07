@@ -21,6 +21,7 @@ class CaptureChannel(
     context: Context,
     messenger: BinaryMessenger,
     private val photos: PhotoIntake? = null,
+    private val files: FileIntake? = null,
 ) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
 
     private val intake = ShareIntake(context)
@@ -58,6 +59,7 @@ class CaptureChannel(
         when (call.method) {
             "takePending" -> result.success(pending.toList()).also { pending.clear() }
             "takePhoto" -> result.success(photos?.start() ?: false)
+            "pickFiles" -> result.success(files?.start() ?: false)
             "readText" -> readText(call, result)
             "discard" -> result.success(intake.discard(call.argument<String>("path").orEmpty()))
             else -> result.notImplemented()
@@ -74,20 +76,47 @@ class CaptureChannel(
         events?.success(mapOf("type" to "arrived"))
     }
 
+    /**
+     * O que a pessoa escolheu no seletor entra na fila como um
+     * compartilhamento. A cópia sai da thread principal: um PDF escolhido no
+     * Drive é baixado nessa hora, e baixar na thread da tela a congelaria.
+     */
+    fun onPicked(requestCode: Int, resultCode: Int, data: Intent?) {
+        val uris = files?.finish(requestCode, resultCode, data) ?: return
+        if (uris.isEmpty()) return
+        worker.execute {
+            val received = try {
+                intake.receiveUris(uris)
+            } catch (falha: Exception) {
+                android.util.Log.w("cajui-capture", "escolha recusada", falha)
+                emptyList()
+            }
+            main.post {
+                if (received.isNotEmpty()) {
+                    pending.addAll(received)
+                    events?.success(mapOf("type" to "arrived"))
+                }
+            }
+        }
+    }
+
     /** A leitura sai da thread principal; a resposta e o progresso voltam por ela. */
     private fun readText(call: MethodCall, result: MethodChannel.Result) {
         val path = call.argument<String>("path").orEmpty()
         val kind = call.argument<String>("kind").orEmpty()
+        val withImages = call.argument<Boolean>("withImages") ?: false
         worker.execute {
             try {
-                val read = ocr.read(path, kind) { page, of ->
+                val read = ocr.read(path, kind, withImages) { page, of ->
                     main.post { events?.success(mapOf("type" to "progress", "page" to page, "of" to of)) }
                 }
                 main.post { result.success(read) }
             } catch (failure: ReadFailure) {
                 main.post { result.error(failure.code, null, null) }
-            } catch (unexpected: Exception) {
-                // Arquivo corrompido, imagem que o decodificador recusa: para a pessoa, não deu para ler.
+            } catch (unexpected: Throwable) {
+                // Arquivo corrompido, imagem que o decodificador recusa, memória que faltou: para a
+                // pessoa, não deu para ler. Throwable, e não Exception: um OutOfMemoryError solto na
+                // thread de trabalho derrubava o app, e o Flutter ficava esperando uma resposta.
                 main.post { result.error("E-CAPT-01", null, null) }
             }
         }

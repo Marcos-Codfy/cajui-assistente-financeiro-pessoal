@@ -48,7 +48,23 @@ Os dois celulares recebem o mesmo APK, um logo depois do outro.
 
 A tela do Cajui não se deixa fotografar (T-07). Para conferir o que está escrito nela pelo cabo, lê-se a árvore de acessibilidade: `adb shell uiautomator dump`.
 
-## Cadastrar um aparelho
+## A chave da casa (ADR-020)
+
+Um segredo só, o mesmo em todos os aparelhos do dono. Nasce no PC, nunca passa pelo chat:
+
+1. `.\scripts\chave-da-casa.ps1` — cria `Documentos\Cajui\chave\cajui-chave-da-casa.txt` (uma vez; não sobrescreve).
+2. `.\scripts\servidor-atualizar.ps1 -ChaveDaCasa` — leva o arquivo à VM; o `deploy.sh` o cifra em `/etc/cajui/cajui-access-key.cred`, põe o complemento `20-casa.conf` no serviço e **destrói o arquivo em claro**.
+3. `.\scripts\apk.ps1 -Release` — compila o APK com a chave dentro. Instalar é entrar.
+4. Na web, colar a chave uma vez em "Entrar"; ela fica no navegador até sair.
+
+**Trocar a chave:** apagar o arquivo, rodar os três scripts de novo, instalar o APK novo nos dois celulares e colar a nova na web. Até lá o APK velho não entra.
+
+**Conferir:** `curl -fsS -H "Authorization: Bearer <chave>" https://cajui-finance.duckdns.org/v1/head` responde `{"seq":N}`; sem a chave, 401.
+
+## Cadastrar um aparelho (até 07/10/2026 — ADR-008, superada)
+
+> Só vale para o celular que ainda está com o APK anterior a 07/10. O APK novo entra com a chave da casa, sem cadastro.
+
 
 O código nasce **dentro da VM**, e vale uma vez, por dez minutos:
 

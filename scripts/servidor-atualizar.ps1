@@ -10,6 +10,7 @@
 #   .\scripts\servidor-atualizar.ps1
 #   .\scripts\servidor-atualizar.ps1 -Run 35724713421    uma execução específica
 #   .\scripts\servidor-atualizar.ps1 -SoCopiar            leva, mas não instala
+#   .\scripts\servidor-atualizar.ps1 -ChaveDaCasa          leva também a chave da casa (ADR-020)
 
 param(
     [string]$Run,
@@ -17,7 +18,10 @@ param(
     # Só leva o binário e o kit, sem instalar. É o primeiro passo de uma
     # restauração: instalar criaria uma chave de dados nova, e a máquina
     # que vai receber o backup precisa nascer com a chave que o dono guardou.
-    [switch]$SoCopiar
+    [switch]$SoCopiar,
+    # Leva a chave da casa (Documentos\Cajui\chave\cajui-chave-da-casa.txt) para
+    # a VM, onde o deploy a cifra e destrói o arquivo em claro. Uma vez basta.
+    [switch]$ChaveDaCasa
 )
 
 $ErrorActionPreference = 'Stop'
@@ -71,6 +75,20 @@ if ($SoCopiar) {
     return
 }
 
+$ambiente = ''
+if ($ChaveDaCasa) {
+    $arquivo = Join-Path $HOME 'Documents\Cajui\chave\cajui-chave-da-casa.txt'
+    if (-not (Test-Path $arquivo)) { throw "a chave da casa não existe: rode .\scripts\chave-da-casa.ps1" }
+    Write-Host 'enviando a chave da casa…'
+    scp -q $arquivo "${Maquina}:/home/ubuntu/cajui-chave-da-casa.txt"
+    if ($LASTEXITCODE -ne 0) { throw 'o envio da chave falhou' }
+    $ambiente = 'CAJUI_ACCESS_KEY_FILE=/home/ubuntu/cajui-chave-da-casa.txt '
+}
+
 Write-Host 'instalando…'
-ssh $Maquina 'sudo /home/ubuntu/cajui-deploy/scripts/deploy.sh /home/ubuntu/cajui-server'
+# O `2>&1` fica do lado de lá: o PowerShell 5.1 trata qualquer linha de erro
+# de um comando nativo como exceção, e o `systemd-creds` avisa pelo stderr
+# que o disco da VM não é cifrado — aviso inofensivo que parava o deploy no
+# meio, depois de cifrar a chave e antes de reiniciar o serviço.
+ssh $Maquina "sudo ${ambiente}/home/ubuntu/cajui-deploy/scripts/deploy.sh /home/ubuntu/cajui-server 2>&1"
 if ($LASTEXITCODE -ne 0) { throw 'o deploy falhou' }
