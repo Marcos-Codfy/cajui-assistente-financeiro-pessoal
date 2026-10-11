@@ -115,7 +115,7 @@ passo "chave da casa"
 # máquina, como a chave dos dados. Sem ela o servidor sobe e só aceita a
 # autenticação antiga, por aparelho cadastrado.
 if [[ -n "${CAJUI_ACCESS_KEY_FILE:-}" ]]; then
-	chave=$(tr -d '[:space:]ï»¿' <"$CAJUI_ACCESS_KEY_FILE")
+	chave=$(tr -d '[:space:]\357\273\277' <"$CAJUI_ACCESS_KEY_FILE")
 	if [[ ${#chave} -lt 16 ]]; then
 		echo "a chave da casa precisa ter ao menos 16 caracteres." >&2
 		exit 1
@@ -134,6 +134,25 @@ elif [[ ! -f "$ETC/cajui-access-key.cred" ]]; then
 		  .\scripts\servidor-atualizar.ps1 -ChaveDaCasa
 		Sem ela só os aparelhos cadastrados do jeito antigo entram.
 	AVISO
+fi
+
+passo "código do autenticador"
+# O segredo do código de seis dígitos da web (ADR-027). Nasce no PC do
+# dono, chega aqui por arquivo e fica cifrado e preso a esta máquina, como
+# a chave da casa. Sem ele, a web entra só com a chave longa.
+if [[ -n "${CAJUI_TOTP_FILE:-}" ]]; then
+	segredo=$(tr -d '[:space:]\357\273\277' <"$CAJUI_TOTP_FILE")
+	if [[ ${#segredo} -lt 16 ]]; then
+		echo "o segredo do autenticador precisa ter ao menos 16 caracteres." >&2
+		exit 1
+	fi
+	printf '%s' "$segredo" |
+		systemd-creds encrypt --name=cajui-totp - "$ETC/cajui-totp.novo"
+	unset segredo
+	chmod 600 "$ETC/cajui-totp.novo"
+	mv "$ETC/cajui-totp.novo" "$ETC/cajui-totp.cred"
+	shred -u "$CAJUI_TOTP_FILE"
+	echo "segredo do autenticador cifrado nesta máquina; o arquivo em claro foi destruído"
 fi
 
 passo "serviço"
@@ -160,6 +179,15 @@ if [[ -f "$ETC/cajui-access-key.cred" ]]; then
 	UNIDADE
 else
 	rm -f "$COMPLEMENTO/20-casa.conf"
+fi
+if [[ -f "$ETC/cajui-totp.cred" ]]; then
+	install -d -m 0755 "$COMPLEMENTO"
+	cat >"$COMPLEMENTO/30-codigo.conf" <<-'UNIDADE'
+		[Service]
+		LoadCredentialEncrypted=cajui-totp:/etc/cajui/cajui-totp.cred
+	UNIDADE
+else
+	rm -f "$COMPLEMENTO/30-codigo.conf"
 fi
 systemctl daemon-reload
 systemctl enable cajui-server

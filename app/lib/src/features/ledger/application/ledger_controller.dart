@@ -1,16 +1,13 @@
-import 'package:cajui/src/features/budget/application/close_revision.dart';
 import 'package:cajui/src/features/ledger/application/correction_guard.dart';
 import 'package:cajui/src/features/ledger/application/default_catalog.dart';
 import 'package:cajui/src/features/ledger/application/draft_defaults.dart';
 import 'package:cajui/src/features/ledger/application/entry_changes.dart';
 import 'package:cajui/src/features/ledger/application/entry_draft.dart';
 import 'package:cajui/src/features/ledger/application/ledger_book.dart';
-import 'package:cajui/src/features/ledger/application/ledger_downlink.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:cajui/src/features/ledger/application/ledger_pull.dart';
-import 'package:cajui/src/features/ledger/application/ledger_sync.dart';
-import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
+import 'package:cajui/src/features/ledger/application/ledger_reload.dart';
 import 'package:cajui/src/features/ledger/application/quiet_sync.dart';
 import 'package:cajui/src/features/ledger/application/serial_queue.dart';
 import 'package:domain/domain.dart';
@@ -22,7 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// O caminho de toda escrita é o mesmo do servidor: aplicar as regras do
 /// domínio, **gravar o fato** e só então mudar o estado que a tela vê. Se a
 /// gravação falhar, a tela nunca chega a mostrar o que não foi salvo.
-class LedgerController extends AsyncNotifier<LedgerBook> {
+class LedgerController extends AsyncNotifier<LedgerBook> with LedgerReload {
   @override
   Future<LedgerBook> build() async {
     final events = await ref.watch(ledgerJournalProvider).readAll();
@@ -46,8 +43,10 @@ class LedgerController extends AsyncNotifier<LedgerBook> {
     if (entry == null) return result;
     // Já gravado: repetir a confirmação não lança de novo (RN-781).
     if (book.entryOf(entry.id) != null) return result;
-    final paid = book.voucher.pay(entry.paidByTender.mealVoucher);
-    if (paid.failureOrNull case final failure?) return Err(failure);
+    // O vale não é recusado por saldo: na planilha do dono (ADR-023) ele é o
+    // vale do mês, e o que passar dele só deixa de ser coberto (RN-1019).
+    // Recusar pelo saldo da operadora, que a tela nem mostra mais, travava
+    // a compra no mercado com "Vale do mês: R$ 500" à vista.
     await _commit(book, EntryRecorded(entry));
     return result;
   }
@@ -174,7 +173,14 @@ class LedgerController extends AsyncNotifier<LedgerBook> {
     if (card == null) return result;
     await _commit(
       book,
-      CardDefined(id: 'card-fact-${ref.read(newIdProvider)()}', card: card),
+      CardDefined(
+        id: 'card-fact-${ref.read(newIdProvider)()}',
+        card: card,
+        definedAt: book.trail.nextCardStamp(
+          card.id,
+          ref.read(clockProvider).now(),
+        ),
+      ),
     );
     return result;
   }
@@ -257,36 +263,15 @@ class LedgerController extends AsyncNotifier<LedgerBook> {
     // antes de gravar: entre uma coisa e outra pode ter descido um fato de
     // outro aparelho, e aplicar sobre o livro velho o apagaria da tela até
     // o app reabrir.
-    final before = state.value ?? book;
-    var next = before.apply(event);
+    // O mês a mês é calculado (ADR-023): nenhum fechamento é gravado aqui.
+    final next = (state.value ?? book).apply(event);
     state = AsyncData(next);
-    // Fato com data em mês já fechado é lançamento tardio: o fechamento não
-    // é reescrito, ganha uma revisão (RN-441).
-    for (final revision in CloseRevision.after(
-      before: before,
-      after: next,
-      event: event,
-      today: ref.read(clockProvider).today(),
-    )) {
-      await ref.read(ledgerJournalProvider).append(revision);
-      next = next.apply(revision);
-      state = AsyncData(next);
-    }
     if (!quietly) quietSync.schedule(next);
   }
 
   /// A cópia para o servidor, que acontece sozinha e não aparece na tela —
   /// e que traz de volta o que outro aparelho fez.
-  late final QuietSync quietSync = QuietSync(
-    LedgerSync(
-      ref.read(ledgerUplinkProvider),
-      pull: LedgerPull(
-        ref.read(ledgerDownlinkProvider),
-        clock: ref.read(clockProvider),
-        absorb: absorb,
-      ),
-    ),
-  );
+  late final QuietSync quietSync = QuietSync.over(ref, absorb: absorb);
 }
 
 /// O livro de lançamentos em vigor.

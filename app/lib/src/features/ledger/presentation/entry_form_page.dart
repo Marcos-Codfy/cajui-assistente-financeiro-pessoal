@@ -1,11 +1,12 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_notice.dart';
 import 'package:cajui/src/core/errors/failure_presenter.dart';
+import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/presentation/week_effect_line.dart';
 import 'package:cajui/src/features/ledger/application/entry_draft.dart';
 import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
-import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
+import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:cajui/src/features/ledger/presentation/date_section.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form_state.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form_view_model.dart';
@@ -139,7 +140,8 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
 
   void _closeWhenSaved(EntryFormState? _, EntryFormState next) {
     if (next is! EntryFormSaved) return;
-    CajuiFeedbackScope.of(context).saved();
+    // A semente caindo: o lançamento entrou (escolha 4 do dono).
+    CajuiFeedbackScope.of(context).entrySaved();
     final onSaved = widget.onSaved;
     onSaved == null ? Navigator.of(context).pop() : onSaved(next.entry);
   }
@@ -196,7 +198,7 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
       _gap,
       DateSection(
         selected: draft.occurredOn,
-        today: ref.watch(clockProvider).today(),
+        today: ref.watch(todayProvider),
         onChanged: (day) => _form.edit((d) => d.copyWith(occurredOn: day)),
       ),
     ];
@@ -245,7 +247,11 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
   Widget _howItWasPaid(LedgerBook book, EntryDraft draft, String? fieldError) {
     return PaymentSection(
       draft: draft,
-      voucherBalance: book.voucher.balance,
+      voucherOfMonth:
+          ref
+              .watch(financesProvider)
+              ?.voucherIn(ref.watch(todayProvider).budgetMonth) ??
+          Money.zero,
       revision: _revision,
       lineError: draft.amountCents > 0 ? fieldError : null,
       onInstallmentAmount: (cents) =>
@@ -279,6 +285,8 @@ class _EntryFormPageState extends ConsumerState<EntryFormPage> {
           label: widget.submitLabel,
           expand: true,
           loading: state is EntryFormSaving,
+          // Mudo: o toque abafaria a semente, que soa logo depois.
+          silent: true,
           onPressed: state.draft.isComplete ? _form.submit : null,
         ),
         for (final action in widget.extraActions) ...[

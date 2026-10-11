@@ -36,26 +36,56 @@ abstract final class LedgerProjection {
       DebtInstallmentPaid() => _installmentPaid(book, event),
       // Cartão, dívida e fechamento: a versão mais recente toma o lugar da
       // anterior, que continua no registro.
-      CardDefined(:final card) => book.copyWith(
-        cards: [...book.cards.where((known) => known.id != card.id), card],
-      ),
-      DebtDefined(:final debt) => book.copyWith(
-        debts: [...book.debts.where((known) => known.id != debt.id), debt],
-      ),
-      MonthClosed(:final close) => _closed(book, close),
+      CardDefined() => _cardDefined(book, event),
+      DebtDefined(:final debt) => _debtDefined(book, debt),
+      MonthClosed() ||
+      BudgetDefined() ||
+      DebtOrdered() => _planned(book, event),
     };
   }
 
-  /// A revisão mais velha, chegando depois — de outro aparelho —, não passa
-  /// por cima da mais nova.
-  static LedgerBook _closed(LedgerBook book, MonthClose close) {
-    final known = book.closeOf(close.month);
-    if (known != null && known.revision > close.revision) return book;
+  /// O plano da planilha e a ordem das dívidas (ADR-023). O fechamento
+  /// antigo continua sendo lido e guardado para subir, mas não muda nenhum
+  /// número: o mês a mês agora é calculado.
+  static LedgerBook _planned(LedgerBook book, LedgerEvent event) =>
+      switch (event) {
+        BudgetDefined(:final plan) => book.copyWith(
+          budget: book.budget.defined(plan),
+        ),
+        DebtOrdered(:final ids, :final definedAt) => book.copyWith(
+          budget: book.budget.ordered(ids, definedAt),
+        ),
+        _ => book,
+      };
+
+  /// A dívida nova toma o lugar da anterior **na mesma posição** — a fila
+  /// de quitação sem ordem decidida é a do cadastro (RN-1031) —, e a versão
+  /// mais velha pelo carimbo, chegando depois de outro aparelho, não passa
+  /// por cima da mais nova (ADR-024). Toda versão fica guardada para o mês
+  /// a mês (RN-1040).
+  static LedgerBook _debtDefined(LedgerBook book, Debt debt) {
+    final budget = book.budget.withDebtVersion(debt);
+    final current = book.debtOf(debt.id);
+    if (current != null && current.isNewerThan(debt)) {
+      return book.copyWith(budget: budget);
+    }
+    final at = book.debts.indexWhere((known) => known.id == debt.id);
     return book.copyWith(
-      closes: [
-        ...book.closes.where((other) => other.month != close.month),
-        close,
-      ],
+      debts: at < 0 ? [...book.debts, debt] : ([...book.debts]..[at] = debt),
+      budget: budget,
+    );
+  }
+
+  /// A versão mais velha do cartão pelo carimbo não passa por cima da mais
+  /// nova (ADR-024): reler o registro, onde a versão do outro celular pode
+  /// ter sido gravada antes da daqui, chega ao mesmo cartão de antes.
+  static LedgerBook _cardDefined(LedgerBook book, CardDefined event) {
+    final card = event.card;
+    final current = book.trail.cardStamps[card.id];
+    if (EditStamp.isNewer(current, event.definedAt)) return book;
+    return book.copyWith(
+      cards: [...book.cards.where((known) => known.id != card.id), card],
+      trail: book.trail.stampingCard(card.id, event.definedAt),
     );
   }
 

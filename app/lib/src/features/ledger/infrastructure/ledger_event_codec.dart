@@ -51,6 +51,12 @@ final class LedgerEventCodec {
   /// O tipo do fato "saldo do vale corrigido".
   static const voucherAdjusted = 'voucher.adjusted';
 
+  /// O tipo do fato "plano da planilha definido" (ADR-023).
+  static const String budgetDefined = DeviceFact.budgetDefined;
+
+  /// O tipo do fato "ordem de quitação das dívidas".
+  static const String debtOrdered = DeviceFact.debtOrdered;
+
   /// Acha a categoria pelo identificador.
   final Category Function(String id) categoryOf;
 
@@ -75,6 +81,8 @@ final class LedgerEventCodec {
     DebtInstallmentPaid() => debtInstallmentPaid,
     MonthClosed() => monthClosed,
     VoucherBalanceAdjusted() => voucherAdjusted,
+    BudgetDefined() => budgetDefined,
+    DebtOrdered() => debtOrdered,
   };
 
   static Map<String, Object?> _payloadOf(LedgerEvent event) => switch (event) {
@@ -83,7 +91,10 @@ final class LedgerEventCodec {
     EntryCancelled() => EntryFactCodec.encodeCancellation(event),
     EntryReversed(:final reversal) => EntryFactCodec.encodeReversal(reversal),
     PlanDefined(:final setup) => MonthSetupCodec.encode(setup),
-    CardDefined(:final card) => CardCodec.encodeCard(card),
+    CardDefined(:final card, :final definedAt) => CatalogVersion.stamped(
+      CardCodec.encodeCard(card),
+      definedAt,
+    ),
     StatementSettled(:final settlement) => CardCodec.encodeSettlement(
       settlement,
     ),
@@ -98,6 +109,11 @@ final class LedgerEventCodec {
       on: adjustment.on,
       reason: adjustment.reason,
     ),
+    BudgetDefined(:final plan) => BudgetPlanCodec.encode(plan),
+    DebtOrdered(:final ids, :final definedAt) => DebtCodec.encodeOrdering((
+      ids: ids,
+      definedAt: definedAt,
+    )),
   };
 
   static Map<String, Object?> _encodeReceipt(IncomeReceipt receipt) => {
@@ -142,16 +158,32 @@ final class LedgerEventCodec {
         id: id,
         setup: MonthSetupCodec.decode(payload),
       ),
-      cardDefined => CardDefined(id: id, card: CardCodec.decodeCard(payload)),
+      cardDefined => _decodeCard(id, payload),
       statementSettled => StatementSettled(CardCodec.decodeSettlement(payload)),
       incomeReceived => IncomeReceived(_decodeReceipt(payload)),
       debtDefined => DebtDefined(id: id, debt: DebtCodec.decodeDebt(payload)),
       debtInstallmentPaid => _decodePayment(payload),
       monthClosed => MonthClosed(MonthCloseCodec.decode(payload)),
       voucherAdjusted => _decodeVoucher(id, payload),
+      budgetDefined => BudgetDefined(BudgetPlanCodec.decode(payload)),
+      debtOrdered => _decodeOrdering(payload),
       _ => null,
     };
   }
+
+  static DebtOrdered _decodeOrdering(Map<String, Object?> payload) {
+    final (:ids, :definedAt) = DebtCodec.decodeOrdering(payload);
+    return DebtOrdered(ids: ids, definedAt: definedAt);
+  }
+
+  /// O cartão com o carimbo da versão; o gravado antes do carimbo existir
+  /// volta sem ele, e conta como o mais velho (ADR-024).
+  static CardDefined _decodeCard(String id, Map<String, Object?> payload) =>
+      CardDefined(
+        id: id,
+        card: CardCodec.decodeCard(payload),
+        definedAt: CatalogVersion.definedAtOf(payload),
+      );
 
   static DebtInstallmentPaid _decodePayment(Map<String, Object?> payload) {
     final (:debtId, :entryId) = DebtCodec.decodePayment(payload);

@@ -59,20 +59,9 @@ Um segredo só, o mesmo em todos os aparelhos do dono. Nasce no PC, nunca passa 
 
 **Trocar a chave:** apagar o arquivo, rodar os três scripts de novo, instalar o APK novo nos dois celulares e colar a nova na web. Até lá o APK velho não entra.
 
-**Conferir:** `curl -fsS -H "Authorization: Bearer <chave>" https://cajui-finance.duckdns.org/v1/head` responde `{"seq":N}`; sem a chave, 401.
+**Conferir:** `curl -fsS -H "Authorization: Bearer <chave>" https://cajui-finance.duckdns.org/v1/head` responde `{"seq":N,"ledgerSeq":M}`; sem a chave, 401. O `ledgerSeq` é o que os aparelhos perguntam a cada 20 segundos para saber se há o que descer (ADR-024).
 
-## Cadastrar um aparelho (até 07/10/2026 — ADR-008, superada)
-
-> Só vale para o celular que ainda está com o APK anterior a 07/10. O APK novo entra com a chave da casa, sem cadastro.
-
-
-O código nasce **dentro da VM**, e vale uma vez, por dez minutos:
-
-```bash
-sudo /opt/cajui/cajui-server enroll /var/lib/cajui
-```
-
-No celular: **Assistente → Cadastrar este aparelho**, digitar o código, confirmar com a digital. Do segundo aparelho em diante o convite sai do próprio app, em **Ajustes → Aparelhos**, sem precisar entrar na VM.
+**Cadastro de aparelho não existe mais** (ADR-024): o subcomando `enroll` e as rotas de cadastro saíram. Celular com APK anterior a 07/10 não sincroniza com o servidor de 11/10 em diante — instale o APK novo antes. Na ordem de um deploy com as duas partes: **servidor primeiro, APK depois** — o servidor antigo recusa o carimbo `definedAt` que o APK novo manda no cartão e na categoria.
 
 ## A chave da DeepSeek
 

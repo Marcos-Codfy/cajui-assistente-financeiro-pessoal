@@ -1,3 +1,4 @@
+import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_notice.dart';
 import 'package:cajui/src/core/errors/failure_presenter.dart';
 import 'package:cajui/src/features/debts/application/debts_service.dart';
@@ -9,19 +10,20 @@ import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Cadastrar uma dívida (RN-501).
+/// Cadastrar uma dívida (RN-501, RN-1002).
 ///
-/// A ordem das perguntas é a da conversa: a quem se deve, de que tipo, quanto
-/// é a parcela, quantas são, quantas já foram e quando vence.
+/// A ordem das perguntas é a da conversa: a quem se deve e de que tipo. A
+/// parcelada pergunta a parcela, quantas são, quantas já foram e quando
+/// vence; a conta atrasada e o rotativo perguntam quanto ainda se deve e
+/// quanto se paga por mês — que pode ser nada, ainda.
 class DebtFormPage extends ConsumerStatefulWidget {
   /// Cria a tela de cadastro.
   const new({super.key});
 
   /// Abre a tela.
-  static Future<void> open(BuildContext context) {
-    return Navigator.of(context)
-        .push<void>(CajuiPageRoute(builder: (_) => const DebtFormPage()));
-  }
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context)
+          .push<void>(CajuiPageRoute(builder: (_) => const DebtFormPage()));
 
   @override
   ConsumerState<DebtFormPage> createState() => _DebtFormPageState();
@@ -29,8 +31,10 @@ class DebtFormPage extends ConsumerStatefulWidget {
 
 class _DebtFormPageState extends ConsumerState<DebtFormPage> {
   final _creditor = TextEditingController();
+  final _note = TextEditingController();
   DebtKind _kind = DebtKind.loan;
   int _cents = 0;
+  int _balance = 0;
   int _total = 12;
   int _paid = 0;
   int _dueDay = 10;
@@ -41,10 +45,16 @@ class _DebtFormPageState extends ConsumerState<DebtFormPage> {
   @override
   void dispose() {
     _creditor.dispose();
+    _note.dispose();
     super.dispose();
   }
 
-  bool get _isComplete => _creditor.text.trim().isNotEmpty && _cents > 0;
+  /// A dívida que se mede pelo saldo, e não em parcelas.
+  bool get _byBalance => DebtType.of(_kind) != DebtType.installments;
+
+  bool get _isComplete =>
+      _creditor.text.trim().isNotEmpty &&
+      (_byBalance ? _balance > 0 : _cents > 0);
 
   /// O mês da primeira parcela, contando para trás a partir da próxima: é o
   /// que o domínio precisa para projetar a quitação (RN-531).
@@ -54,21 +64,38 @@ class _DebtFormPageState extends ConsumerState<DebtFormPage> {
     return next.addMonths(-_paid);
   }
 
+  // Vale nos dois tipos: a observação da parcelada era descartada.
+  String? get _noteText => _note.text.trim().isEmpty ? null : _note.text.trim();
+
+  Future<Result<Debt>> _define() {
+    final service = ref.read(debtsServiceProvider);
+    if (_byBalance) {
+      return service.defineByBalance(
+        creditor: _creditor.text,
+        kind: _kind,
+        balance: Money.fromCents(_balance),
+        monthlyPayment: Money.fromCents(_cents),
+        dueDay: _dueDay,
+        note: _noteText,
+      );
+    }
+    return service.define(
+      creditor: _creditor.text,
+      kind: _kind,
+      installmentAmount: Money.fromCents(_cents),
+      totalInstallments: _total,
+      paidInstallments: _paid,
+      dueDay: _dueDay,
+      firstMonth: _firstMonth,
+      note: _noteText,
+    );
+  }
+
   Future<void> _save() async {
     setState(() => _saving = true);
     final navigator = Navigator.of(context);
     final feedback = CajuiFeedbackScope.of(context);
-    final result = await ref
-        .read(debtsServiceProvider)
-        .define(
-          creditor: _creditor.text,
-          kind: _kind,
-          installmentAmount: Money.fromCents(_cents),
-          totalInstallments: _total,
-          paidInstallments: _paid,
-          dueDay: _dueDay,
-          firstMonth: _firstMonth,
-        );
+    final result = await _define();
     if (!mounted) return;
     if (result.failureOrNull case final failure?) {
       setState(() {
@@ -110,20 +137,48 @@ class _DebtFormPageState extends ConsumerState<DebtFormPage> {
           label: 'A quem você deve',
           controller: _creditor,
           hint: 'Empréstimo Banco X',
+          maxLength: DeviceFact.maxText,
           onChanged: (_) => setState(() {}),
         ),
         _gap,
         ..._whichKind(),
         _gap,
-        CajuiAmountField(
-          label: 'Valor da parcela',
-          onChanged: (cents) => setState(() => _cents = cents),
-        ),
+        if (_byBalance) ..._balanceFields() else ..._installmentFields(),
         _gap,
-        ..._counts(),
+        CajuiTextField(
+          label: 'Observação',
+          controller: _note,
+          hint: 'Negociar à vista com desconto',
+          maxLength: DeviceFact.maxText,
+        ),
       ],
     );
   }
+
+  List<Widget> _installmentFields() => [
+    CajuiAmountField(
+      label: 'Valor da parcela',
+      onChanged: (cents) => setState(() => _cents = cents),
+    ),
+    _gap,
+    ..._counts(),
+  ];
+
+  /// Conta atrasada e rotativo: o saldo, e o que se paga por mês.
+  List<Widget> _balanceFields() => [
+    CajuiAmountField(
+      label: 'Quanto ainda devo',
+      onChanged: (cents) => setState(() => _balance = cents),
+    ),
+    _gap,
+    CajuiAmountField(
+      label: 'Quanto pago por mês',
+      helper: 'Zero se ainda não paga nada. O saldo cai sozinho a cada mês.',
+      onChanged: (cents) => setState(() => _cents = cents),
+    ),
+    _gap,
+    _dueDayField(),
+  ];
 
   List<Widget> _whichKind() => [
     const CajuiFieldLabel('Que tipo de dívida'),
@@ -165,16 +220,18 @@ class _DebtFormPageState extends ConsumerState<DebtFormPage> {
       onPicked: (value) => _paid = value,
     ),
     _gap,
-    _number(
-      label: 'Dia do vencimento',
-      value: 'dia $_dueDay',
-      options: _counted(1, 28),
-      selected: _dueDay,
-      onPicked: (value) => _dueDay = value,
-    ),
+    _dueDayField(),
     _gap,
     ..._whenIsNext(),
   ];
+
+  Widget _dueDayField() => _number(
+    label: 'Dia do vencimento',
+    value: 'dia $_dueDay',
+    options: _counted(1, 28),
+    selected: _dueDay,
+    onPicked: (value) => _dueDay = value,
+  );
 
   Widget _number({
     required String label,

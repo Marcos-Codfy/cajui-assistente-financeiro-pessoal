@@ -1,3 +1,5 @@
+import 'package:cajui/src/core/motion/accelerometer_tilt_source.dart';
+import 'package:cajui/src/core/motion/tilt_providers.dart';
 import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/settings/no_preferences_store.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
@@ -6,21 +8,29 @@ import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/assistant/infrastructure/http_assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_speech_input.dart';
 import 'package:cajui/src/features/assistant/infrastructure/no_speech_input.dart';
+import 'package:cajui/src/features/auth/application/code_exchange.dart';
 import 'package:cajui/src/features/auth/application/household_key_store.dart';
 import 'package:cajui/src/features/auth/infrastructure/browser_household_key.dart';
 import 'package:cajui/src/features/auth/infrastructure/built_in_household_key.dart';
 import 'package:cajui/src/features/auth/infrastructure/cajui_api.dart';
+import 'package:cajui/src/features/auth/infrastructure/http_code_exchange.dart';
 import 'package:cajui/src/features/auth/infrastructure/native_device_key_store.dart';
 import 'package:cajui/src/features/auth/infrastructure/no_device_key_store.dart';
+import 'package:cajui/src/features/home_widget/application/home_widget_providers.dart';
+import 'package:cajui/src/features/home_widget/infrastructure/native_home_screen.dart';
 import 'package:cajui/src/features/ledger/application/default_catalog.dart';
 import 'package:cajui/src/features/ledger/application/ledger_downlink.dart';
 import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
+import 'package:cajui/src/features/ledger/application/server_head.dart';
 import 'package:cajui/src/features/ledger/infrastructure/cajui_ledger_api.dart';
+import 'package:cajui/src/features/ledger/infrastructure/cajui_server_head.dart';
 import 'package:cajui/src/features/ledger/infrastructure/event_store_ledger_journal.dart';
 import 'package:cajui/src/features/ledger/infrastructure/ledger_event_codec.dart';
 import 'package:cajui/src/features/ledger/infrastructure/no_ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/infrastructure/remote_ledger_journal.dart';
+import 'package:cajui/src/features/notifications/application/notification_providers.dart';
+import 'package:cajui/src/features/notifications/infrastructure/native_notifications_channel.dart';
 import 'package:cajui/src/features/receipts/application/receipt_providers.dart';
 import 'package:cajui/src/features/receipts/infrastructure/event_store_capture_shelf.dart';
 import 'package:cajui/src/features/receipts/infrastructure/http_receipt_classifier.dart';
@@ -28,6 +38,8 @@ import 'package:cajui/src/features/receipts/infrastructure/native_receipt_inbox.
 import 'package:cajui/src/features/receipts/infrastructure/native_receipt_reader.dart';
 import 'package:cajui/src/features/receipts/infrastructure/no_receipt_inbox.dart';
 import 'package:cajui/src/features/receipts/infrastructure/no_receipt_reader.dart';
+import 'package:cajui/src/features/review/application/review_providers.dart';
+import 'package:cajui/src/features/review/infrastructure/event_store_review_log.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:persistence/event_store.dart';
@@ -61,10 +73,34 @@ abstract final class Composition {
       ledgerDownlinkProvider.overrideWithValue(
         RemoteLedgerJournal(api, categoryOf: _defaultCategory),
       ),
+      // O topo do registro, que diz quando há o que descer (ADR-024).
+      serverHeadProvider.overrideWithValue(CajuiServerHead(api)),
       captureShelfProvider.overrideWithValue(EventStoreCaptureShelf(store)),
       _preferences(store, local: nativeCapture),
       ..._server(api, local: nativeCapture),
       ..._capture(inbox, api),
+      ..._device(store, native: nativeCapture),
+    ];
+  }
+
+  /// As notificações do banco, o widget da tela inicial e a revisão da
+  /// semana (ADR-025). Um canal só atende as três portas das notificações:
+  /// o lado nativo fala com um tratador por canal. Na web, só o registro do
+  /// que foi revisto — inerte lá, onde nada chega para revisar.
+  static List<Override> _device(EventStore store, {required bool native}) {
+    final review = reviewLogProvider.overrideWithValue(
+      EventStoreReviewLog(store),
+    );
+    if (!native) return [review];
+    final channel = NativeNotificationsChannel();
+    return [
+      review,
+      bankNoticeDeviceProvider.overrideWithValue(channel),
+      notificationAccessProvider.overrideWithValue(channel),
+      launchRequestsProvider.overrideWithValue(channel),
+      homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
+      // O pote de água e os cartões balançam com o celular (ADR-026).
+      tiltSourceProvider.overrideWithValue(const AccelerometerTiltSource()),
     ];
   }
 
@@ -98,6 +134,8 @@ abstract final class Composition {
       local ? CajuiLedgerApi(api) : const NoLedgerUplink(),
     ),
     assistantGatewayProvider.overrideWithValue(HttpAssistantGateway(api)),
+    // A web entra com o código do autenticador (ADR-027).
+    codeExchangeProvider.overrideWithValue(HttpCodeExchange(api)),
     speechInputProvider.overrideWithValue(
       local ? const NativeSpeechInput() : const NoSpeechInput(),
     ),

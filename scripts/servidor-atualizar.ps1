@@ -11,6 +11,7 @@
 #   .\scripts\servidor-atualizar.ps1 -Run 35724713421    uma execução específica
 #   .\scripts\servidor-atualizar.ps1 -SoCopiar            leva, mas não instala
 #   .\scripts\servidor-atualizar.ps1 -ChaveDaCasa          leva também a chave da casa (ADR-020)
+#   .\scripts\servidor-atualizar.ps1 -Autenticador         leva o segredo do código de seis dígitos (ADR-027)
 
 param(
     [string]$Run,
@@ -21,7 +22,10 @@ param(
     [switch]$SoCopiar,
     # Leva a chave da casa (Documentos\Cajui\chave\cajui-chave-da-casa.txt) para
     # a VM, onde o deploy a cifra e destrói o arquivo em claro. Uma vez basta.
-    [switch]$ChaveDaCasa
+    [switch]$ChaveDaCasa,
+    # Leva o segredo do autenticador (Documentos\Cajui\chave\cajui-autenticador.txt),
+    # que o deploy cifra e apaga em claro. Uma vez basta; de novo só se trocar.
+    [switch]$Autenticador
 )
 
 $ErrorActionPreference = 'Stop'
@@ -83,6 +87,15 @@ if ($ChaveDaCasa) {
     scp -q $arquivo "${Maquina}:/home/ubuntu/cajui-chave-da-casa.txt"
     if ($LASTEXITCODE -ne 0) { throw 'o envio da chave falhou' }
     $ambiente = 'CAJUI_ACCESS_KEY_FILE=/home/ubuntu/cajui-chave-da-casa.txt '
+}
+
+if ($Autenticador) {
+    $segredo = Join-Path $HOME 'Documents\Cajui\chave\cajui-autenticador.txt'
+    if (-not (Test-Path $segredo)) { throw "o segredo não existe: rode .\scripts\autenticador.ps1" }
+    Write-Host 'enviando o segredo do autenticador…'
+    scp -q $segredo "${Maquina}:/home/ubuntu/cajui-autenticador.txt"
+    if ($LASTEXITCODE -ne 0) { throw 'o envio do segredo falhou' }
+    $ambiente += 'CAJUI_TOTP_FILE=/home/ubuntu/cajui-autenticador.txt '
 }
 
 Write-Host 'instalando…'

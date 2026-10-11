@@ -1,16 +1,16 @@
 import 'package:cajui/src/core/appearance/appearance_controller.dart';
 import 'package:cajui/src/core/feedback/sound_settings_controller.dart';
+import 'package:cajui/src/features/auth/application/household_key_store.dart';
 import 'package:cajui/src/features/auth/presentation/household_key_page.dart';
-import 'package:cajui/src/features/budget/presentation/month_close_page.dart';
-import 'package:cajui/src/features/budget/presentation/plan_page.dart';
-import 'package:cajui/src/features/cards/presentation/cards_page.dart';
-import 'package:cajui/src/features/debts/presentation/debts_page.dart';
+import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
+import 'package:cajui/src/features/notifications/presentation/bank_notifications_row.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// O que a pessoa regula no app: o plano do mês, os cartões, as dívidas, o
-/// fechamento, a chave da casa e o retorno sensorial.
+/// O que a pessoa regula no app: a chave da casa, as notificações do banco,
+/// o tema e o retorno sensorial. O plano, os cartões e as dívidas moram no Início, junto do
+/// mês, como na planilha.
 ///
 /// Nada de servidor: o celular sincroniza sozinho (ADR-020), e o que havia
 /// aqui para mandar e para cadastrar aparelho deixou de existir.
@@ -18,46 +18,56 @@ class SettingsPage extends ConsumerWidget {
   /// Cria a tela de ajustes.
   const new({super.key});
 
+  /// Abre a tela, a partir do Início.
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context)
+          .push<void>(CajuiPageRoute(builder: (_) => const SettingsPage()));
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return CajuiScreen(
       title: 'Ajustes',
+      onBack: Navigator.of(context).maybePop,
       children: [
-        ..._cadastros(context),
+        ..._cadastros(context, ref),
+        const BankNotificationsRow(),
         ..._appearance(ref),
         ..._feedback(ref),
       ],
     );
   }
 
-  /// O que a pessoa cadastra uma vez e revisita de vez em quando.
-  List<Widget> _cadastros(BuildContext context) => [
-    _opens(
-      title: 'Plano do mês',
-      subtitle: 'Renda, contas fixas, gastos variáveis e dívidas',
-      onPressed: () => PlanPage.open(context),
-    ),
-    _opens(
-      title: 'Cartões de crédito',
-      subtitle: 'Por onde se paga — e a fatura de cada um',
-      onPressed: () => CardsPage.open(context),
-    ),
-    _opens(
-      title: 'Dívidas',
-      subtitle: 'Quanto falta de cada uma, e quando termina',
-      onPressed: () => DebtsPage.open(context),
-    ),
-    _opens(
-      title: 'Fechar o mês',
-      subtitle: 'O retrato do mês que terminou',
-      onPressed: () => MonthClosePage.open(context),
-    ),
-    _opens(
-      title: 'Chave da casa',
-      subtitle: 'Para entrar na consulta pela web de outro computador',
-      onPressed: () => HouseholdKeyPage.open(context),
-    ),
+  /// O que a pessoa cadastra uma vez e revisita de vez em quando. A chave
+  /// da casa aparece só no celular: na consulta, o que o navegador guarda
+  /// pode ser a sessão do código (ADR-027), e mostrá-la como "a chave"
+  /// ensinaria a copiar um token que só lê e vence em trinta dias. No lugar
+  /// dela, a consulta tem o "Sair" que a tela de entrada promete.
+  List<Widget> _cadastros(BuildContext context, WidgetRef ref) => [
+    if (ref.watch(ledgerUplinkProvider).isPaired)
+      _opens(
+        title: 'Chave da casa',
+        subtitle: 'Para entrar na consulta pela web de outro computador',
+        onPressed: () => HouseholdKeyPage.open(context),
+      )
+    else
+      CajuiListRow(
+        title: 'Sair',
+        subtitle:
+            'Este navegador esquece a entrada; para voltar, o código '
+            'do autenticador',
+        semanticLabel: 'Sair deste navegador',
+        onPressed: () => _signOut(context, ref),
+      ),
   ];
+
+  /// Volta ao começo e esquece a entrada: a tela de entrada toma o lugar da
+  /// casca, e Ajustes não pode ficar empilhado por cima dela. A porta da
+  /// chave é lida antes de a tela sair, porque depois o `ref` já não vale.
+  static Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final keys = ref.read(householdKeyProvider);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    await keys.forget();
+  }
 
   Widget _opens({
     required String title,
