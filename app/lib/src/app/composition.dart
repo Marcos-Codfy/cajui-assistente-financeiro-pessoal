@@ -16,6 +16,10 @@ import 'package:cajui/src/features/auth/infrastructure/cajui_api.dart';
 import 'package:cajui/src/features/auth/infrastructure/http_code_exchange.dart';
 import 'package:cajui/src/features/auth/infrastructure/native_device_key_store.dart';
 import 'package:cajui/src/features/auth/infrastructure/no_device_key_store.dart';
+import 'package:cajui/src/features/export/application/month_exporter.dart';
+import 'package:cajui/src/features/export/infrastructure/browser_download.dart';
+import 'package:cajui/src/features/export/infrastructure/native_file_hand_off.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_month_exporter.dart';
 import 'package:cajui/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:cajui/src/features/home_widget/infrastructure/native_home_screen.dart';
 import 'package:cajui/src/features/ledger/application/default_catalog.dart';
@@ -38,6 +42,8 @@ import 'package:cajui/src/features/receipts/infrastructure/native_receipt_inbox.
 import 'package:cajui/src/features/receipts/infrastructure/native_receipt_reader.dart';
 import 'package:cajui/src/features/receipts/infrastructure/no_receipt_inbox.dart';
 import 'package:cajui/src/features/receipts/infrastructure/no_receipt_reader.dart';
+import 'package:cajui/src/features/reminders/application/reminders_providers.dart';
+import 'package:cajui/src/features/reminders/infrastructure/native_reminder_schedule.dart';
 import 'package:cajui/src/features/review/application/review_providers.dart';
 import 'package:cajui/src/features/review/infrastructure/event_store_review_log.dart';
 import 'package:domain/domain.dart';
@@ -80,8 +86,18 @@ abstract final class Composition {
       ..._server(api, local: nativeCapture),
       ..._capture(inbox, api),
       ..._device(store, native: nativeCapture),
+      _exporter(native: nativeCapture),
     ];
   }
+
+  /// O mês em planilha: pela tela de compartilhar no celular, por download
+  /// na web (RN-1090).
+  static Override _exporter({required bool native}) =>
+      monthExporterProvider.overrideWithValue(
+        XlsxMonthExporter(
+          native ? const NativeFileHandOff() : const BrowserDownload(),
+        ),
+      );
 
   /// As notificações do banco, o widget da tela inicial e a revisão da
   /// semana (ADR-025). Um canal só atende as três portas das notificações:
@@ -99,7 +115,11 @@ abstract final class Composition {
       notificationAccessProvider.overrideWithValue(channel),
       launchRequestsProvider.overrideWithValue(channel),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
-      // O pote de água e os cartões balançam com o celular (ADR-026).
+      // Os lembretes de vencimento, nos alarmes do aparelho (RN-1081).
+      reminderScheduleProvider.overrideWithValue(
+        const NativeReminderSchedule(),
+      ),
+      // Os cartões balançam com o celular (ADR-026).
       tiltSourceProvider.overrideWithValue(const AccelerometerTiltSource()),
     ];
   }

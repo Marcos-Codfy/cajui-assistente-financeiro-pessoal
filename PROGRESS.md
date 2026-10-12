@@ -22,7 +22,7 @@ O que só o dono do produto pode fazer. Guias passo a passo: [Oracle Cloud](docs
 | 2 | ~~Converter para pagamento por uso, com orçamento~~ | **FEITA em 2026-09-22**: orçamento `cajui-orcamento` de R$ 5, alertas em 50% e 100%; custo até agora R$ 0,00 | — |
 | 3 | ~~Criar a conta na DeepSeek e gerar a chave~~ | **FEITA em 2026-09-22**: chave fora do repositório, em `~/.cajui/cajui.env`; autenticação conferida pelo endpoint de saldo, sem gastar token (US$ 2,00 de crédito) | — |
 | 4 | ~~Conectar um celular Android com depuração USB~~ | **FEITA em 2026-09-21**: Galaxy S22 ligado e autorizado; app instalado e spike C (F4-04) validado pelo caminho de texto | Imagem compartilhada da galeria lida em 29/09, com comprovante fictício; falta **foto de verdade** e PDF de banco (BL-036) |
-| 5 | Criar conta na **Vercel** (o DNS dinâmico já está feito) | **meio feita**: `cajui-finance.duckdns.org` propagado; falta a Vercel | Fase 7 |
+| 5 | ~~Criar conta na **Vercel**~~ | **FEITA**: a web é publicada da `main` em `cajui-teal.vercel.app`, e o servidor responde em `cajui-finance.duckdns.org` | — |
 
 ### Material de teste que o dono ficou de mandar
 
@@ -176,7 +176,22 @@ Pedido do dono: as sugestões 1 (notificações do banco lançam sozinhas), 3 (o
 - [x] **R7/R8 · Notificações do banco, widget e revisão de domingo** (branch `feat/notificacoes-widget`, ADR-025) — as notificações do banco **lançam sozinhas** com aviso de "Desfazer" (leitor no domínio, `NotificationListenerService` e um motor Dart sem janela, com um escritor por vez no registro); widget da tela inicial com quanto dá para gastar na semana e os botões de câmera e galeria; aviso de domingo que abre a **revisão da semana** (o que entrou sozinho ou sem categoria). A linha para ligar fica em Ajustes. Integrada sobre as telas da planilha: o widget passou a ler o **mesmo número do Início** (`homeViewProvider`; sem plano, mostra o que já saiu), e o domínio ganhou `WeekAllowance.until`. **Defeito achado ao compilar o APK** (a CI não compila o Android nos PRs): o canal da chave do motor em segundo plano ainda pedia a biometria que a ADR-024 tirou — o motor passou a usar o mesmo canal do app, só para o nome do aparelho. Testes: app 313, domínio 309. **Não validado:** nada do lado nativo rodou num celular (BL-082); os textos dos bancos são fictícios (BL-083). **Depois:** BL-082 a BL-085.
 - [x] **R10 · UX viva** (branch `feat/ux-viva-no-app`, ADR-026) — as sete escolhas do dono ligadas no app: o **pote de água** do "pode gastar esta semana" no Início, que balança com o celular (acelerômetro pelo `sensors_plus`, só no Android, só com a tela à vista e parado com o app no fundo); os **cartões 3D** em Cartões, que inclinam e viram para mostrar o limite (a frente mostra os dias de fechamento e vencimento — o Cajui não guarda número de cartão); os **números que rolam** em todo cartão de número e o **voo** do número do mês do Início para o alto do Meu mês; a **semente** ao lançar e a **folha** ao desfazer (os botões que as disparam ficam mudos, `CajuiButton(silent:)`); o **brilho** do mês que fecha no verde, com a festa uma vez por mês (guardada nas preferências) e só quando o mês está à vista; as **barras com mola** no Mês a mês; e a **Juju respondendo palavra por palavra**. A RN-862 passou a admitir as barras do mês a mês. Conferido no navegador com a casa fictícia: o pote, a festa e o halo do mês no verde, o número no alto do Meu mês, as barras de setembro e outubro, o cartão 3D virando para o limite. Testes: app 320, design system 126, gallery 11; APK de debug compilado. **Não validado:** a inclinação com o sensor de verdade, os sons e a vibração no Poco, o ritmo das molas no aparelho (vai no APK da rodada).
 - [x] **R9a · Revisão adversarial da rodada** — 3 revisores independentes acharam 36 defeitos; 3 verificadores, tentando refutar cada um, confirmaram 33 (refutados: o estorno de parcelada, que a tela não deixa fazer — BL-088; o ÷ 4, que é regra do dono — BL-086, pergunta; e "comprometido", que a RN-313 exige). Corrigidos os 33 na branch `fix/revisao-11-10`, com teste para cada um: **dinheiro extra** registrado em Minhas contas virava salário da primeira pessoa e derrubava o que entra; recebido de salário que não existe mais no plano sumia (agora conta como extra); a Juju punha salário no já recebido (agora no ainda aberto, ou pergunta de quem é, com `salario_id`); **texto longo** em Minhas contas ou Dívidas travava para sempre a subida de tudo o que vinha depois (tetos nos campos + a subida segue depois de uma recusa); **compra no vale** era recusada pelo saldo da operadora com "Vale do mês: R$ 500" na tela (RN-1019 substitui a RN-122: o vale é o do mês e nunca recusa); **dívidas**: "Atualizar quanto devo" apagava as parcelas do mês e reescrevia o passado (agora só na dívida de saldo, e cada versão fica guardada — o mês a mês usa a que valia), a versão mais nova pelo carimbo vence entre celulares (e não a que chegou por último), atualizar não tira a dívida do lugar da fila, "já pago" e o medidor seguem o calendário, a previsão de quitação saía um mês antes, a observação da parcelada era descartada, a compra futura entrava no que se devia no passado, e a linha, o rodapé e o Início davam "ainda devo" diferentes; o servidor passou a ler as versões, a ordem mais nova e as parcelas pagas do modelo antigo como o aparelho; **plano** salvo às 22h do dia 31 caía no mês seguinte (fuso de negócio); carimbo do plano e da ordem nunca anda para trás com relógio atrasado; a **semana** ignorava estornos; a Juju não sabia quanto do limite semanal é vale; o **Início escondido** atrás da conversa lia o sensor e gastava a festa do mês sem ninguém ver; a revisão de domingo não oferecia Assinaturas; na **web**, Dívidas e Cartões ofereciam botões que gravam; "Nenhuma dívida cadastrada" com todas quitadas; a sincronia ao vivo dava o topo por visto sem ter descido; **o dia não virava** com o app vivo em segundo plano; e **Pix para o banco de um cartão cadastrado** (a fatura paga de outro banco) virava despesa lançada sozinha — agora pede um toque (RN-1001). Testes: app 333, domínio 318, contrato 75, servidor 185, design system 127. **Depois:** BL-086 (pergunta ao dono), BL-087, BL-088.
-- [ ] R9 · Deploy (servidor antes do APK), APK no S22, conferência, apagar os dados e relatório.
+- [x] **R9 · Deploy, APK, conferência e relatório**:
+  - **#84 em produção** pelo run 38159965150 (servidor antes do APK). A Juju respondeu em produção com os dados reais, sem palavra proibida.
+  - **APK** `cajui-release-2026-10-11-1442` instalado no S22 e conferido por `uiautomator`: Conversar, Início, Mês a mês e Dívidas, com a migração do livro antigo do aparelho.
+  - **#85 em produção** pelo run 38165012499, com o segredo do autenticador criado no PC sem ser exibido e levado cifrado à VM (`-Autenticador`). Conferido depois:
+    - o log não traz "sem segredo do autenticador";
+    - o drop-in `30-codigo.conf` está no lugar, e o arquivo em claro sumiu da VM;
+    - código errado dá 401 (E-AUTH-03);
+    - a chave da casa segue entrando;
+    - a web publicada já tem o "Sair".
+  - Revisão adversarial em cada passo: 33 + 10 achados corrigidos.
+  - **Não feito: apagar os dados.** Os celulares reenviam o livro inteiro, e limpar os dados do app é exclusão permanente, que só o dono faz. Depois disso, o registro do servidor vai para backup e o servidor reinicia vazio (guia 09, Parte 4).
+  - **Não validados:**
+    - a primeira entrada pelo Google Authenticator, que é do dono;
+    - notificações reais do banco, que ainda não chegaram como material de teste;
+    - widget, sensor e sons exercitados no aparelho;
+    - dois celulares sincronizando ao mesmo tempo.
 - [x] **R6 · A web entra com o código do autenticador** (branch `feat/codigo-autenticador`, ADR-027) — o código de seis dígitos do Google Authenticator (TOTP, RFC 6238) troca-se por uma sessão de consulta de 30 dias (`POST /v1/auth/code`; só lê e conversa; gravada no registro só pelo hash, sobrevive a reinício; cada código vale uma vez; cinco erros fecham a entrada por quinze minutos). A tela de entrada da web aceita o código ou a chave da casa; o código que não serve mostra o E-AUTH-04 reescrito no catálogo. O segredo nasce no PC (`scripts/autenticador.ps1`, que também calcula o código com `-Codigo` e mostra a chave com `-Mostrar`) e vai à VM cifrado (`servidor-atualizar.ps1 -Autenticador`). Testes: vetores da RFC no servidor e no script do PC, trava, reuso, sessão que só lê, reinício; tela da web com código certo, errado e chave. **Falta o dono:** pôr a chave no Google Authenticator (`.\scripts\autenticador.ps1 -Mostrar`). **Revisão adversarial (2 revisores) e correções:**
   - a trava furava com pedidos simultâneos: a porta era conferida antes de ler o corpo. O teste manda 6 errados e o certo ao mesmo tempo; antes, o certo voltava 200;
   - a sessão só de leitura gravava pela Juju: agora só `listar_lancamentos` é oferecida, e as ferramentas que gravam recusam;
@@ -187,6 +202,67 @@ Pedido do dono: as sugestões 1 (notificações do banco lançam sozinhas), 3 (o
   - Ajustes, na consulta, mostrava a sessão como "Chave da casa". No lugar entrou o "Sair", que a tela de entrada prometia e a web não tinha.
   - **Conferido no navegador** (build local, que fala com a produção e é recusado pelo CORS): "482 913" acende o botão, e a falha aparece como E-NET-01, com o código mantido no campo. O fim da frase do E-NET-01 ("continuam no painel") não cabe na entrada: BL-090.
   - **O segredo do autenticador** foi criado no PC com `-Calado`, sem ser exibido. Conferido sem exibir nada: 32 caracteres base32, sem BOM, e o servidor e o script do PC calculam o mesmo código.
+
+### Rodada 2 de 11/10/2026 — números certos, o mês para fora e o 3D
+
+Pedido do dono, depois da rodada #79 a #86:
+- as sugestões 1 (transferência para a própria casa e Pix duplicado) e 2 (lembrete de vencimento, ditar o lançamento, exportar para planilha, saldo do vale);
+- print e gravação liberados, sem modo demonstração;
+- **tirar o "pode gastar por semana"** ("na prática eu não uso e nem é útil pra mim") e o pote que o mostrava;
+- **rolagem 3D com animação cinematográfica e movimento de câmera**: "eu quero movimento, mas sem estragar a experiência de usuário".
+
+Depois da aprovação dele, vem a gallery do design system e o fechamento do portfólio. O teste no celular fica para uma vez só, no fim.
+
+Três agentes trabalham em paralelo, cada um na sua área: números certos (`feat/numeros-certos`), componentes 3D no design system (`feat/rolagem-3d`) e lembretes de vencimento (`feat/lembretes-vencimento`).
+
+- [x] **S1 · O limite da semana sai do app** (#87).
+  - Saem o pote do Início, o alto da Juju, o widget (que passa a mostrar a sobra do mês, RN-872 revista), a linha do Meu mês, o "resta na semana" do lançamento, o contexto da Juju (prompt v7) e o domínio (`WeekAllowance` e afins).
+  - Saem também os indicadores e os resumos semanais antigos, sem tela, e o roteador de perguntas sem uso (BL-071).
+  - As regras da semana estão revogadas na spec, com data; a revisão está na ADR-023; o BL-086 perde o objeto.
+  - O que os testes da semana guardavam e vale para o mês continua testado.
+  - A cobertura do domínio caiu para 89,7%, porque saiu código muito testado, e voltou a 90,5% com testes de `MovementKind` e `CalendarWords`.
+- [x] **S2 · Print e gravação liberados** (#88). O `FLAG_SECURE` saiu. A miniatura do seletor de apps volta a mostrar a tela, risco aceito pelo dono (T-07 revisto). O desvio 21 do plano está resolvido (BL-056).
+- [x] **S3 · O mês em planilha** (#89, RN-1090). "Levar para planilha", no Meu mês, gera um `.xlsx` escrito à mão sobre o `archive`:
+  - aba Resumo, com os números do Meu mês;
+  - aba Lançamentos, com dinheiro e vale em colunas separadas e o estorno em linha negativa;
+  - valor como número com formato de real, data como data, título congelado.
+  - No Android sai pela tela de compartilhar (`FileShareChannel.kt`, pasta temporária só com a última exportação); na web, como download.
+- [x] **S4 · A tela do vale volta** (#90, BL-079). Uma porta "Vale" no Início, com o saldo, leva à tela com o saldo calculado, o vale do mês e "Conferir com a operadora", que acerta a diferença (RN-123: saldo de R$ 170,00 e operadora dizendo R$ 162,10 dão um acerto de −R$ 7,90). Na web, só leitura.
+- [x] **S5 · Ditar o lançamento** (#91, BL-050, RN-1091).
+  - O ditado vai direto para a Juju (ADR-018 revista).
+  - Sem rede ou com a IA fora do ar, a fala que conta um gasto oferece "Lançar pela conferência": a frase vira texto compartilhado, com o valor no rótulo de total, e o leitor do aparelho abre a conferência ("gastei 40 no mercado no Pix" → R$ 40,00 e Pix). A pergunta nunca recebe esse caminho.
+- [x] **A · Números certos** (#94, RN-1070 a RN-1077).
+  - **Nomes da casa** em Ajustes: sincronizam como fato `household.named`; a regra de nomes está no domínio (`PersonName`).
+  - **Pix ou transferência para alguém da casa:** a notificação não lança e avisa; o comprovante oferece "Não lançar".
+  - **Pix recebido de alguém da casa:** fica em silêncio.
+  - **O mesmo Pix pela notificação e pelo comprovante:** um aviso com "É o mesmo — não lançar" ou "É outro — lançar" (`NoticeTwin`).
+  - O servidor passou a esconder os nomes da casa antes da IA (BL-093).
+- [x] **B · Rolagem 3D e entrada cinematográfica** (#93, ADR-028).
+  - `CajuiDepthScroll`, `CajuiParallax`, `CajuiCoverFlow`, `CajuiCinematicEntrance` e `CajuiWalletStack`.
+  - `CajuiScreen` com `depth`, `cinematic` e `replayKey`.
+  - Uma lente só (`CajuiDepth`); gallery com o grupo Profundidade.
+- [x] **C · Lembretes de vencimento** (#95, ADR-029, RN-1080 a RN-1088).
+  - Contas, parcelas e faturas lembram dois dias antes e no dia, às 9h, com o efeito no mês.
+  - A tela bloqueada não mostra valor, e o que já está pago não lembra.
+  - Há chave em Ajustes; o alarme é remarcado depois de reiniciar, e o toque abre a tela do assunto.
+  - Os lembretes passaram a ser republicados também em segundo plano (BL-101).
+- [x] **Câmera entre telas e o 3D no app** (#96).
+  - `CajuiPageRoute` como travelling (a tela nova chega de longe e a de trás recua) e `CajuiOrbitStack` (as abas orbitam e guardam o estado).
+  - Início com os números do mês num carrossel 3D; Cartões numa carteira 3D.
+  - Rolagem em profundidade e entrada cinematográfica nas telas de lista.
+  - O pote saiu do design system.
+  - Conferido no navegador com uma casa fictícia em tamanho de celular.
+- [x] **Revisão adversarial** (#97). Três revisores independentes acharam 25 pontos; 21 se confirmaram e foram corrigidos, e 1 foi para o backlog (BL-103).
+  - **Ditado:** cancelado ou vazio não manda mais o rascunho do campo; o valor dito vem do "R$" ou de "reais" e pula dia, hora e data; com parcela, a conferência pergunta (`SpokenAmount`). A saída de uma resposta que falhou vale uma vez só.
+  - **Vale:** dá para acertar para R$ 0,00, o campo guarda o valor depois do acerto, e a legenda separa "todo usado" de "nunca creditado".
+  - **Planilha:** a coluna Grupo segue o Meu mês, o Resumo traz o "Já está gasto" em percentual, e caracteres de controle saem do texto (o Excel recusava o arquivo).
+  - **Lembretes:** só contam como mostrados quando aparecem de fato, e voltam a ser republicados em segundo plano (BL-101).
+  - **Servidor:** os nomes da casa saem antes da IA também na Juju (BL-093). **Fatura:** soma as parcelas anteriores ao app (BL-102).
+  - **3D e câmera:** a aba escondida perde o foco do teclado; aviso que aparece no alto não reinicia o carrossel nem a carteira; o toque nos pontos do carrossel escolhe o ponto certo; o número que voa para o Meu mês pousa no tamanho certo.
+  - Refutados: o Pix duplicado de mesmo valor (regra RN-1077 aceita), a planilha na pasta temporária e o alto da Juju sem renda. O `FLAG_SECURE` na tela da chave da casa fica como sugestão ao dono.
+- [ ] Deploy do servidor, APK, o teste único no celular e o relatório.
+
+**Não validado até aqui:** nada desta rodada foi visto no celular ainda, de propósito (pedido do dono). A planilha aberta no Excel e no Planilhas de verdade, a tela de compartilhar, o reconhecedor de voz e a tela do vale esperam o teste único do fim.
 
 ## Feito
 
@@ -212,8 +288,8 @@ Onde está cada coisa: design system em [docs/design/](docs/design/README.md) ·
 | 4 | Arquitetura (`docs/architecture/`): C4, ADRs e spikes | sim | **concluída** — falta só a medição do spike C |
 | 5 | Segurança (`docs/security/`): STRIDE e ASVS nível 2 — contínua | não | em andamento |
 | 6 | Implementação em 14 passos | não | em andamento |
-| 7 | Deploy: Oracle Cloud (ARM), Vercel, APK assinado | não | a fazer — depende das pendências 1, 2 e 5 |
-| 8 | Estimativa de custo da IA (`docs/ops/ai-cost-estimate.md`) | não | a fazer — depende da pendência 3 |
+| 7 | Deploy: Oracle Cloud (ARM), Vercel, APK assinado | não | **em produção** — VM na Oracle, web na Vercel, APK release por sideload; `servidor-atualizar.ps1` e `apk.ps1` |
+| 8 | Estimativa de custo da IA (`docs/ops/ai-cost-estimate.md`) | não | **feita**, com ressalva: preços lidos na fonte e centavos por mês. Os tokens ainda são conta, e não medição, porque os eventos de consumo estão na VM e falta lê-los |
 | 9 | README de portfólio | não | a fazer |
 
 ## Decisões registradas

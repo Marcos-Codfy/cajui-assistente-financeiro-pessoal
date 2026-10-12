@@ -4,6 +4,8 @@ import 'package:cajui/src/features/auth/application/household_key_store.dart';
 import 'package:cajui/src/features/auth/presentation/household_key_page.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/notifications/presentation/bank_notifications_row.dart';
+import 'package:cajui/src/features/reminders/presentation/due_reminders_row.dart';
+import 'package:cajui/src/features/settings/presentation/household_names_row.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,9 +30,14 @@ class SettingsPage extends ConsumerWidget {
     return CajuiScreen(
       title: 'Ajustes',
       onBack: Navigator.of(context).maybePop,
+      // A rolagem em profundidade e a entrada de câmera (ADR-028).
+      depth: true,
+      cinematic: true,
       children: [
         ..._cadastros(context, ref),
         const BankNotificationsRow(),
+        const HouseholdNamesRow(),
+        const DueRemindersRow(),
         ..._appearance(ref),
         ..._feedback(ref),
       ],

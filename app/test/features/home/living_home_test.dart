@@ -1,6 +1,4 @@
 import 'package:cajui/src/app/cajui_app.dart';
-import 'package:cajui/src/core/motion/tilt_providers.dart';
-import 'package:cajui/src/core/motion/tilt_source.dart';
 import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/storage/memory_event_store.dart';
 import 'package:cajui/src/features/home/presentation/month_celebration.dart';
@@ -55,8 +53,17 @@ Future<void> _openHome(WidgetTester tester, List<LedgerEvent> events) async {
   await settleAfterTap(tester);
 }
 
-CajuiGlow _glow(WidgetTester tester) =>
-    tester.widget<CajuiGlow>(find.byType(CajuiGlow));
+/// O brilho do cartão do resultado do mês. Cada cartão do carrossel tem o
+/// seu, e só o da sobra se acende.
+CajuiGlow _glow(WidgetTester tester) => tester.widget<CajuiGlow>(
+  find.descendant(
+    of: find.ancestor(
+      of: find.textContaining(RegExp('^(Sobra de|Faltam para fechar)')),
+      matching: find.byType(CajuiStatCard),
+    ),
+    matching: find.byType(CajuiGlow),
+  ),
+);
 
 void main() {
   group('MonthCelebration · a festa do mês no verde é uma vez por mês', () {
@@ -89,39 +96,33 @@ void main() {
     });
   });
 
-  testWidgets('a conversa à vista não liga o sensor nem gasta a festa do mês '
-      'no Início escondido; tocar em Início liga os dois', (tester) async {
+  testWidgets('a conversa à vista não gasta a festa do mês no Início '
+      'escondido; tocar em Início faz a festa', (tester) async {
     tester.view.physicalSize = const Size(400, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final tilt = _CountingTilt();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          ...testOverrides(journal: MemoryLedgerJournal([_plan(300000)])),
-          tiltSourceProvider.overrideWithValue(tilt),
-        ],
+        overrides: testOverrides(journal: MemoryLedgerJournal([_plan(300000)])),
         child: const CajuiApp(),
       ),
     );
     await tester.pump();
 
-    expect(tilt.opened, 0);
+    expect(find.byType(CajuiGlow, skipOffstage: false), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Início'));
     await settleAfterTap(tester);
 
-    expect(tilt.opened, 1);
     expect(_glow(tester).celebrateOnAppear, isTrue);
   });
 
-  testWidgets('escolha 1 · o pode gastar da semana é o pote de água', (
-    tester,
-  ) async {
+  testWidgets('o pote e o pode gastar da semana saíram do Início (pedido do '
+      'dono, 11/10)', (tester) async {
     await _openHome(tester, [_plan(300000)]);
 
-    expect(find.byType(CajuiWaterGauge), findsOneWidget);
-    expect(find.text('Pode gastar esta semana'), findsOneWidget);
+    expect(find.textContaining('Pode gastar'), findsNothing);
+    expect(find.textContaining('semana'), findsNothing);
   });
 
   testWidgets('escolha 5 · o mês que fecha no verde brilha, com festa na '
@@ -138,15 +139,4 @@ void main() {
     expect(find.textContaining('Faltam para fechar'), findsOneWidget);
     expect(_glow(tester).active, isFalse);
   });
-}
-
-/// Uma fonte de inclinação que só conta quantas vezes foi aberta.
-final class _CountingTilt implements TiltSource {
-  int opened = 0;
-
-  @override
-  TiltReading? open() {
-    opened++;
-    return null;
-  }
 }
