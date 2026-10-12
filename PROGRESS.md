@@ -260,9 +260,51 @@ Três agentes trabalham em paralelo, cada um na sua área: números certos (`fea
   - **Servidor:** os nomes da casa saem antes da IA também na Juju (BL-093). **Fatura:** soma as parcelas anteriores ao app (BL-102).
   - **3D e câmera:** a aba escondida perde o foco do teclado; aviso que aparece no alto não reinicia o carrossel nem a carteira; o toque nos pontos do carrossel escolhe o ponto certo; o número que voa para o Meu mês pousa no tamanho certo.
   - Refutados: o Pix duplicado de mesmo valor (regra RN-1077 aceita), a planilha na pasta temporária e o alto da Juju sem renda. O `FLAG_SECURE` na tela da chave da casa fica como sugestão ao dono.
-- [ ] Deploy do servidor, APK, o teste único no celular e o relatório.
+- [x] Deploy do servidor (run 38187466604, com o #97), APK e o teste único no S22: a Juju respondeu certo com o servidor novo. O relatório foi entregue em 11/10, à noite.
 
-**Não validado até aqui:** nada desta rodada foi visto no celular ainda, de propósito (pedido do dono). A planilha aberta no Excel e no Planilhas de verdade, a tela de compartilhar, o reconhecedor de voz e a tela do vale esperam o teste único do fim.
+**Não validado até aqui:** o reconhecedor de voz e a tela do vale no aparelho. A planilha foi aberta no Excel de verdade na rodada 3.
+
+### Rodada 3 de 11 e 12/10/2026 — sons, troca de tela, widget e o extrato pela Juju
+
+Pedido do dono, depois do #97:
+- testar a Juju com o servidor novo, a planilha no Excel e o widget;
+- um botão para pôr o widget ("não vou saber como colocar") e outro para a planilha;
+- os sons da pasta que ele mandou, por família de controle;
+- a troca de tela mostrava a tela anterior junto com a nova;
+- **o extrato pela Juju** (aprovado com a proposta de resumo, blocos, dúvidas e "Pode lançar"), depois a gallery e o README para recrutador, e por fim zerar os dados dele.
+
+- [x] **Troca de tela sem mistura** (#98). A tela de trás sai antes de a nova aparecer, cada uma no seu trecho de um relógio linear comum (`CameraMove`). Conferido no S22 por gravação de tela, quadro a quadro.
+- [x] **Um som por família de controle** (#99). Botão de ação, cartão e linha de lista, tecla digitada, chave e chip, cada um com o seu som (`CajuiTouch`), tratados a partir dos arquivos do dono; origem e licença em `CREDITS.md`.
+- [x] **Widget e planilha à mão** (#100). Ajustes ganhou "Pôr na tela inicial" (`requestPinAppWidget`) e o Início ganhou "Planilha do mês". Conferido no S22: o widget foi para a tela inicial com a sobra, e a planilha fictícia abriu no Excel do PC.
+- [x] **Extrato pela Juju: regras e domínio** (#101). RN-1100 a RN-1120 e ADR-030; marca conhecida, pessoa do Pix, data sem ano, chave pelo conteúdo, resposta lembrada e a resolução de cada linha, tudo no domínio.
+- [x] **Extrato pela Juju: a conversa** (#102).
+  - **Leitura:** rota `POST /v1/statements/read-part`, uma página por pedido, com o texto mascarado no celular (RN-1106); resposta cortada é lida em duas metades (RN-1103).
+  - **Memória:** fato `merchant.learned`, sincronizado; a entrada desfeita é o fato `income.cancelled`, de ponta a ponta (RN-1120).
+  - **Conversa:** resumo, blocos por categoria, parcelas de outros meses, dúvidas uma a uma, o que já estava no Cajui e "Pode lançar (N)", com "Desfazer tudo". Dois extratos esperam um pelo outro.
+  - **Revisão adversarial:** três revisores; os achados viraram correções — a tela de lista saiu, o extrato se reconhece no celular, o casamento com o que já está é um a um, o id leva o carimbo do lançamento, e os textos de falha saem inteiros do catálogo. O que ficou está em BL-104 a BL-109.
+  - **Gallery:** a conversa de exemplo segue o app palavra por palavra, e o limite semanal saiu (BL-103).
+- [x] **Teste no S22 e as correções dele** (#103). O primeiro PDF fictício compartilhado no aparelho, com 21 movimentações, mostrou quatro defeitos que os testes não pegavam:
+  - o OCR devolvia a tabela por colunas, e a IA juntava o nome de uma linha com o valor de outra; a página agora vai em linhas montadas pela posição (`TextRows.kt`);
+  - número quebrado pelo OCR ("+3.120,,00", "-32, 80") fazia o servidor descartar a linha calado; o domínio o conserta (`OcrLine`), e o celular pede de novo a linha que a IA não trouxe e diz o que ainda faltar (`MissedLines`, RN-1104);
+  - "TRANSFERENCIA ENTRE CONTAS" sem acento virava pergunta; as palavras do tipo agora são comparadas sem acento;
+  - "COMPRA CARTAO" de extrato de conta vinha como crédito; a instrução da IA (versão 2) diz que é débito.
+  - Na mesma passada, os números de exemplo da gallery, de testes e da RN-1112, que tinham vindo das telas do celular, voltaram a ser inventados.
+- [x] Deploy do servidor (run 38209334548, com o #103) e APK `cajui-release-2026-10-12-0247` no S22. Conferido no aparelho com o PDF fictício, compartilhado pelo Meus Arquivos: "Li 21 movimentações de 1 a 11 de outubro", a TED como entrada, o pagamento de fatura e a transferência entre contas fora da conta, sem pergunta de cartão, e cada bloco com as linhas certas. **Nada foi lançado no S22**, que tem os dados reais: a conversa foi descartada antes do "Pode lançar".
+- [x] **README para quem avalia** (#104), no padrão do `lp-hackarun`: demonstração animada gravada do app com uma casa inventada, montagens das telas, desafios, arquitetura em mermaid, números de qualidade e a versão em inglês.
+- [x] **Sons que se ouvem no celular** (#105). Dois pedidos do dono depois do teste no S22:
+  - o carrossel do Início tocava o deslize antigo; agora assenta com o pop do card, o som da pasta Cards, como os outros cards do app. O `swipe` saiu do design system;
+  - "os sons estão muito baixos": o volume do app já estava no máximo, e o problema era a energia em graves que o alto-falante do celular não toca (o clique do botão tinha 99% entre 150 e 300 Hz). `tool/sound/level_sounds.py` masteriza todos: harmônicos dos graves, corte do subgrave e saturação macia até o alvo de cada família. No celular, o botão subiu 8,5 dB, a tecla 10,5, o card 5, as chaves 3 a 4 e o aviso 4. Um teste reprova o som que voltar a sumir no alto-falante.
+- [x] **Dados do servidor zerados** (12/10/2026, 07:32 UTC), por ordem do dono: "zere todos os dados que eu já lancei no servidor, quero começar do 0". Antes, uma cópia nova (`cajui-2026-10-12.tar.gz`, 124 eventos) foi baixada para o computador dele. Na VM, a pasta antiga não foi apagada: está em `/var/lib/cajui-antes-de-zerar-2026-10-12`, e o serviço subiu com a pasta vazia. Conferido: `/health` responde, e um minuto depois nenhum evento tinha chegado. **Falta o dono** limpar os dados do Cajui nos dois celulares antes de abri-lo: o celular guarda o livro inteiro, e o primeiro sincronismo o mandaria de volta.
+
+- [x] **Widget de vidro, o botão novo e a gallery publicada** (#107). Pedidos do dono no fim do dia 12/10:
+  - **Widget "mais surrealista, com glassmorfismo":** painel de vidro sobre a aurora do Cerrado à noite, com duas esferas de luz por fora. O Android não desfoca o papel de parede num widget, então o vidro não desfoca nada: a aurora já é difusa. Os mesmos valores viraram componentes (`CajuiAurora`, `CajuiGlassPanel`, `CajuiOrb`) e tokens (`brand.aurora`, `brand.auroraSky`).
+  - **"Um efeito legal ao abrir o Cajui pelo clique":** o saldo e o fundo do widget abrem a rota `widget`; o Android 12+ faz o app crescer de dentro do widget, e o Início recebe os números atravessando o vidro (`CajuiGlassArrival`), uma vez, com o pop do card. A câmera e a galeria seguem abrindo a captura.
+  - **Botão de ação:** o som saturado ficou "feio"; entrou o da pasta Vadim, masterizado com menos saturação (de −15,6 para −8,7 LUFS no alto-falante).
+  - **Gallery:** página nova **Telas › Widget** com o gesto inteiro, e publicada em `/gallery/` no mesmo deploy da web (BL-027). README próprio do design system, em português e inglês, com a gravação do widget.
+  - Conferido no S22, com o APK `cajui-release-2026-10-12-1521`: o widget de vidro na tela inicial, com as esferas redondas (a primeira versão as desenhava ovais, porque o desenhável não tinha tamanho), e o toque no saldo abrindo o app com o Início escolhido. A gallery compilada foi servida em `/gallery/` e aberta no navegador sem erro.
+  - **Não deu para ver no aparelho:** a chegada pelo vidro em si. O app bloqueia captura de tela (`FLAG_SECURE`), então ela foi conferida na gallery e nos testes.
+
+**Não validado até aqui:** os sons novos foram medidos, não ouvidos — quem confere o volume e o timbre no S22 é o dono. A animação de abrir o app de dentro do widget depende do launcher: no S22 (One UI) e no Poco (HyperOS) o dono confere. Lançar e desfazer o extrato no aparelho (coberto pelos testes, mas não feito no S22 por causa dos dados reais). Extrato de banco real nunca foi lido: os formatos de cada banco, o print de app de banco e foto torta esperam o material de teste do dono (BL-107, BL-112).
 
 ## Feito
 
