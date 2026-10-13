@@ -43,7 +43,8 @@ void main() {
 
   testWidgets('cada estado de cada tela abre sem erro', (tester) async {
     await openGallery(tester);
-    final screens = GalleryDestination.inGroup(GalleryGroup.screens);
+    final screens = GalleryDestination.inGroup(GalleryGroup.app)
+        .where((page) => page != GalleryDestination.screenStates);
 
     for (final destination in screens) {
       await goTo(tester, destination);
@@ -81,14 +82,15 @@ void main() {
     expect(player.played, [CajuiSound.tap]);
   });
 
-  testWidgets('o chip de tema troca o tema da gallery inteira', (tester) async {
+  testWidgets('o ajuste de tema troca o tema da gallery inteira', (
+    tester,
+  ) async {
     await openGallery(tester);
     Brightness brightness() =>
         CajuiTheme.of(tester.element(find.text('Cajui'))).colors.brightness;
 
     expect(brightness(), Brightness.light);
-    await tester.tap(find.text('Tema escuro'));
-    await settle(tester);
+    await useSetting(tester, 'Escuro');
 
     expect(brightness(), Brightness.dark);
   });
@@ -97,8 +99,11 @@ void main() {
     tester,
   ) async {
     await openGallery(tester, page: GalleryDestination.contrast);
-
-    expect(find.text('falha'), findsNothing);
     expect(find.textContaining('passam no nível AA'), findsOneWidget);
+
+    // A lista inteira abre sob pedido; aberta, nenhuma linha reprova.
+    await tapVisible(tester, find.textContaining('Mostrar os'));
+    expect(find.text('passa'), findsWidgets);
+    expect(find.text('falha'), findsNothing);
   });
 }

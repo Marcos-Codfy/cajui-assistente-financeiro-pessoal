@@ -21,7 +21,7 @@ class ContentPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GalleryPage(
-      title: 'Conteúdo',
+      title: 'Valores e cartões',
       lead:
           'Onde o dinheiro aparece. O valor é sempre texto de verdade, com '
           'algarismos tabulares; gráfico só onde há parte e todo.',
@@ -35,6 +35,15 @@ class ContentPage extends StatelessWidget {
     );
   }
 
+  /// O papel de cada tom, em português; o nome da API vem ao lado.
+  static String _toneName(CajuiAmountTone tone) => switch (tone) {
+    CajuiAmountTone.neutral => 'Neutro',
+    CajuiAmountTone.muted => 'Apagado',
+    CajuiAmountTone.positive => 'Sobra',
+    CajuiAmountTone.shortfall => 'Falta',
+    CajuiAmountTone.accent => 'Destaque',
+  };
+
   Widget _amounts() {
     const samples = {
       CajuiAmountTone.neutral: 420000,
@@ -47,7 +56,7 @@ class ContentPage extends StatelessWidget {
       title: 'Valor',
       description:
           'O tom diz o papel do número, não se ele é bom ou ruim. A falta '
-          'usa o sinal de menos tipográfico e a cor em avaliação.',
+          'usa o sinal de menos tipográfico e a cor da falta (barro).',
       child: GallerySpecimens(
         children: [
           const GallerySpecimen(
@@ -56,7 +65,8 @@ class ContentPage extends StatelessWidget {
           ),
           for (final MapEntry(key: tone, value: cents) in samples.entries)
             GallerySpecimen(
-              state: tone.name,
+              state: _toneName(tone),
+              token: tone.name,
               child: CajuiAmountText(cents, tone: tone),
             ),
         ],
@@ -106,9 +116,12 @@ class ContentPage extends StatelessWidget {
     );
   }
 
+  /// O corpo estica até a largura do exemplar: o cartão tocável passa pelo
+  /// `CajuiPressable`, que centraliza e afrouxa a largura, e com o corpo
+  /// encolhido ele ficava menor que os outros e solto no meio da caixa.
   Widget _cardBody(CajuiThemeData theme, String title, int cents) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           title,
@@ -205,7 +218,12 @@ class ContentPage extends StatelessWidget {
         children: [
           for (final level in CajuiConfidenceLevel.values)
             GallerySpecimen(
-              state: level.name,
+              state: switch (level) {
+                CajuiConfidenceLevel.high => 'Alta',
+                CajuiConfidenceLevel.medium => 'Média',
+                CajuiConfidenceLevel.low => 'Baixa',
+              },
+              token: level.name,
               child: CajuiConfidenceIndicator(level),
             ),
         ],

@@ -25,7 +25,7 @@ class _StatePageState extends State<StatePage> {
   @override
   Widget build(BuildContext context) {
     return GalleryPage(
-      title: 'Estados',
+      title: 'Aviso, vazio e carregando',
       lead:
           'O que a tela mostra quando não tem o dado: porque está vindo, '
           'porque não existe ainda, ou porque algo falhou. Nenhum desses é '
@@ -84,7 +84,13 @@ class _StatePageState extends State<StatePage> {
     String? secondary,
   }) {
     return GallerySpecimen(
-      state: intent.name,
+      state: switch (intent) {
+        CajuiNoticeIntent.info => 'Informação',
+        CajuiNoticeIntent.positive => 'Confirmação',
+        CajuiNoticeIntent.attention => 'Atenção',
+        CajuiNoticeIntent.danger => 'Grave',
+      },
+      token: intent.name,
       width: _wide,
       child: CajuiNotice(
         intent: intent,

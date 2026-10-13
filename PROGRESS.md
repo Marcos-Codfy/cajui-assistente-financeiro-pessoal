@@ -306,6 +306,60 @@ Pedido do dono, depois do #97:
 
 **Não validado até aqui:** os sons novos foram medidos, não ouvidos — quem confere o volume e o timbre no S22 é o dono. A animação de abrir o app de dentro do widget depende do launcher: no S22 (One UI) e no Poco (HyperOS) o dono confere. Lançar e desfazer o extrato no aparelho (coberto pelos testes, mas não feito no S22 por causa dos dados reais). Extrato de banco real nunca foi lido: os formatos de cada banco, o print de app de banco e foto torta esperam o material de teste do dono (BL-107, BL-112).
 
+### Rodada 4 de 12/10/2026 — a gallery arrumada
+
+O dono abriu a gallery publicada e achou "meio bagunçada", e não achou a tela de estados. As 26 páginas foram fotografadas no computador e no celular, e três revisores independentes olharam por três lados: navegação, consistência visual e olhar de recrutador. Os três chegaram às mesmas causas, e elas foram confirmadas no código. Plano aprovado pelo dono, em quatro passos (até 3 agentes):
+
+- [x] **Passo 1 — a casca** (#108):
+  - **Página sempre no alto.** O `AnimatedSwitcher` centralizava a página curta na janela, e o título mudava de altura a cada troca.
+  - **Exemplares alinhados pelo topo.** Estavam alinhados pela base, o que desencontrava os nomes dos estados em 19 fileiras. Exemplar com largura declarada agora estica o componente.
+  - **Nomes em português**, com o nome da API ao lado e mais apagado ("Principal  primary"), em botões, avisos, valores, confiança, sombras e curvas. O mesmo controle passou a ter um nome só ("Nível de movimento"), e "Volume baixo" ficou em caixa de frase.
+  - **Navegação dentro da página.** A página aberta fica marcada no menu com um traço, e o mouse por cima não parece outra página aberta. Cada página diz onde está ("COMPONENTES · 4 DE 6") e termina com a anterior e a próxima.
+  - **Leitura.** Linha da descrição de seção com até 640 de largura e lead com até 720. Na Tipografia, o vão a mais entre seções sumiu.
+  - Conferido no navegador: Estados com os nomes alinhados e o rodapé levando a Campos e a Conversa.
+- [x] **Passo 2 — navegação nova** (#109):
+  - **Visão geral** como porta de entrada, no lugar de Cores. Traz o que é o Cajui, o widget de vidro de verdade (o toque no número leva à página dele), seis atalhos para o que o projeto tem de diferente e os números contados do código (páginas, pares de contraste, sons, níveis, ícones).
+  - **Menu reagrupado na ordem de quem chega frio:** Comece aqui, O app, Movimento e som, Componentes, Fundamentos. O grupo Decisões, de uma página só, saiu, e a "Cor da falta" foi para Fundamentos. O nome no menu é o título da página: "Captura" virou "Comprovante" nos dois; "Estados" virou "Aviso, vazio e carregando".
+  - **Celular:** a fileira de 26 chips deu lugar a um alto compacto, com a página aberta, "Páginas" (abre o mesmo menu agrupado num painel) e Ajustes.
+  - **Ajustes num lugar só:** tema, som, nível de movimento e cor da falta. No computador ficam no pé do menu, com o resumo do que está em vigor; no celular, num painel. Os painéis fecham pelo X, tocando fora, pelo Esc e pelo Voltar.
+  - **Um endereço para cada página**, com `#` (`/gallery/#/widget`), sem regra nova na Vercel. O Voltar do navegador volta para a página anterior, recarregar mantém a página, e o nome da aba acompanha a página.
+  - Conferido no navegador, no computador e no tamanho de celular: a porta de entrada; o menu do celular abrindo e levando ao Carrossel 3D; os ajustes; o Esc; o Voltar; e o link direto para "Aviso, vazio e carregando".
+- [x] **Passo 3 — os estados das telas** (#110). A resposta ao "não vi a tela de estados":
+  - **Página nova "Estados das telas"**, a primeira do grupo O app: as 7 telas do app nos 69 estados, em miniaturas de verdade (a tela montada, não imagem), uma fileira por tela. Tocar numa abre a tela grande já naquele estado.
+  - **O estado vai no endereço** (`/gallery/#/inicio?estado=sem-rede`), e escolher outro estado na página atualiza o endereço sem criar entrada no histórico.
+  - **Página de tela:** no computador, o aparelho fica à esquerda e o seletor e a nota à direita, sem a metade vazia de antes. No celular, o seletor vira uma linha só ("‹ Sem rede · 5 de 11 ›"), e o aparelho aparece logo abaixo do título. O Comprovante abre em "Confirmando", e não na tela quase vazia de "Abrindo a câmera".
+  - **Fatura:** o exemplo dizia "ciclo de 29/08 a 28/09" e "fecha em 3 dias" ao mesmo tempo. Agora diz que fechou em 29/09 e vence em 05/10.
+  - **Feito com um agente** numa cópia isolada (a base: os estados expostos por página, as miniaturas e o seletor novo), enquanto os passos 1 e 2 andavam. As duas partes foram juntadas e ligadas depois.
+  - **Defeito que só o navegador mostrou:** as miniaturas desligavam as animações por um temporizador de 600 ms. No navegador a primeira montagem demora mais, e a entrada do Início congelava ainda invisível. As miniaturas agora só usam o movimento reduzido, em que nada fica em laço.
+  - Conferido no navegador, no computador e no celular: a vitrine; o toque em "Início: Erro" abrindo `#/inicio?estado=erro`; a troca para "Sem rede" atualizando o endereço; o Voltar levando de volta à vitrine; a linha de estado no celular.
+  - **Revisão adversarial dos três passos** (2 revisores: código e visual, com a gallery fotografada de novo). O visual confirmou que nenhum achado alto da primeira auditoria ficou de pé. Os achados viraram correções:
+    - quem abria `/gallery/` sem `#` (o link do README) precisava de dois Voltar para sair, porque a correção para `#/visao-geral` era empilhada; agora endereço que leva à mesma página substitui o anterior (`GalleryAddress`);
+    - aberto pelo teclado, o painel não recebia o foco: o Esc não fechava e o Tab fugia para trás do véu. Agora o foco entra no painel, o fundo sai do Tab e o foco volta ao botão ao fechar;
+    - o painel continuava aberto quando a página mudava pelo Voltar, e o de páginas sobrava ao alargar a janela;
+    - o Tab entrava nos botões e campos de dentro das miniaturas;
+    - estado inexistente ficava no endereço;
+    - o menu do computador agora rola até a página aberta;
+    - o cartão tocável de exemplo deixou de encolher dentro da caixa;
+    - os cartões da visão geral ocupam a coluna inteira no celular;
+    - o texto de Cores apontava para uma barra que não existe mais.
+  - Ficou para o passo 4 (anotado lá): as duas miniaturas idênticas do Início (a diferença é uma animação), os dois celulares desalinhados na Cor da falta e a "decisão em aberto". As quatro páginas de movimento que abrem com a mesma tela foram para o BL-113.
+- [x] **Passo 4 — acabamento** (#111):
+  - **Faça e evite**, página nova que abre os Fundamentos. Cada regra própria do Cajui em par, com o porquê: a falta sem bronca, o cartão como forma de pagamento, o vale como outra moeda, e cor que nunca é o único sinal. O "evite" é desenhado com o erro de propósito, marcado com ícone e palavra.
+  - **Cor da falta como decisão tomada:** o barro foi aprovado com o design system na Fase 3. O vermelho aparece ao lado como a versão que ficou de fora, e os dois aparelhos começam na mesma altura. Os textos que diziam "em avaliação" (a página, Valores e cartões, Cores, `tokens.md`) foram corrigidos.
+  - **Uma moldura de aparelho só:** os palcos de movimento usam a mesma das telas, que encolhe em tela estreita.
+  - **Widget** sobre um papel de parede de noite (o céu da aurora), onde o vidro aparece.
+  - **Textos:**
+    - as notas dos estados mostram a frase limpa, e a regra da especificação (RN, ADR, código de erro) vai numa linha à parte, mais apagada;
+    - os quatro textos de abertura mais longos encolheram;
+    - saíram as crases e o "ADR-017" do meio das frases.
+  - **Botão de repetir com um visual só:** secundário, compacto, numa linha própria, separado dos chips de nível.
+  - **Contraste:** o aviso dos 90 pares fica à vista, e a lista abre sob pedido.
+  - **Vitrine:** o "Mês no verde, primeira vez", que parado era igual ao vizinho, ganhou o selo "Com animação".
+  - **Autor e prévia:** "por Marcos Vinicius" no alto do menu e "Quem fez", com o link do perfil no GitHub (o repositório ainda é privado). Imagem de prévia (`og.png`) e descrição para o link colado no LinkedIn ou no WhatsApp.
+  - **Documentos:** README do design system (com links diretos para Estados das telas, Faça e evite e Cor da falta), `docs/design/README.md` com os grupos novos, `components.md` e `tokens.md`.
+  - Conferido no navegador: Faça e evite, Cor da falta, Widget com o céu de noite, visão geral com o autor, e a prévia do link renderizada a 1200 × 630.
+  - **Não validado:** a prévia do link só aparece de verdade depois do deploy, quando o LinkedIn ou o WhatsApp leem a página publicada.
+
 ## Feito
 
 | Data | Entrega | Referência |
