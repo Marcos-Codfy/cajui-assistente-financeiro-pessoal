@@ -360,6 +360,29 @@ O dono abriu a gallery publicada e achou "meio bagunçada", e não achou a tela 
   - Conferido no navegador: Faça e evite, Cor da falta, Widget com o céu de noite, visão geral com o autor, e a prévia do link renderizada a 1200 × 630.
   - **Não validado:** a prévia do link só aparece de verdade depois do deploy, quando o LinkedIn ou o WhatsApp leem a página publicada.
 
+### 14/10/2026 — a tela preta no Poco
+
+O dono compartilhou um extrato no Poco X7 ("principalmente depois de usar o widget"), e o Cajui ficou numa tela preta que não saiu nem reiniciando nem limpando os dados. O Poco não entra em modo de desenvolvedor (os apps de banco recusam), então a investigação foi pelo código.
+
+- [x] **A tela preta e a causa provável** (#113):
+  - **Tela preta:** o registro do aparelho é aberto antes da primeira tela, sem proteção. Se ele não abre, o motor do Flutter fica de pé sem nada desenhado, para sempre. Agora a falha vira o aviso do catálogo: `E-DATA-03` ("Recomeçar pelo servidor") para o registro que não confere, `E-APP-01` ("Reabrir o app") para o resto.
+  - **Recomeçar não apaga nada:** a pasta do registro (com a chave dela) só muda de nome para `ledger-guardado-<hora>`. O app abre um registro novo, que se enche pelo servidor.
+  - **A causa provável:** com `singleTop`, o compartilhamento abria uma segunda cópia do Cajui dentro do app do banco. Com o app já aberto pelo widget, as duas cópias gravavam juntas no registro, que aceita um escritor só, e a cadeia quebrava. Agora a atividade é `singleTask` (uma cópia só, e o compartilhamento chega a ela), e reabrir pelos recentes não repete o compartilhamento antigo (ADR-006, revisão de 14/10).
+  - Testes: um registro adulterado de verdade deixa de abrir, é guardado de lado e o app abre com um novo; a tela mostra o texto do catálogo e chama a saída certa. App com 493 testes.
+  - APK `cajui-release-2026-10-14-1142` na pasta de sempre (`Desktop\Relatorio Cajui\apk`).
+  - **Não validado:** a causa no Poco, sem registro de falha para ler, e o `singleTask` num aparelho (o S22 não estava no cabo). O que o dono vê ao instalar: se o registro do Poco estiver quebrado, aparece o aviso com "Recomeçar pelo servidor" em vez da tela preta.
+
+### 15/10/2026 — pedidos do dono depois do teste no Poco
+
+O aviso `E-DATA-03` apareceu no Poco: a tela de recuperação do #113 fez o papel dela (registro quebrado, agora com saída). Pedidos novos, do mais rápido ao maior:
+
+- [x] **Alterar o cartão, inclusive o limite**: a fatura ganhou "Alterar cartão", que abre o cadastro já preenchido e grava uma versão nova do mesmo cartão (ADR-024). Teste: o limite novo vale na fatura e continua um cartão só. Não conferido no S22.
+- [x] **A Juju dizer a mesma sobra do app** (#115): cada pergunta leva os números do mês que a tela mostra (`MonthFigures`), e o servidor usa esses quando vierem. O servidor antigo recusa o campo novo: ele foi atualizado antes do APK. **Não descoberto:** por que o servidor estava sem parte dos dados (BL-116).
+- [x] **A Juju abater dívida** (#117): ferramenta `abater_divida` — o pagamento vira lançamento na categoria das parcelas de dívida e a dívida ganha uma versão nova com o saldo de agora menos o valor, como o "atualizar saldo" do app. Só servidor: o celular já aceita os dois fatos. **Limite:** o Desfazer cancela o lançamento, mas o saldo da dívida não volta sozinho (BL-117 segue aberto para isso, para a revisão das ferramentas e para o "..." que travou depois de um "pode").
+- [x] **Print da lista do app do banco** (#121, parte do BL-118): a data por extenso ("08 de outubro") passou a valer — sem ela, a lista inteira do print caía quando ia sem foto — e o prompt do extrato (v3) aprendeu a lista de três linhas, a deixar o saldo de fora e a separar enviado, recebido, pagamento e transferência para a própria pessoa. **Não validado:** com o print real; a remontagem das linhas no celular para esse layout continua sem conferência (BL-112).
+- [x] **O cartão do app segue o celular** (#120): o S22 mostrou o acelerômetro já ligado; o defeito era a resposta fraca (20° viravam uns 4°) e o neutro fixo em 40°. `TiltFilter` no design system: ganho 3 e a pose de quem segura como neutro. A gallery ganhou o mesmo sensor pelo navegador (#118). **Não validado:** na mão — vai no APK.
+- [x] **Cores do cerrado no cartão** (#119): Cajuí, Pequi, Ipê-amarelo, Ipê-roxo, Buriti, Folha do cerrado, Barro e Céu de seca, como tokens do design system com contraste medido; o cartão guarda só a palavra (`skin`), que só viaja quando há cor escolhida. O servidor foi atualizado antes do APK.
+
 ## Feito
 
 | Data | Entrega | Referência |
