@@ -1,10 +1,17 @@
+import 'package:cajui/src/features/assistant/application/answer_link.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/assistant_suggestions.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_composer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_view_model.dart';
+import 'package:cajui/src/features/budget/application/book_finances.dart';
+import 'package:cajui/src/features/budget/presentation/month_page.dart';
+import 'package:cajui/src/features/debts/presentation/debts_page.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
+import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
+import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:cajui/src/features/receipts/presentation/capture_tools.dart';
 import 'package:cajui/src/features/receipts/presentation/capture_view_model.dart';
 import 'package:cajui/src/features/statements/presentation/statement_footer.dart';
@@ -26,14 +33,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class AssistantPage extends ConsumerStatefulWidget {
   /// Cria a tela do assistente.
   const new({super.key});
-
-  /// Três coisas que o assistente faz bem: a primeira conversa não começa
-  /// diante de um campo vazio.
-  static const _suggestions = [
-    'Gastei 35 no mercado',
-    'Quanto sobra neste mês?',
-    'Para onde foi o dinheiro deste mês?',
-  ];
 
   @override
   ConsumerState<AssistantPage> createState() => _AssistantPageState();
@@ -93,8 +92,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             pending == null &&
             talk is StatementTalkIdle)
           ..._firstTalk(assistant.ask),
-        for (final (question, reply) in state.exchanges)
-          ..._exchange(question, reply, canUndo: paired),
+        ..._exchanges(state, canUndo: paired, waiting: pending != null),
         if (pending != null) ...[
           CajuiChatBubble(pending, fromUser: true),
           const CajuiChatBubble('', thinking: true),
@@ -116,10 +114,26 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           onFocused: _followLatest,
         );
 
+  /// As trocas da conversa; só a última, já respondida, ganha "Pode/Não".
+  List<Widget> _exchanges(
+    AssistantTalking state, {
+    required bool canUndo,
+    required bool waiting,
+  }) => [
+    for (final (index, (question, reply)) in state.exchanges.indexed)
+      ..._exchange(
+        question,
+        reply,
+        canUndo: canUndo,
+        last: !waiting && index == state.exchanges.length - 1,
+      ),
+  ];
+
   List<Widget> _exchange(
     String question,
     AssistantReply reply, {
     required bool canUndo,
+    bool last = false,
   }) {
     final assistant = ref.read(assistantProvider.notifier);
     return [
@@ -129,6 +143,11 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         onRetry: assistant.retry,
         onUndo: assistant.undo,
         canUndo: canUndo,
+        onQuickReply: last ? assistant.ask : null,
+        onLink: (link) => switch (link) {
+          AnswerLink.month => MonthPage.open(context),
+          AnswerLink.debts => DebtsPage.open(context),
+        },
         // Só o celular tem conferência: a web é consulta (ADR-013).
         onCapture: canUndo && SpokenExpense.looksLikeExpense(question)
             ? () => ref
@@ -152,6 +171,16 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     return 'Sobram ${brl(budget.result)} neste mês';
   }
 
+  /// Três coisas para dizer: a primeira conversa não começa diante de um
+  /// campo vazio, e as sugestões acompanham o mês.
+  List<String> _suggestions() => AssistantSuggestions.of(
+    ref.watch(financesProvider),
+    ref.watch(todayProvider).budgetMonth,
+    cardIds: {
+      ...?ref.watch(ledgerProvider).value?.cards.map((card) => card.id),
+    },
+  );
+
   List<Widget> _firstTalk(ValueChanged<String> onAsk) => [
     const CajuiEmptyState(
       title: AssistantIdentity.greeting,
@@ -164,7 +193,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       spacing: CajuiSpacing.sm,
       runSpacing: CajuiSpacing.sm,
       children: [
-        for (final suggestion in AssistantPage._suggestions)
+        for (final suggestion in _suggestions())
           CajuiChip(
             label: suggestion,
             selected: false,

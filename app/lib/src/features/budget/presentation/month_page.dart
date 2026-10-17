@@ -1,5 +1,8 @@
+import 'package:cajui/src/core/appearance/block_badge.dart';
 import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
+import 'package:cajui/src/features/budget/presentation/month_ring.dart';
+import 'package:cajui/src/features/budget/presentation/month_timeline.dart';
 import 'package:cajui/src/features/export/application/export_month.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:design_system/design_system.dart';
@@ -45,11 +48,23 @@ class MonthPage extends ConsumerWidget {
       children: [
         ?_headline(budget),
         ..._comesIn(budget, finances.plan),
+        ..._where(budget, finances.categories),
         ..._goesOut(budget, finances.categories),
         ..._closes(budget),
       ],
     );
   }
+
+  /// Para onde foi — o anel; sem nada saindo, não há o que mostrar — e os
+  /// vencimentos do mês.
+  static List<Widget> _where(
+    MonthBudget budget,
+    Map<String, Category> categories,
+  ) => [
+    if (budget.totalOut.isPositive)
+      MonthRing(budget: budget, categories: categories),
+    MonthTimeline(month: budget.month),
+  ];
 
   /// Levar o mês para planilha (RN-1090): a garantia de que os números
   /// nunca ficam presos no app — o dono veio de uma planilha.
@@ -87,12 +102,17 @@ class MonthPage extends ConsumerWidget {
           );
   }
 
-  static Widget _row(String title, Money amount, {String? subtitle}) =>
-      CajuiListRow(
-        title: title,
-        subtitle: subtitle,
-        trailing: CajuiAmountText(amount.cents),
-      );
+  static Widget _row(
+    String title,
+    Money amount, {
+    String? subtitle,
+    Block? block,
+  }) => CajuiListRow(
+    leading: block == null ? null : BlockBadge(block),
+    title: title,
+    subtitle: subtitle,
+    trailing: CajuiAmountText(amount.cents),
+  );
 
   static List<Widget> _comesIn(MonthBudget budget, BudgetPlan plan) => [
     const CajuiSectionTitle('O que entra'),
@@ -123,6 +143,7 @@ class MonthPage extends ConsumerWidget {
       'Parcelas de dívida',
       budget.debtInstallments,
       subtitle: 'Vêm das dívidas cadastradas',
+      block: Block.debt,
     ),
     if (budget.tithe.isPositive) _row('Dízimo', budget.tithe),
     _row('Total que sai', budget.totalOut),
@@ -138,7 +159,7 @@ class MonthPage extends ConsumerWidget {
   ) {
     String brl(Money amount) => BrlFormatter.format(amount.cents);
     return [
-      _row(title, budget.totalOf(block)),
+      _row(title, budget.totalOf(block), block: block),
       for (final item in budget.itemsOf(block))
         Padding(
           // Recuada, e sem caixa à esquerda: a categoria é parte do grupo de

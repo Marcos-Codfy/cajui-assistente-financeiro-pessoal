@@ -1,15 +1,19 @@
 import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/application/plan_service.dart';
+import 'package:cajui/src/features/budget/presentation/income_page.dart';
 import 'package:cajui/src/features/budget/presentation/my_bills_page.dart';
 import 'package:cajui/src/features/export/application/export_month.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:cajui/src/features/home/presentation/home_cards.dart';
 import 'package:cajui/src/features/home/presentation/home_links.dart';
+import 'package:cajui/src/features/home/presentation/home_setup_card.dart';
 import 'package:cajui/src/features/home/presentation/home_state.dart';
 import 'package:cajui/src/features/home/presentation/month_celebration.dart';
+import 'package:cajui/src/features/home/presentation/sync_badge.dart';
 import 'package:cajui/src/features/home/presentation/web_empty_state.dart';
 import 'package:cajui/src/features/home_widget/presentation/widget_arrival.dart';
+import 'package:cajui/src/features/ledger/application/sync_now.dart';
 import 'package:cajui/src/features/ledger/presentation/entries_page.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form_page.dart';
 import 'package:cajui/src/features/receipts/presentation/capture_tools.dart';
@@ -46,7 +50,11 @@ class HomePage extends ConsumerWidget {
         trailing: _tools(context, readOnly: true),
         children: const [WebEmptyState()],
       ),
-      HomeReady(:final view) => _ready(context, ref, state, view),
+      // Do topo, puxar para baixo força a sincronização (16/10/2026).
+      HomeReady(:final view) => CajuiPullToRefresh(
+        onRefresh: () => ref.read(syncNowProvider)(),
+        child: _ready(context, ref, state, view),
+      ),
     };
   }
 
@@ -79,9 +87,11 @@ class HomePage extends ConsumerWidget {
       cinematic: true,
       replayKey: view.budget.month,
       children: [
+        if (!state.readOnly) const SyncBadge(),
         ..._notice(context, ref, state),
         _cards(ref, view, visible: visible),
         const SizedBox(height: CajuiSpacing.xl),
+        if (!state.readOnly) const HomeSetupCard(),
         ..._links(context, ref, view),
       ],
     );
@@ -98,11 +108,31 @@ class HomePage extends ConsumerWidget {
     export: () => ref.read(exportMonthProvider).call(view.budget.month),
   );
 
-  static Widget _newEntry(BuildContext context) => CajuiButton(
-    label: 'Novo lançamento',
-    icon: CajuiIconData.plus,
-    expand: true,
-    onPressed: () => EntryFormPage.open(context),
+  /// Lançar o que saiu, e — ao lado, à vista — registrar o que entrou:
+  /// a renda avulsa e o saldo moravam escondidos em Minhas contas
+  /// (16/10/2026).
+  static Widget _newEntry(BuildContext context) => Row(
+    spacing: CajuiSpacing.sm,
+    children: [
+      Expanded(
+        flex: 3,
+        child: CajuiButton(
+          label: 'Novo lançamento',
+          icon: CajuiIconData.plus,
+          expand: true,
+          onPressed: () => EntryFormPage.open(context),
+        ),
+      ),
+      Expanded(
+        flex: 2,
+        child: CajuiButton(
+          label: 'Entrou dinheiro',
+          variant: CajuiButtonVariant.secondary,
+          expand: true,
+          onPressed: () => IncomePage.open(context),
+        ),
+      ),
+    ],
   );
 
   /// Se o mês no verde está em festa; a primeira vez é anotada, para não

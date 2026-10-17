@@ -1,4 +1,5 @@
 import 'package:cajui/src/core/format/date_labels.dart';
+import 'package:cajui/src/core/presentation/loading_page.dart';
 import 'package:cajui/src/features/ledger/application/entry_draft.dart';
 import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
@@ -34,6 +35,32 @@ class EntryDetailPage extends ConsumerStatefulWidget {
     );
   }
 
+  /// Abre a correção de [entry] — daqui e do deslizar da lista. Reaproveita
+  /// o formulário de lançar inteiro — mesmos campos, mesmas regras, mesmos
+  /// erros — aberto com o que já está gravado.
+  static Future<void> correct(
+    BuildContext context,
+    LedgerBook book,
+    Entry entry,
+  ) {
+    final draft = EntryDraft.correcting(
+      entry,
+      category: book.categoryOf(entry.categoryId),
+      methodOf: book.methodOf,
+    );
+    return Navigator.of(context).push<void>(
+      CajuiPageRoute(
+        builder: (_) => ProviderScope(
+          overrides: [initialDraftProvider.overrideWithValue(draft)],
+          child: const EntryFormPage(
+            title: 'Corrigir lançamento',
+            submitLabel: 'Guardar correção',
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   ConsumerState<EntryDetailPage> createState() => _EntryDetailPageState();
 }
@@ -49,13 +76,14 @@ class _EntryDetailPageState extends ConsumerState<EntryDetailPage> {
   Widget build(BuildContext context) {
     final book = ref.watch(ledgerProvider).value;
     final entry = book?.entryOf(widget.entryId);
+    if (book == null) return const LoadingPage(title: 'Lançamento');
     // Cancelado: não há mais o que mostrar, e a tela já está fechando.
-    if (book == null || entry == null) return const SizedBox.shrink();
+    if (entry == null) return const SizedBox.shrink();
     final today = ref.watch(todayProvider);
     final category = book.categoryOf(entry.categoryId).name;
     final day = DateLabels.day(entry.occurredOn, today: today);
     return CajuiScreen(
-      title: 'Despesa',
+      title: 'Lançamento',
       onBack: Navigator.of(context).pop,
       children: [
         CajuiStatCard(
@@ -84,7 +112,7 @@ class _EntryDetailPageState extends ConsumerState<EntryDetailPage> {
     CajuiButton(
       label: 'Corrigir',
       expand: true,
-      onPressed: () => _correct(context, book, entry),
+      onPressed: () => EntryDetailPage.correct(context, book, entry),
     ),
     if (_canReverse(book, entry)) ...[
       _gap,
@@ -124,31 +152,6 @@ class _EntryDetailPageState extends ConsumerState<EntryDetailPage> {
       ),
     ],
   ];
-
-  /// A correção reaproveita o formulário de lançar inteiro — mesmos campos,
-  /// mesmas regras, mesmos erros — aberto com o que já está gravado.
-  static Future<void> _correct(
-    BuildContext context,
-    LedgerBook book,
-    Entry entry,
-  ) {
-    final draft = EntryDraft.correcting(
-      entry,
-      category: book.categoryOf(entry.categoryId),
-      methodOf: book.methodOf,
-    );
-    return Navigator.of(context).push<void>(
-      CajuiPageRoute(
-        builder: (_) => ProviderScope(
-          overrides: [initialDraftProvider.overrideWithValue(draft)],
-          child: const EntryFormPage(
-            title: 'Corrigir despesa',
-            submitLabel: 'Guardar correção',
-          ),
-        ),
-      ),
-    );
-  }
 
   Future<void> _cancel(Entry entry) async {
     final navigator = Navigator.of(context);

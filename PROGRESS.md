@@ -383,6 +383,44 @@ O aviso `E-DATA-03` apareceu no Poco: a tela de recuperação do #113 fez o pape
 - [x] **O cartão do app segue o celular** (#120): o S22 mostrou o acelerômetro já ligado; o defeito era a resposta fraca (20° viravam uns 4°) e o neutro fixo em 40°. `TiltFilter` no design system: ganho 3 e a pose de quem segura como neutro. A gallery ganhou o mesmo sensor pelo navegador (#118). **Não validado:** na mão — vai no APK.
 - [x] **Cores do cerrado no cartão** (#119): Cajuí, Pequi, Ipê-amarelo, Ipê-roxo, Buriti, Folha do cerrado, Barro e Céu de seca, como tokens do design system com contraste medido; o cartão guarda só a palavra (`skin`), que só viaja quando há cor escolhida. O servidor foi atualizado antes do APK.
 
+### 16/10/2026 — a rodada de UI/UX
+
+O dono pediu as sugestões de UI/UX "e acrescenta": puxar para atualizar, renda e saldo avulsos, a Juju fazendo a operação e sabendo o que falta. Um PR por item:
+
+- [x] **Puxar para atualizar** no Início (#124): `CajuiPullToRefresh` no design system; força a sincronização, que segue automática a cada gravação, a cada 20 s e na volta ao app.
+- [x] **Cartão sem limite** convida a informar (#125).
+- [x] **E-DATA-03** mostra o andamento depois do toque (#126).
+- [x] **Cor do cartão vendo o cartão** (#127): bolinhas dos tons do cerrado e o cartão 3D ao vivo.
+- [x] **Barra do mês** no cartão do Início (#128); a frase fica, porque a RN-862 exige o dado em texto junto da barra.
+- [x] **Início em grade** com as quatro portas, o resto no "Mais", e o cartão **Primeiros passos** (#129).
+- [x] **Entrou dinheiro** no Início: renda avulsa com nome e **Saldo da conta** (#130).
+- [x] **Lançamentos com busca e filtros** (#131) e **"+" no widget** (#135), pelo subagente.
+- [x] **Esqueletos** no lugar das telas em branco (#132).
+- [x] **Atalho debaixo da resposta da Juju** para conferir o número (#133).
+- [x] **A Juju sabe o que falta pagar** (#134): ferramenta de consulta `contas_a_pagar` (RN-912: não vai em toda pergunta); pagar é `lancar_despesa` na categoria da conta.
+- [x] **Pode/Não** na pergunta da Juju e **Desfazer do abatimento** que devolve o saldo da dívida (#136).
+- [x] Gallery com os componentes novos (#137).
+- **Não validado:** nada disso foi tocado no celular além da instalação; o widget com o "+" num launcher de verdade; a Juju com a planilha real ("o que falta pagar?"). O servidor foi atualizado antes do APK (o `note` da renda e o `paidDown` dependem dele).
+
+### 17/10/2026 — a rodada de refinamento de interface
+
+O dono aprovou todas as sugestões de refinamento ("pode aplicar todos"). Um PR por item; um subagente fez o widget, o ícone e as ilustrações:
+
+- [x] **Selo de sincronização** no Início (#139): "Sincronizado às 14h32", "Sem conexão · o que você lançar sobe depois"; um toque sincroniza.
+- [x] **Painel que sobe de baixo** para as escolhas curtas (#140): `CajuiSheet`/`CajuiSheetRoute`.
+- [x] **Widget em dois tamanhos** (#141, subagente).
+- [x] **Lançamentos por dia** com o total do dia e **deslizar** para corrigir ou cancelar com Desfazer de verdade (#142). O cabeçalho do dia **não** fica preso no topo (a lista do `CajuiScreen` não é de *slivers*).
+- [x] **Cor e ícone por grupo** (#143): tom de assinaturas e o ícone "repete".
+- [x] **Ícone e abertura com o cajuí** (#144, subagente; fecha o BL-045).
+- [x] **Anel "Para onde foi"** no Meu mês (#145), grupo → categorias → Lançamentos filtrados.
+- [x] **Conta rápida** no campo de valor (#146): "35 + 12".
+- [x] **Vencimentos do mês** na linha do tempo (#147): `MonthBills` no domínio, `CajuiTimeline` no design system.
+- [x] **Estados vazios ilustrados** do cerrado (#148, subagente).
+- [x] **Juju**: valores em destaque e sugestões que acompanham o mês (#149).
+- [x] **Fonte grande (130%) e alvos de 48 dp** (#150): o teste achou o campo de texto com 31 dp de toque e a legenda do anel estourando; os dois corrigidos.
+- [x] **O mesmo nome para o lançamento** em todo o app (#151).
+- **Não validado:** nada foi visto no celular além da instalação — os dois tamanhos do widget, o ícone temático do Android 13, a abertura, o deslizar, o anel e a fonte grande de verdade. O servidor não mudou nesta rodada.
+
 ## Feito
 
 | Data | Entrega | Referência |

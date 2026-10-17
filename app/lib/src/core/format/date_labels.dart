@@ -37,6 +37,10 @@ abstract final class DateLabels {
       '${_weekdays[date.weekday - 1]}, ${date.day} de '
       '${_shortMonths[date.month - 1]}';
 
+  /// "19 de set.": o dia sem o da semana, para onde falta lugar.
+  static String dayMonth(LocalDate date) =>
+      '${date.day} de ${_shortMonths[date.month - 1]}';
+
   /// "19 de setembro"
   static String long(LocalDate date) =>
       '${date.day} de ${_months[date.month - 1]}';
@@ -44,4 +48,10 @@ abstract final class DateLabels {
   /// "setembro de 2026"
   static String month(BudgetMonth month) =>
       '${_months[month.month - 1]} de ${month.year}';
+
+  /// A hora de [moment] no fuso da casa, como se fala: "9h05", "14h32".
+  static String time(DateTime moment) {
+    final local = moment.toUtc().add(BusinessTime.offset);
+    return '${local.hour}h${local.minute.toString().padLeft(2, '0')}';
+  }
 }
