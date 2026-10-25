@@ -13,12 +13,15 @@
 #   .\scripts\backup-baixar.ps1 -Guardar 180     guarda seis meses aqui
 
 param(
-    [string]$Maquina = 'ubuntu@cajui-finance.duckdns.org',
+    [string]$Maquina,
     [string]$Destino = (Join-Path $HOME 'Documents\Cajui\backup'),
     [int]$Guardar = 90
 )
 
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'servidor-acesso.ps1')
+if (-not $Maquina) { $Maquina = Get-CajuiMaquina }
 
 New-Item -ItemType Directory -Force -Path $Destino | Out-Null
 

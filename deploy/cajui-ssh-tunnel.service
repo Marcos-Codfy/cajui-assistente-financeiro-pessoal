@@ -1,0 +1,37 @@
+# SSH por dentro do HTTPS: o Caddy entrega aqui, por um caminho secreto, as
+# conexões que chegam pela porta 443, e este túnel as leva ao `sshd` local.
+#
+# Existe porque redes de escola, trabalho e hotel costumam fechar a porta 22 e
+# deixar passar só a 443. A chave de SSH continua obrigatória: o túnel só
+# muda o caminho, não a porta de entrada do usuário.
+[Unit]
+Description=Cajui: túnel de SSH por dentro do HTTPS
+After=network.target
+# Sem o segredo instalado, o serviço nem tenta subir.
+ConditionPathExists=/etc/cajui/ssh-tunnel.env
+
+[Service]
+# O prefixo secreto do caminho vem daqui (variável do próprio wstunnel), e não
+# da linha de comando, onde qualquer usuário da máquina o veria no `ps`.
+EnvironmentFile=/etc/cajui/ssh-tunnel.env
+Environment=RUST_LOG=warn
+# Só escuta no loopback e só leva ao sshd local: nem como proxy para a
+# internet este túnel serve.
+ExecStart=/usr/local/bin/wstunnel server --restrict-to 127.0.0.1:22 ws://127.0.0.1:8081
+Restart=on-failure
+RestartSec=5
+
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

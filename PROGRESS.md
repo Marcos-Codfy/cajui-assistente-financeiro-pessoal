@@ -421,6 +421,24 @@ O dono aprovou todas as sugestões de refinamento ("pode aplicar todos"). Um PR 
 - [x] **O mesmo nome para o lançamento** em todo o app (#151).
 - **Não validado:** nada foi visto no celular além da instalação — os dois tamanhos do widget, o ícone temático do Android 13, a abertura, o deslizar, o anel e a fonte grande de verdade. O servidor não mudou nesta rodada.
 
+### 18 a 22/10/2026 — a IA trocável e o SSH na 443
+
+- [x] **A IA pode ser o Claude** (#153): `ClaudeChatClient` ao lado da DeepSeek; quem escolhe é a credencial instalada na VM (`servidor-atualizar.ps1 -Claude` / `-VoltarDeepSeek`). O dono usou o Claude por um dia e a VM voltou à DeepSeek em 22/10; a estrutura da DeepSeek ficou intacta.
+- [x] **SSH por dentro do HTTPS, na 443**: a rede institucional do dono fecha a porta 22 e deixa passar só a 443. O Caddy entrega um caminho secreto ao `wstunnel`, que leva ao `sshd` (a chave SSH continua obrigatória). `deploy.sh` instala; `ssh-443.ps1` prepara o PC; `servidor-atualizar.ps1` e `backup-baixar.ps1` escolhem 22 ou túnel sozinhos. Ver `docs/ops/runbook.md`.
+- **Não validado:** o túnel foi testado de uma rede com a porta 22 **aberta** (entrando por `cajui-443`, que passa só pela 443); falta repetir **de dentro da rede institucional**, onde um filtro que inspeciona o tráfego pode barrar a troca de protocolo do WebSocket. A chave do Claude: a Anthropic chegou a responder 401 com a primeira chave; com a segunda, não houve conferência no registro antes da volta à DeepSeek.
+
+### 22 a 24/10/2026 — o teste no celular: portas desiguais e a Juju errando valor
+
+O dono mandou prints do app: as quatro portas do Início de tamanhos diferentes, a Juju dizendo uma sobra e a tela outra, e os sugestões da primeira conversa sempre iguais.
+
+- [x] **Portas do mesmo tamanho** (#155): o `CajuiPressable` encolhia o cartão ao tamanho do texto; ganhou `fill`, e o `CajuiCard` o usa.
+- [x] **A Juju só escreve valor que existe** (RN-943, que estava na especificação e nunca tinha sido ligada): o resumo vai com cada valor já escrito em "reais" (o modelo copia, não converte), a instrução proíbe conta, e todo `R$` da resposta é conferido contra o resumo, o cadastro, as ferramentas e a pergunta. Valor sem origem volta ao modelo uma vez; insistindo, sai a resposta de formato fixo (RN-945). Versão das instruções: 8.
+- **O que o dono viu como "volume errado":** "Entra" no Início e no Meu mês é a renda **do mês inteiro** (esperado, ou o recebido quando registrado), não "o que entrou até hoje"; a Juju falava "entrou/saiu até aqui". A instrução agora diz "neste mês entram/saem". Nos dados dele há renda registrada em duplicidade e lançamentos repetidos entre notificação e extrato (BL-120 e BL-121).
+- [x] **Sugestões da Juju que acompanham a conversa** (BL-122): depois de cada resposta, três perguntas que seguem o assunto (depois da sobra, "Para onde foi?"; depois de um lançamento, "Quanto sobra agora?"), sem repetir o que a conversa já teve e sem aparecer quando a IA falhou.
+- [x] **Boleto pago sem favorecido pede um toque** (BL-087, decisão do dono: "vc decide"): pode ser a fatura do cartão, e lançar sozinho a contaria em dobro. Servidor com a conferência da Juju no ar em 24/10; APK `cajui-release-2026-10-24-*` no S22.
+- [x] **Aba "Painel" e botões de baixo que cabem** (BL-123, pedido do dono): a aba "Início" virou "Painel" porque a tela inicial é a conversa; "Novo lançamento" e "Entrou dinheiro" saíam cortados e viraram "Gastei" e "Recebi", de mesma largura, empilhados com a fonte grande (`HomeActions`).
+- **Visto no S22 em 24/10:** as quatro portas do mesmo tamanho; a Juju respondendo a sobra igual à tela e com os atalhos seguindo o assunto. **Não validado:** o texto dos botões "Gastei" e "Recebi" no aparelho (o teste só confere o desenho; a fonte do teste é larga demais para conferir corte).
+
 ## Feito
 
 | Data | Entrega | Referência |

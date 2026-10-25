@@ -76,6 +76,21 @@ sudo systemctl restart cajui-server
 
 Sem ela o servidor sobe do mesmo jeito: classifica só pelas regras locais, e o assistente diz que está fora do ar. **Nada quebra por falta de IA** — essa é a regra RN-752.
 
+## SSH em rede que fecha a porta 22
+
+Escola, trabalho e hotel costumam bloquear a 22 e deixar passar só a 443. O Cajui aceita SSH **também por dentro do HTTPS**: o Caddy entrega um caminho secreto ao `wstunnel`, que leva ao `sshd` local. A chave de SSH continua obrigatória; o túnel só muda o caminho. Não usamos `sslh` na 443 porque o Caddy deixaria de ver o IP real de quem chega.
+
+**Preparar, uma vez** (de uma rede com a porta 22 aberta):
+
+```powershell
+.\scripts\ssh-443.ps1                                  # PC: segredo, wstunnel.exe e o apelido cajui-443
+.\scripts\servidor-atualizar.ps1 -Run <id> -SshPorHttps   # leva o segredo à VM
+```
+
+**Usar**: `ssh ubuntu@cajui-443`. Os scripts `servidor-atualizar.ps1` e `backup-baixar.ps1` escolhem sozinhos: porta 22 se ela abre, túnel se não.
+
+O segredo fica em `Documentos\Cajui\chave\ssh-tunel.txt` (guarde junto das outras chaves), em `/etc/cajui/ssh-tunnel.env` (root) e no trecho `/etc/caddy/cajui-ssh-tunnel.conf`; os acessos a esse caminho não entram no registro do Caddy. Perdeu o segredo? Apague o arquivo, rode os dois comandos de novo e a VM troca o caminho.
+
 ## Está de pé?
 
 ```bash

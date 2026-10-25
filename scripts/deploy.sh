@@ -155,6 +155,30 @@ if [[ -n "${CAJUI_TOTP_FILE:-}" ]]; then
 	echo "segredo do autenticador cifrado nesta máquina; o arquivo em claro foi destruído"
 fi
 
+passo "IA do Claude"
+# O dono usou o Claude por um dia (18/10/2026) e volta à DeepSeek depois.
+# Com a credencial do Claude, o servidor fala com ele; sem ela, com a
+# DeepSeek, que nunca sai daqui. A chave chega por arquivo, fica cifrada e
+# presa a esta máquina, e o arquivo em claro é destruído.
+if [[ -n "${CAJUI_CLAUDE_FILE:-}" ]]; then
+	chave=$(tr -d '[:space:]\357\273\277' <"$CAJUI_CLAUDE_FILE")
+	if [[ ${#chave} -lt 20 ]]; then
+		echo "a chave do Claude parece curta demais: confira o arquivo." >&2
+		exit 1
+	fi
+	printf '%s' "$chave" |
+		systemd-creds encrypt --name=cajui-claude-key - "$ETC/cajui-claude-key.novo"
+	unset chave
+	chmod 600 "$ETC/cajui-claude-key.novo"
+	mv "$ETC/cajui-claude-key.novo" "$ETC/cajui-claude-key.cred"
+	shred -u "$CAJUI_CLAUDE_FILE"
+	echo "chave do Claude cifrada nesta máquina; o arquivo em claro foi destruído"
+fi
+if [[ "${CAJUI_CLAUDE_OFF:-}" == "1" ]]; then
+	rm -f "$ETC/cajui-claude-key.cred"
+	echo "credencial do Claude removida: o servidor volta à DeepSeek"
+fi
+
 passo "serviço"
 install -m 0644 "$(dirname "$0")/../deploy/cajui-server.service" \
 	/etc/systemd/system/cajui-server.service
@@ -170,6 +194,15 @@ if [[ -f "$ETC/cajui-deepseek-key.cred" ]]; then
 	UNIDADE
 else
 	rm -f "$COMPLEMENTO/10-ia.conf"
+fi
+if [[ -f "$ETC/cajui-claude-key.cred" ]]; then
+	install -d -m 0755 "$COMPLEMENTO"
+	cat >"$COMPLEMENTO/15-claude.conf" <<-'UNIDADE'
+		[Service]
+		LoadCredentialEncrypted=cajui-claude-key:/etc/cajui/cajui-claude-key.cred
+	UNIDADE
+else
+	rm -f "$COMPLEMENTO/15-claude.conf"
 fi
 if [[ -f "$ETC/cajui-access-key.cred" ]]; then
 	install -d -m 0755 "$COMPLEMENTO"
@@ -226,6 +259,75 @@ if caddy validate --adapter caddyfile \
 	systemctl reload caddy || systemctl restart caddy
 else
 	echo "atenção: o Caddyfile novo não passa na conferência; o antigo continua valendo" >&2
+fi
+
+passo "SSH por dentro do HTTPS (túnel na 443)"
+# Rede de escola, trabalho ou hotel costuma fechar a porta 22 e deixar passar
+# só a 443. O Caddy entrega, por um caminho secreto, as conexões ao wstunnel,
+# que as leva ao `sshd` local — a chave de SSH continua obrigatória. Não é
+# sslh: ele ocuparia a 443 e o Caddy deixaria de ver o IP real de quem chega.
+# O segredo nasce no PC do dono (scripts/ssh-443.ps1) e entra por arquivo,
+# como as outras chaves; não está no repositório nem no `ps`.
+WSTUNNEL_VERSAO=11.1.0
+WSTUNNEL_SHA256=512edf4e7bb64fc133522220123514868fae75b5bae4124b53e396787276aa23
+novo_segredo=0
+if [[ -n "${CAJUI_SSH_TUNNEL_FILE:-}" ]]; then
+	segredo=$(LC_ALL=C tr -d '[:space:]\357\273\277' <"$CAJUI_SSH_TUNNEL_FILE")
+	# Só hexadecimal: o valor entra num arquivo do Caddy, e nada que não seja
+	# letra e número pode passar por ali.
+	if [[ ! "$segredo" =~ ^[0-9a-f]{32,}$ ]]; then
+		echo "o segredo do túnel precisa ter 32 ou mais caracteres hexadecimais" >&2
+		exit 1
+	fi
+	(umask 077 && printf 'WSTUNNEL_RESTRICT_HTTP_UPGRADE_PATH_PREFIX=%s\n' "$segredo" \
+		>"$ETC/ssh-tunnel.env")
+	install -d -m 0755 /etc/caddy
+	getent group caddy >/dev/null || groupadd --system caddy
+	install -m 0640 -o root -g caddy /dev/null /etc/caddy/cajui-ssh-tunnel.conf
+	# `log_skip`: o caminho secreto não vai para o registro de acessos.
+	printf 'handle /%s/* {\n\tlog_skip\n\treverse_proxy 127.0.0.1:8081\n}\n' "$segredo" \
+		>/etc/caddy/cajui-ssh-tunnel.conf
+	novo_segredo=1
+fi
+if [[ -f "$ETC/ssh-tunnel.env" ]]; then
+	if ! /usr/local/bin/wstunnel --version 2>/dev/null | grep -q "$WSTUNNEL_VERSAO"; then
+		tmp=$(mktemp -d)
+		curl -fsSL -o "$tmp/wstunnel.tgz" \
+			"https://github.com/erebe/wstunnel/releases/download/v${WSTUNNEL_VERSAO}/wstunnel_${WSTUNNEL_VERSAO}_linux_amd64.tar.gz"
+		echo "$WSTUNNEL_SHA256  $tmp/wstunnel.tgz" | sha256sum -c --quiet - || {
+			echo "o wstunnel baixado não confere com o hash esperado" >&2
+			exit 1
+		}
+		tar -xzf "$tmp/wstunnel.tgz" -C "$tmp" wstunnel
+		install -m 0755 "$tmp/wstunnel" /usr/local/bin/wstunnel
+		rm -rf "$tmp"
+	fi
+	install -m 0644 "$(dirname "$0")/../deploy/cajui-ssh-tunnel.service" \
+		/etc/systemd/system/cajui-ssh-tunnel.service
+	systemctl daemon-reload
+	systemctl enable cajui-ssh-tunnel >/dev/null 2>&1
+	if [[ "$novo_segredo" == 1 ]]; then
+		systemctl restart cajui-ssh-tunnel
+	else
+		systemctl start cajui-ssh-tunnel
+	fi
+	# Mesma cautela do Caddy lá em cima: conferir antes de recarregar, e se o
+	# trecho do túnel for recusado, ele sai e o HTTPS segue como estava.
+	# O `grep` pega o caso de o Caddyfile novo ter sido recusado lá em cima:
+	# o antigo não importa o trecho, e dizer "pronto" seria mentira.
+	if grep -q cajui-ssh-tunnel /etc/caddy/Caddyfile &&
+		caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+		systemctl reload caddy || systemctl restart caddy
+		echo "ok  túnel de SSH pronto na 443"
+	else
+		rm -f /etc/caddy/cajui-ssh-tunnel.conf
+		echo "atenção: o Caddy recusou o trecho do túnel; nada foi trocado" >&2
+	fi
+else
+	echo "sem túnel: rode .\\scripts\\ssh-443.ps1 e depois servidor-atualizar.ps1 -SshPorHttps"
+fi
+if [[ -n "${CAJUI_SSH_TUNNEL_FILE:-}" && -f "${CAJUI_SSH_TUNNEL_FILE}" ]]; then
+	shred -u "$CAJUI_SSH_TUNNEL_FILE"
 fi
 
 passo "SSH que aguenta a varredura da porta 22"

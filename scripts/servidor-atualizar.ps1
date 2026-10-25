@@ -12,10 +12,16 @@
 #   .\scripts\servidor-atualizar.ps1 -SoCopiar            leva, mas não instala
 #   .\scripts\servidor-atualizar.ps1 -ChaveDaCasa          leva também a chave da casa (ADR-020)
 #   .\scripts\servidor-atualizar.ps1 -Autenticador         leva o segredo do código de seis dígitos (ADR-027)
+#   .\scripts\servidor-atualizar.ps1 -Claude               a IA passa a ser o Claude (Documentos\Cajui\chave\claude-chave.txt)
+#   .\scripts\servidor-atualizar.ps1 -VoltarDeepSeek       tira a chave do Claude: a IA volta à DeepSeek
+#   .\scripts\servidor-atualizar.ps1 -SshPorHttps          leva o segredo do túnel de SSH na 443 (ver ssh-443.ps1)
+#   .\scripts\servidor-atualizar.ps1 -KitDe HEAD           usa o kit de deploy deste commit/branch, ainda não mergeado
+#
+# Sem -Maquina, o script usa a porta 22 e, se a rede a fecha, o túnel na 443.
 
 param(
     [string]$Run,
-    [string]$Maquina = 'ubuntu@cajui-finance.duckdns.org',
+    [string]$Maquina,
     # Só leva o binário e o kit, sem instalar. É o primeiro passo de uma
     # restauração: instalar criaria uma chave de dados nova, e a máquina
     # que vai receber o backup precisa nascer com a chave que o dono guardou.
@@ -25,10 +31,25 @@ param(
     [switch]$ChaveDaCasa,
     # Leva o segredo do autenticador (Documentos\Cajui\chave\cajui-autenticador.txt),
     # que o deploy cifra e apaga em claro. Uma vez basta; de novo só se trocar.
-    [switch]$Autenticador
+    [switch]$Autenticador,
+    # Leva a chave do Claude, que o deploy cifra e apaga em claro. Com ela, a
+    # IA é o Claude; a da DeepSeek continua na VM, esperando a volta.
+    [switch]$Claude,
+    # Apaga a chave do Claude da VM: a IA volta a ser a DeepSeek.
+    [switch]$VoltarDeepSeek,
+    # Leva o segredo do túnel de SSH (Documentos\Cajui\chave\ssh-tunel.txt,
+    # criado por ssh-443.ps1): a VM passa a aceitar SSH também pela 443.
+    [switch]$SshPorHttps,
+    # Commit ou branch de onde sai o kit de deploy, em vez do commit da
+    # execução. Só para o que ainda não foi mergeado: o kit roda como root
+    # na VM, e o padrão continua sendo o commit conferido pela esteira.
+    [string]$KitDe
 )
 
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot 'servidor-acesso.ps1')
+if (-not $Maquina) { $Maquina = Get-CajuiMaquina }
 
 if (-not $Run) {
     Write-Host 'procurando a última conferência verde da main…'
@@ -59,7 +80,7 @@ if ($LASTEXITCODE -ne 0) { throw 'o envio falhou' }
 # qualquer branch, com edição pela metade.
 Write-Host 'enviando o kit de deploy…'
 $raiz = Resolve-Path (Join-Path $PSScriptRoot '..')
-$commit = (gh run view $Run --json headSha --jq '.headSha')
+$commit = if ($KitDe) { (git -C $raiz rev-parse $KitDe) } else { (gh run view $Run --json headSha --jq '.headSha') }
 if (-not $commit) { throw 'não achei o commit da execução' }
 git -C $raiz fetch --quiet origin
 $kit = Join-Path $pasta 'kit.tar'
@@ -96,6 +117,28 @@ if ($Autenticador) {
     scp -q $segredo "${Maquina}:/home/ubuntu/cajui-autenticador.txt"
     if ($LASTEXITCODE -ne 0) { throw 'o envio do segredo falhou' }
     $ambiente += 'CAJUI_TOTP_FILE=/home/ubuntu/cajui-autenticador.txt '
+}
+
+if ($Claude) {
+    $chaveClaude = Join-Path $HOME 'Documents\Cajui\chave\claude-chave.txt'
+    if (-not (Test-Path $chaveClaude)) { throw "a chave do Claude não existe em $chaveClaude" }
+    Write-Host 'enviando a chave do Claude…'
+    scp -q $chaveClaude "${Maquina}:/home/ubuntu/cajui-claude.txt"
+    if ($LASTEXITCODE -ne 0) { throw 'o envio da chave do Claude falhou' }
+    $ambiente += 'CAJUI_CLAUDE_FILE=/home/ubuntu/cajui-claude.txt '
+}
+
+if ($VoltarDeepSeek) {
+    $ambiente += 'CAJUI_CLAUDE_OFF=1 '
+}
+
+if ($SshPorHttps) {
+    $tunel = Join-Path $HOME 'Documents\Cajui\chave\ssh-tunel.txt'
+    if (-not (Test-Path $tunel)) { throw 'o segredo do túnel não existe: rode .\scripts\ssh-443.ps1' }
+    Write-Host 'enviando o segredo do túnel de SSH…'
+    scp -q $tunel "${Maquina}:/home/ubuntu/cajui-ssh-tunel.txt"
+    if ($LASTEXITCODE -ne 0) { throw 'o envio do segredo do túnel falhou' }
+    $ambiente += 'CAJUI_SSH_TUNNEL_FILE=/home/ubuntu/cajui-ssh-tunel.txt '
 }
 
 Write-Host 'instalando…'

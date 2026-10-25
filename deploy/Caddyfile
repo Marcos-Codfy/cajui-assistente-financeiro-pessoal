@@ -20,6 +20,11 @@ cajui-finance.duckdns.org {
 		-Server
 	}
 
+	# SSH por dentro do HTTPS, para redes que fecham a porta 22. O trecho com o
+	# caminho secreto é gerado pelo `deploy.sh` e não mora no repositório;
+	# sem ele (curinga sem arquivo), nada é importado e nada muda.
+	import /etc/caddy/cajui-ssh-tunnel*.conf
+
 	# A API. O app Android e a web de consulta batem aqui.
 	reverse_proxy 127.0.0.1:8080 {
 		header_up X-Forwarded-For {remote_host}
