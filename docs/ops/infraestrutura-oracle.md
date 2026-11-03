@@ -75,7 +75,7 @@ O Cajui roda numa única máquina virtual gratuita ("Always Free") dentro da Ora
         ┌───────────────────────┴───────────────────────┐
         │                                                │
   IP privado                                        IP público
-  10.0.0.10/32                                203.0.113.10
+  10.0.0.10/32                                <IP público, no console>
   (fixo, só existe                             (EFÊMERO — muda
    dentro da VCN)                          se a VM for parada e
                                             ligada de novo; por
@@ -156,7 +156,7 @@ Escolhemos **efêmero** porque o projeto já usa **DNS dinâmico (DuckDNS)** —
 | Serviço | **DuckDNS** (`duckdns.org`) | Gratuito, simples, permite atualizar o IP automaticamente por script | Comprar um domínio próprio (ex.: `cajui.com.br`) teria custo recorrente, indo contra a meta de R$ 0/mês |
 | Login | Via GitHub (OAuth) | O DuckDNS não tem cadastro por e-mail/senha — só login social. OAuth é seguro: não compartilha a senha do GitHub, só um identificador básico, e pode ser revogado a qualquer momento | — |
 | Nome escolhido | `cajui-finance.duckdns.org` | `cajui` sozinho já estava em uso por outra pessoa (nomes no DuckDNS são globais); `cajui-finance` identifica o projeto sem expor o nome pessoal de Marcos num endereço público | Evitou-se usar `cajui-marcos` para não vincular o nome pessoal a um endereço público — boa prática de privacidade, já que qualquer um pode consultar quem é dono de um subdomínio que aponte para ele |
-| Aponta para | `203.0.113.10` (confirmado propagado via `nslookup`) | É o IP público atual da VM | — |
+| Aponta para | O IP público atual da VM (confirmado propagado via `nslookup`). O número não fica no repositório: está no console da Oracle, na instância | É o IP que o DuckDNS precisa apontar | — |
 | Token de atualização | Gerado, guardado no gerenciador de senhas de Marcos | Funciona como uma senha: quem tiver o token pode mudar o apontamento do domínio. Nunca deve ir para o repositório ou para o app |
 | Por que precisa de nome, e não só o IP | O **Let's Encrypt** (que vai emitir o certificado HTTPS do Cajui, na fase de deploy) só emite certificado para **nomes de domínio**, nunca para IP puro — e um certificado preso a um IP quebraria assim que o IP mudasse | — |
 
@@ -180,7 +180,7 @@ Escolhemos **efêmero** porque o projeto já usa **DNS dinâmico (DuckDNS)** —
 ssh-keygen -t ed25519 -C "cajui-vm" -f "$env:USERPROFILE\.ssh\cajui_vm"
 
 # Conectar na VM
-ssh -i "$env:USERPROFILE\.ssh\cajui_vm" ubuntu@203.0.113.10
+ssh -i "$env:USERPROFILE\.ssh\cajui_vm" ubuntu@SEU_IP_PUBLICO
 ```
 
 ```bash

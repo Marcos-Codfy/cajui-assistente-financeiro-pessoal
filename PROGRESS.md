@@ -439,6 +439,37 @@ O dono mandou prints do app: as quatro portas do Início de tamanhos diferentes,
 - [x] **Aba "Painel" e botões de baixo que cabem** (BL-123, pedido do dono): a aba "Início" virou "Painel" porque a tela inicial é a conversa; "Novo lançamento" e "Entrou dinheiro" saíam cortados e viraram "Gastei" e "Recebi", de mesma largura, empilhados com a fonte grande (`HomeActions`).
 - **Visto no S22 em 24/10:** as quatro portas do mesmo tamanho; a Juju respondendo a sobra igual à tela e com os atalhos seguindo o assunto. **Não validado:** o texto dos botões "Gastei" e "Recebi" no aparelho (o teste só confere o desenho; a fonte do teste é larga demais para conferir corte).
 
+### 30/10/2026 — entregas da disciplina de Dispositivos Móveis II
+
+O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema e protótipo das telas, componentes e sample do design system, documentação da API (requests e responses) e implementação seguindo os padrões estudados. Análise contra o "Deck do Engenheiro" e o projeto de aula (`carteira-alunos-cap06/mobileII`) apontou o que faltava. Branch local `feat/mobile2-deliverables`, sem push.
+
+- [x] **README** (PT e EN): seção "Padrões de projeto aplicados", com a pergunta → padrão, as peças da aula (Core, Cena, Factory de cena, Coordinator, ViewModel, Server, Storage) e onde cada uma mora, os padrões de projeto com arquivo, e as entregas da disciplina. Mesma estrutura do resto do README (parágrafo em primeira pessoa, tabelas alinhadas, `<details>` nas longas).
+- [x] **Wireframes de baixa fidelidade** (`docs/design/wireframes.html`, autossuficiente): mapa de navegação, 14 telas com legenda numerada e os 5 estados de tela. Também publicados como Artifact.
+- [x] **`docs/api.md`**: as 23 rotas com request, response, erros e fonte, escrito por um subagente a partir do código e conferido (sem host, IP, chave nem token). O que não foi verificado está na seção 9 do documento.
+- [x] **Coordinator** (ADR-031): porta `SceneNavigator` + `KeySceneNavigator` sobre a chave do `Navigator`; 7 coordinators por feature; 26 `static open` e todos os `Navigator.of(context)` das telas viraram `context.coordinator(...)` e `context.back`. 586 testes do app seguiram verdes; testes dos coordinators com navegador falso.
+- [x] **Factory de cena e injeção** (ADR-032): o papel fica dividido entre o coordinator (monta a tela, `openCorrection`) e o provider do ViewModel (dependências).
+- [x] **ViewModels de salvar** para o cadastro de cartão, o de dívida e a entrada da consulta (`CardFormViewModel`, `DebtFormViewModel`, `KeyViewModel`), com estado selado e testes de unidade.
+- [x] **Result sem exceção na borda**: `Decoded<T>` no contrato e `RequestBody` no servidor; as 12 rotas com corpo tratam o pedido recusado num `switch` exaustivo (ADR-015, atualização). A última barreira do servidor ficou como rede de segurança.
+- [x] **Teste de contrato das portas** (`SpeechInput`, `ReceiptReader`): a mesma suíte contra a versão nativa e a versão vazia. Achou uma violação real: o leitor nativo lançava `MissingPluginException` sem o módulo; agora devolve `ReadFailed`, como o vazio.
+- **Números:** app 611 testes, servidor 253, contrato 104; análise limpa e verificador de código sem violação.
+- **Não validado:** nada foi rodado no celular depois da refatoração de navegação (só os testes e a análise): vale abrir o app e passar por Lançamentos, Cartões, Dívidas, Meu mês e Ajustes. O canvas do Artifact abria vazio no painel do dono (os arquivos estão publicados); a versão em página normal é a entrega.
+- **Corrigido na sequência (mesmo dia):** o cartão com dia fora de 1 a 31 agora responde `422 E-CARD-01` (BL-124, com teste que falhava antes); o IP público da VM saiu de `docs/ops/infraestrutura-oracle.md` (BL-125); os números do README foram recontados (BL-126): 1.850 testes (app 611, domínio 493, servidor 253, design system 257, contrato 104, gallery 81, persistência 25, verificador 26), cobertura de 86% a 93%.
+- **IP da VM e o repositório da apresentação:** o IP público saiu da árvore (`docs/ops/infraestrutura-oracle.md`). O histórico deste repositório **não foi reescrito**; foi feita uma cópia com o histórico reescrito sem o IP (git-filter-repo, 783 commits, árvores conferidas contra o backup), publicada como `finance-cajui` (privada) para a apresentação da disciplina. Este repositório continua sendo o do dia a dia.
+- **Ficou para depois:** o IP e os números reais da casa de 11/10 seguem nos commits antigos daqui (BL-125).
+
+### 02/11/2026 — varredura de consistência (app, sincronização, servidor e a arquitetura nova)
+
+O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai no cartão não aparecer na aba de Cartões.
+
+- **Sincronização e servidor conferidos:** os lançamentos chegam ao servidor minutos depois de feitos (registro da VM, só agregados); nenhuma rota recusou pedido do app (registro do Caddy: só robôs levando 401). A Juju pergunta depois de subir o livro e manda os números do mês feitos na hora.
+- **"Lancei e o saldo não mudou" não é sincronização, é a regra da planilha** (ADR-023): em cada categoria conta o maior entre o previsto e o gasto. Gasto que ainda cabe no previsto não muda a sobra nem o "sai do bolso". Decisão do dono pendente (BL-124).
+- [x] **Conta de "Minhas contas" paga no cartão sumia:** saía das contas a pagar (vem na fatura) e não aparecia na aba de Cartões. Agora a linha do cartão diz "contas do mês R$ X" e a sobra do limite a desconta (`Finances.plannedOnCard`).
+- [x] **Cartão sem limite não mostrava compra nenhuma** na aba de Cartões, só dentro da fatura: agora diz "Usei R$ X este mês" (`CardMonthUsage.spentIn`).
+- [x] **Arquitetura nova (#160) auditada:** coordinators, view models e o resultado tipado do servidor estão certos; dois view models (cartão e dívida) mudavam o estado depois de a tela fechar no meio da gravação — corrigido com `ref.mounted`.
+- [x] **"O leitor disse que lançou e não lançou"**: o lanche foi lançado, mas com a data do comprovante (31/10), e entrou em outubro; o Painel de novembro não mudou. A mesma foto foi lida duas vezes e virou dois lançamentos: o aviso de duplicata só perguntava "É outro?", sem saída. Agora o aviso tem "É o mesmo — não lançar" e "É outro — lançar", e um aviso novo diz em que mês o comprovante de outro mês entra.
+- **Validado no S22 em 02/11:** gasto de R$ 83 no vale (supermercado do bairro) lançado pela Juju, uma vez só, chegou ao servidor na hora; a aba de Cartões mostra as contas do mês no cartão.
+- **Não validado:** o estado compartilhado dos formulários de cartão e de dívida (provider global, sem `family`) pode, reabrindo a tela durante a animação de saída, herdar o "salvo" da anterior e fechar duas telas (BL-125). Raro; não corrigido.
+
 ## Feito
 
 | Data | Entrega | Referência |

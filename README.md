@@ -23,14 +23,15 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
-![Testes](https://img.shields.io/badge/testes-1.635-2E7D32)
-![Cobertura do domínio](https://img.shields.io/badge/domínio-92,8%25-2E7D32)
+![Testes](https://img.shields.io/badge/testes-1.850-2E7D32)
+![Cobertura do domínio](https://img.shields.io/badge/domínio-92,9%25-2E7D32)
 ![Custo](https://img.shields.io/badge/custo%20fixo-R%24%200%2C00-B33A16)
 
 **[Ver a gallery do design system ao vivo](https://cajui-teal.vercel.app/gallery/)**
 
-[Especificação](docs/spec) · [Decisões (30 ADRs)](docs/architecture/adr) · [Design system](packages/design_system) ·
-[Segurança](docs/security) · [Operação](docs/ops/runbook.md) · [Progresso](PROGRESS.md)
+[Especificação](docs/spec) · [Decisões (32 ADRs)](docs/architecture/adr) · [Design system](packages/design_system) ·
+[Segurança](docs/security) · [Operação](docs/ops/runbook.md) · [API](docs/api.md) ·
+[Wireframes](docs/design/wireframes.html) · [Progresso](PROGRESS.md)
 
 </div>
 
@@ -38,7 +39,8 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
 
 **Para quem avalia:** [Em 30 segundos](#em-30-segundos) · [Visual](#visual) · [Bastidores](#bastidores) ·
 [Desafios que resolvi](#desafios-que-resolvi) · [Stack](#stack) · [Arquitetura](#arquitetura) ·
-[Segurança e privacidade](#segurança-e-privacidade) · [Qualidade](#qualidade) · [O que deu errado](#o-que-deu-errado)<br />
+[Padrões aplicados](#padrões-de-projeto-aplicados) · [Segurança e privacidade](#segurança-e-privacidade) ·
+[Qualidade](#qualidade) · [O que deu errado](#o-que-deu-errado)<br />
 **Para quem desenvolve:** [Começando](#começando) · [Scripts](#scripts) · [Estrutura](#estrutura-do-projeto) ·
 [Deploy](#deploy) · [Roadmap](#roadmap)
 
@@ -59,8 +61,8 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
   não por disciplina.
 - **Privacidade:** o que vai para a IA sai do celular com nome de pessoa, CPF e conta mascarados. A resposta da IA é
   tratada como entrada não confiável: todo valor que ela devolve precisa estar escrito no documento.
-- **Engenharia:** arquitetura limpa com as camadas travadas por um verificador próprio, 1.635 testes nomeados pela
-  regra que provam, cobertura de 85% a 95% por pacote, 30 ADRs e esteira no GitHub Actions.
+- **Engenharia:** arquitetura limpa com as camadas travadas por um verificador próprio, 1.850 testes nomeados pela
+  regra que provam, cobertura de 86% a 93% por pacote, 32 ADRs e esteira no GitHub Actions.
 
 ## Visual
 
@@ -168,7 +170,7 @@ antes de fechar o passo.
   roda no pre-commit e na esteira. Ele reprova import de fora para dentro das camadas, arquivo com mais de 300
   linhas, função com mais de 30, mais de 3 níveis de bloco, dois tipos públicos no mesmo arquivo e cor escrita à mão
   numa tela.
-- **Resultado:** 1.007 arquivos conferidos a cada commit, nenhum limite estourado. Trocar a cor de todos os botões é
+- **Resultado:** 1.166 arquivos conferidos a cada commit, nenhum limite estourado. Trocar a cor de todos os botões é
   mudar um token.
 
 ### 7. A troca de tela que misturava duas telas
@@ -280,6 +282,60 @@ Detalhes nas [ADRs](docs/architecture/adr): a [030](docs/architecture/adr/ADR-03
 extrato, a [020](docs/architecture/adr/ADR-020-chave-da-casa.md) é a do acesso, a
 [022](docs/architecture/adr/ADR-022-a-ia-le-a-foto.md) é a da foto lida pela IA.
 
+## Padrões de projeto aplicados
+
+O Cajui também é o meu trabalho de Dispositivos Móveis II, que pede o app e o design system seguindo os padrões
+estudados no semestre. A regra que segui foi **um padrão por pergunta**, sem misturar dois para a mesma coisa.
+
+| Pergunta      | Padrão escolhido                                                            | Onde está                                                                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uma tela      | MVVM: a tela só desenha, o `Notifier` do Riverpod decide, o estado é selado | [`entries_view_model.dart`](app/lib/src/features/ledger/presentation/entries_view_model.dart)                                                                                                   |
+| O app inteiro | Camadas (Clean), travadas por um verificador                                | [`layer_rules.dart`](tool/code_metrics/lib/src/layer_rules.dart) · [ADR-001](docs/architecture/adr/ADR-001-monorepo-e-dominio-compartilhado.md)                                                 |
+| Navegação     | Coordinator: o ViewModel diz o que houve, o Coordinator decide para onde ir | [`core/navigation`](app/lib/src/core/navigation) · [ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md)                                                                        |
+| Dependências  | Injeção com Riverpod, ligada num único composition root                     | [`composition.dart`](app/lib/src/app/composition.dart) · [ADR-002](docs/architecture/adr/ADR-002-estado-com-riverpod.md), [ADR-032](docs/architecture/adr/ADR-032-injecao-e-factory-de-cena.md) |
+| Pastas        | Por feature: `features/<x>/{application,infrastructure,presentation}`       | uma pasta por cena                                                                                                                                                                              |
+| Repositório   | Monorepo de pacotes                                                         | [`packages/`](packages) · [ADR-001](docs/architecture/adr/ADR-001-monorepo-e-dominio-compartilhado.md)                                                                                          |
+
+<details>
+<summary><b>As peças da aula e onde elas moram no Cajui</b></summary>
+
+| Peça da aula                           | No Cajui                                                                                                                                                                                                                                                                                                                         |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core (modelos, repositórios, `Result`) | [`packages/domain`](packages/domain) e [`packages/api_contract`](packages/api_contract)                                                                                                                                                                                                                                          |
+| Design System                          | [`packages/design_system`](packages/design_system)                                                                                                                                                                                                                                                                               |
+| Cena                                   | Uma pasta por feature, com `application`, `infrastructure` e `presentation`                                                                                                                                                                                                                                                      |
+| Factory de cena                        | O Coordinator monta a tela e o provider do ViewModel entrega as dependências ([ADR-032](docs/architecture/adr/ADR-032-injecao-e-factory-de-cena.md))                                                                                                                                                                             |
+| Coordinator                            | Um por feature, em `presentation`, sobre a porta [`SceneNavigator`](app/lib/src/core/navigation/scene_navigator.dart): [`LedgerCoordinator`](app/lib/src/features/ledger/presentation/ledger_coordinator.dart), `BudgetCoordinator`, `CardsCoordinator`… ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md)) |
+| View                                   | `*_page.dart`, só desenha, com os componentes do design system                                                                                                                                                                                                                                                                   |
+| ViewModel                              | `*_view_model.dart` (um `Notifier`), com o estado selado ao lado                                                                                                                                                                                                                                                                 |
+| Server                                 | A porta da feature (`AssistantGateway`, `LedgerDownlink`…) e o adaptador HTTP em `infrastructure`                                                                                                                                                                                                                                |
+| Storage                                | `PreferencesStore`, `HouseholdKeyStore` e o livro de eventos, cada um com versão real e em memória                                                                                                                                                                                                                               |
+
+</details>
+
+<details>
+<summary><b>Padrões de projeto: onde aparece cada um</b></summary>
+
+| Padrão     | Onde aparece                                                                                                                                                                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Factory    | `factory of(...)` em [`home_view.dart`](app/lib/src/features/home/application/home_view.dart) e [`statement_view.dart`](app/lib/src/features/cards/application/statement_view.dart)                                                                                   |
+| Adapter    | [`NativeReceiptReader`](app/lib/src/features/receipts/infrastructure/native_receipt_reader.dart) encaixa o OCR do Android na porta `ReceiptReader`; [`HttpAssistantGateway`](app/lib/src/features/assistant/infrastructure/http_assistant_gateway.dart) encaixa a API |
+| Strategy   | [`ChatClient`](server/lib/src/ai/chat_client.dart) com [`DeepSeekChatClient`](server/lib/src/ai/deepseek_chat_client.dart) e [`ClaudeChatClient`](server/lib/src/ai/claude_chat_client.dart), escolhido na subida do servidor                                         |
+| Observer   | `ref.watch` do Riverpod nas telas e `Stream` na sincronização ao vivo                                                                                                                                                                                                 |
+| Repository | [`LedgerJournal`](app/lib/src/features/ledger/application/ledger_journal.dart), com versão local, remota e em memória                                                                                                                                                 |
+| Result     | [`Result` e `Failure` selados](packages/domain/lib/src/shared/result.dart): regra recusada é valor, e não exceção; [`Decoded`](packages/api_contract/lib/src/decoded.dart) faz o mesmo com o pedido que vem de fora                                                   |
+
+</details>
+
+**Entregas da disciplina:**
+
+| Entrega                               | Onde está                                                                                                                                |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Tema do app                           | [Problema e público](docs/spec/problem.md) e [marca](docs/brand)                                                                         |
+| Protótipo das telas                   | [Wireframes de baixa fidelidade](docs/design/wireframes.html): mapa de navegação, 14 telas e os estados                                  |
+| Componentes e sample do design system | [`packages/design_system`](packages/design_system) e a [gallery ao vivo](https://cajui-teal.vercel.app/gallery/), que é o app de exemplo |
+| Documentação da API                   | [`docs/api.md`](docs/api.md): cada rota com request, response e erros                                                                    |
+
 ## Segurança e privacidade
 
 - **Uma chave da casa** de 32 bytes aleatórios, gerada no computador do dono e compilada no APK. O servidor guarda só
@@ -298,17 +354,17 @@ extrato, a [020](docs/architecture/adr/ADR-020-chave-da-casa.md) é a do acesso,
 
 | Item                | Situação                                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Testes              | **1.635**: app 489 · domínio 491 · servidor 222 · design system 213 · contrato 93 · gallery 76 · persistência 25 · verificador 26 |
-| Cobertura           | contrato 94,7% · domínio 92,8% · persistência 91,5% · servidor 90,7% · design system 87,7% · app 85,1%   |
+| Testes              | **1.850**: app 611 · domínio 493 · servidor 253 · design system 257 · contrato 104 · gallery 81 · persistência 25 · verificador 26 |
+| Cobertura           | contrato 93,2% · domínio 92,9% · persistência 91,5% · servidor 89,9% · design system 88,0% · app 86,4%   |
 | Regra ↔ teste       | Cada regra tem número (`RN-xxx`) e um teste com o mesmo número. Exemplo numérico da especificação vira teste, centavo a centavo |
 | Textos              | Todo erro que a pessoa lê vem de um catálogo de 47 códigos, e o código que o exibe é **gerado** dele. Um teste por código garante que nenhum texto sai com marcador por preencher |
 | Voz                 | Termos proibidos ("déficit", "estourou", exclamação) são reprovados por teste em todas as frases do app |
 | Analisador          | `very_good_analysis`, zero aviso                                                                          |
-| Verificador próprio | 1.007 arquivos, nenhum limite estourado                                                                     |
+| Verificador próprio | 1.166 arquivos, nenhum limite estourado                                                                     |
 | Acessibilidade      | Lighthouse 100 na web; semântica ligada desde a raiz; o leitor de tela diz quem fala na conversa         |
 
-**Em números:** 95 mil linhas de Dart em 1.009 arquivos (31 mil delas de teste), 2,7 mil de Kotlin, 420 regras de
-negócio, 114 requisitos não funcionais, 30 ADRs e 107 pull requests.
+**Em números:** 108 mil linhas de Dart em 1.168 arquivos (40 mil delas de teste), 2,9 mil de Kotlin, 420 regras de
+negócio, 134 requisitos não funcionais, 32 ADRs e 159 pull requests.
 
 ## O que deu errado
 
@@ -438,8 +494,7 @@ scripts/                  APK, deploy, backup, chaves
 
 <div align="center">
 
-<sub>O nome vem do **cajuí** (<i>Anacardium humile</i>), o cajuzinho rasteiro do Cerrado tocantinense, que rebrota
-depois do fogo.</sub>
+<sub>O nome vem do **cajuí** (<i>Anacardium humile</i>), o cajuzinho rasteiro do Cerrado tocantinense.</sub>
 
 <sub>Feito por <a href="https://github.com/Marcos-Codfy">Marcos Vinicius Muniz Arruda</a> · Palmas-TO · 2026</sub>
 

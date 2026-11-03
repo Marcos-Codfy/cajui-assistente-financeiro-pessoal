@@ -23,14 +23,15 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-1%2C635-2E7D32)
-![Domain coverage](https://img.shields.io/badge/domain-92.8%25-2E7D32)
+![Tests](https://img.shields.io/badge/tests-1%2C850-2E7D32)
+![Domain coverage](https://img.shields.io/badge/domain-92.9%25-2E7D32)
 ![Cost](https://img.shields.io/badge/fixed%20cost-R%24%200.00-B33A16)
 
 **[See the design system gallery live](https://cajui-teal.vercel.app/gallery/)**
 
-[Specification](docs/spec) · [Decisions (30 ADRs)](docs/architecture/adr) · [Design system](packages/design_system) ·
-[Security](docs/security) · [Operations](docs/ops/runbook.md) · [Progress](PROGRESS.md)
+[Specification](docs/spec) · [Decisions (32 ADRs)](docs/architecture/adr) · [Design system](packages/design_system) ·
+[Security](docs/security) · [Operations](docs/ops/runbook.md) · [API](docs/api.md) ·
+[Wireframes](docs/design/wireframes.html) · [Progress](PROGRESS.md)
 
 <sub>The specification, the ADRs and the app itself are in Brazilian Portuguese.</sub>
 
@@ -40,7 +41,8 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
 
 **For reviewers:** [In 30 seconds](#in-30-seconds) · [Visuals](#visuals) · [Behind the scenes](#behind-the-scenes) ·
 [Challenges I solved](#challenges-i-solved) · [Stack](#stack) · [Architecture](#architecture) ·
-[Security and privacy](#security-and-privacy) · [Quality](#quality) · [What went wrong](#what-went-wrong)<br />
+[Patterns applied](#design-patterns-applied) · [Security and privacy](#security-and-privacy) ·
+[Quality](#quality) · [What went wrong](#what-went-wrong)<br />
 **For developers:** [Getting started](#getting-started) · [Scripts](#scripts) · [Structure](#project-structure) ·
 [Deploy](#deploy) · [Roadmap](#roadmap)
 
@@ -63,8 +65,8 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
   discipline.
 - **Privacy:** what goes to the AI leaves the phone with people's names, tax IDs and account numbers masked. The AI's
   answer is treated as untrusted input: every amount it returns must be written in the document.
-- **Engineering:** clean architecture with the layers locked by a custom checker, 1,635 tests named after the rule
-  they prove, 85% to 95% coverage per package, 30 ADRs and a GitHub Actions pipeline.
+- **Engineering:** clean architecture with the layers locked by a custom checker, 1,850 tests named after the rule
+  they prove, 86% to 93% coverage per package, 32 ADRs and a GitHub Actions pipeline.
 
 ## Visuals
 
@@ -171,7 +173,7 @@ device before a step is closed.
 - **Solution:** a custom checker built on `package:analyzer` ([`tool/code_metrics`](tool/code_metrics)) runs on
   pre-commit and in the pipeline. It rejects imports that point outward across layers, files over 300 lines, functions
   over 30, more than 3 levels of nesting, two public types in one file, and colors written by hand on a screen.
-- **Result:** 1,007 files checked on every commit, no limit broken. Changing the color of every button is one token.
+- **Result:** 1,166 files checked on every commit, no limit broken. Changing the color of every button is one token.
 
 ### 7. The screen transition that mixed two screens
 
@@ -281,6 +283,61 @@ More in the [ADRs](docs/architecture/adr): [030](docs/architecture/adr/ADR-030-e
 statement, [020](docs/architecture/adr/ADR-020-chave-da-casa.md) access, and
 [022](docs/architecture/adr/ADR-022-a-ia-le-a-foto.md) the photo read by the AI.
 
+## Design patterns applied
+
+Cajui is also my coursework for Mobile Development II, which asks for the app and the design system to follow the
+patterns studied during the semester. The rule I followed was **one pattern per question**, never two for the same
+thing.
+
+| Question      | Pattern chosen                                                                     | Where                                                                                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One screen    | MVVM: the page only draws, a Riverpod `Notifier` decides, the state is sealed      | [`entries_view_model.dart`](app/lib/src/features/ledger/presentation/entries_view_model.dart)                                                                                                   |
+| The whole app | Layers (Clean), locked by a checker                                                | [`layer_rules.dart`](tool/code_metrics/lib/src/layer_rules.dart) · [ADR-001](docs/architecture/adr/ADR-001-monorepo-e-dominio-compartilhado.md)                                                 |
+| Navigation    | Coordinator: the ViewModel says what happened, the Coordinator decides where to go | [`core/navigation`](app/lib/src/core/navigation) · [ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md)                                                                        |
+| Dependencies  | Injection with Riverpod, wired in a single composition root                        | [`composition.dart`](app/lib/src/app/composition.dart) · [ADR-002](docs/architecture/adr/ADR-002-estado-com-riverpod.md), [ADR-032](docs/architecture/adr/ADR-032-injecao-e-factory-de-cena.md) |
+| Folders       | By feature: `features/<x>/{application,infrastructure,presentation}`               | one folder per scene                                                                                                                                                                            |
+| Repository    | Monorepo of packages                                                               | [`packages/`](packages) · [ADR-001](docs/architecture/adr/ADR-001-monorepo-e-dominio-compartilhado.md)                                                                                          |
+
+<details>
+<summary><b>The class pieces and where they live in Cajui</b></summary>
+
+| Class piece                           | In Cajui                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core (models, repositories, `Result`) | [`packages/domain`](packages/domain) and [`packages/api_contract`](packages/api_contract)                                                                                                                                                                                                                                         |
+| Design System                         | [`packages/design_system`](packages/design_system)                                                                                                                                                                                                                                                                                |
+| Scene                                 | One folder per feature, with `application`, `infrastructure` and `presentation`                                                                                                                                                                                                                                                   |
+| Scene factory                         | The Coordinator builds the page and the ViewModel's provider delivers the dependencies ([ADR-032](docs/architecture/adr/ADR-032-injecao-e-factory-de-cena.md))                                                                                                                                                                    |
+| Coordinator                           | One per feature, in `presentation`, over the [`SceneNavigator`](app/lib/src/core/navigation/scene_navigator.dart) port: [`LedgerCoordinator`](app/lib/src/features/ledger/presentation/ledger_coordinator.dart), `BudgetCoordinator`, `CardsCoordinator`… ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md)) |
+| View                                  | `*_page.dart`, only draws, with design system components                                                                                                                                                                                                                                                                          |
+| ViewModel                             | `*_view_model.dart` (a `Notifier`), with the sealed state next to it                                                                                                                                                                                                                                                              |
+| Server                                | The feature's port (`AssistantGateway`, `LedgerDownlink`…) and the HTTP adapter in `infrastructure`                                                                                                                                                                                                                               |
+| Storage                               | `PreferencesStore`, `HouseholdKeyStore` and the event ledger, each with a real and an in-memory version                                                                                                                                                                                                                           |
+
+</details>
+
+<details>
+<summary><b>Design patterns: where each one appears</b></summary>
+
+| Pattern    | Where it appears                                                                                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Factory    | `factory of(...)` in [`home_view.dart`](app/lib/src/features/home/application/home_view.dart) and [`statement_view.dart`](app/lib/src/features/cards/application/statement_view.dart)                                                                               |
+| Adapter    | [`NativeReceiptReader`](app/lib/src/features/receipts/infrastructure/native_receipt_reader.dart) fits Android's OCR into the `ReceiptReader` port; [`HttpAssistantGateway`](app/lib/src/features/assistant/infrastructure/http_assistant_gateway.dart) fits the API |
+| Strategy   | [`ChatClient`](server/lib/src/ai/chat_client.dart) with [`DeepSeekChatClient`](server/lib/src/ai/deepseek_chat_client.dart) and [`ClaudeChatClient`](server/lib/src/ai/claude_chat_client.dart), chosen when the server starts                                      |
+| Observer   | Riverpod's `ref.watch` in the pages and `Stream` in the live sync                                                                                                                                                                                                   |
+| Repository | [`LedgerJournal`](app/lib/src/features/ledger/application/ledger_journal.dart), with local, remote and in-memory versions                                                                                                                                           |
+| Result     | [Sealed `Result` and `Failure`](packages/domain/lib/src/shared/result.dart): a refused rule is a value, not an exception; [`Decoded`](packages/api_contract/lib/src/decoded.dart) does the same for a request that comes from outside                               |
+
+</details>
+
+**Class deliverables:**
+
+| Deliverable                         | Where                                                                                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| App theme                           | [Problem and audience](docs/spec/problem.md) and [brand](docs/brand)                                                                       |
+| Screen prototype                    | [Low-fidelity wireframes](docs/design/wireframes.html): navigation map, 14 screens and the states                                          |
+| Components and design system sample | [`packages/design_system`](packages/design_system) and the [live gallery](https://cajui-teal.vercel.app/gallery/), which is the sample app |
+| API documentation                   | [`docs/api.md`](docs/api.md): every route with request, response and errors                                                                |
+
 ## Security and privacy
 
 - **A household key** of 32 random bytes, generated on the owner's computer and compiled into the APK. The server
@@ -299,17 +356,17 @@ statement, [020](docs/architecture/adr/ADR-020-chave-da-casa.md) access, and
 
 | Item              | Status                                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------------------------- |
-| Tests             | **1,635**: app 489 · domain 491 · server 222 · design system 213 · contract 93 · gallery 76 · persistence 25 · checker 26 |
-| Coverage          | contract 94.7% · domain 92.8% · persistence 91.5% · server 90.7% · design system 87.7% · app 85.1%       |
+| Tests             | **1,850**: app 611 · domain 493 · server 253 · design system 257 · contract 104 · gallery 81 · persistence 25 · checker 26 |
+| Coverage          | contract 93.2% · domain 92.9% · persistence 91.5% · server 89.9% · design system 88.0% · app 86.4%       |
 | Rule ↔ test       | Every rule has a number (`RN-xxx`) and a test with the same number. A numeric example in the spec becomes a test, to the cent |
 | Texts             | Every error a person reads comes from a catalog of 47 codes, and the code that shows it is **generated** from it. A test per code makes sure no text goes out with an unfilled placeholder |
 | Voice             | Banned terms ("déficit", "estourou", exclamation marks) are rejected by a test across every sentence in the app |
 | Analyzer          | `very_good_analysis`, zero warnings                                                                       |
-| Custom checker    | 1,007 files, no limit broken                                                                                |
+| Custom checker    | 1,166 files, no limit broken                                                                                |
 | Accessibility     | Lighthouse 100 on the web; semantics on from the root; the screen reader says who is speaking in the chat |
 
-**By the numbers:** 95 thousand lines of Dart in 1,009 files (31 thousand of them tests), 2.7 thousand of Kotlin, 420
-business rules, 114 non-functional requirements, 30 ADRs and 107 pull requests.
+**By the numbers:** 108 thousand lines of Dart in 1,168 files (40 thousand of them tests), 2.9 thousand of Kotlin, 420
+business rules, 134 non-functional requirements, 32 ADRs and 159 pull requests.
 
 ## What went wrong
 
@@ -441,7 +498,7 @@ scripts/                  APK, deploy, backup, keys
 <div align="center">
 
 <sub>The name comes from the **cajuí** (<i>Anacardium humile</i>), the low-growing wild cashew of the Tocantins
-Cerrado, which sprouts again after fire.</sub>
+Cerrado.</sub>
 
 <sub>Made by <a href="https://github.com/Marcos-Codfy">Marcos Vinicius Muniz Arruda</a> · Palmas, Brazil · 2026</sub>
 
