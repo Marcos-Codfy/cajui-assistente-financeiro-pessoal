@@ -217,7 +217,7 @@ antes de fechar o passo.
 | Domínio           | Dart puro, sem Flutter e sem `dart:io`: o mesmo código no celular e no servidor                        |
 | Servidor          | Dart + Shelf, compilado em executável único, numa VM da Oracle com Caddy (TLS) e systemd               |
 | Dados             | Registro de eventos cifrado com AES-256-GCM e encadeado por SHA-256, backup diário                     |
-| IA                | DeepSeek (`deepseek-flash`) com ferramentas: lançar, cancelar, listar, registrar renda, ler extrato     |
+| IA                | DeepSeek V4: `deepseek-v4-pro` na conversa e no extrato, `deepseek-v4-flash` no comprovante |
 | Design system     | Pacote próprio com tokens, componentes, vidro, movimento 3D e sons; gallery publicada na Vercel        |
 | Qualidade         | `very_good_analysis`, verificador próprio, cobertura com piso por pacote, varredura de segredos        |
 | Esteira           | GitHub Actions, Conventional Commits, Vercel para a web                                                |

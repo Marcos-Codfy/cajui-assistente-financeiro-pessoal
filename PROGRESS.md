@@ -457,6 +457,18 @@ O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema 
 - **IP da VM e o repositório da apresentação:** o IP público saiu da árvore (`docs/ops/infraestrutura-oracle.md`). O histórico deste repositório **não foi reescrito**; foi feita uma cópia com o histórico reescrito sem o IP (git-filter-repo, 783 commits, árvores conferidas contra o backup), publicada como `finance-cajui` (privada) para a apresentação da disciplina. Este repositório continua sendo o do dia a dia.
 - **Ficou para depois:** o IP e os números reais da casa de 11/10 seguem nos commits antigos daqui (BL-125).
 
+### 17/11/2026 — auditoria dos números do mês, DeepSeek V4 e limpeza de novembro
+
+- Pedido: números do mês sem sentido (Painel, Meu mês e Juju discordando), servidor reestruturado, DeepSeek V4 mais forte, e no fim limpar os lançamentos de novembro no servidor (o dono vai relançar pelos extratos).
+- Feito:
+  - O mês foi refeito a partir do registro do servidor com o `Finances` do domínio. Servidor e app dão o mesmo número; o erro estava nos dados que entraram.
+  - Causa 1: cabeçalho de mês do app do banco lido como gasto. Causa 2: pagamento da fatura lido como gasto, contando o dinheiro duas vezes.
+  - Correções no leitor de extrato (cabeçalho de mês fora; palavras de pagamento de fatura vencem a IA), prompt da Juju v9 (não concorda com número fora do resumo) e modelos `deepseek-v4-pro` / `deepseek-v4-flash` (ADR-010).
+- #164: a leitura por página (a que o app usa) ganhou a mesma defesa contra cabeçalho de mês; a linha de total da página sai; aplicação/resgate é transferência; a Juju desfaz recebimento (`cancelar_lancamento` com o id de `recebimentos`).
+- Deploy dos dois PRs feito (hash conferido). Validado no S22: a Juju (V4 Pro) dá o mesmo número do Painel; cancelou os 15 lançamentos e desfez as 3 entradas avulsas de novembro; o export do servidor confere novembro sem gasto e só com os salários previstos.
+- Backup completo antes da limpeza: `Documents\Cajuiackup\cajui-2026-11-17.tar.gz`.
+- Não validado: leitura de extrato real com o V4 Pro (fica para quando o dono relançar).
+
 ### 02/11/2026 — varredura de consistência (app, sincronização, servidor e a arquitetura nova)
 
 O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai no cartão não aparecer na aba de Cartões.
