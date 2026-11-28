@@ -31,6 +31,12 @@ class SettingsPage extends ConsumerWidget {
       depth: true,
       cinematic: true,
       children: [
+        _opens(
+          title: 'Como o Cajui conta',
+          subtitle: 'O que é cada número: renda, gastos, vale e cartão',
+          onPressed: () =>
+              context.coordinator(settingsCoordinatorProvider).openHelp(),
+        ),
         ..._cadastros(context, ref),
         const BankNotificationsRow(),
         const HouseholdNamesRow(),
@@ -50,7 +56,7 @@ class SettingsPage extends ConsumerWidget {
   List<Widget> _cadastros(BuildContext context, WidgetRef ref) => [
     if (ref.watch(ledgerUplinkProvider).isPaired)
       _opens(
-        title: 'Chave da casa',
+        title: 'Chave de API',
         subtitle: 'Para entrar na consulta pela web de outro computador',
         onPressed: () =>
             context.coordinator(settingsCoordinatorProvider).openHouseholdKey(),

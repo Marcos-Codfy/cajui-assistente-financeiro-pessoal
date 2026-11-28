@@ -19,9 +19,10 @@ abstract final class HomeLinks {
     HomeView view, {
     required VoidCallback export,
   }) => [
-    const CajuiSectionTitle('Seu dinheiro'),
     // As quatro portas mais usadas em grade, e o resto no "Mais": oito
-    // linhas pediam rolagem até "Cartões" (16/10/2026).
+    // linhas pediam rolagem até "Cartões" (16/10/2026). Sem título de
+    // seção: os números de cima já dizem do que se trata, e o título só
+    // empurrava as portas para baixo (27/11/2026).
     CajuiTileGrid(children: _doors(context, view)),
     const SizedBox(height: CajuiSpacing.sm),
     CajuiDisclosure(
@@ -82,11 +83,11 @@ abstract final class HomeLinks {
   ) => CajuiTile(icon: icon, title: title, subtitle: subtitle, onPressed: open);
 
   static String _monthLine(MonthBudget budget) =>
-      'Entra ${_brl(budget.cashIncome.cents)} · sai do bolso '
+      'Renda ${_brl(budget.cashIncome.cents)} · gastos '
       '${_brl(budget.outOfPocket.cents)}';
 
   static String _cardsLine(HomeView view) => view.cardsNearLimit.isEmpty
-      ? 'Quanto do limite já foi usado no mês'
+      ? 'Limite usado no mês'
       : '${view.cardsNearLimit.join(', ')} passou de 80% do limite';
 
   static String _entries(HomeView view) => switch (view.entriesThisMonth) {
@@ -106,7 +107,7 @@ abstract final class HomeLinks {
   static List<Widget> _more(BuildContext context, HomeView view) => [
     _row(
       title: 'Minhas contas',
-      subtitle: 'O que entra, o que sai todo mês e o dízimo',
+      subtitle: 'Renda, contas do mês e o dízimo',
       open: () => context.coordinator(budgetCoordinatorProvider).openMyBills(),
     ),
     ?_voucher(context, view),
@@ -127,9 +128,9 @@ abstract final class HomeLinks {
     // de um vale de R$ 500 no plano confunde: aí o número é o do mês.
     final number = view.voucherBalance.isPositive
         ? 'Saldo de ${_brl(view.voucherBalance.cents)}'
-        : 'Vale do mês ${_brl(view.budget.voucher.cents)}';
+        : 'Vale alimentação do mês ${_brl(view.budget.voucher.cents)}';
     return _row(
-      title: 'Vale',
+      title: 'Vale alimentação',
       subtitle: '$number · conferir com a operadora',
       open: () => context.coordinator(budgetCoordinatorProvider).openVoucher(),
     );

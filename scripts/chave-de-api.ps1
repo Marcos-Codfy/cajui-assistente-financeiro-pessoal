@@ -1,4 +1,4 @@
-# Cria a chave da casa (ADR-020) uma vez, no PC do dono, fora do repositório:
+# Cria a chave de API (ADR-020, que ainda a chama de "chave da casa") uma vez, no PC do dono, fora do repositório:
 #
 #   Documentos\Cajui\chave\cajui-chave-da-casa.txt
 #
@@ -10,7 +10,7 @@
 # Não sobrescreve: trocar a chave é decisão, e tem passos (os três acima).
 #
 # Uso, da raiz do projeto:
-#   .\scripts\chave-da-casa.ps1
+#   .\scripts\chave-de-api.ps1
 
 $ErrorActionPreference = 'Stop'
 
@@ -18,7 +18,7 @@ $pasta = Join-Path $HOME 'Documents\Cajui\chave'
 $arquivo = Join-Path $pasta 'cajui-chave-da-casa.txt'
 
 if (Test-Path $arquivo) {
-    Write-Host "a chave da casa já existe em $arquivo; nada foi feito."
+    Write-Host "a chave de API já existe em $arquivo; nada foi feito."
     return
 }
 
@@ -34,5 +34,5 @@ $chave = [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replac
 # qualquer um deles vira "chave errada" do outro lado.
 [System.IO.File]::WriteAllText($arquivo, $chave, (New-Object System.Text.UTF8Encoding($false)))
 
-Write-Host "chave da casa criada em $arquivo ($($chave.Length) caracteres)."
+Write-Host "chave de API criada em $arquivo ($($chave.Length) caracteres)."
 Write-Host "Guarde uma cópia no gerenciador de senhas: é ela que entra na web."

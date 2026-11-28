@@ -23,7 +23,7 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
-![Testes](https://img.shields.io/badge/testes-1.850-2E7D32)
+![Testes](https://img.shields.io/badge/testes-1.918-2E7D32)
 ![Cobertura do domínio](https://img.shields.io/badge/domínio-92,9%25-2E7D32)
 ![Custo](https://img.shields.io/badge/custo%20fixo-R%24%200%2C00-B33A16)
 
@@ -61,7 +61,7 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
   não por disciplina.
 - **Privacidade:** o que vai para a IA sai do celular com nome de pessoa, CPF e conta mascarados. A resposta da IA é
   tratada como entrada não confiável: todo valor que ela devolve precisa estar escrito no documento.
-- **Engenharia:** arquitetura limpa com as camadas travadas por um verificador próprio, 1.850 testes nomeados pela
+- **Engenharia:** arquitetura limpa com as camadas travadas por um verificador próprio, 1.918 testes nomeados pela
   regra que provam, cobertura de 86% a 93% por pacote, 32 ADRs e esteira no GitHub Actions.
 
 ## Visual
@@ -152,7 +152,7 @@ antes de fechar o passo.
   maliciosos que tenta injeção de prompt.
 
 <details>
-<summary><b>Mais 5 desafios: sincronização, verificador próprio, troca de tela, som e o widget de vidro</b></summary>
+<summary><b>Mais 6 desafios: sincronização, verificador próprio, troca de tela, som, o widget de vidro e a assistente que lançava em dobro</b></summary>
 
 ### 5. Dois celulares, um livro
 
@@ -206,6 +206,18 @@ antes de fechar o passo.
 - **Resultado:** a mesma composição existe em componentes do design system (`CajuiAurora`, `CajuiGlassPanel`,
   `CajuiOrb`), e a gallery mostra o gesto inteiro, do toque no widget à chegada.
 
+### 10. A assistente que lançava em dobro
+
+- **Problema:** pela conversa, um gasto às vezes entrava duas vezes, a resposta dizia que não tinha lançado, e o
+  pedido de corrigir o valor somava outro lançamento em vez de trocar.
+- **Causa:** três pontos juntos. Quando a IA caía depois de gravar, o servidor respondia só "fora do ar" e a ação
+  gravada sumia da resposta; o app desistia de esperar antes do prazo do servidor; e não havia ferramenta para
+  corrigir valor, data ou forma de pagamento, então o modelo lançava de novo.
+- **O que mudou:** a resposta sempre leva o que foi gravado, mesmo quando a IA cai no meio, e a pergunta inteira tem
+  um prazo menor que a espera do app. Lançamento com o mesmo valor, dia e forma de um que já existe volta como
+  pergunta, e só entra se a pessoa confirmar que é outro gasto. A ferramenta de correção grava a versão nova do mesmo
+  lançamento, com o original guardado no registro. Cada caso tem teste.
+
 </details>
 
 ## Stack
@@ -248,7 +260,7 @@ flowchart LR
   UI --> APP --> DOM
   NAT --> APP
   APP --> LOG
-  APP -- "fatos + chave da casa" --> API
+  APP -- "fatos + chave de API" --> API
   WEB --> API
   API --> DOM
   API --> STORE
@@ -338,7 +350,7 @@ estudados no semestre. A regra que segui foi **um padrão por pergunta**, sem mi
 
 ## Segurança e privacidade
 
-- **Uma chave da casa** de 32 bytes aleatórios, gerada no computador do dono e compilada no APK. O servidor guarda só
+- **Uma chave de API** de 32 bytes aleatórios, gerada no computador do dono e compilada no APK. O servidor guarda só
   o hash, numa credencial cifrada do systemd ([ADR-020](docs/architecture/adr/ADR-020-chave-da-casa.md)).
 - **A web entra com código de autenticador** (TOTP, RFC 6238), e o segredo também fica cifrado na VM
   ([ADR-027](docs/architecture/adr/ADR-027-codigo-do-autenticador.md)).
@@ -354,7 +366,7 @@ estudados no semestre. A regra que segui foi **um padrão por pergunta**, sem mi
 
 | Item                | Situação                                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Testes              | **1.850**: app 611 · domínio 493 · servidor 253 · design system 257 · contrato 104 · gallery 81 · persistência 25 · verificador 26 |
+| Testes              | **1.918**: app 635 · domínio 504 · servidor 277 · design system 257 · contrato 104 · gallery 90 · persistência 25 · verificador 26 |
 | Cobertura           | contrato 93,2% · domínio 92,9% · persistência 91,5% · servidor 89,9% · design system 88,0% · app 86,4%   |
 | Regra ↔ teste       | Cada regra tem número (`RN-xxx`) e um teste com o mesmo número. Exemplo numérico da especificação vira teste, centavo a centavo |
 | Textos              | Todo erro que a pessoa lê vem de um catálogo de 47 códigos, e o código que o exibe é **gerado** dele. Um teste por código garante que nenhum texto sai com marcador por preencher |
@@ -362,6 +374,8 @@ estudados no semestre. A regra que segui foi **um padrão por pergunta**, sem mi
 | Analisador          | `very_good_analysis`, zero aviso                                                                          |
 | Verificador próprio | 1.166 arquivos, nenhum limite estourado                                                                     |
 | Acessibilidade      | Lighthouse 100 na web; semântica ligada desde a raiz; o leitor de tela diz quem fala na conversa         |
+| Usabilidade         | Revisado pelas 10 heurísticas de Nielsen: cada número do Painel tem nome e abre a conta por trás dele, o botão de lançar diz o que falta, os ícones têm nome escrito e os termos são os do dia a dia (renda, gastos, vale alimentação). Há atalhos para o uso diário (filtros de um toque, repetir um gasto de sempre), confirmação antes de gravar um valor muito acima do normal e uma tela de ajuda que explica cada número |
+| Widgets             | Três widgets na tela inicial (o mês, só o número e o vale alimentação, que nunca se soma ao dinheiro), com o horário da última atualização e um olho que esconde os valores; e um atalho "Gastei" na barra rápida do Android |
 
 **Em números:** 108 mil linhas de Dart em 1.168 arquivos (40 mil delas de teste), 2,9 mil de Kotlin, 420 regras de
 negócio, 134 requisitos não funcionais, 32 ADRs e 159 pull requests.
@@ -405,18 +419,18 @@ flutter pub get
 cd app && flutter run
 ```
 
-Sem a chave da casa compilada, o app nasce sem servidor e funciona sozinho no aparelho. A web de consulta sai com
+Sem a chave de API compilada, o app nasce sem servidor e funciona sozinho no aparelho. A web de consulta sai com
 `flutter build web --no-web-resources-cdn` dentro de `app/`.
 
 ### Scripts
 
 | Comando (PowerShell, da raiz)          | O que faz                                                                    |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
-| `.\scripts\apk.ps1 -Release`           | Compila o APK de uso com a chave da casa e instala no celular ligado         |
+| `.\scripts\apk.ps1 -Release`           | Compila o APK de uso com a chave de API e instala no celular ligado         |
 | `.\scripts\servidor-local.ps1`         | Sobe o servidor nesta máquina, lendo a chave da IA de fora do repositório    |
 | `.\scripts\servidor-atualizar.ps1`     | Leva à VM o servidor da última esteira verde da `main`                       |
 | `.\scripts\backup-baixar.ps1`          | Traz para este computador os backups cifrados da VM                          |
-| `.\scripts\chave-da-casa.ps1`          | Gera a chave da casa, fora do repositório                                    |
+| `.\scripts\chave-de-api.ps1`           | Gera a chave de API, fora do repositório                                    |
 | `dart run tool/code_metrics/bin/check.dart` | Roda o verificador de tamanho e camadas                                  |
 
 <details>
@@ -465,7 +479,7 @@ scripts/                  APK, deploy, backup, chaves
   nada. O passo a passo está no [runbook](docs/ops/runbook.md).
 - **Web:** a Vercel publica a `main`: a web de consulta na raiz e a gallery do design system em `/gallery/`, as duas
   compiladas pelo [`scripts/web.sh`](scripts/web.sh).
-- **App:** o APK de uso é gerado e instalado por cabo, com a chave da casa compilada.
+- **App:** o APK de uso é gerado e instalado por cabo, com a chave de API compilada.
 
 ## Roadmap
 

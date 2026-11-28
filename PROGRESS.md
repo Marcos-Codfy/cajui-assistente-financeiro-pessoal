@@ -457,6 +457,73 @@ O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema 
 - **IP da VM e o repositório da apresentação:** o IP público saiu da árvore (`docs/ops/infraestrutura-oracle.md`). O histórico deste repositório **não foi reescrito**; foi feita uma cópia com o histórico reescrito sem o IP (git-filter-repo, 783 commits, árvores conferidas contra o backup), publicada como `finance-cajui` (privada) para a apresentação da disciplina. Este repositório continua sendo o do dia a dia.
 - **Ficou para depois:** o IP e os números reais da casa de 11/10 seguem nos commits antigos daqui (BL-125).
 
+### 27/11/2026 — deploy da Juju nova e gallery com as telas novas
+
+- Deploy do #170 feito pelo túnel da 443 (hash igual ao da CI, serviço de pé por dentro e por fora). O reload do Caddy derrubava a conexão e o `deploy.sh` morria no meio: `servidor-atualizar.ps1` agora roda o deploy solto na VM e lê o registro (#171, testado do começo ao fim).
+- Gallery: páginas Lançamentos (lista, busca aberta, atalho ligado, filtro sem resultado, vazio, carregando), Novo gasto (em branco, preenchido pelo gasto de sempre, valor fora do comum, primeiro gasto) e Ajustes e ajuda (celular, web, "Como o Cajui conta"), também na vitrine de estados. `CajuiDisclosure.initiallyOpen` no design system. A regra BL-103 aceita só o atalho "Esta semana".
+- Conferido: gallery 90 testes, design system 257, métricas zero; as três páginas vistas no navegador.
+- Não validado: a Juju nova numa conversa de verdade no celular.
+
+### 27/11/2026 — auditoria de confiabilidade (Juju e servidor)
+
+- Pedido: auditar a confiabilidade (a bagunça antiga de lançar errado, dizer que não lançou e somar ao corrigir) e o servidor; o dono avisou que este mês terá uma repetição legítima.
+- Auditoria (só leitura; dados pela API, só na pasta temporária; registro da VM em agregados):
+  - Servidor e app dão o mesmo gasto de novembro.
+  - Nenhum lançamento repetido pela Juju; nenhum id vivo e cancelado ao mesmo tempo.
+  - 2 pares suspeitos de gasto (mesmo valor, dia e forma) e 1 renda dobrada (BL-120): listados ao dono no chat, nada cancelado.
+  - Registro da VM desde 1/10: 150 conversas, a mais lenta em 9,6 s; os 10 "fora do ar" caíram na primeira chamada, antes de gravar.
+  - VM: atualizações automáticas ligadas, backup diário no balde, disco 8%, 65 dias no ar, **reinício pendente** (32 pacotes) — não reiniciei sem o dono (BL-128).
+  - A CI da `main` está verde (a retenção de artefatos já foi ajustada).
+- Defeitos achados no código e corrigidos:
+  - A IA caindo depois de gravar fazia o servidor responder só "fora do ar", e a ação sumia: agora a resposta leva o que foi feito.
+  - O app esperava 20 s; o servidor podia levar 40 s por chamada: agora a pergunta inteira tem prazo de 45 s e o app espera 50 s.
+  - Não havia como corrigir valor/data/forma pela Juju (o modelo lançava outro): ferramenta `corrigir_lancamento`, que substitui.
+  - Lançamento igual (valor, dia e forma) a um que existe volta como pergunta; só entra com `repetido` depois de a pessoa confirmar.
+  - Prompt v10 com os termos do app ("renda do mês", "gastos do mês").
+- Conferido: servidor 277 testes (6 novos), app e métricas limpos.
+- Não validado: a Juju nova conversando de verdade (depende do deploy e de uma conversa no celular).
+
+### 27/11/2026 — widgets do celular
+
+- Pedido: das sugestões de widget, fazer o olho que esconde os valores, o "Atualizado às", o widget do vale e o atalho "Gastei" na barra rápida (o dono deixou de fora os gastos de sempre no widget, o "por dia" e o microfone). Levar para os dois repositórios.
+- Feito:
+  - Olho no widget grande: esconde os valores dos três widgets ("R$ ••••"); o estado é do aparelho (`HomeSnapshotStore.hidden`) e não se perde quando o app publica. `WidgetPrivacyReceiver`.
+  - "Atualizado às 14h32 · …" na frase do grande (`WidgetUpdatedLine`, montada na hora de desenhar, para o "ontem" valer no dia em que se olha).
+  - Widget do vale (2×1, `HomeWidgetVoucher`): o saldo do vale, ou o vale do mês; sem vale, "Sem vale". O retrato do Dart ganhou `voucherLabel`/`voucherAmount` (`WidgetVoucher`).
+  - Bloco "Gastei" na barra rápida (`SpendTileService`), pela mesma rota do "+" do widget.
+  - Design system: ícones `eye`/`eyeOff`; gallery com o olho, o horário e o widget do vale.
+- Conferido: analyze e métricas zero; 1.904 testes (app 635, gallery 82). No S22: o widget grande mostra o olho e o horário, o olho esconde e mostra; o Android registra o bloco e o widget do vale.
+- Não validado: o bloco não foi posto na barra rápida (é escolha do dono, em editar a barra) nem tocado; o widget do vale não foi posto na tela inicial do S22.
+
+### 27/11/2026 — segunda rodada de Nielsen (9 itens)
+
+- Pedido: fazer os 9 pontos da segunda revisão pelas heurísticas de Nielsen, nos dois repositórios, seguindo MVVM e as regras do projeto.
+- Feito:
+  - Lançamentos: atalhos de um toque "Só vale alimentação", "Só cartão" e "Esta semana" (`EntryFilter.paymentKind/weekStart`); a busca fica atrás da lupa, e aberta/fechada é estado da barra, não do texto, então o campo não perde o foco (BL-127 fechado).
+  - Novo gasto: "Gastos de sempre" (ou "Repetir o último") em chips; um toque preenche descrição, valor, categoria e forma (`FrequentSpend.rank` no domínio).
+  - Valor fora do comum (10× a mediana da categoria, com pelo menos 3 lançamentos) pede "Confere o valor?" antes de gravar (`UnusualAmount` no domínio, estado selado `EntryFormConfirming`). O rodapé do formulário virou `EntryFormFooter`.
+  - Aviso de sincronização diz o dia ("ontem às 14h32", "em 17 de out.") e, sem conexão, de quando é o que está na tela.
+  - Ajustes → "Como o Cajui conta": renda, gastos, sobra, já gasto, vale, cartão e sincronização, com exemplo inventado.
+  - Painel: sem o título "Seu dinheiro"; Cartões com "Limite usado no mês".
+  - E-STORAGE-01: "Abrir armazenamento" agora abre o armazenamento do Android (canal `app.cajui/settings`) e ganhou "Tentar de novo"; o `{item}` aparecia sem preencher e foi corrigido.
+  - Termos: widget ("Gastos do mês", "Novo gasto"), resumo da planilha ("Renda do mês, em dinheiro", "Gastos do mês", "Vale alimentação do mês"), script `chave-de-api.ps1`.
+- Conferido: analyze zero, métricas zero; 1.900 testes (app 632, domínio 504, servidor 271, design system 257, contrato 104, gallery 81, persistência 25, verificador 26).
+- Não validado: o canal nativo do armazenamento só foi compilado, não testado com o disco cheio de verdade. O nome do arquivo da chave (`cajui-chave-da-casa.txt`) e a chave do navegador ficaram iguais para não quebrar quem já tem.
+
+### 27/11/2026 — rodada de UX pelas heurísticas de Nielsen
+
+- Pedido: review do app pelas 10 heurísticas de Nielsen, fazer os 10 itens, trocar "O que entra" / "sai do bolso" / "Vale do mês", levar para o `cajui` e o `finance-cajui`, README junto e APK para o Poco.
+- Feito:
+  - Painel: cada página do carrossel tem nome embaixo (Sobra/Falta, Renda, Gastos, Vale) e tocar no número abre o Meu mês ("Ver a conta"). Termos: "Renda do mês", "Gastos do mês" (previsto, em dinheiro), "Vale alimentação do mês".
+  - Lançamentos: rodapé numa linha ("Gastei" + Foto + Galeria), resumo baixo com "Já gasto em dinheiro" / "Já gasto no vale alimentação" e "O que é cada número?" explicando a diferença para o Painel.
+  - Formulário: título "Novo gasto"; o botão diz o que falta ("Falta o valor"); respiro no fim da rolagem.
+  - Ícones do topo com nome escrito (Foto, Galeria, Ajustes) e engrenagem nova para Ajustes.
+  - "Primeiros passos" com "Agora não" (preferência `setupDismissed`).
+  - Tela de entrada da web e Ajustes: "chave de API" no lugar de "chave da casa".
+  - Design system: `CajuiIconButton.caption`, `CajuiCoverFlow.pageLabels`, `CajuiStatCard.onPressed/actionLabel`, `CajuiIconData.gear`; gallery atualizada.
+- Não feito: a busca de Lançamentos continua aberta (escondê-la atrás de um ícone fazia o campo perder o foco ao trocar de bloco): BL-127.
+- Conferido: analyze zero, métricas zero, testes app 618, design system 257, gallery 81. Telas conferidas no S22 com o APK novo.
+
 ### 17/11/2026 — auditoria dos números do mês, DeepSeek V4 e limpeza de novembro
 
 - Pedido: números do mês sem sentido (Painel, Meu mês e Juju discordando), servidor reestruturado, DeepSeek V4 mais forte, e no fim limpar os lançamentos de novembro no servidor (o dono vai relançar pelos extratos).

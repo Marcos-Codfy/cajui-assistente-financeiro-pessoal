@@ -103,7 +103,7 @@ if ($SoCopiar) {
 $ambiente = ''
 if ($ChaveDaCasa) {
     $arquivo = Join-Path $HOME 'Documents\Cajui\chave\cajui-chave-da-casa.txt'
-    if (-not (Test-Path $arquivo)) { throw "a chave da casa não existe: rode .\scripts\chave-da-casa.ps1" }
+    if (-not (Test-Path $arquivo)) { throw "a chave de API não existe: rode .\scripts\chave-de-api.ps1" }
     Write-Host 'enviando a chave da casa…'
     scp -q $arquivo "${Maquina}:/home/ubuntu/cajui-chave-da-casa.txt"
     if ($LASTEXITCODE -ne 0) { throw 'o envio da chave falhou' }
@@ -146,5 +146,26 @@ Write-Host 'instalando…'
 # de um comando nativo como exceção, e o `systemd-creds` avisa pelo stderr
 # que o disco da VM não é cifrado — aviso inofensivo que parava o deploy no
 # meio, depois de cifrar a chave e antes de reiniciar o serviço.
-ssh $Maquina "sudo ${ambiente}/home/ubuntu/cajui-deploy/scripts/deploy.sh /home/ubuntu/cajui-server 2>&1"
-if ($LASTEXITCODE -ne 0) { throw 'o deploy falhou' }
+#
+# O deploy roda **solto na VM** (`nohup`), e daqui só se lê o registro dele.
+# Pelo túnel da 443, o `reload` do Caddy derruba a própria conexão do SSH, e
+# o `deploy.sh` preso a ela morria no meio, sem configurar o túnel nem
+# conferir o serviço (27/11/2026). Solto, ele termina sozinho; o registro
+# acaba com `fim:<código>`.
+$registro = '/tmp/cajui-deploy.log'
+ssh $Maquina "sudo ${ambiente}sh -c '(/home/ubuntu/cajui-deploy/scripts/deploy.sh /home/ubuntu/cajui-server; echo fim:`$?) > $registro 2>&1 &'"
+if ($LASTEXITCODE -ne 0) { throw 'não deu para iniciar o deploy na VM' }
+$saida = ''
+# A conexão cai enquanto o Caddy recarrega, e o PowerShell 5.1 transforma o
+# aviso do SSH em erro fatal com o `Stop`: aqui a queda é esperada, e a
+# próxima volta tenta de novo.
+$antes = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+foreach ($tentativa in 1..60) {
+    Start-Sleep -Seconds 3
+    $saida = (ssh -o ConnectTimeout=10 $Maquina "sudo cat $registro" 2>$null) -join "`n"
+    if ($saida -match 'fim:\d+') { break }
+}
+$ErrorActionPreference = $antes
+Write-Host $saida
+if ($saida -notmatch 'fim:0') { throw 'o deploy falhou ou não terminou: veja o registro acima' }

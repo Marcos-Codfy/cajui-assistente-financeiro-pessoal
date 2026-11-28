@@ -52,7 +52,7 @@ A tela do Cajui não se deixa fotografar (T-07). Para conferir o que está escri
 
 Um segredo só, o mesmo em todos os aparelhos do dono. Nasce no PC, nunca passa pelo chat:
 
-1. `.\scripts\chave-da-casa.ps1` — cria `Documentos\Cajui\chave\cajui-chave-da-casa.txt` (uma vez; não sobrescreve).
+1. `.\scripts\chave-de-api.ps1` — cria `Documentos\Cajui\chave\cajui-chave-da-casa.txt` (uma vez; não sobrescreve).
 2. `.\scripts\servidor-atualizar.ps1 -ChaveDaCasa` — leva o arquivo à VM; o `deploy.sh` o cifra em `/etc/cajui/cajui-access-key.cred`, põe o complemento `20-casa.conf` no serviço e **destrói o arquivo em claro**.
 3. `.\scripts\apk.ps1 -Release` — compila o APK com a chave dentro. Instalar é entrar.
 4. Na web, colar a chave uma vez em "Entrar"; ela fica no navegador até sair.

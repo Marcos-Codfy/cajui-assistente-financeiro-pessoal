@@ -23,7 +23,7 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-1%2C850-2E7D32)
+![Tests](https://img.shields.io/badge/tests-1%2C918-2E7D32)
 ![Domain coverage](https://img.shields.io/badge/domain-92.9%25-2E7D32)
 ![Cost](https://img.shields.io/badge/fixed%20cost-R%24%200.00-B33A16)
 
@@ -65,7 +65,7 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
   discipline.
 - **Privacy:** what goes to the AI leaves the phone with people's names, tax IDs and account numbers masked. The AI's
   answer is treated as untrusted input: every amount it returns must be written in the document.
-- **Engineering:** clean architecture with the layers locked by a custom checker, 1,850 tests named after the rule
+- **Engineering:** clean architecture with the layers locked by a custom checker, 1,918 tests named after the rule
   they prove, 86% to 93% coverage per package, 32 ADRs and a GitHub Actions pipeline.
 
 ## Visuals
@@ -156,7 +156,7 @@ device before a step is closed.
   prompt injection.
 
 <details>
-<summary><b>5 more challenges: sync, a custom checker, screen transitions, sound and the glass widget</b></summary>
+<summary><b>6 more challenges: sync, a custom checker, screen transitions, sound, the glass widget and the assistant that recorded twice</b></summary>
 
 ### 5. Two phones, one ledger
 
@@ -208,6 +208,18 @@ device before a step is closed.
 - **Result:** the same composition exists as design system components (`CajuiAurora`, `CajuiGlassPanel`, `CajuiOrb`),
   and the gallery shows the whole gesture, from the tap on the widget to the arrival.
 
+### 10. The assistant that recorded twice
+
+- **Problem:** through the chat, a spend sometimes went in twice, the answer said it had not been recorded, and asking
+  to fix the amount added another entry instead of changing it.
+- **Cause:** three things together. When the AI failed after writing, the server answered only "unavailable" and the
+  recorded action vanished from the reply; the app gave up waiting before the server's deadline; and there was no
+  tool to fix the amount, date or payment method, so the model recorded again.
+- **What changed:** the reply always carries what was recorded, even when the AI fails midway, and the whole answer
+  has a deadline shorter than the app's wait. An entry with the same amount, day and payment method as an existing one
+  comes back as a question, and only goes in if the person confirms it is a different spend. The correction tool saves
+  a new version of the same entry, with the original kept in the log. Each case has a test.
+
 </details>
 
 ## Stack
@@ -249,7 +261,7 @@ flowchart LR
   UI --> APP --> DOM
   NAT --> APP
   APP --> LOG
-  APP -- "facts + household key" --> API
+  APP -- "facts + API key" --> API
   WEB --> API
   API --> DOM
   API --> STORE
@@ -340,7 +352,7 @@ thing.
 
 ## Security and privacy
 
-- **A household key** of 32 random bytes, generated on the owner's computer and compiled into the APK. The server
+- **An API key** of 32 random bytes, generated on the owner's computer and compiled into the APK. The server
   keeps only its hash, in an encrypted systemd credential ([ADR-020](docs/architecture/adr/ADR-020-chave-da-casa.md)).
 - **The web signs in with an authenticator code** (TOTP, RFC 6238), and that secret is also encrypted on the VM
   ([ADR-027](docs/architecture/adr/ADR-027-codigo-do-autenticador.md)).
@@ -356,7 +368,7 @@ thing.
 
 | Item              | Status                                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------------------------- |
-| Tests             | **1,850**: app 611 · domain 493 · server 253 · design system 257 · contract 104 · gallery 81 · persistence 25 · checker 26 |
+| Tests             | **1,918**: app 635 · domain 504 · server 277 · design system 257 · contract 104 · gallery 90 · persistence 25 · checker 26 |
 | Coverage          | contract 93.2% · domain 92.9% · persistence 91.5% · server 89.9% · design system 88.0% · app 86.4%       |
 | Rule ↔ test       | Every rule has a number (`RN-xxx`) and a test with the same number. A numeric example in the spec becomes a test, to the cent |
 | Texts             | Every error a person reads comes from a catalog of 47 codes, and the code that shows it is **generated** from it. A test per code makes sure no text goes out with an unfilled placeholder |
@@ -364,6 +376,8 @@ thing.
 | Analyzer          | `very_good_analysis`, zero warnings                                                                       |
 | Custom checker    | 1,166 files, no limit broken                                                                                |
 | Accessibility     | Lighthouse 100 on the web; semantics on from the root; the screen reader says who is speaking in the chat |
+| Usability         | Reviewed against Nielsen's 10 heuristics: every number on the dashboard has a name and opens the math behind it, the save button says what is missing, icons have written names, and the words are everyday ones (income, spending, meal voucher). There are shortcuts for daily use (one-tap filters, repeating a usual spend), a confirmation before saving an amount far above normal, and a help screen that explains each number |
+| Widgets           | Three home screen widgets (the month, the number alone, and the meal voucher, which never adds up with cash), showing when they were last updated and an eye that hides the amounts; plus a "Gastei" (I spent) tile in Android's quick settings |
 
 **By the numbers:** 108 thousand lines of Dart in 1,168 files (40 thousand of them tests), 2.9 thousand of Kotlin, 420
 business rules, 134 non-functional requirements, 32 ADRs and 159 pull requests.
@@ -408,18 +422,18 @@ flutter pub get
 cd app && flutter run
 ```
 
-Without the household key compiled in, the app starts with no server and works on its own on the device. The look-up
+Without the API key compiled in, the app starts with no server and works on its own on the device. The look-up
 web build comes from `flutter build web --no-web-resources-cdn` inside `app/`.
 
 ### Scripts
 
 | Command (PowerShell, from the root)    | What it does                                                                 |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
-| `.\scripts\apk.ps1 -Release`           | Builds the APK with the household key and installs it on the phone on USB    |
+| `.\scripts\apk.ps1 -Release`           | Builds the APK with the API key and installs it on the phone on USB    |
 | `.\scripts\servidor-local.ps1`         | Runs the server on this machine, reading the AI key from outside the repo    |
 | `.\scripts\servidor-atualizar.ps1`     | Ships the server from the latest green `main` run to the VM                  |
 | `.\scripts\backup-baixar.ps1`          | Brings the VM's encrypted backups to this computer                           |
-| `.\scripts\chave-da-casa.ps1`          | Generates the household key, outside the repository                          |
+| `.\scripts\chave-de-api.ps1`           | Generates the API key, outside the repository                          |
 | `dart run tool/code_metrics/bin/check.dart` | Runs the size and layer checker                                         |
 
 <details>
@@ -468,7 +482,7 @@ scripts/                  APK, deploy, backup, keys
   Running it again changes nothing. Step by step in the [runbook](docs/ops/runbook.md).
 - **Web:** Vercel publishes `main`: the read-only web at the root and the design system gallery at `/gallery/`, both
   built by [`scripts/web.sh`](scripts/web.sh).
-- **App:** the APK is built and installed over USB, with the household key compiled in.
+- **App:** the APK is built and installed over USB, with the API key compiled in.
 
 ## Roadmap
 

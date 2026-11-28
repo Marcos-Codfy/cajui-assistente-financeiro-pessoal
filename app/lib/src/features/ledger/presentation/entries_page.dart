@@ -1,4 +1,5 @@
 import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/core/device/storage_settings.dart';
 import 'package:cajui/src/core/errors/error_notice.dart';
 import 'package:cajui/src/core/errors/error_text.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
@@ -8,8 +9,7 @@ import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/presentation/entries_day_list.dart';
 import 'package:cajui/src/features/ledger/presentation/entries_empty.dart';
-import 'package:cajui/src/features/ledger/presentation/entries_filter_chips.dart';
-import 'package:cajui/src/features/ledger/presentation/entries_search_field.dart';
+import 'package:cajui/src/features/ledger/presentation/entries_filters_bar.dart';
 import 'package:cajui/src/features/ledger/presentation/entries_state.dart';
 import 'package:cajui/src/features/ledger/presentation/entries_view_model.dart';
 import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
@@ -47,10 +47,11 @@ class EntriesPage extends ConsumerWidget {
     );
   }
 
-  /// As portas de entrada de uma despesa: fotografar o comprovante de papel,
-  /// escolher do aparelho um print, uma foto ou o PDF de um extrato, e
-  /// lançar à mão. As duas primeiras vêm lado a lado, em cima: são os
-  /// caminhos de quem tem o comprovante na mão (ADR-017).
+  /// As portas de entrada de uma despesa, numa linha só: "Gastei" à mão e,
+  /// ao lado, fotografar o comprovante ou escolher do aparelho um print,
+  /// uma foto ou o PDF de um extrato (ADR-017). Eram três botões grandes
+  /// empilhados, e a lista — o assunto da tela — começava no rodapé
+  /// (27/11/2026).
   ///
   /// Na web não há rodapé nenhum: lá o livro **desce** do servidor e não há
   /// onde gravar — tocar em "Lançar" levava ao formulário e só estourava na
@@ -63,72 +64,64 @@ class EntriesPage extends ConsumerWidget {
     }
     final ready = state is EntriesReady;
     final capture = ref.watch(captureServiceProvider);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
       children: [
-        if (capture.canPhotograph || capture.canPickFiles) ...[
-          _captureRow(context, capture, ready: ready),
-          const SizedBox(height: CajuiSpacing.sm),
-        ],
-        CajuiButton(
-          label: 'Lançar',
-          icon: CajuiIconData.plus,
-          expand: true,
-          onPressed: ready
-              ? () => context
-                    .coordinator(ledgerCoordinatorProvider)
-                    .openEntryForm()
-              : null,
+        Expanded(
+          child: CajuiButton(
+            label: 'Gastei',
+            icon: CajuiIconData.plus,
+            expand: true,
+            onPressed: ready
+                ? () => context
+                      .coordinator(ledgerCoordinatorProvider)
+                      .openEntryForm()
+                : null,
+          ),
         ),
+        ..._capture(context, capture, ready: ready),
       ],
     );
   }
 
-  /// Fotografar e escolher do aparelho, lado a lado.
-  Widget _captureRow(
+  /// Fotografar e escolher do aparelho, como ícones com nome ao lado do
+  /// "Gastei".
+  List<Widget> _capture(
     BuildContext context,
     CaptureService capture, {
     required bool ready,
-  }) {
-    final camera = capture.canPhotograph
-        ? _captureButton(
-            context,
-            label: 'Fotografar',
-            icon: CajuiIconData.camera,
-            open: ready ? capture.photograph : null,
-          )
-        : null;
-    final gallery = capture.canPickFiles
-        ? _captureButton(
-            context,
-            label: 'Da galeria',
-            icon: CajuiIconData.image,
-            open: ready ? capture.pickFromDevice : null,
-          )
-        : null;
-    return Row(
-      children: [
-        ?camera,
-        if (camera != null && gallery != null)
-          const SizedBox(width: CajuiSpacing.sm),
-        ?gallery,
-      ],
-    );
-  }
+  }) => [
+    if (capture.canPhotograph)
+      _captureButton(
+        context,
+        caption: 'Foto',
+        label: 'Fotografar comprovante',
+        icon: CajuiIconData.camera,
+        open: ready ? capture.photograph : null,
+      ),
+    if (capture.canPickFiles)
+      _captureButton(
+        context,
+        caption: 'Galeria',
+        label: 'Escolher da galeria ou dos arquivos',
+        icon: CajuiIconData.image,
+        open: ready ? capture.pickFromDevice : null,
+      ),
+  ];
 
-  /// Um dos dois botões de captura, com metade da largura.
+  /// Um dos botões de captura.
   static Widget _captureButton(
     BuildContext context, {
+    required String caption,
     required String label,
     required CajuiIconData icon,
     required Future<bool> Function()? open,
-  }) => Expanded(
-    child: CajuiButton(
-      label: label,
-      variant: CajuiButtonVariant.secondary,
+  }) => Padding(
+    padding: const EdgeInsets.only(left: CajuiSpacing.sm),
+    child: CajuiIconButton(
       icon: icon,
-      expand: true,
+      caption: caption,
+      semanticLabel: label,
+      variant: CajuiButtonVariant.secondary,
       onPressed: open == null ? null : () => _open(context, open),
     ),
   );
@@ -158,19 +151,24 @@ class EntriesPage extends ConsumerWidget {
   /// Por que o livro não abriu, com o texto do código certo: cadeia
   /// quebrada e falta de espaço pedem saídas diferentes de "reabrir".
   ///
-  /// Só o `E-APP-01` tem as duas saídas de pé — reabrir e copiar o código.
-  /// As do `E-DATA-01` ("Ver o roteiro de restauração") e do `E-STORAGE-01`
-  /// ("Abrir armazenamento") saem do app e ainda não existem: aparecem sem
-  /// botão, porque um botão que faz outra coisa é pior do que nenhum
-  /// (BL-033).
+  /// O `E-APP-01` reabre e copia o código; o `E-STORAGE-01` abre o
+  /// armazenamento do aparelho e, depois de liberar espaço, tenta de novo
+  /// (27/11/2026). A do `E-DATA-01` ("Ver o roteiro de restauração") sai do
+  /// app e ainda não existe: aparece sem botão, porque um botão que faz
+  /// outra coisa é pior do que nenhum (BL-033).
   Widget _failure(WidgetRef ref, ErrorCode code) {
-    final text = ErrorTexts.of(code).fill(const {'fila': ''});
-    final generic = code == ErrorCode.app01;
+    final text = ErrorTexts.of(code)
+        .fill(const {'fila': '', 'item': 'os lançamentos novos'});
+    final withExits = code == ErrorCode.app01 || code == ErrorCode.storage01;
     return ErrorNotice(
-      error: (code: code, text: generic ? text : ErrorText(text.message)),
-      onAction: (index) => index == 0
-          ? ref.invalidate(ledgerProvider)
-          : Clipboard.setData(ClipboardData(text: code.code)),
+      error: (code: code, text: withExits ? text : ErrorText(text.message)),
+      onAction: (index) => switch ((code, index)) {
+        (ErrorCode.storage01, 0) => ref.read(storageSettingsProvider).open(),
+        (ErrorCode.app01, 1) => Clipboard.setData(
+          ClipboardData(text: code.code),
+        ),
+        _ => ref.invalidate(ledgerProvider),
+      },
     );
   }
 
@@ -188,11 +186,11 @@ class EntriesPage extends ConsumerWidget {
         onPrevious: filters.previousMonth,
         onNext: state.isCurrentMonth ? null : filters.nextMonth,
       ),
+      const SizedBox(height: CajuiSpacing.sm),
+      MonthSpendingCard(spent: state.spent),
       const SizedBox(height: CajuiSpacing.lg),
-      MonthSpendingCard(spent: state.spent, voucher: state.voucher),
-      const SizedBox(height: CajuiSpacing.xl),
       _filters(state),
-      const SizedBox(height: CajuiSpacing.xl),
+      const SizedBox(height: CajuiSpacing.lg),
       if (state.entries.isEmpty)
         EntriesEmpty(state: state)
       else
@@ -200,14 +198,8 @@ class EntriesPage extends ConsumerWidget {
     ];
   }
 
-  /// A busca e os chips, num bloco só.
-  static Widget _filters(EntriesReady state) => Column(
-    key: const ValueKey('entries-filters'),
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      const EntriesSearchField(),
-      const SizedBox(height: CajuiSpacing.md),
-      EntriesFilterChips(state: state),
-    ],
-  );
+  /// A busca e os chips, num bloco só, com chave: a lista embaixo muda a
+  /// cada letra, e sem chave o campo perdia o foco no meio da digitação.
+  static Widget _filters(EntriesReady state) =>
+      EntriesFiltersBar(key: const ValueKey('entries-filters'), state: state);
 }
