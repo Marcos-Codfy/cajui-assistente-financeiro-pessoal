@@ -14,7 +14,7 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/extrato-pela-juju.png" />
-  <img src="docs/media/demo.webp" width="320" alt="A 45-second demo of Cajui with made-up data: a shared bank statement opens in the conversation with Juju, who summarizes 12 movements; the Groceries block is checked with its lines open, the next blocks are confirmed, the bakery gets a category, a Pix to a person becomes 'someone in the household' and 9 entries are recorded at once. Then the camera moves to Home, the 3D carousel shows what is left, what comes in and what goes out, My month opens and the card wallet appears." />
+  <img src="docs/media/demo.webp" width="320" alt="A 40-second demo of Cajui with made-up data: a shared bank statement opens in the conversation with Juju, who summarizes 12 movements; the Groceries, Eating out, Transport and Health blocks are confirmed, the bakery gets a category, a Pix to a person becomes 'someone in the household' and 9 entries are recorded at once. Then the Dashboard: the carousel shows what is left and what was spent this month, My month opens with the income and the chart of where the money went, and the card wallet appears." />
 </picture>
 
 <sub>Recorded from the real app, running with a made-up household. No number belongs to anyone.</sub>

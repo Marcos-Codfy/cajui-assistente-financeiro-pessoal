@@ -14,7 +14,7 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/extrato-pela-juju.png" />
-  <img src="docs/media/demo.webp" width="320" alt="Demonstração do Cajui em 45 segundos, com dados fictícios: um extrato compartilhado abre na conversa com a Juju, que resume 12 movimentações; o bloco Mercado é conferido com as linhas abertas, os blocos seguintes são confirmados, a padaria ganha categoria, o Pix para uma pessoa vira 'Alguém da casa' e 9 lançamentos entram de uma vez. Depois a câmera vai para o Início, o carrossel 3D mostra a sobra, o que entra e o que sai do bolso, o Meu mês abre e a carteira de cartões aparece." />
+  <img src="docs/media/demo.webp" width="320" alt="Demonstração do Cajui em 40 segundos, com dados fictícios: um extrato compartilhado abre na conversa com a Juju, que resume 12 movimentações; os blocos Mercado, Restaurante e lanche, Transporte e Saúde e farmácia são conferidos, a padaria ganha categoria, o Pix para uma pessoa vira 'Alguém da casa' e 9 lançamentos entram de uma vez. Depois vem o Painel: o carrossel mostra a sobra e os gastos do mês, o Meu mês abre com a renda e o gráfico de para onde foi o dinheiro, e a carteira de cartões aparece." />
 </picture>
 
 <sub>Gravado no app de verdade, rodando com uma casa inventada. Nenhum número é de alguém.</sub>
