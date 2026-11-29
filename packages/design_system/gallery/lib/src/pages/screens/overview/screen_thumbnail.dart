@@ -86,27 +86,23 @@ class _ScreenThumbnailState extends State<ScreenThumbnail> {
       ),
       child: Stack(
         children: [
-          RepaintBoundary(
-            // A tela pequena não recebe toque, leitor de tela nem foco: sem
-            // o ExcludeFocus, o Tab entrava nos botões e campos de cada
-            // miniatura, e o Enter acionava o botão de dentro em vez de abrir
-            // a tela.
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: ExcludeFocus(
-                  child: DeferredBuild(
-                    builder: _still,
-                    placeholder: _blank(context),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          RepaintBoundary(child: _inert(context)),
           if (widget.variant.moving) _movingBadge(context),
         ],
       ),
     );
   }
+
+  /// A tela pequena não recebe toque, leitor de tela nem foco: sem o
+  /// ExcludeFocus, o Tab entrava nos botões e campos de cada miniatura, e o
+  /// Enter acionava o botão de dentro em vez de abrir a tela.
+  Widget _inert(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: ExcludeFocus(
+        child: DeferredBuild(builder: _still, placeholder: _blank(context)),
+      ),
+    ),
+  );
 
   /// O selo do estado que só se vê em movimento: parada, a tela é igual à
   /// do vizinho, e sem o selo a vitrine parecia ter um estado repetido.
