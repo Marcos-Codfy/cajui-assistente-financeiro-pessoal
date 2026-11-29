@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gallery/src/app/gallery_app.dart';
 import 'package:gallery/src/shell/gallery_destination.dart';
 
-import 'support/gallery_harness.dart' show goTo, useSetting;
+import 'support/gallery_harness.dart' show goTo, reveal, useSetting;
 
 /// Tocador mudo que anota o que foi pedido.
 class _MutePlayer implements SoundPlayer {
@@ -41,8 +41,9 @@ Future<_MutePlayer> _openAlive(WidgetTester tester) async {
 }
 
 Future<void> _tapVisible(WidgetTester tester, String label) async {
+  // `first` de um localizador vazio quebra: revela-se pelo texto.
+  await reveal(tester, find.text(label));
   final target = find.text(label).first;
-  await tester.ensureVisible(target);
   await _settle(tester);
   await tester.tap(target);
   await _settle(tester);

@@ -37,27 +37,37 @@ class GalleryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pager = GalleryPager.maybeOf(context);
-    return SingleChildScrollView(
+    // Lista preguiçosa, e não uma coluna inteira dentro de uma rolagem: só o
+    // que está perto da tela é montado, pintado e entra na árvore de
+    // acessibilidade, e cada seção ganha a própria camada. Com a coluna, cada
+    // quadro de rolagem refazia a semântica da página toda (a semântica fica
+    // sempre ligada na web, RNF-WEB-03), e era isso que travava.
+    final items = [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: _header(context, pager?.current),
+      ),
+      ...sections,
+      if (pager != null) GalleryPageTurn(pager: pager),
+    ];
+    return ListView.builder(
       padding: const EdgeInsets.symmetric(
         horizontal: CajuiSpacing.xxl,
         vertical: CajuiSpacing.section,
       ),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ..._header(context, pager?.current),
-              ...sections,
-              if (pager != null) GalleryPageTurn(pager: pager),
-            ],
-          ),
-        ),
-      ),
+      itemCount: items.length,
+      itemBuilder: (context, index) => _column(items[index]),
     );
   }
+
+  /// A coluna de leitura: no máximo [_maxWidth], encostada à esquerda.
+  static Widget _column(Widget child) => Align(
+    alignment: Alignment.topLeft,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: _maxWidth),
+      child: child,
+    ),
+  );
 
   List<Widget> _header(BuildContext context, GalleryDestination? current) {
     final theme = CajuiTheme.of(context);

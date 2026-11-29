@@ -39,6 +39,7 @@ void main() {
 
   testWidgets('a visão geral diz quem fez e leva ao perfil', (tester) async {
     await openGallery(tester);
+    await reveal(tester, find.byType(GalleryAuthor));
 
     expect(find.byType(GalleryAuthor), findsOneWidget);
     expect(anywhere('Perfil no GitHub'), findsOneWidget);

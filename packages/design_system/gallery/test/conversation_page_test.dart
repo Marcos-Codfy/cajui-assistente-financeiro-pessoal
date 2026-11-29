@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gallery/src/shell/gallery_destination.dart';
 
@@ -8,7 +9,13 @@ void main() {
   testWidgets('a página Conversa mostra a fala comum e a que pede resposta', (
     tester,
   ) async {
-    await openGallery(tester, page: GalleryDestination.conversation);
+    // Janela alta: a página é uma lista preguiçosa, e a conta é da página
+    // inteira.
+    await openGallery(
+      tester,
+      size: const Size(1280, 6000),
+      page: GalleryDestination.conversation,
+    );
 
     expect(find.byType(CajuiChatBubble), findsWidgets);
     expect(find.byType(CajuiChatPrompt), findsNWidgets(5));

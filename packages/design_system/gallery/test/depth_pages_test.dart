@@ -5,6 +5,8 @@ import 'package:gallery/src/app/gallery_app.dart';
 import 'package:gallery/src/shell/gallery_destination.dart';
 import 'package:gallery/src/shell/gallery_nav.dart';
 
+import 'support/gallery_harness.dart' show reveal;
+
 /// Tocador mudo: o teste não tem dispositivo de áudio.
 class _MutePlayer implements SoundPlayer {
   @override
@@ -36,7 +38,7 @@ Future<void> _open(WidgetTester tester, GalleryDestination page) async {
 }
 
 Future<void> _tapVisible(WidgetTester tester, Finder target) async {
-  await tester.ensureVisible(target);
+  await reveal(tester, target);
   await tester.pumpAndSettle();
   await tester.tap(target);
 }
@@ -129,7 +131,7 @@ void main() {
   ) async {
     await _open(tester, GalleryDestination.depthScroll);
     final stage = find.byType(CajuiDepthScroll);
-    await tester.ensureVisible(stage);
+    await reveal(tester, stage);
     await tester.pumpAndSettle();
     await tester.dragFrom(tester.getCenter(stage), const Offset(0, -300));
     await tester.pumpAndSettle();

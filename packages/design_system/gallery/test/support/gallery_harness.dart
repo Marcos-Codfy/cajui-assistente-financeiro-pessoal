@@ -6,6 +6,7 @@ import 'package:gallery/src/pages/screens/shared/phone_frame.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/shell/gallery_destination.dart';
 import 'package:gallery/src/shell/gallery_nav.dart';
+import 'package:gallery/src/shell/gallery_page.dart';
 
 /// Tocador mudo que anota o que foi pedido: o teste não tem áudio, mas
 /// precisa saber que som cada toque pediu.
@@ -85,9 +86,32 @@ Future<void> useSetting(WidgetTester tester, String choice) async {
   await settle(tester);
 }
 
+/// A página é uma lista preguiçosa: o que está longe da tela ainda não foi
+/// montado. Rola a página até [target] existir e aparecer.
+Future<void> reveal(WidgetTester tester, Finder target) async {
+  if (target.evaluate().isEmpty) {
+    final page = find
+        .descendant(
+          of: find.byType(GalleryPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    // Move a rolagem da página direto, e não por arrasto: o arrasto cairia
+    // num carrossel ou num celular de exemplo, que rolam por conta própria.
+    final position = tester.state<ScrollableState>(page).position;
+    while (target.evaluate().isEmpty &&
+        position.pixels < position.maxScrollExtent) {
+      position.jumpTo(position.pixels + 300);
+      await tester.pump();
+    }
+  }
+  await tester.ensureVisible(target);
+  await settle(tester);
+}
+
 /// Rola até [target] aparecer e toca nele.
 Future<void> tapVisible(WidgetTester tester, Finder target) async {
-  await tester.ensureVisible(target);
+  await reveal(tester, target);
   await settle(tester);
   await tester.tap(target);
   await settle(tester);

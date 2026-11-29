@@ -33,7 +33,12 @@ echo "== compilando a gallery do design system"
 cd ../packages/design_system/gallery
 # `MSYS_NO_PATHCONV`: no Git Bash do Windows, "/gallery/" virava caminho de
 # disco. Na Vercel (Linux) a variável não faz nada.
-MSYS_NO_PATHCONV=1 flutter build web --release --no-web-resources-cdn --base-href /gallery/
+# `--wasm`: a gallery roda em WebAssembly, com o desenho em outra thread, e
+# a rolagem e a troca de página travam bem menos (medido em 29/11, com a CPU
+# quatro vezes mais lenta). Navegador sem suporte cai sozinho no JavaScript,
+# que sai no mesmo build. As threads pedem os cabeçalhos de isolamento do
+# `vercel.json`, só em /gallery/.
+MSYS_NO_PATHCONV=1 flutter build web --release --wasm --no-web-resources-cdn --base-href /gallery/
 rm -rf ../../../app/build/web/gallery
 cp -r build/web ../../../app/build/web/gallery
 echo "== pronto em app/build/web (e a gallery em app/build/web/gallery)"
