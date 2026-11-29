@@ -17,7 +17,7 @@ abstract final class DemoWrites {
     final category = turn.catalog.categoryIn(text);
     return turn.call(AssistantToolCatalog.recordExpense, {
       'descricao': category == null
-          ? 'Gasto'
+          ? 'Compra'
           : DemoText.spoken(text, category.word),
       'valor_centavos': DemoText.cents(text),
       'categoria_id': category?.id ?? turn.catalog.fallbackCategory,
@@ -35,9 +35,13 @@ abstract final class DemoWrites {
           'com "é outro".';
     }
     final parts = DemoText.installments(turn.question);
+    // "Lancei Padaria: R$ 12,00 em Padaria" repetia a palavra.
+    final category = result['categoria'] == result['descricao']
+        ? ''
+        : ' em ${result['categoria']}';
     return 'Lancei ${result['descricao']}: '
-        '${DemoText.money(result['valor_centavos'])} '
-        'em ${result['categoria']}, pago com ${result['forma']}'
+        '${DemoText.money(result['valor_centavos'])}$category, '
+        'pago com ${result['forma']}'
         '${parts == null ? '' : ', em $parts parcelas'}, '
         'no dia ${DemoText.shortDate(result['data'])}.';
   }

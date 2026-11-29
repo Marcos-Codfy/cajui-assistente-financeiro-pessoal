@@ -55,33 +55,37 @@ abstract final class DemoAnswers {
 
   /// O assunto de cada pergunta e os números do resumo que a respondem.
   static const _topics = <String, List<String>>{
-    'sobr|fechar|falta|saldo|como': ['Sobra do mês', 'Faltam para fechar'],
+    'sobr|fechar|falta|saldo': ['Sobra do mês', 'Faltam para fechar'],
     'renda|salario|ganho': ['Renda do mês', 'O que entrou de fato'],
     'fixas|aluguel': ['Contas fixas do mês'],
     'assinatura': ['Assinaturas do mês'],
     'vale': ['Vale do mês', 'Parte que o vale paga'],
     'divida|parcela': ['Parcelas de dívida do mês'],
-    'gast|gasto': ['Gastos do mês'],
+    'gast|gasto': ['Gasto do mês'],
   };
 
   /// "quanto sobra?", "quanto gastei no mercado?", "como está o mês?"
   static ChatReply numbers(DemoTurn turn) {
     final words = DemoText.plain(turn.question);
     final category = turn.catalog.categoryIn(turn.question);
-    final heads = [
-      if (category != null) '${category.name},',
-      for (final MapEntry(:key, :value) in _topics.entries)
-        if (RegExp(key).hasMatch(words)) ...value,
-    ];
+    // "quanto gastei no mercado?" é sobre o mercado, não sobre o mês.
+    final heads = category != null
+        ? ['Gasto em ${category.name},']
+        : [
+            for (final MapEntry(:key, :value) in _topics.entries)
+              if (RegExp(key).hasMatch(words)) ...value,
+          ];
     final picked = _numbers(turn, heads.isEmpty ? _summary : heads.take(3));
-    if (picked.isEmpty) return unknown(turn);
-    return turn.say(picked.join('\n'));
+    if (picked.isNotEmpty) return turn.say(picked.join('\n'));
+    return category == null
+        ? unknown(turn)
+        : turn.say('Ainda não há gasto em ${category.name} neste mês.');
   }
 
   static const _summary = [
     'Renda do mês',
     'Total que sai no mês',
-    'Gastos do mês',
+    'Gasto do mês',
     'Sobra do mês',
     'Faltam para fechar',
   ];
