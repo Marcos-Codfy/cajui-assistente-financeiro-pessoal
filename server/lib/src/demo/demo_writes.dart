@@ -1,0 +1,98 @@
+import 'package:server/src/ai/chat_reply.dart';
+import 'package:server/src/assistant/assistant_tool_catalog.dart';
+import 'package:server/src/demo/demo_text.dart';
+import 'package:server/src/demo/demo_turn.dart';
+
+/// Os pedidos que gravam algo novo: gasto, entrada e abatimento de dívida.
+///
+/// Cada um é feito em duas voltas, como o modelo faz: primeiro pede a
+/// ferramenta; na volta seguinte, com o resultado dela, redige a resposta.
+/// Quem confere e grava é a ferramenta do servidor, com as regras de sempre.
+abstract final class DemoWrites {
+  /// "gastei 12 na padaria", "paguei 300 no cartão Ipê em 3x".
+  static ChatReply expense(DemoTurn turn) {
+    final done = turn.results[AssistantToolCatalog.recordExpense];
+    if (done != null) return turn.say(_recorded(turn, done));
+    final text = turn.question;
+    final category = turn.catalog.categoryIn(text);
+    return turn.call(AssistantToolCatalog.recordExpense, {
+      'descricao': category == null
+          ? 'Gasto'
+          : DemoText.spoken(text, category.word),
+      'valor_centavos': DemoText.cents(text),
+      'categoria_id': category?.id ?? turn.catalog.fallbackCategory,
+      'forma': ?turn.catalog.paymentIn(text),
+      'data': ?_date(turn),
+      'parcelas': ?DemoText.installments(text),
+      if (DemoText.plain(text).contains('outro')) 'repetido': true,
+    });
+  }
+
+  static String _recorded(DemoTurn turn, Map<String, Object?> result) {
+    final refused = result['erro'];
+    if (refused != null) {
+      return 'Não lancei: $refused. Se for mesmo outro gasto, repita a frase '
+          'com "é outro".';
+    }
+    final parts = DemoText.installments(turn.question);
+    return 'Lancei ${result['descricao']}: '
+        '${DemoText.money(result['valor_centavos'])} '
+        'em ${result['categoria']}, pago com ${result['forma']}'
+        '${parts == null ? '' : ', em $parts parcelas'}, '
+        'no dia ${DemoText.shortDate(result['data'])}.';
+  }
+
+  /// "recebi 3200 de salário", "caiu o vale".
+  static ChatReply income(DemoTurn turn) {
+    final done = turn.results[AssistantToolCatalog.recordIncome];
+    if (done != null) {
+      return turn.say(
+        done['erro'] != null
+            ? 'Não registrei: ${done['erro']}.'
+            : 'Registrei a entrada de ${DemoText.money(done['valor_centavos'])}'
+                  ' (${done['o_que']}).',
+      );
+    }
+    final words = DemoText.plain(turn.question);
+    return turn.call(AssistantToolCatalog.recordIncome, {
+      'valor_centavos': DemoText.cents(turn.question),
+      'moeda': words.contains('vale') ? 'vale' : 'dinheiro',
+      'tipo': words.contains('salario') ? 'salario' : 'avulsa',
+      'salario_id': ?turn.catalog.salaryIn(turn.question),
+      'data': ?_date(turn),
+    });
+  }
+
+  /// "abati 200 do empréstimo".
+  static ChatReply debt(DemoTurn turn) {
+    final done = turn.results[AssistantToolCatalog.payDownDebt];
+    if (done != null) return turn.say(_paidDown(done));
+    final debt = turn.catalog.debtIn(turn.question);
+    if (debt == null) {
+      final names = turn.catalog.creditors;
+      return turn.say(
+        names.isEmpty
+            ? 'Não há dívida cadastrada para abater.'
+            : 'De qual dívida? Tenho: ${names.join(', ')}.',
+      );
+    }
+    return turn.call(AssistantToolCatalog.payDownDebt, {
+      'divida_id': debt.id,
+      'valor_centavos': DemoText.cents(turn.question),
+      'forma': ?turn.catalog.paymentIn(turn.question),
+      'data': ?_date(turn),
+    });
+  }
+
+  static String _paidDown(Map<String, Object?> result) {
+    if (result['erro'] != null) return 'Não abati: ${result['erro']}.';
+    return 'Abati ${DemoText.money(result['valor_centavos'])} de '
+        '${result['divida']}. Ainda faltam '
+        '${DemoText.money(result['ainda_deve_centavos'])}.';
+  }
+
+  static String? _date(DemoTurn turn) {
+    final date = DemoText.date(turn.question, turn.today);
+    return date == null ? null : DemoText.iso(date);
+  }
+}

@@ -1,0 +1,80 @@
+import 'package:server/src/ai/chat_client.dart';
+import 'package:server/src/ai/chat_message.dart';
+import 'package:server/src/ai/chat_reply.dart';
+import 'package:server/src/ai/chat_tool.dart';
+import 'package:server/src/ai/chat_unavailable.dart';
+import 'package:server/src/assistant/assistant_tool_catalog.dart';
+import 'package:server/src/demo/demo_answers.dart';
+import 'package:server/src/demo/demo_edits.dart';
+import 'package:server/src/demo/demo_intent.dart';
+import 'package:server/src/demo/demo_turn.dart';
+import 'package:server/src/demo/demo_writes.dart';
+
+/// A Juju da demonstração: responde no lugar do modelo de linguagem, sem
+/// rede e sem chave.
+///
+/// Entra pela mesma porta (`ChatClient`) que a DeepSeek e o Claude, então
+/// tudo o que vem depois é o servidor de verdade: as ferramentas gravam no
+/// registro com as regras de sempre, o orçamento conta, e a resposta passa
+/// pela conferência de valores. Só a leitura da frase é por padrões.
+final class DemoChatClient extends ChatClient {
+  /// Cria a Juju de demonstração.
+  new();
+
+  /// O último gasto lançado, para "era 15" e "cancela" saberem qual é.
+  String? _lastEntry;
+
+  /// O começo do pedido de nova tentativa que o servidor manda quando a
+  /// resposta cita um valor sem origem (RN-943).
+  static const _retry = 'Estes valores da sua resposta';
+
+  /// Fora da conversa (comprovante, extrato) a demonstração não tem IA: o
+  /// servidor cai nas regras locais, como faz sem chave.
+  @override
+  Future<ChatReply> complete({
+    required String system,
+    required String user,
+    required int maxTokens,
+  }) => Future.error(const ChatUnavailable());
+
+  @override
+  Future<ChatReply> converse({
+    required List<ChatMessage> messages,
+    required int maxTokens,
+    List<ChatTool> tools = const [],
+    bool json = false,
+  }) async {
+    if (json) throw const ChatUnavailable();
+    final turn = DemoTurn.of(messages);
+    _remember(turn);
+    if (turn.question.startsWith(_retry)) {
+      return turn.say('Pronto. Confira o resultado em Lançamentos.');
+    }
+    return _answer(turn, DemoIntent.of(turn.question, turn.catalog));
+  }
+
+  void _remember(DemoTurn turn) {
+    final recorded = turn.results[AssistantToolCatalog.recordExpense];
+    final id = recorded?['id'];
+    if (id is String) _lastEntry = id;
+    final cancelled = turn.results[AssistantToolCatalog.cancelEntry];
+    if (cancelled != null && cancelled['id'] == _lastEntry) _lastEntry = null;
+  }
+
+  ChatReply _answer(DemoTurn turn, DemoIntent intent) {
+    final edits = DemoEdits(_lastEntry);
+    return switch (intent) {
+      DemoIntent.expense => DemoWrites.expense(turn),
+      DemoIntent.income => DemoWrites.income(turn),
+      DemoIntent.debt => DemoWrites.debt(turn),
+      DemoIntent.correct => edits.correct(turn),
+      DemoIntent.cancel => edits.cancel(turn),
+      DemoIntent.recategorize => edits.recategorize(turn),
+      DemoIntent.list => DemoAnswers.list(turn),
+      DemoIntent.dueBills => DemoAnswers.dueBills(turn),
+      DemoIntent.numbers => DemoAnswers.numbers(turn),
+      DemoIntent.help => DemoAnswers.help(turn),
+      DemoIntent.unknown => DemoAnswers.unknown(turn),
+    };
+  }
+}

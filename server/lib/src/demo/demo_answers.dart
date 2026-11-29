@@ -1,0 +1,116 @@
+import 'package:server/src/ai/chat_reply.dart';
+import 'package:server/src/assistant/assistant_tool_catalog.dart';
+import 'package:server/src/demo/demo_text.dart';
+import 'package:server/src/demo/demo_turn.dart';
+
+/// As respostas que só leem: lançamentos, contas a pagar, números do mês e
+/// ajuda.
+///
+/// Cada valor dito sai pronto do resumo ou de uma ferramenta, sem conta
+/// feita aqui: é a mesma exigência que o servidor faz ao modelo (RN-943), e
+/// ele confere a resposta antes de ela sair.
+abstract final class DemoAnswers {
+  static const _shown = 6;
+
+  /// "o que gastei este mês?"
+  static ChatReply list(DemoTurn turn) {
+    final listed = turn.results[AssistantToolCatalog.listEntries];
+    if (listed == null) {
+      return turn.call(AssistantToolCatalog.listEntries, const {});
+    }
+    final entries = [
+      for (final entry in listed['lancamentos'] as List? ?? const [])
+        if (entry is Map) entry,
+    ];
+    if (entries.isEmpty) return turn.say('Nenhum lançamento neste mês ainda.');
+    final lines = entries.take(_shown).map(_entryLine);
+    return turn.say(
+      'Os mais recentes de ${listed['total_lancamentos']} lançamentos:\n'
+      '${lines.join('\n')}\n'
+      'No mês: ${DemoText.money(listed['gasto_centavos_dinheiro'])} em '
+      'dinheiro e ${DemoText.money(listed['gasto_centavos_vale'])} no vale.',
+    );
+  }
+
+  /// "o que falta pagar?"
+  static ChatReply dueBills(DemoTurn turn) {
+    final due = turn.results[AssistantToolCatalog.dueBills];
+    if (due == null) return turn.call(AssistantToolCatalog.dueBills, const {});
+    final bills = [
+      for (final bill in due['contas'] as List? ?? const [])
+        if (bill is Map) bill,
+    ];
+    if (bills.isEmpty) return turn.say('Nenhuma conta pendente neste mês.');
+    return turn.say('Ainda faltam pagar:\n${bills.map(_billLine).join('\n')}');
+  }
+
+  static String _entryLine(Map<Object?, Object?> entry) =>
+      '• ${DemoText.shortDate(entry['data'])} ${entry['descricao']}: '
+      '${DemoText.money(entry['valor_centavos'])} (${entry['categoria']})';
+
+  static String _billLine(Map<Object?, Object?> bill) =>
+      '• ${bill['conta']}: ${DemoText.money(bill['valor_centavos'])}, '
+      '${bill['vencida'] == true ? 'venceu' : 'vence'} em '
+      '${DemoText.shortDate(bill['vence'])}';
+
+  /// O assunto de cada pergunta e os números do resumo que a respondem.
+  static const _topics = <String, List<String>>{
+    'sobr|fechar|falta|saldo|como': ['Sobra do mês', 'Faltam para fechar'],
+    'renda|salario|ganho': ['Renda do mês', 'O que entrou de fato'],
+    'fixas|aluguel': ['Contas fixas do mês'],
+    'assinatura': ['Assinaturas do mês'],
+    'vale': ['Vale do mês', 'Parte que o vale paga'],
+    'divida|parcela': ['Parcelas de dívida do mês'],
+    'gast|gasto': ['Gastos do mês'],
+  };
+
+  /// "quanto sobra?", "quanto gastei no mercado?", "como está o mês?"
+  static ChatReply numbers(DemoTurn turn) {
+    final words = DemoText.plain(turn.question);
+    final category = turn.catalog.categoryIn(turn.question);
+    final heads = [
+      if (category != null) '${category.name},',
+      for (final MapEntry(:key, :value) in _topics.entries)
+        if (RegExp(key).hasMatch(words)) ...value,
+    ];
+    final picked = _numbers(turn, heads.isEmpty ? _summary : heads.take(3));
+    if (picked.isEmpty) return unknown(turn);
+    return turn.say(picked.join('\n'));
+  }
+
+  static const _summary = [
+    'Renda do mês',
+    'Total que sai no mês',
+    'Gastos do mês',
+    'Sobra do mês',
+    'Faltam para fechar',
+  ];
+
+  static List<String> _numbers(DemoTurn turn, Iterable<String> heads) => [
+    for (final head in heads)
+      for (final number in turn.numbers)
+        if ('${number['label']}'.startsWith(head))
+          '${number['label']}: ${number['reais']}',
+  ];
+
+  /// O que a demonstração sabe fazer, com exemplos de frase.
+  static const examples =
+      'Experimente:\n'
+      '• "gastei 12 na padaria"\n'
+      '• "era 15" ou "cancela o último"\n'
+      '• "paguei 300 no cartão Ipê em 3x ontem"\n'
+      '• "recebi o salário de 3200"\n'
+      '• "quanto sobra este mês?"\n'
+      '• "o que falta pagar?"';
+
+  /// Oi, ajuda.
+  static ChatReply help(DemoTurn turn) => turn.say(
+    'Oi, eu sou a Juju. Lanço gastos e entradas, corrijo e cancelo '
+    'lançamentos e respondo sobre os números do mês.\n$examples',
+  );
+
+  /// Fora do que a demonstração entende.
+  static ChatReply unknown(DemoTurn turn) => turn.say(
+    'Nesta demonstração eu entendo frases parecidas com estas. $examples',
+  );
+}
