@@ -457,6 +457,17 @@ O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema 
 - **IP da VM e o repositório da apresentação:** o IP público saiu da árvore (`docs/ops/infraestrutura-oracle.md`). O histórico deste repositório **não foi reescrito**; foi feita uma cópia com o histórico reescrito sem o IP (git-filter-repo, 783 commits, árvores conferidas contra o backup), publicada como `finance-cajui` (privada) para a apresentação da disciplina. Este repositório continua sendo o do dia a dia.
 - **Ficou para depois:** o IP e os números reais da casa de 11/10 seguem nos commits antigos daqui (BL-125).
 
+### 29/11/2026 — repositório único e gallery mais leve
+
+- Pedido: deixar só os commits dos grandes marcos, sem os PRs antigos, e trabalhar num repositório só; depois, tirar as microtravadas do site do design system.
+- Repositório: o projeto passou para `cajui-assistente-financeiro-pessoal` (público), com o histórico resumido em 29 commits por fase, cada um com a data real; a árvore final era idêntica à da `main` antiga. No histórico inteiro, o nome de terceiro e os valores reais viraram fictícios, e o e-mail dos commits virou o privado do GitHub. Os dois repositórios antigos estão privados e arquivados. A Vercel foi religada ao repositório novo. Daqui em diante, merge com `--squash`.
+- Gallery: medido com Chrome sem janela e a CPU quatro vezes mais lenta. O perfil mostrou que mais da metade de cada quadro de rolagem ia para a árvore de acessibilidade, que fica sempre ligada (RNF-WEB-03) e era refeita para a página inteira.
+  - A página virou lista preguiçosa: só o que está perto da tela é montado, pintado e entra na acessibilidade, e animação fora da tela não roda.
+  - A gallery sai em WebAssembly, com o desenho em outra thread (cabeçalhos de isolamento só em `/gallery/`); navegador sem suporte usa o JavaScript do mesmo build.
+  - Resultado (quadros acima de 25 ms numa rolagem de 1,5 s): Botão 117 → 28, Vidro 95 → 16, Carrossel 48 → 2, Juju 38 → 2; troca de página de até 600 ms para até 250 ms; abertura de 7,4 s para 4,7 s. A Visão geral continua a mais pesada (rolar sobre o celular de exemplo).
+  - Testes da gallery ajustados para rolar até o que querem achar (114 passam).
+- Não validado: o ganho num computador mais fraco de verdade (só a CPU simulada); Safari (deve cair no JavaScript).
+
 ### 28/11/2026 — gallery no formato de design system de empresa
 
 - Pedido: atualizar tudo no design system (a gallery mostrava versões antigas do app e abria no widget antigo) e deixá-lo no formato que as empresas usam (Material, Carbon, Polaris). O dono escolheu o formato completo.
