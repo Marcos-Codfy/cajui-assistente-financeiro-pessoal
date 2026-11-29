@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// O APK de demonstração (`-P cajuiDemo=true`, ver `scripts/apk-demo.ps1`)
+// é outro app no aparelho: outro pacote e outro nome. Instalado no celular
+// de quem usa o Cajui de verdade, ele não toca no livro do app de uso.
+val demo = project.hasProperty("cajuiDemo")
+
 android {
     namespace = "app.cajui"
     compileSdk = flutter.compileSdkVersion
@@ -15,7 +20,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.cajui"
+        applicationId = if (demo) "app.cajui.demo" else "app.cajui"
+        manifestPlaceholders["appLabel"] = if (demo) "Cajui Demo" else "Cajui"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

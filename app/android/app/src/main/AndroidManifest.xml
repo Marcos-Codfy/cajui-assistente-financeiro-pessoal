@@ -11,7 +11,7 @@
          Android esquece os alarmes ao desligar. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="Cajui"
+        android:label="${appLabel}"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
