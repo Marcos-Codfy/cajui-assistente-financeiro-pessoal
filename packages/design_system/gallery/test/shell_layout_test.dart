@@ -65,11 +65,10 @@ void main() {
     );
 
     // Na página nova, o rodapé aponta de volta para a de antes.
-    expect(
-      find.bySemanticsLabel(
-        'Página anterior: ${GalleryDestination.button.title}',
-      ),
-      findsOneWidget,
+    final back = find.bySemanticsLabel(
+      'Página anterior: ${GalleryDestination.button.title}',
     );
+    await reveal(tester, back);
+    expect(back, findsOneWidget);
   });
 }

@@ -10,7 +10,7 @@ void main() {
       'cada uma no vazio em que o app a usa', (tester) async {
     await openGallery(tester, page: GalleryDestination.states);
     final section = find.byType(CerradoSection, skipOffstage: false);
-    await tester.ensureVisible(section);
+    await reveal(tester, section);
     await settle(tester);
 
     final kinds = tester
@@ -30,9 +30,7 @@ void main() {
       'paradas', (tester) async {
     await openGallery(tester, page: GalleryDestination.states);
     await useSetting(tester, 'Reduzido');
-    await tester.ensureVisible(
-      find.byType(CerradoSection, skipOffstage: false),
-    );
+    await reveal(tester, find.byType(CerradoSection, skipOffstage: false));
     await settle(tester);
 
     expect(tester.hasRunningAnimations, isFalse);

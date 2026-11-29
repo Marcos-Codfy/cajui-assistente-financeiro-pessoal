@@ -140,7 +140,13 @@ void main() {
 
     testWidgets('monta uma seção por tela, cada uma com os estados de '
         'variants()', (tester) async {
-      await _mount(tester, ScreenStatesPage(onOpen: (_, _) {}));
+      // Janela alta: a página é uma lista preguiçosa, e a conta é de todas
+      // as seções.
+      await _mount(
+        tester,
+        ScreenStatesPage(onOpen: (_, _) {}),
+        size: const Size(1280, 20000),
+      );
       final sections = tester
           .widgetList<GallerySection>(
             find.byType(GallerySection, skipOffstage: false),
