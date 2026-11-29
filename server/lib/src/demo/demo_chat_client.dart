@@ -3,10 +3,12 @@ import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/ai/chat_tool.dart';
 import 'package:server/src/ai/chat_unavailable.dart';
+import 'package:server/src/ai/statement_prompt.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
 import 'package:server/src/demo/demo_answers.dart';
 import 'package:server/src/demo/demo_edits.dart';
 import 'package:server/src/demo/demo_intent.dart';
+import 'package:server/src/demo/demo_statement.dart';
 import 'package:server/src/demo/demo_turn.dart';
 import 'package:server/src/demo/demo_writes.dart';
 
@@ -28,14 +30,22 @@ final class DemoChatClient extends ChatClient {
   /// resposta cita um valor sem origem (RN-943).
   static const _retry = 'Estes valores da sua resposta';
 
-  /// Fora da conversa (comprovante, extrato) a demonstração não tem IA: o
-  /// servidor cai nas regras locais, como faz sem chave.
+  /// Fora da conversa, só o extrato tem leitura de demonstração. O resto
+  /// (a classificação de comprovante) cai nas regras locais, como num
+  /// servidor sem chave.
   @override
   Future<ChatReply> complete({
     required String system,
     required String user,
     required int maxTokens,
-  }) => Future.error(const ChatUnavailable());
+  }) async {
+    if (system != StatementPrompt.system) throw const ChatUnavailable();
+    return ChatReply(
+      content: DemoStatement.answer(user),
+      promptTokens: 0,
+      completionTokens: 0,
+    );
+  }
 
   @override
   Future<ChatReply> converse({
@@ -44,7 +54,15 @@ final class DemoChatClient extends ChatClient {
     List<ChatTool> tools = const [],
     bool json = false,
   }) async {
-    if (json) throw const ChatUnavailable();
+    // O extrato com a imagem da página chega por aqui; a demonstração lê
+    // só o texto, que vem junto.
+    if (json) {
+      return await complete(
+        system: messages.first.content,
+        user: messages.last.content,
+        maxTokens: maxTokens,
+      );
+    }
     final turn = DemoTurn.of(messages);
     _remember(turn);
     if (turn.question.startsWith(_retry)) {

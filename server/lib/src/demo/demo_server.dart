@@ -1,5 +1,6 @@
 import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
+import 'package:server/src/ai/ai_statement_reader.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
 import 'package:server/src/app.dart';
@@ -29,15 +30,22 @@ abstract final class DemoServer {
     Clock clock = const SystemClock(),
   }) {
     final budget = TokenBudget(store, monthlyLimit: 2000000);
+    final client = DemoChatClient();
+    final breaker = CircuitBreaker();
     final app = App(
       store: store,
       clock: clock,
       log: (_) {},
       sessions: SessionBook(),
       assistant: AssistantService(
-        client: DemoChatClient(),
+        client: client,
         budget: budget,
-        breaker: CircuitBreaker(),
+        breaker: breaker,
+      ),
+      statementReader: AiStatementReader(
+        client: client,
+        budget: budget,
+        breaker: breaker,
       ),
       householdKey: HouseholdKey(accessKey),
     );
