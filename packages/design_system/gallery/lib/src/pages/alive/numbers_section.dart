@@ -121,8 +121,8 @@ class _MonthDetail extends StatelessWidget {
         ),
         const SizedBox(height: CajuiSpacing.sm),
         Text(
-          'Sobra de outubro. Entra ${_brl(HomeNumbers.income)}; sai do '
-          'bolso ${_brl(HomeNumbers.outOfPocket)}, já com o vale cobrindo o '
+          'Sobra de outubro. Renda do mês ${_brl(HomeNumbers.income)}; gastos '
+          'do mês ${_brl(HomeNumbers.outOfPocket)}, já com o vale cobrindo o '
           'mercado.',
           style: theme.typography.body.copyWith(color: theme.colors.text.muted),
         ),

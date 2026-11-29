@@ -23,7 +23,7 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
-![Testes](https://img.shields.io/badge/testes-1.918-2E7D32)
+![Testes](https://img.shields.io/badge/testes-1.942-2E7D32)
 ![Cobertura do domínio](https://img.shields.io/badge/domínio-92,9%25-2E7D32)
 ![Custo](https://img.shields.io/badge/custo%20fixo-R%24%200%2C00-B33A16)
 
@@ -61,7 +61,7 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
   não por disciplina.
 - **Privacidade:** o que vai para a IA sai do celular com nome de pessoa, CPF e conta mascarados. A resposta da IA é
   tratada como entrada não confiável: todo valor que ela devolve precisa estar escrito no documento.
-- **Engenharia:** arquitetura limpa com as camadas travadas por um verificador próprio, 1.918 testes nomeados pela
+- **Engenharia:** arquitetura limpa com as camadas travadas por um verificador próprio, 1.942 testes nomeados pela
   regra que provam, cobertura de 86% a 93% por pacote, 32 ADRs e esteira no GitHub Actions.
 
 ## Visual
@@ -366,7 +366,7 @@ estudados no semestre. A regra que segui foi **um padrão por pergunta**, sem mi
 
 | Item                | Situação                                                                                                  |
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
-| Testes              | **1.918**: app 635 · domínio 504 · servidor 277 · design system 257 · contrato 104 · gallery 90 · persistência 25 · verificador 26 |
+| Testes              | **1.942**: app 635 · domínio 504 · servidor 277 · design system 257 · contrato 104 · gallery 114 · persistência 25 · verificador 26 |
 | Cobertura           | contrato 93,2% · domínio 92,9% · persistência 91,5% · servidor 89,9% · design system 88,0% · app 86,4%   |
 | Regra ↔ teste       | Cada regra tem número (`RN-xxx`) e um teste com o mesmo número. Exemplo numérico da especificação vira teste, centavo a centavo |
 | Textos              | Todo erro que a pessoa lê vem de um catálogo de 47 códigos, e o código que o exibe é **gerado** dele. Um teste por código garante que nenhum texto sai com marcador por preencher |

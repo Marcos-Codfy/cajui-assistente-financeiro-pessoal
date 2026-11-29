@@ -129,7 +129,7 @@ void main() {
         'homeWidget',
         'capture',
         'statement',
-        'closing',
+        'month',
         'debts',
         'assistant',
       ]);
@@ -193,7 +193,7 @@ void main() {
       );
       await tapVisible(tester, last);
 
-      expect(opened, [('home', 2), ('capture', 4), ('assistant', 12)]);
+      expect(opened, [('home', 2), ('capture', 1), ('assistant', 13)]);
     });
   });
 
@@ -226,7 +226,7 @@ void main() {
       await _mount(tester, const CapturePage());
 
       expect(_selected(tester), 'Confirmando');
-      expect(variantLabels(tester).first, 'Fotografando');
+      expect(variantLabels(tester).first, 'Lendo');
     });
 
     testWidgets('em tela estreita, a linha de estado avança e volta, e os '
@@ -284,7 +284,7 @@ void main() {
       expect(note.top, lessThan(phone.bottom));
 
       await pickVariant(tester, 'Primeiro uso');
-      expect(find.textContaining('6 de $count · '), findsOneWidget);
+      expect(find.textContaining('5 de $count · '), findsOneWidget);
     });
   });
 }

@@ -23,7 +23,7 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-1%2C918-2E7D32)
+![Tests](https://img.shields.io/badge/tests-1%2C942-2E7D32)
 ![Domain coverage](https://img.shields.io/badge/domain-92.9%25-2E7D32)
 ![Cost](https://img.shields.io/badge/fixed%20cost-R%24%200.00-B33A16)
 
@@ -65,7 +65,7 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
   discipline.
 - **Privacy:** what goes to the AI leaves the phone with people's names, tax IDs and account numbers masked. The AI's
   answer is treated as untrusted input: every amount it returns must be written in the document.
-- **Engineering:** clean architecture with the layers locked by a custom checker, 1,918 tests named after the rule
+- **Engineering:** clean architecture with the layers locked by a custom checker, 1,942 tests named after the rule
   they prove, 86% to 93% coverage per package, 32 ADRs and a GitHub Actions pipeline.
 
 ## Visuals
@@ -368,7 +368,7 @@ thing.
 
 | Item              | Status                                                                                                    |
 | ----------------- | --------------------------------------------------------------------------------------------------------- |
-| Tests             | **1,918**: app 635 · domain 504 · server 277 · design system 257 · contract 104 · gallery 90 · persistence 25 · checker 26 |
+| Tests             | **1,942**: app 635 · domain 504 · server 277 · design system 257 · contract 104 · gallery 114 · persistence 25 · checker 26 |
 | Coverage          | contract 93.2% · domain 92.9% · persistence 91.5% · server 89.9% · design system 88.0% · app 86.4%       |
 | Rule ↔ test       | Every rule has a number (`RN-xxx`) and a test with the same number. A numeric example in the spec becomes a test, to the cent |
 | Texts             | Every error a person reads comes from a catalog of 47 codes, and the code that shows it is **generated** from it. A test per code makes sure no text goes out with an unfilled placeholder |

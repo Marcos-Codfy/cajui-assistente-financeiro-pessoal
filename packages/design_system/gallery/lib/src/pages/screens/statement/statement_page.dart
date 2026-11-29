@@ -1,12 +1,12 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
-import 'package:gallery/src/pages/screens/shared/mock_screen.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 import 'package:gallery/src/pages/screens/statement/statement_blocks.dart';
 
-/// A fatura do cartão, em todos os estados da matriz de telas.
+/// A fatura do cartão, em todos os estados que o app mostra: a tela tem o
+/// nome do cartão, a fatura fechada e a aberta, e o limite livre.
 class StatementPage extends StatelessWidget {
   /// Cria a página da fatura, aberta no estado [initialIndex].
   const new({this.initialIndex = 0, super.key});
@@ -23,10 +23,7 @@ class StatementPage extends StatelessWidget {
       'A fatura é uma visão calculada, nunca uma despesa: cada compra já '
       'contou no mês em que foi feita. Pagar a fatura é uma liquidação.';
 
-  static const _screenTitle = 'Fatura de outubro';
-  static const _gap = SizedBox(height: CajuiSpacing.lg);
-
-  static String _brl(int cents) => BrlFormatter.format(cents);
+  static const String _card = StatementBlocks.card;
 
   @override
   Widget build(BuildContext context) {
@@ -41,142 +38,120 @@ class StatementPage extends StatelessWidget {
   /// Os estados, na ordem do seletor. Ficam fora do `build` para que a
   /// vitrine de estados mostre exatamente os mesmos, lado a lado.
   static List<ScreenVariant> variants() => [
-    _variant(
-      'Com dados',
-      'RN-330 e RN-331: total calculado, vencimento e composição.',
-      StatementBlocks.open(),
-      action: 'Registrar o pagamento',
-    ),
-    CommonVariants.loading(_screenTitle),
-    CommonVariants.serverError(_screenTitle),
-    CommonVariants.offline(_screenTitle, StatementBlocks.open()),
-    _empty(),
-    _unidentified(),
-    _paid(),
-    _partlyPaid(),
-    _overpaid(),
+    ..._main(),
+    ..._checks(),
+    ..._payments(),
   ];
 
+  static List<ScreenVariant> _main() => [
+    _variant(
+      'Com dados',
+      'RN-330 e RN-331: a fatura fechada e a aberta, cada uma com o total, '
+          'as categorias e as parcelas.',
+      _both(),
+    ),
+    _loading(),
+    CommonVariants.serverError(_card),
+    CommonVariants.offline(_card, _both()),
+    _variant(
+      'Sem compras',
+      'Cartão sem compra não é erro. O limite continua à vista, inteiro.',
+      [
+        StatementBlocks.limit(taken: 0),
+        const SizedBox(height: CajuiSpacing.lg),
+        StatementBlocks.noPurchases,
+      ],
+    ),
+  ];
+
+  /// A conferência com o banco: a diferença só informa (RN-332, RN-344).
+  static List<ScreenVariant> _checks() => [
+    _checked(
+      'Banco cobrou mais',
+      'RN-332: a diferença é informada, sem ação. O app nunca cria despesa '
+          'de ajuste.',
+      StatementBlocks.difference(6000),
+    ),
+    _checked(
+      'Banco cobrou menos',
+      'RN-344: o banco cobrou menos que o calculado; pode ser um estorno.',
+      StatementBlocks.difference(-3000),
+    ),
+    _checked(
+      'Bate com o banco',
+      'O total informado é igual ao calculado.',
+      StatementBlocks.matches,
+    ),
+  ];
+
+  /// O pagamento e o limite.
+  static List<ScreenVariant> _payments() => [
+    _paid(
+      'Paga',
+      'RN-340: pagar não é despesa. Paga por inteiro, o botão de pagar some.',
+      StatementBlocks.closedTotal,
+    ),
+    _paid(
+      'Paga em parte',
+      'RN-342: o que falta pagar fica em aberto, à vista.',
+      40000,
+    ),
+    _variant(
+      'Passou do limite',
+      'RN-305: passar do limite não vira alarme. O medidor enche e a frase '
+          'diz quanto passou.',
+      [
+        StatementBlocks.limit(taken: 527000),
+        const SizedBox(height: CajuiSpacing.lg),
+        ...StatementBlocks.closed(),
+      ],
+    ),
+  ];
+
+  /// A tela com [children] entre o topo do app e o "Alterar cartão".
   static ScreenVariant _variant(
     String label,
     String note,
-    List<Widget> children, {
-    String? action,
-  }) {
-    return ScreenVariant(
-      label: label,
-      note: note,
-      builder: (_) => MockScreen(
-        title: _screenTitle,
-        overline: 'Cartão roxo · ciclo de 29/08 a 28/09',
-        footer: action == null
-            ? null
-            : CajuiButton(label: action, expand: true, onPressed: () {}),
-        children: children,
-      ),
-    );
-  }
-
-  static Widget _notice(
-    CajuiNoticeIntent intent,
-    String what,
-    String meaning, {
-    String? action,
-    String? secondary,
-  }) {
-    return CajuiNotice(
-      intent: intent,
-      what: what,
-      meaning: meaning,
-      primaryAction: action == null
-          ? null
-          : CajuiNoticeAction(label: action, onPressed: () {}),
-      secondaryAction: secondary == null
-          ? null
-          : CajuiNoticeAction(label: secondary, onPressed: () {}),
-    );
-  }
-
-  static ScreenVariant _empty() => _variant(
-    'Sem compras no ciclo',
-    'Fatura zerada não é erro: é um ciclo sem uso do cartão.',
-    const [
-      CajuiEmptyState(
-        illustration: CajuiCerradoArt(CajuiCerrado.cashew),
-        title: 'Nenhuma compra neste ciclo',
-        message:
-            'O cartão não foi usado entre 29/08 e 28/09, e não há nada a '
-            'pagar em 05/10.',
-      ),
-    ],
+    List<Widget> children,
+  ) => ScreenVariant(
+    label: label,
+    note: note,
+    builder: (_) => CajuiScreen(
+      title: _card,
+      overline: StatementBlocks.overline,
+      onBack: () {},
+      children: [...children, ...StatementBlocks.edit],
+    ),
   );
 
-  static ScreenVariant _unidentified() => _variant(
-    'Com valor não identificado',
-    'RN-332: a diferença vira busca. O app nunca cria despesa de ajuste.',
-    [
-      _notice(
-        CajuiNoticeIntent.attention,
-        '${_brl(6000)} ainda não identificados nesta fatura.',
-        'A fatura do banco veio em ${_brl(124000)} e os lançamentos somam '
-            '${_brl(118000)}. Falta achar o que ficou de fora.',
-        action: 'Procurar o que falta',
-      ),
-      _gap,
-      StatementBlocks.total(cents: 118000, caption: 'Calculado pelo Cajui'),
-      StatementBlocks.composition(),
-    ],
-  );
+  static List<Widget> _both({int paid = 0, Widget? notice}) => [
+    StatementBlocks.limit(),
+    const SizedBox(height: CajuiSpacing.lg),
+    ...StatementBlocks.closed(paid: paid, notice: notice),
+    ...StatementBlocks.open(),
+  ];
 
-  static ScreenVariant _paid() => _variant(
-    'Paga',
-    'RN-340 e RN-341: liquidação não é despesa, e zera a reserva.',
-    [
-      _notice(
-        CajuiNoticeIntent.positive,
-        'Fatura paga em 05/10.',
-        'O pagamento não entra como despesa de outubro: cada compra já '
-            'contou no mês em que foi feita.',
-      ),
-      _gap,
-      StatementBlocks.total(caption: 'Paga por inteiro'),
-      StatementBlocks.composition(),
-      StatementBlocks.reserve(cents: 0),
-    ],
-  );
+  /// A fatura fechada depois de "Conferir com o banco".
+  static ScreenVariant _checked(String label, String note, Widget notice) =>
+      _variant(label, note, _both(notice: notice));
 
-  static ScreenVariant _partlyPaid() => _variant(
-    'Paga em parte',
-    'RN-342: o saldo vira dívida, com o que foi combinado com o banco.',
-    [
-      _notice(
-        CajuiNoticeIntent.attention,
-        'Foram pagos ${_brl(40000)} de ${_brl(124000)}.',
-        'Ficaram ${_brl(84000)} em aberto. Para acompanhar esse valor como '
-            'dívida, preciso saber o que foi combinado com o banco.',
-        action: 'Foi para o rotativo',
-        secondary: 'Parcelei a fatura',
-      ),
-      _gap,
-      StatementBlocks.total(caption: 'Pago em parte em 05/10'),
-      StatementBlocks.composition(),
-    ],
-  );
+  static ScreenVariant _paid(String label, String note, int paid) =>
+      _variant(label, note, _both(paid: paid));
 
-  static ScreenVariant _overpaid() => _variant(
-    'Pago a mais',
-    'RN-344: aceito com aviso, e a diferença vira busca.',
-    [
-      _notice(
-        CajuiNoticeIntent.info,
-        '${_brl(6000)} pagos a mais que o identificado.',
-        'Foram pagos ${_brl(124000)} e os lançamentos somam '
-            '${_brl(118000)}. Pode ser uma compra que ainda não foi lançada.',
-        action: 'Procurar o que falta',
-      ),
-      _gap,
-      StatementBlocks.total(cents: 118000, caption: 'Calculado pelo Cajui'),
-      StatementBlocks.composition(),
-    ],
+  /// A espera do app: o título já no lugar e o esqueleto da fatura.
+  static ScreenVariant _loading() => ScreenVariant(
+    label: 'Carregando',
+    note: 'O nome do cartão já no lugar, e o esqueleto com a forma da fatura.',
+    builder: (_) => CajuiScreen(
+      title: _card,
+      onBack: () {},
+      children: const [
+        CajuiSkeleton(height: 120),
+        SizedBox(height: CajuiSpacing.lg),
+        CajuiSkeleton(height: 56),
+        SizedBox(height: CajuiSpacing.sm),
+        CajuiSkeleton(height: 56),
+      ],
+    ),
   );
 }

@@ -1,11 +1,11 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
-import 'package:gallery/src/pages/screens/closing/closing_page.dart';
+import 'package:gallery/src/pages/screens/month/month_page.dart';
 import 'package:gallery/src/pages/screens/shared/phone_frame.dart';
 import 'package:gallery/src/shell/gallery_page.dart';
 
-/// A mesma tela de falta do mês nas duas versões, lado a lado: a escolhida
-/// (barro) e a que ficou de fora (vermelho).
+/// O Meu mês que não fecha nas duas versões da falta, lado a lado: a
+/// escolhida (barro) e a que ficou de fora (vermelho).
 ///
 /// É uma decisão de produto, e não de gosto: a tela que dá a má notícia
 /// define se a pessoa volta ao app no mês seguinte. As duas versões
@@ -131,7 +131,8 @@ class _Why extends StatelessWidget {
   }
 }
 
-/// A tela de fechamento com falta, sob o tema desta versão.
+/// O Meu mês que não fecha, sob o tema desta versão: a falta aparece no
+/// número do alto e na linha "Falta para o mês fechar".
 class _Preview extends StatelessWidget {
   const new(this.style);
 
@@ -141,9 +142,7 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     return CajuiTheme(
       data: _themed(CajuiTheme.of(context), style),
-      child: PhoneFrame(
-        child: Builder(builder: ClosingPage.shortfall().builder),
-      ),
+      child: PhoneFrame(child: Builder(builder: MonthPage.short().builder)),
     );
   }
 }

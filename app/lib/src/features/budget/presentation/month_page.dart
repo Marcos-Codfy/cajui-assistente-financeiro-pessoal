@@ -131,7 +131,7 @@ class MonthPage extends ConsumerWidget {
     MonthBudget budget,
     Map<String, Category> categories,
   ) => [
-    const CajuiSectionTitle('O que sai'),
+    const CajuiSectionTitle('Contas e gastos do mês'),
     ..._group('Contas fixas', Block.fixed, budget, categories),
     ..._group('Assinaturas', Block.subscription, budget, categories),
     ..._group('Gastos do dia a dia', Block.variable, budget, categories),
@@ -176,7 +176,9 @@ class MonthPage extends ConsumerWidget {
     return [
       const CajuiSectionTitle('Sobrou ou faltou'),
       _row('O vale paga parte do mercado', budget.voucherCovered),
-      _row('Precisa sair do bolso', budget.outOfPocket),
+      // O mesmo número do "Gastos do mês" do Painel: o total menos o que o
+      // vale paga do mercado.
+      _row('Gastos do mês, em dinheiro', budget.outOfPocket),
       _result(budget),
       CajuiListRow(
         title: 'Já está gasto',

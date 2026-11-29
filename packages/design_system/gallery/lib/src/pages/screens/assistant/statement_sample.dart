@@ -5,30 +5,63 @@ import 'package:gallery/src/pages/screens/home/home_numbers.dart';
 /// frases que o domínio monta (`StatementWords`) já preenchidas, na ordem e
 /// com as palavras que o app usa.
 ///
-/// As contas fecham entre si: 74 movimentações lidas são 56 gastos, 2
-/// entradas — o salário e o freela, o que entra no Início —, 3 pagamentos
-/// de fatura, 8 transferências entre contas, 4 que já estavam no Cajui e o
-/// Pix em dúvida. Entram em "Pode lançar" os gastos certos e as entradas:
-/// 57 de saída, 58 depois de a categoria em dúvida ser respondida, e 59 se
-/// o Pix virar gasto.
+/// As contas fecham entre si: 77 movimentações lidas são 56 gastos, 2
+/// entradas — o salário e o freela, o que entra no Início —, 3 parcelas de
+/// compras de outros meses, 3 pagamentos de fatura, 8 transferências entre
+/// contas, 4 que já estavam no Cajui e o Pix em dúvida. Entram em "Pode
+/// lançar" os gastos certos e as entradas: 57, mais as parcelas se a
+/// pessoa mandar lançar, a categoria em dúvida respondida e o Pix se ele
+/// virar gasto.
 ///
 /// Os valores passam pelo formatador, como os do domínio: o espaço depois
-/// do "R$" não quebra linha, e o "R$" nunca fica sozinho no fim do balão.
+/// do "R$" não quebra linha. Os nomes são inventados.
 abstract final class StatementSample {
   static String _brl(int cents) => BrlFormatter.format(cents);
 
-  /// O arquivo compartilhado do app do banco.
-  static const file = 'Extrato de outubro.pdf · 7 páginas';
+  /// Enquanto o arquivo abre, antes de se saber quantas páginas há.
+  static const opening = 'Abrindo o extrato…';
 
   /// A leitura, uma página por vez (RN-1102).
   static const reading = 'Lendo a página 3 de 7…';
 
+  /// Enquanto o lote é gravado.
+  static const saving = 'Lançando…';
+
+  /// A falha da leitura sem rede: o texto do catálogo (E-NET-01), no
+  /// contexto da captura.
+  static const offline =
+      'Sem conexão agora. Ler o extrato só funciona com internet, porque a '
+      'resposta vem do servidor. Seus números continuam no painel.';
+
   /// O resumo que abre a conversa (RN-1112).
   static String get summary =>
-      'Li 74 movimentações de 1 a 31 de outubro. 56 gastos, '
+      'Li 77 movimentações de 1 a 31 de outubro. 56 gastos, '
       '${_brl(196840)}; 2 entradas, ${_brl(HomeNumbers.income)}. 3 '
       'pagamentos de fatura e 8 transferências entre contas não contam. 4 já '
-      'estavam no Cajui. 2 ficaram em dúvida: pergunto depois dos blocos.';
+      'estavam no Cajui. 2 ficaram em dúvida: pergunto depois dos blocos. 3 '
+      'parcelas de compras de outros meses: pergunto no fim.';
+
+  /// A pergunta do cartão, quando há mais de um cadastrado (RN-1114).
+  static const whichCard =
+      'As compras no cartão deste extrato são de qual cartão?';
+
+  /// Os cartões cadastrados.
+  static const List<String> cards = ['Cartão Pequi', 'Cartão Ipê'];
+
+  /// A pergunta das parcelas de outros meses (RN-1111).
+  static String get installments =>
+      '3 parcelas de compras de outros meses, ${_brl(42000)} — lanço como '
+      'gasto deste mês?';
+
+  /// Quantas parcelas.
+  static const installmentCount = 3;
+
+  /// As parcelas, na lista curta.
+  static List<CajuiPromptRow> get installmentRows => _rows(const [
+    ('03/10', 'Loja Cerrado 3/10', 18000),
+    ('11/10', 'Magazine Ipê 2/6', 15000),
+    ('19/10', 'Ótica Pequi 4/5', 9000),
+  ]);
 
   /// O maior bloco de categoria (RN-1113). Os nomes vêm do maior valor para
   /// o menor, como o app ordena o bloco.
@@ -38,7 +71,7 @@ abstract final class StatementSample {
 
   /// As compras do bloco Mercado, do maior valor para o menor; somam
   /// R$ 1.240,00.
-  static const List<(String, String, int)> _marketLines = [
+  static const List<(String, String, int)> marketLines = [
     ('02/10', 'Assaí', 31240),
     ('04/10', 'Atacadão', 26890),
     ('13/10', 'Carrefour', 12470),
@@ -54,12 +87,19 @@ abstract final class StatementSample {
   ];
 
   /// As linhas do bloco, como a lista curta da fala: "02/10 · Assaí".
-  static List<CajuiPromptRow> get marketRows => _rows(_marketLines);
+  static List<CajuiPromptRow> get marketRows => _rows(marketLines);
 
   static List<CajuiPromptRow> _rows(List<(String, String, int)> lines) => [
     for (final (day, name, cents) in lines)
       (label: '$day · $name', value: _brl(cents)),
   ];
+
+  /// A pergunta de categoria de uma compra do bloco, depois de "Corrigir":
+  /// cada linha vira uma pergunta (RN-1113).
+  static String correction(int index) {
+    final (day, name, cents) = marketLines[index];
+    return '$name, ${_brl(cents)}, em $day. Qual é a categoria?';
+  }
 
   /// A dúvida de tipo: o nome de verdade só aparece no celular (RN-1106).
   static String get kindQuestion => '$_pix O que foi?';
@@ -81,32 +121,42 @@ abstract final class StatementSample {
   /// A resposta que tira a linha do lote.
   static const skip = 'Não lançar';
 
-  /// A categoria do Pix que virou gasto: as mais pesadas do extrato.
+  /// A resposta que mostra todas as categorias.
+  static const other = 'Outra';
+
+  /// A categoria do Pix que virou gasto.
   static String get pixQuestion => '$_pix Qual é a categoria?';
 
-  /// As quatro do topo do extrato, "Outra" e "Não lançar".
-  static const List<String> pixCategories = [
+  /// As mais pesadas do extrato, até quatro (RN-1114).
+  static const List<String> top = [
     'Mercado',
     'Restaurante e lanche',
     'Transporte',
     'Casa',
-    'Outra',
-    skip,
+  ];
+
+  /// Todas as categorias do cadastro, depois de "Outra".
+  static const List<String> all = [
+    'Mercado',
+    'Padaria',
+    'Restaurante e lanche',
+    'Transporte',
+    'Casa',
+    'Farmácia',
+    'Lazer',
+    'Outros',
   ];
 
   /// A dúvida de categoria.
   static String get categoryQuestion =>
       'Padaria Boa Vista, ${_brl(1850)}, em 05/10. Qual é a categoria?';
 
-  /// O palpite da leitura primeiro, as do topo do extrato, "Outra" e "Não
-  /// lançar" (RN-1114).
-  static const List<String> categories = [
+  /// O palpite da leitura primeiro, e depois as do topo do extrato.
+  static const List<String> padaria = [
     'Padaria',
     'Mercado',
     'Restaurante e lanche',
     'Transporte',
-    'Outra',
-    skip,
   ];
 
   /// O que já estava no Cajui e ficou fora do lote (RN-1112).
@@ -118,10 +168,10 @@ abstract final class StatementSample {
 
   /// As que já estavam, na ordem do extrato.
   static List<CajuiPromptRow> get alreadyRows => _rows(const [
-    ('01/10', 'Netflix', 3990),
-    ('05/10', 'Uber', 2350),
+    ('01/10', 'Streaming Tela', 3990),
+    ('05/10', 'Corrida Já', 2350),
     ('09/10', 'Farmácia Vida', 4790),
-    ('21/10', 'iFood', 5280),
+    ('21/10', 'Lanche em Casa', 5280),
   ]);
 
   /// Quantos entram sem responder nada.

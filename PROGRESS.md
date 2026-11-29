@@ -457,6 +457,18 @@ O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema 
 - **IP da VM e o repositório da apresentação:** o IP público saiu da árvore (`docs/ops/infraestrutura-oracle.md`). O histórico deste repositório **não foi reescrito**; foi feita uma cópia com o histórico reescrito sem o IP (git-filter-repo, 783 commits, árvores conferidas contra o backup), publicada como `finance-cajui` (privada) para a apresentação da disciplina. Este repositório continua sendo o do dia a dia.
 - **Ficou para depois:** o IP e os números reais da casa de 11/10 seguem nos commits antigos daqui (BL-125).
 
+### 28/11/2026 — gallery no formato de design system de empresa
+
+- Pedido: atualizar tudo no design system (a gallery mostrava versões antigas do app e abria no widget antigo) e deixá-lo no formato que as empresas usam (Material, Carbon, Polaris). O dono escolheu o formato completo.
+- Feito:
+  - Auditoria das réplicas contra o app (2 revisores) e correção das telas (3 agentes em cópias isoladas): Painel (ícones com nome, Gastei e Recebi, ladrilhos e "Mais", Primeiros passos, aviso de sincronização, abas Sobra/Falta, "Ver a conta"), Fatura, Minhas dívidas, Comprovante e Juju iguais ao app. O "Fechamento do mês", que o app não tem mais, virou o Meu mês, e a Cor da falta compara sobre ele.
+  - Visão geral abre no Painel do app dentro de um celular.
+  - Menu na ordem de empresa: Comece aqui (Visão geral, Como usar, Princípios) → Fundamentos (cores, tipo, espaço, ícones, movimento, som) → Componentes → Padrões → Telas do app.
+  - Uma página por componente (28), todas no mesmo modelo (`gallery/lib/src/docs/`): exemplo vivo, quando usar e quando não usar, variações, estados, propriedades, código para copiar, acessibilidade e faça e evite. As páginas agrupadas antigas saíram.
+  - Padrões novos: Formulários e Mensagens de erro. `CajuiDisclosure.initiallyOpen` e textos antigos corrigidos em todas as páginas de exemplo. No app, o Meu mês trocou "O que sai" e "Precisa sair do bolso" pelos termos do Painel.
+- Conferido: gallery 114 testes (o de fumaça abre cada página e cada estado, inclusive em tela de celular), design system 257, app 635; analisador e métricas limpos; páginas vistas no navegador.
+- Não validado: a captura do painel do navegador corta a borda direita, então a largura total de cada página foi conferida só pelo teste de celular.
+
 ### 27/11/2026 — deploy da Juju nova e gallery com as telas novas
 
 - Deploy do #170 feito pelo túnel da 443 (hash igual ao da CI, serviço de pé por dentro e por fora). O reload do Caddy derrubava a conexão e o `deploy.sh` morria no meio: `servidor-atualizar.ps1` agora roda o deploy solto na VM e lê o registro (#171, testado do começo ao fim).

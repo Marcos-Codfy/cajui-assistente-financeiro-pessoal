@@ -38,7 +38,7 @@ class _CoverFlowPageState extends State<CoverFlowPage> {
         GallerySection(
           title: 'Os números do mês',
           description:
-              'O alto do Início. A altura é a do número mais alto: com fonte '
+              'O alto do Painel. A altura é a do número mais alto: com fonte '
               'grande, o carrossel cresce em vez de cortar.',
           child: DepthShowcase(stage: _carousel(context), notes: _notes),
         ),
@@ -54,7 +54,7 @@ class _CoverFlowPageState extends State<CoverFlowPage> {
   }
 
   /// O carrossel na largura de um celular, com a margem da tela: as
-  /// vizinhas aparecem cortadas pela borda, como no Início. Embaixo, a
+  /// vizinhas aparecem cortadas pela borda, como no Painel. Embaixo, a
   /// página em que ele assentou — o que o `onPageChanged` entrega.
   Widget _carousel(BuildContext context) {
     final theme = CajuiTheme.of(context);
@@ -65,10 +65,12 @@ class _CoverFlowPageState extends State<CoverFlowPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            MonthSample.heading(context, 'Início'),
+            MonthSample.heading(context, 'Outubro'),
             CajuiCoverFlow(
               semanticLabel: 'Números do mês',
               onPageChanged: (page) => setState(() => _page = page),
+              // Os nomes no lugar dos pontos, como no Painel do app.
+              pageLabels: const ['Sobra', 'Renda', 'Gastos', 'Vale'],
               children: MonthSample.numbers(),
             ),
             Text(
@@ -92,9 +94,10 @@ class _CoverFlowPageState extends State<CoverFlowPage> {
     ),
     (
       'Sem arrastar também se chega',
-      'Tocar no vizinho o traz para o centro. Os pontos são um controle só, '
-          'de 48 de altura: toque, setas do teclado ou ajuste do leitor de '
-          'tela.',
+      'Tocar no vizinho o traz para o centro, e o nome de cada página, '
+          'embaixo, leva direto a ela: o nome diz o que há lá antes de ir. Sem '
+          'nomes (pageLabels), o carrossel mostra pontos, que também aceitam '
+          'toque, setas do teclado e o ajuste do leitor de tela.',
     ),
     (
       'Quem ouve',

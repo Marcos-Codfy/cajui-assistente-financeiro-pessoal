@@ -84,7 +84,7 @@ class CameraPage extends StatelessWidget {
     (
       'Nenhuma aba é desmontada',
       'Todas ficam montadas, com o estado de cada uma: a conversa pela '
-          'metade, a rolagem do Início. É o que o contador mostra.',
+          'metade, a rolagem do Painel. É o que o contador mostra.',
     ),
     (
       'Só a da frente responde',

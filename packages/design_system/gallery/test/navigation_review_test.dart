@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gallery/src/app/gallery_route_parser.dart';
 import 'package:gallery/src/pages/screens/overview/screen_thumbnail.dart';
+import 'package:gallery/src/pages/screens/shared/phone_frame.dart';
 import 'package:gallery/src/shell/gallery_destination.dart';
 import 'package:gallery/src/shell/gallery_nav.dart';
 import 'package:gallery/src/shell/gallery_panel.dart';
@@ -73,8 +74,15 @@ void main() {
   testWidgets('aberto pelo teclado, o painel recebe o foco, fecha no Esc e '
       'devolve o foco ao botão', (tester) async {
     await openGallery(tester);
-    final button = Focus.of(tester.element(find.text('Ajustes')))
-      ..requestFocus();
+    // O botão de ajustes da gallery, e não o "Ajustes" do Painel de exemplo,
+    // que a Visão geral mostra dentro do celular.
+    final own = find
+        .text('Ajustes')
+        .evaluate()
+        .firstWhere(
+          (e) => e.findAncestorWidgetOfExactType<PhoneFrame>() == null,
+        );
+    final button = Focus.of(own)..requestFocus();
     await settle(tester);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);

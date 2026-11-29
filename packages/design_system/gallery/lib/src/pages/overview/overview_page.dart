@@ -2,8 +2,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/overview/overview_figures.dart';
 import 'package:gallery/src/pages/overview/overview_highlights.dart';
-import 'package:gallery/src/pages/screens/home/home_numbers.dart';
-import 'package:gallery/src/pages/screens/widget/glass_widget.dart';
+import 'package:gallery/src/pages/screens/home/home_page.dart';
+import 'package:gallery/src/pages/screens/shared/phone_frame.dart';
 import 'package:gallery/src/shell/gallery_author.dart';
 import 'package:gallery/src/shell/gallery_destination.dart';
 import 'package:gallery/src/shell/gallery_page.dart';
@@ -63,26 +63,20 @@ class _HowTo extends StatelessWidget {
   }
 }
 
-/// O widget de vidro da tela inicial, de verdade, e o que ele faz.
+/// O app como ele é hoje: o Painel, a tela que abre primeiro, dentro do
+/// celular e com os números inventados. Antes a página abria no widget da
+/// tela inicial, uma peça de canto, e quem chegava não via o app.
 class _Showcase extends StatelessWidget {
   const new();
 
-  static const double _widgetWidth = 420;
   static const double _captionWidth = 360;
 
   @override
   Widget build(BuildContext context) {
-    final pager = GalleryPager.maybeOf(context);
-    final glass = SizedBox(
-      width: _widgetWidth,
-      child: GlassWidget(
-        label: 'Sobra de outubro',
-        amount: BrlFormatter.format(HomeNumbers.leftover),
-        caption: 'Depois de pagar tudo, pelo que está lançado.',
-        onNumber: pager == null
-            ? null
-            : () => pager.onOpen(GalleryDestination.homeWidget),
-      ),
+    final painel = HomePage.variants().first;
+    final phone = PhoneFrame(
+      height: 720,
+      child: Builder(builder: painel.builder),
     );
     return Padding(
       padding: const EdgeInsets.only(bottom: CajuiSpacing.block),
@@ -90,20 +84,48 @@ class _Showcase extends StatelessWidget {
         spacing: CajuiSpacing.xxl,
         runSpacing: CajuiSpacing.lg,
         crossAxisAlignment: WrapCrossAlignment.center,
-        children: [glass, _caption(context)],
+        children: [
+          // No celular estreito, o aparelho encolhe em vez de vazar.
+          LayoutBuilder(
+            builder: (context, constraints) => SizedBox(
+              width: constraints.maxWidth < PhoneFrame.width
+                  ? constraints.maxWidth
+                  : PhoneFrame.width,
+              child: FittedBox(fit: BoxFit.scaleDown, child: phone),
+            ),
+          ),
+          _caption(context),
+        ],
       ),
     );
   }
 
   Widget _caption(BuildContext context) {
     final theme = CajuiTheme.of(context);
+    final pager = GalleryPager.maybeOf(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: _captionWidth),
-      child: Text(
-        'O widget da tela inicial: vidro sobre a aurora do Cerrado à noite. '
-        'Toque no número — no celular, o app cresce de dentro dele e os '
-        'números chegam atravessando o vidro.',
-        style: theme.typography.body.copyWith(color: theme.colors.text.muted),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CajuiSpacing.lg,
+        children: [
+          Text(
+            'O Painel do app: a sobra do mês, a renda e os gastos num '
+            'carrossel com o nome de cada número, e as portas para o resto '
+            'do app. Ao lado dele fica a conversa com a Juju, a aba que abre '
+            'primeiro.',
+            style: theme.typography.body.copyWith(
+              color: theme.colors.text.muted,
+            ),
+          ),
+          CajuiButton(
+            label: 'Ver todas as telas em todos os estados',
+            variant: CajuiButtonVariant.secondary,
+            onPressed: pager == null
+                ? null
+                : () => pager.onOpen(GalleryDestination.screenStates),
+          ),
+        ],
       ),
     );
   }

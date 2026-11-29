@@ -46,7 +46,7 @@ duração à mão: pede ao design system, e a esteira reprova quem tentar.
   desligado.
 - **Acessível por teste:** cada par de cor em uso tem o contraste da WCAG medido nos dois temas, cada controle tem área
   de toque mínima e nome para o leitor de tela, e o foco do teclado aparece num anel próprio.
-- **Uma gallery que é produto:** uma porta de entrada, as telas do app em todos os estados, lado a lado ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), as regras em pares ([Faça e evite](https://cajui-teal.vercel.app/gallery/#/faca-e-evite)), tema escuro, som e um endereço para cada página.
+- **Uma gallery no formato dos design systems de empresa:** o menu segue a ordem Comece aqui → Fundamentos → Componentes → Padrões → Telas do app. Cada componente tem a sua página, com exemplo vivo, quando usar e quando não usar, variações, estados, propriedades, código para copiar, acessibilidade e faça e evite ([Botão](https://cajui-teal.vercel.app/gallery/#/botao)). Há também [Como usar](https://cajui-teal.vercel.app/gallery/#/como-usar), padrões como [Formulários](https://cajui-teal.vercel.app/gallery/#/formularios) e as telas do app em todos os estados, lado a lado ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), com tema escuro, som e um endereço para cada página.
 
 ## Visual
 
@@ -104,7 +104,7 @@ rebaixa o nível sozinho se o aparelho não acompanhar.
 
 | Item | Situação |
 | --- | --- |
-| Testes | **213** no pacote e **76** na gallery, incluindo contraste de cada par nos dois temas e o nível de cada som |
+| Testes | No pacote e na gallery, incluindo o contraste de cada par nos dois temas, o nível de cada som e a abertura de cada página e de cada estado de tela |
 | Cobertura | 87,7% de linhas, com piso de 75% na esteira |
 | Analisador | `very_good_analysis`, zero aviso |
 | Limites | 300 linhas por arquivo, 30 por função, um tipo público por arquivo, conferidos a cada commit |

@@ -63,11 +63,11 @@ class DoDontPage extends StatelessWidget {
         'sobra para o aluguel.',
     good: Column(
       children: [
-        _row('Entra em dinheiro', 'Salário', 420000),
-        _row('Entra no vale', 'Só para comida', 60000),
+        _row('Renda do mês', 'Em dinheiro: salário', 420000),
+        _row('Vale alimentação do mês', 'Só para comida', 60000),
       ],
     ),
-    bad: _row('Entra no mês', 'Dinheiro e vale somados', 480000),
+    bad: _row('Renda do mês', 'Dinheiro e vale somados', 480000),
   );
 
   static Widget _row(String title, String subtitle, int cents) => CajuiListRow(

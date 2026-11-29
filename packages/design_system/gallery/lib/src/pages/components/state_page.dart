@@ -147,12 +147,16 @@ class _StatePageState extends State<StatePage> {
         children: [
           _firstUse(),
           // Sem desenho: o vazio que nasce de um filtro não é primeiro uso.
-          const GallerySpecimen(
-            state: 'Só texto',
+          GallerySpecimen(
+            state: 'Com ação',
             width: _wide,
             child: CajuiEmptyState(
               title: 'Nenhum lançamento com esses filtros',
-              message: 'Tire o filtro de categoria para ver mais.',
+              message: 'Tire a categoria Padaria para ver mais.',
+              action: CajuiNoticeAction(
+                label: 'Tirar os filtros',
+                onPressed: _nothing,
+              ),
             ),
           ),
         ],
@@ -166,14 +170,11 @@ class _StatePageState extends State<StatePage> {
       width: _wide,
       child: CajuiEmptyState(
         illustration: const CajuiHeroFruit(size: 120),
-        title: 'Nenhum lançamento em outubro',
+        title: 'Nada lançado ainda',
         message:
-            'Compartilhe um comprovante de qualquer app, ou anote à mão. '
-            'Leva uns dez segundos.',
-        action: CajuiNoticeAction(
-          label: 'Anotar o primeiro',
-          onPressed: _nothing,
-        ),
+            'Fotografe o comprovante, escolha um print ou o PDF de um '
+            'extrato da galeria, ou lance o primeiro à mão.',
+        action: CajuiNoticeAction(label: 'Gastei', onPressed: _nothing),
       ),
     );
   }

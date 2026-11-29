@@ -1,5 +1,4 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gallery/src/app/gallery_app.dart';
@@ -43,20 +42,16 @@ Future<void> _tapVisible(WidgetTester tester, Finder target) async {
 }
 
 void main() {
-  testWidgets('o carrossel diz a página escolhida pelos pontos', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
+  testWidgets('o carrossel diz a página escolhida pelo nome dela, como no '
+      'Painel', (tester) async {
     await _open(tester, GalleryDestination.coverFlow);
 
-    tester.semantics.performAction(
-      find.semantics.byLabel('Números do mês'),
-      SemanticsAction.increase,
-    );
+    await tester.ensureVisible(find.text('Renda'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Renda'));
     await tester.pumpAndSettle();
 
     expect(find.text('Página 2 de 4 · Renda do mês'), findsOneWidget);
-    semantics.dispose();
   });
 
   testWidgets('a entrada roda de novo, e assenta', (tester) async {
@@ -117,7 +112,7 @@ void main() {
     await tester.pump();
     expect(find.text('2 toques nesta aba'), findsOneWidget);
 
-    await tester.tap(tab('Início'));
+    await tester.tap(tab('Painel'));
     await tester.pump(const Duration(milliseconds: 100));
     expect(tester.hasRunningAnimations, isTrue);
     await tester.pumpAndSettle();

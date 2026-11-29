@@ -46,7 +46,7 @@ the veil.</sub>
 - **Sound as a token:** each control family has its own sound, mastered for a phone speaker. Sound starts off.
 - **Accessible by test:** every color pair in use has its WCAG contrast measured in both themes, every control has a
   minimum touch target and a name for the screen reader, and keyboard focus shows in a ring of its own.
-- **A gallery that is a product:** a front door, the app's screens in all their states, side by side ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), the rules in pairs ([Faça e evite](https://cajui-teal.vercel.app/gallery/#/faca-e-evite)), a dark theme, sound and an address for every page.
+- **A gallery shaped like a company design system:** the menu follows Get started → Foundations → Components → Patterns → App screens. Each component has its own page, with a live example, when to use it and when not to, variants, states, properties, copyable code, accessibility and do's and don'ts ([Botão](https://cajui-teal.vercel.app/gallery/#/botao)). There is also a [getting started](https://cajui-teal.vercel.app/gallery/#/como-usar) page, patterns such as [forms](https://cajui-teal.vercel.app/gallery/#/formularios), and the app's screens in all their states, side by side ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), with a dark theme, sound and an address for every page.
 
 ## Visuals
 
@@ -104,7 +104,7 @@ lowers the level on its own if the device can't keep up.
 
 | Item | Status |
 | --- | --- |
-| Tests | **213** in the package and **76** in the gallery, including the contrast of every pair in both themes and the level of every sound |
+| Tests | In the package and in the gallery, including the contrast of every pair in both themes, the level of every sound and the opening of every page and every screen state |
 | Coverage | 87.7% of lines, with a 75% floor in CI |
 | Analyzer | `very_good_analysis`, zero warnings |
 | Limits | 300 lines per file, 30 per function, one public type per file, checked on every commit |

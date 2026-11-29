@@ -75,7 +75,7 @@ class _CinematicPageState extends State<CinematicPage> {
 
   List<Widget> _shots(BuildContext context) {
     final blocks = [
-      MonthSample.heading(context, 'Início'),
+      MonthSample.heading(context, 'Outubro'),
       CajuiCoverFlow(
         semanticLabel: 'Números do mês',
         children: MonthSample.numbers(),

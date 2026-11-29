@@ -62,7 +62,12 @@ void main() {
     await openGallery(tester);
     expect(find.text('Cajui · design system'), findsWidgets);
 
-    await tapVisible(tester, find.bySemanticsLabel(RegExp('^Widget de vidro')));
+    // A Visão geral abre no Painel do app, e o atalho leva aos widgets.
+    expect(find.text('Painel'), findsWidgets);
+    await tapVisible(
+      tester,
+      find.bySemanticsLabel(RegExp('^Widgets da tela inicial')),
+    );
     expect(find.text(GalleryDestination.homeWidget.title), findsWidgets);
     // Uma aurora por widget: o grande, o pequeno e o do vale.
     expect(find.byType(CajuiAurora), findsNWidgets(3));

@@ -36,7 +36,7 @@ class DepthScrollPage extends StatelessWidget {
     return GallerySection(
       title: 'Ao vivo',
       description:
-          'O Início de outubro. Puxe além do topo: a superfície quica, e o '
+          'O Painel de outubro. Puxe além do topo: a superfície quica, e o '
           'halo do fundo desce junto, mais devagar.',
       child: DepthShowcase(
         notes: _notes,
@@ -74,7 +74,7 @@ class DepthScrollPage extends StatelessWidget {
   ];
 
   static List<Widget> _screen(BuildContext context) => [
-    MonthSample.heading(context, 'Início'),
+    MonthSample.heading(context, 'Outubro'),
     ...MonthSample.numbers(),
     const CajuiSectionTitle('Minhas contas'),
     MonthSample.rows(MonthSample.bills),

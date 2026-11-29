@@ -18,7 +18,7 @@ class _OrbitStageState extends State<OrbitStage> {
   /// primeiras; a terceira está aqui para a órbita girar para os dois lados.
   static const List<(String, CajuiIconData, String)> _tabs = [
     ('Conversar', CajuiIconData.chat, 'a conversa pela metade'),
-    ('Início', CajuiIconData.wallet, 'a rolagem e a página do carrossel'),
+    ('Painel', CajuiIconData.wallet, 'a rolagem e a página do carrossel'),
     ('Cartões', CajuiIconData.card, 'o cartão aberto na carteira'),
   ];
 

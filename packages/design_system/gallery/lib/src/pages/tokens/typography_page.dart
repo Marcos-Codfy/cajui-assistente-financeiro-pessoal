@@ -37,7 +37,7 @@ class TypographyPage extends StatelessWidget {
     (token: 'displayLarge', style: t.displayLarge, sample: 'Sobra de outubro'),
     (token: 'displayMedium', style: t.displayMedium, sample: 'O mês até aqui'),
     (token: 'headline', style: t.headline, sample: 'Outubro'),
-    (token: 'title', style: t.title, sample: 'Seu dinheiro'),
+    (token: 'title', style: t.title, sample: 'Gastos do mês'),
   ];
 
   List<_TypeSample> _reading(CajuiTypography t) => [

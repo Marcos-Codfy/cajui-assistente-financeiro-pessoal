@@ -19,6 +19,10 @@ void main() {
         findsOneWidget,
       );
 
+      // A planilha mora no "Mais", fechado ao abrir, como no app.
+      await scrollPhoneTo(tester, find.text('Mais'));
+      await tester.tap(find.text('Mais'));
+      await settle(tester);
       await scrollPhoneTo(tester, find.text('Planilha do mês'));
       expect(
         find.text('Leva outubro para o Excel ou o Planilhas Google'),
@@ -49,6 +53,58 @@ void main() {
       expect(find.text('Sobra de outubro'), findsNothing);
     });
 
+    testWidgets('como no app: sincronização no alto, quatro portas em grade, '
+        '"Gastei" e "Recebi" no pé', (tester) async {
+      await openGallery(tester, page: GalleryDestination.home);
+
+      expect(find.text('Sincronizado às 14h32'), findsOneWidget);
+      expect(find.text('Recebi'), findsOneWidget);
+      expect(find.byType(CajuiTile), findsNWidgets(4));
+      expect(find.text('Primeiros passos'), findsNothing);
+      for (final caption in const ['Foto', 'Galeria', 'Ajustes']) {
+        expect(find.text(caption), findsWidgets);
+      }
+    });
+
+    testWidgets('primeiro uso: só "Gastos" no carrossel e os primeiros '
+        'passos, que se dispensam com "Agora não"', (tester) async {
+      await openGallery(tester, page: GalleryDestination.home);
+      await pickVariant(tester, 'Primeiro uso');
+
+      final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
+      expect(flow.pageLabels, ['Gastos']);
+      await scrollPhoneTo(tester, find.text('Primeiros passos'));
+      expect(find.text('Cadastre os nomes da casa'), findsOneWidget);
+      expect(find.text('Agora não'), findsOneWidget);
+    });
+
+    testWidgets('sem rede, os números ficam e só a linha do alto avisa', (
+      tester,
+    ) async {
+      await openGallery(tester, page: GalleryDestination.home);
+      await pickVariant(tester, 'Sem rede');
+
+      expect(
+        find.text(
+          'Sem conexão com o servidor · atualizado às 14h32 · o que você '
+          'lançar sobe depois',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Sobra de outubro'), findsOneWidget);
+      expect(variantLabels(tester), isNot(contains('Erro')));
+    });
+
+    testWidgets('o mês que não fecha chama a primeira página de "Falta"', (
+      tester,
+    ) async {
+      await openGallery(tester, page: GalleryDestination.home);
+      await pickVariant(tester, 'Mês que não fecha');
+
+      final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
+      expect(flow.pageLabels, ['Falta', 'Renda', 'Gastos', 'Vale']);
+    });
+
     testWidgets('a consulta pela web não lança nem fotografa', (tester) async {
       await openGallery(tester, page: GalleryDestination.home);
       await pickVariant(tester, 'Consulta pela web');
@@ -74,9 +130,9 @@ void main() {
       await pickVariant(tester, 'Primeira conversa');
       expect(find.text('Oi, eu sou a Juju'), findsOneWidget);
       for (final suggestion in const [
-        'Gastei 35 no mercado',
+        'O que falta pagar?',
+        'Paguei Internet',
         'Quanto sobra neste mês?',
-        'Para onde foi o dinheiro deste mês?',
       ]) {
         expect(find.widgetWithText(CajuiChip, suggestion), findsOneWidget);
       }
@@ -87,11 +143,12 @@ void main() {
     ) async {
       await openGallery(tester, page: GalleryDestination.assistant);
       await pickVariant(tester, 'Extrato pela Juju');
+      expect(find.text('Pode lançar (57)'), findsOneWidget);
+      await _openBlock(tester);
       expect(
         find.textContaining('Assaí, Atacadão, Carrefour', skipOffstage: false),
         findsOneWidget,
       );
-      expect(find.text('Pode lançar (57)'), findsOneWidget);
 
       await tapVisible(tester, anywhere('Ver as linhas'));
       expect(anywhere('02/10 · Assaí'), findsOneWidget);
@@ -117,7 +174,11 @@ void main() {
 
       await tapVisible(tester, anywhere('Desfazer tudo'));
       expect(anywhere('Desfiz os 58 lançamentos.'), findsOneWidget);
-      expect(anywhere('Desfazer tudo'), findsNothing);
+      // Vira fala de quem usa, como no app; o botão sai.
+      expect(
+        find.widgetWithText(CajuiButton, 'Desfazer tudo', skipOffstage: false),
+        findsNothing,
+      );
       expect(find.text('Pode lançar (58)'), findsOneWidget);
     });
 
@@ -125,6 +186,7 @@ void main() {
         'dele', (tester) async {
       await openGallery(tester, page: GalleryDestination.assistant);
       await pickVariant(tester, 'Extrato pela Juju');
+      await _openBlock(tester);
 
       await tapVisible(tester, anywhere('Confere'));
       await tapVisible(tester, chipAnywhere('É um gasto'));
@@ -140,6 +202,7 @@ void main() {
     ) async {
       await openGallery(tester, page: GalleryDestination.assistant);
       await pickVariant(tester, 'Extrato pela Juju');
+      await _openBlock(tester);
       await tapVisible(tester, anywhere('Confere'));
       await tapVisible(tester, chipAnywhere('Alguém da casa'));
 
@@ -167,4 +230,11 @@ void main() {
       expect(find.text('Pronto'), findsOneWidget);
     });
   });
+}
+
+/// O cartão e as parcelas vêm antes dos blocos, como no app: mudam o que os
+/// blocos dizem.
+Future<void> _openBlock(WidgetTester tester) async {
+  await tapVisible(tester, chipAnywhere('Cartão Pequi'));
+  await tapVisible(tester, anywhere('Não lançar'));
 }

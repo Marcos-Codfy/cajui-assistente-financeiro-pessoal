@@ -18,24 +18,24 @@ class OverviewHighlights extends StatelessWidget {
       'Com dados, carregando, sem rede, primeiro uso — tela por tela.',
     ),
     (
+      GalleryDestination.entries,
+      'Lançamentos e Novo gasto',
+      'Atalhos de um toque, gastos de sempre e o "confere?" do valor alto.',
+    ),
+    (
       GalleryDestination.assistant,
       'Juju, a assistente',
       'Lança o gasto que você diz e confere o extrato por blocos.',
     ),
     (
       GalleryDestination.homeWidget,
-      'Widget de vidro',
-      'Vidro sobre a aurora, e o app que nasce de dentro dele.',
+      'Widgets da tela inicial',
+      'O mês, o vale alimentação e o olho que esconde os valores.',
     ),
     (
       GalleryDestination.coverFlow,
       'Carrossel 3D',
       'Os números do mês num tambor, com mola, som e três níveis.',
-    ),
-    (
-      GalleryDestination.soundDesk,
-      'Mesa de som',
-      'Cada som masterizado para o alto-falante do celular.',
     ),
     (
       GalleryDestination.doDont,

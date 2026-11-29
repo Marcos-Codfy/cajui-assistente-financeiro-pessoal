@@ -19,7 +19,7 @@ class _StreamingSectionState extends State<StreamingSection> {
     String brl(int cents) => BrlFormatter.format(cents);
     return 'Dá, sim. Sobram ${brl(HomeNumbers.leftover)} neste mês, e a '
         'pizza de ${brl(5800)} deixa ${brl(HomeNumbers.leftover - 5800)}. A '
-        'conta de luz vence na quinta, mas já está contada no que sai.';
+        'conta de luz vence na quinta, mas já está nos gastos do mês.';
   }
 
   int _run = 0;

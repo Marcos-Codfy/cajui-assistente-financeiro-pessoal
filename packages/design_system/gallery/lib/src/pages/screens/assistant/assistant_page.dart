@@ -2,20 +2,20 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/assistant/assistant_failures.dart';
 import 'package:gallery/src/pages/screens/assistant/chat_bubble.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_answer.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_composer.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_failure.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
-import 'package:gallery/src/pages/screens/assistant/statement_sample.dart';
-import 'package:gallery/src/pages/screens/assistant/statement_talk.dart';
+import 'package:gallery/src/pages/screens/assistant/statement_variants.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
-import 'package:gallery/src/pages/screens/shared/common_variants.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
-/// A Juju, em todos os estados da matriz de telas, e o extrato conferido
-/// com ela.
+/// A Juju, nos estados que o app tem, e o extrato conferido com ela.
 ///
-/// Quando a IA não está disponível, o aviso fica dentro da conversa e diz
-/// por quê: o resto do app não depende dela.
+/// A tela do app tem um estado só — a conversa —, e o que muda é o que há
+/// nela: nada ainda, a resposta chegando, a falha. Quando a IA não está
+/// disponível, o aviso fica dentro da conversa e diz por quê.
 class AssistantPage extends StatelessWidget {
   /// Cria a página da Juju, aberta no estado [initialIndex].
   const new({this.initialIndex = 0, super.key});
@@ -36,13 +36,10 @@ class AssistantPage extends StatelessWidget {
   static const String _juju = JujuScreen.speaker;
   static const _spoken = 'Gastei 35 no mercado';
   static const _question = 'Dá para jantar fora no sábado?';
-
-  /// As três coisas que ela faz bem, as mesmas do app.
-  static const List<String> _suggestions = [
-    _spoken,
-    'Quanto sobra neste mês?',
-    'Para onde foi o dinheiro deste mês?',
-  ];
+  static const _left = 'Quanto sobra neste mês?';
+  static const _where = 'Para onde foi o dinheiro deste mês?';
+  static const _bills = 'O que falta pagar?';
+  static const _paid = 'Paguei Internet';
 
   @override
   Widget build(BuildContext context) {
@@ -58,36 +55,16 @@ class AssistantPage extends StatelessWidget {
   /// vitrine de estados mostre exatamente os mesmos, lado a lado.
   static List<ScreenVariant> variants() => [
     _conversation(),
+    _askingBack(),
     _firstTalk(),
     _answering(),
-    CommonVariants.loading('Juju'),
-    CommonVariants.serverError('Juju'),
-    _failed('IA fora do ar', 'E-AI-01', AssistantFailures.aiDown()),
-    _failed('Muitas perguntas', 'E-AI-02', AssistantFailures.rateLimited()),
-    _failed('Tokens esgotados', 'E-AI-03', AssistantFailures.outOfTokens()),
-    _failed('Sem rede', 'E-NET-01', AssistantFailures.offline()),
+    _failed('IA fora do ar', 'E-AI-01', AssistantFailures.aiDown),
+    _failed('Muitas perguntas', 'E-AI-02', AssistantFailures.rateLimited),
+    _failed('Tokens esgotados', 'E-AI-03', AssistantFailures.outOfTokens),
+    _failed('Sem rede', 'E-NET-01', AssistantFailures.offline),
     _readOnly(),
-    _reading(),
-    _statement,
-    _launched,
+    ...StatementVariants.all(),
   ];
-
-  static final _statement = ScreenVariant(
-    label: 'Extrato pela Juju',
-    note:
-        'RN-1112 a RN-1115: o resumo, os blocos por categoria e as dúvidas '
-        'uma a uma. Os botões respondem: toque e a conversa anda. Nada é '
-        'gravado antes de "Pode lançar".',
-    builder: (_) => const StatementTalk(),
-  );
-
-  static final _launched = ScreenVariant(
-    label: 'Extrato lançado',
-    note:
-        'RN-1118 e RN-1119: o lote gravado e o "Fica assim?", com "Pronto" '
-        'e o "Desfazer tudo" num toque.',
-    builder: (_) => const StatementTalk(launched: true),
-  );
 
   static ScreenVariant _variant(
     String label,
@@ -105,30 +82,61 @@ class AssistantPage extends StatelessWidget {
     ),
   );
 
-  static ScreenVariant _conversation() => _variant(
-    'Com conversa',
-    'ADR-021: ela lança e mostra o "Desfazer" ao lado; pergunta respondida '
-        'traz o número e a conta, não um conselho.',
-    [
-      const ChatBubble(_spoken, fromUser: true),
-      ChatBubble('Lancei ${_brl(3500)} em Mercado, hoje.', speaker: _juju),
-      _UndoRow('Mercado · ${_brl(3500)}'),
-      const ChatBubble(_question, fromUser: true),
-      ChatBubble(
-        'Dá. Sobram ${_brl(HomeNumbers.leftover)} neste mês; um jantar de '
-        '${_brl(9000)} ainda deixa ${_brl(HomeNumbers.leftover - 9000)} para '
-        'o resto de outubro.',
-        speaker: _juju,
-      ),
+  /// As sugestões, em chips: na primeira conversa, e depois da última
+  /// resposta de verdade.
+  static Widget _chips(List<String> suggestions) => Wrap(
+    spacing: CajuiSpacing.sm,
+    runSpacing: CajuiSpacing.sm,
+    children: [
+      for (final suggestion in suggestions)
+        CajuiChip(label: suggestion, selected: false, onSelected: (_) {}),
     ],
   );
 
   static String _brl(int cents) => BrlFormatter.format(cents);
 
+  static ScreenVariant _conversation() => _variant(
+    'Com conversa',
+    'ADR-021: ela lança e mostra o "Desfazer", que vira "Desfeito" depois '
+        'do toque. A resposta com valor leva ao Meu mês, e as sugestões '
+        'acompanham o assunto sem repetir pergunta.',
+    [
+      const ChatBubble(_spoken, fromUser: true),
+      JujuAnswer(
+        'Lancei ${_brl(3500)} em Mercado, hoje.',
+        done: 'Mercado · ${_brl(3500)}',
+      ),
+      const ChatBubble(_question, fromUser: true),
+      JujuAnswer(
+        'Dá. Sobram ${_brl(HomeNumbers.leftover)} neste mês; um jantar de '
+        '${_brl(9000)} ainda deixa ${_brl(HomeNumbers.leftover - 9000)} para '
+        'o resto de outubro.',
+        link: 'Ver no Meu mês',
+        last: true,
+      ),
+      _chips(const [_paid, _left, _where]),
+    ],
+  );
+
+  static ScreenVariant _askingBack() => _variant(
+    'Pergunta de volta',
+    'Resposta que termina em "?" ganha "Pode" e "Não" — só a última, para '
+        'pergunta velha não ganhar botão.',
+    [
+      const ChatBubble(_paid, fromUser: true),
+      JujuAnswer(
+        'Achei a conta Internet, de ${_brl(9990)}, que vence no dia 15. '
+        'Marco como paga?',
+        last: true,
+      ),
+      _chips(const [_left, _where, _bills]),
+    ],
+  );
+
   static ScreenVariant _firstTalk() => _variant(
     'Primeira conversa',
-    'Nada de campo vazio: a apresentação e três coisas que ela faz bem, '
-        'num toque.',
+    'Nada de campo vazio: a apresentação e três sugestões do mês. Com conta '
+        'em aberto, elas começam por ela.',
     [
       const CajuiEmptyState(
         title: 'Oi, eu sou a Juju',
@@ -137,14 +145,7 @@ class AssistantPage extends StatelessWidget {
             'seus números na mão.',
       ),
       const SizedBox(height: CajuiSpacing.lg),
-      Wrap(
-        spacing: CajuiSpacing.sm,
-        runSpacing: CajuiSpacing.sm,
-        children: [
-          for (final suggestion in _suggestions)
-            CajuiChip(label: suggestion, selected: false, onSelected: (_) {}),
-        ],
-      ),
+      _chips(const [_bills, _paid, _left]),
     ],
   );
 
@@ -160,86 +161,27 @@ class AssistantPage extends StatelessWidget {
 
   /// A falha logo abaixo da frase. Um gasto dito ainda pode ser lançado
   /// pela conferência, que funciona sem a IA (RN-1091).
-  static ScreenVariant _failed(String label, String code, CajuiNotice notice) =>
+  static ScreenVariant _failed(String label, String code, JujuFailure notice) =>
       _variant(
         label,
-        '$code: o texto do catálogo de erros, no contexto do assistente.',
-        [
-          const ChatBubble(_spoken, fromUser: true),
-          notice,
-          const SizedBox(height: CajuiSpacing.sm),
-          CajuiButton(
-            label: 'Lançar pela conferência',
-            icon: CajuiIconData.receipt,
-            variant: CajuiButtonVariant.secondary,
-            onPressed: () {},
-          ),
-        ],
+        '$code: o texto do catálogo de erros, inteiro, no contexto do '
+        'assistente.',
+        [const ChatBubble(_spoken, fromUser: true), notice],
       );
 
   static ScreenVariant _readOnly() => _variant(
     'Consulta pela web',
     'ADR-013: no computador ela responde, mas não lança. Sem câmera nem '
-        'galeria no alto.',
-    const [
-      ChatBubble('Lança um almoço de 32 reais no Pix.', fromUser: true),
-      ChatBubble(
+        'galeria no alto, e sem "Desfazer".',
+    [
+      const ChatBubble('Lança um almoço de 32 reais no Pix.', fromUser: true),
+      const JujuAnswer(
         'No computador eu só consulto. Para lançar, use o app no celular — '
         'dá para digitar ou compartilhar o comprovante.',
-        speaker: _juju,
+        last: true,
       ),
+      _chips(const [_paid, _left, _where]),
     ],
     readOnly: true,
   );
-
-  static ScreenVariant _reading() => _variant(
-    'Extrato: lendo',
-    'RN-1100 a RN-1102: o extrato compartilhado do banco abre aqui, e é '
-        'lido uma página por vez, com a página dita e o "Parar" à mão.',
-    const [
-      ChatBubble(StatementSample.file, fromUser: true),
-      CajuiChatPrompt(
-        StatementSample.reading,
-        speaker: _juju,
-        actions: [(label: 'Parar', onPressed: _stay, primary: false)],
-      ),
-    ],
-    canAsk: false,
-  );
-
-  /// Na vitrine, "Parar" não tem leitura para parar.
-  static void _stay() {}
-}
-
-/// O que ela lançou, com o "Desfazer" ao lado: um toque, sem pergunta.
-class _UndoRow extends StatelessWidget {
-  const new(this.what);
-
-  final String what;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = CajuiTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              what,
-              style: theme.typography.caption.copyWith(
-                color: theme.colors.text.muted,
-              ),
-            ),
-          ),
-          CajuiButton(
-            label: 'Desfazer',
-            variant: CajuiButtonVariant.ghost,
-            size: CajuiButtonSize.compact,
-            onPressed: () {},
-          ),
-        ],
-      ),
-    );
-  }
 }

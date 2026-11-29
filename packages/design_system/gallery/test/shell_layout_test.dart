@@ -33,10 +33,13 @@ void main() {
 
   testWidgets('o nome do estado vem em português, com o nome da API ao '
       'lado', (tester) async {
-    await openGallery(tester, page: GalleryDestination.action);
+    await openGallery(tester, page: GalleryDestination.button);
 
     expect(
-      find.textContaining('Principal  primary', findRichText: true),
+      find.textContaining(
+        'Principal  variant: CajuiButtonVariant.primary',
+        findRichText: true,
+      ),
       findsWidgets,
     );
     expect(find.text('primary'), findsNothing);
@@ -45,17 +48,17 @@ void main() {
   testWidgets('a página diz onde está e o rodapé leva à próxima', (
     tester,
   ) async {
-    await openGallery(tester, page: GalleryDestination.action);
-    final siblings = GalleryDestination.inGroup(GalleryDestination.action.group)
+    await openGallery(tester, page: GalleryDestination.button);
+    final siblings = GalleryDestination.inGroup(GalleryDestination.button.group)
         .toList();
     final where =
-        '${GalleryDestination.action.group.title} · '
-                '${siblings.indexOf(GalleryDestination.action) + 1} de '
+        '${GalleryDestination.button.group.title} · '
+                '${siblings.indexOf(GalleryDestination.button) + 1} de '
                 '${siblings.length}'
             .toUpperCase();
     expect(find.text(where), findsOneWidget);
 
-    final next = GalleryDestination.values[GalleryDestination.action.index + 1];
+    final next = GalleryDestination.values[GalleryDestination.button.index + 1];
     await tapVisible(
       tester,
       find.bySemanticsLabel('Próxima página: ${next.title}'),
@@ -64,7 +67,7 @@ void main() {
     // Na página nova, o rodapé aponta de volta para a de antes.
     expect(
       find.bySemanticsLabel(
-        'Página anterior: ${GalleryDestination.action.title}',
+        'Página anterior: ${GalleryDestination.button.title}',
       ),
       findsOneWidget,
     );
