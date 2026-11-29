@@ -18,6 +18,10 @@ import 'package:cajui/src/features/auth/infrastructure/cajui_api.dart';
 import 'package:cajui/src/features/auth/infrastructure/http_code_exchange.dart';
 import 'package:cajui/src/features/auth/infrastructure/native_device_key_store.dart';
 import 'package:cajui/src/features/auth/infrastructure/no_device_key_store.dart';
+import 'package:cajui/src/features/demo/application/demo_book.dart';
+import 'package:cajui/src/features/demo/application/demo_seed.dart';
+import 'package:cajui/src/features/demo/infrastructure/demo_access_key.dart';
+import 'package:cajui/src/features/demo/infrastructure/in_process_client.dart';
 import 'package:cajui/src/features/export/application/month_exporter.dart';
 import 'package:cajui/src/features/export/infrastructure/browser_download.dart';
 import 'package:cajui/src/features/export/infrastructure/native_file_hand_off.dart';
@@ -53,6 +57,7 @@ import 'package:cajui/src/features/statements/infrastructure/http_statement_page
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:persistence/event_store.dart';
+import 'package:server/demo.dart';
 
 /// A raiz de composição: o **único** lugar do app que conhece os adaptadores
 /// e os liga às portas da aplicação (ADR-001).
@@ -75,6 +80,42 @@ abstract final class Composition {
         ? const BuiltInHouseholdKey()
         : const BrowserHouseholdKey();
     final api = _api(keys, nativeCapture: nativeCapture);
+    return _wired(store, keys, api, inbox, nativeCapture: nativeCapture);
+  }
+
+  /// As ligações do app de demonstração: o de uso no Android, falando com
+  /// o servidor de demonstração que roda no mesmo processo, sobre o
+  /// registro [serverStore] (ver `DemoServer`).
+  ///
+  /// No primeiro uso, o livro nasce com a casa inventada de [DemoBook].
+  static Future<List<Override>> demo({
+    required EventStore store,
+    required EventStore serverStore,
+  }) async {
+    await DemoSeed.plantIn(
+      EventStoreLedgerJournal(
+        store: store,
+        codec: const LedgerEventCodec(categoryOf: _defaultCategory),
+      ),
+      LocalDate.fromDateTime(DateTime.now()),
+    );
+    const keys = DemoAccessKey();
+    final api = CajuiApi(
+      baseUrl: Uri.parse('http://demo.cajui.local'),
+      keys: keys,
+      identity: const NativeDeviceKeyStore(),
+      client: InProcessClient(DemoServer.handler(serverStore)),
+    );
+    return _wired(store, keys, api, NativeReceiptInbox(), nativeCapture: true);
+  }
+
+  static List<Override> _wired(
+    EventStore store,
+    HouseholdKeyStore keys,
+    CajuiApi api,
+    NativeReceiptInbox? inbox, {
+    required bool nativeCapture,
+  }) {
     return [
       householdKeyProvider.overrideWithValue(keys),
       _journal(store, api, local: nativeCapture),

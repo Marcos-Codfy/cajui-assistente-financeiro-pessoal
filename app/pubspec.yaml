@@ -35,6 +35,11 @@ dependencies:
   # O armazenamento local do navegador, onde a chave da casa fica na web
   # (ADR-020). Só é tocado no build web.
   sensors_plus: ^7.1.1
+  # O servidor de verdade, embutido só no app de demonstração
+  # (`lib/main_demo.dart`); o app de uso não o importa.
+  server:
+    path: ../server
+  shelf: ^1.4.2
   web: ^1.1.0
 
 dev_dependencies:
