@@ -465,7 +465,10 @@ O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema 
 - [x] **App** (branch `feat/demo-app`): `lib/main_demo.dart`, `features/demo` (livro inventado de Ana e Beto no mês corrente, plantado só em livro vazio; cliente no mesmo processo; chave de acesso da demonstração), `Composition.demo`, `-P cajuiDemo=true` no Gradle (pacote `app.cajui.demo`, nome "Cajui Demo") e `scripts/apk-demo.ps1`. README nas duas línguas com a seção "Testar no seu celular". 3 testes de ponta a ponta (sobe o mês, a Juju lança e o gasto desce, reabrir não duplica). App 638 testes, servidor 293.
 - **Validado no S22** (instalado ao lado do app oficial, que ficou intacto): abre com o mês inventado, Painel "Sincronizado agora", Juju respondeu sobra, resumo, "Paguei Aluguel" (corrigido no teste: antes caía no "não entendi"), "gastei 12 na padaria" e "era 15" virando um só lançamento, Desfazer funcionando.
 - **Não validado:** foto/galeria/extrato na demonstração e o widget. Ações de intent do Android com nome fixo (`app.cajui.action.*`) podem se cruzar se os dois apps estiverem no mesmo aparelho — não testado.
-- **Falta:** publicar o APK numa release do GitHub (precisa do OK do dono) para o link do README funcionar.
+- [x] **PR #5** — leitura de extrato na demonstração (`DemoStatement`, mesmo JSON do modelo). No S22: extrato fictício lido (9 movimentações, 5 já lançadas, conversa por blocos, 4 lançados), comprovante pela galeria (18,50, Padaria Boa Vista, Padaria), câmera abre e volta sem erro, widget do Cajui Demo com os números da demonstração abrindo o app de demonstração; app oficial intacto. Arquivos fictícios apagados do celular.
+- [x] **PR #6** — README (PT e EN) de 551 para ~170 linhas, com o vídeo e "Testar no seu celular" no topo.
+- [x] **Release** `demo-2026-11-29` publicada com `cajui-demo.apk` (66 MB, Android 7+), feita a partir da `main` b6d371a. O link do README (`releases/latest`) funciona.
+- **Não validado:** foto tirada pela câmera até a leitura (só abrir e cancelar; a leitura é a mesma da galeria). O widget de teste do Cajui Demo ficou na tela inicial do S22.
 
 ### 29/11/2026 — repositório único e gallery mais leve
 
