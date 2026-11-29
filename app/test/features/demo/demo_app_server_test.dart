@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/storage/event_store_opener_file.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/infrastructure/http_assistant_gateway.dart';
@@ -14,7 +15,6 @@ import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/sync_providers.dart';
 import 'package:cajui/src/features/ledger/infrastructure/cajui_ledger_api.dart';
 import 'package:cajui/src/features/ledger/infrastructure/remote_ledger_journal.dart';
-import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/statements/infrastructure/http_statement_page_source.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
