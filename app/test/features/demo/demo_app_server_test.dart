@@ -14,6 +14,8 @@ import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/sync_providers.dart';
 import 'package:cajui/src/features/ledger/infrastructure/cajui_ledger_api.dart';
 import 'package:cajui/src/features/ledger/infrastructure/remote_ledger_journal.dart';
+import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/features/statements/infrastructure/http_statement_page_source.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,9 +27,8 @@ import '../../support/test_scope.dart';
 /// O app de demonstração inteiro, menos a tela: o livro inventado, a
 /// subida pelo `CajuiApi` de sempre e o servidor de verdade no mesmo
 /// processo, com a Juju de demonstração.
-Future<(ProviderContainer, HttpAssistantGateway, MemoryLedgerJournal)> _demo(
-  LocalDate today,
-) async {
+Future<(ProviderContainer, HttpAssistantGateway, MemoryLedgerJournal, CajuiApi)>
+_demo(LocalDate today) async {
   final data = Directory.systemTemp.createTempSync('cajui-demo-');
   addTearDown(() => data.deleteSync(recursive: true));
   final api = CajuiApi(
@@ -50,7 +51,7 @@ Future<(ProviderContainer, HttpAssistantGateway, MemoryLedgerJournal)> _demo(
     ),
   );
   addTearDown(container.dispose);
-  return (container, HttpAssistantGateway(api), journal);
+  return (container, HttpAssistantGateway(api), journal, api);
 }
 
 Future<String> _ask(HttpAssistantGateway juju, String message) async {
@@ -63,7 +64,7 @@ void main() {
 
   test('o mês inventado sobe ao servidor embutido sem erro, e a Juju '
       'responde com os números dele', () async {
-    final (container, juju, _) = await _demo(today);
+    final (container, juju, _, _) = await _demo(today);
     final book = await container.read(ledgerProvider.future);
 
     final sync = await container.read(ledgerSyncProvider).run(book);
@@ -76,7 +77,7 @@ void main() {
 
   test('a Juju lança no servidor embutido e o gasto desce para o '
       'aparelho', () async {
-    final (container, juju, _) = await _demo(today);
+    final (container, juju, _, _) = await _demo(today);
     final sync = container.read(ledgerSyncProvider);
     await sync.run(await container.read(ledgerProvider.future));
 
@@ -93,7 +94,7 @@ void main() {
 
   test('"Paguei Aluguel", a sugestão do próprio app, lança a conta com o '
       'valor dela; "para onde foi" mostra o gasto por categoria', () async {
-    final (container, juju, _) = await _demo(today);
+    final (container, juju, _, _) = await _demo(today);
     await container
         .read(ledgerSyncProvider)
         .run(await container.read(ledgerProvider.future));
@@ -106,8 +107,40 @@ void main() {
     expect(where, contains('Gasto em'));
   });
 
+  test('o extrato em tabela é lido na demonstração: gasto com categoria, '
+      'entrada e pagamento de fatura', () async {
+    final (container, _, _, api) = await _demo(today);
+    await container
+        .read(ledgerSyncProvider)
+        .run(await container.read(ledgerProvider.future));
+
+    final outcome = await HttpStatementPageSource(api).read(
+      const StatementPageRequest(
+        lines: [
+          'BANCO EXEMPLO - EXTRATO',
+          '01/11 ASSAI ATACADISTA 312,40',
+          '06/11 TED RECEBIDA BETO 2.400,00',
+          '09/11 DROGARIA SAO JOAO 37,80',
+          '10/11 PAGAMENTO DE FATURA 1.180,00',
+          'SALDO DO DIA 900,00',
+        ],
+        page: 1,
+        pageCount: 1,
+      ),
+      knowsCategory: (_) => true,
+    );
+
+    expect(outcome.failure, isNull);
+    final movements = outcome.reply!.movements;
+    expect(movements, hasLength(4));
+    expect(movements.first.categoryId, 'groceries');
+    expect(movements[1].kind, StatementLineKind.income);
+    expect(movements[2].categoryId, 'health');
+    expect(movements[3].kind, StatementLineKind.cardPayment);
+  });
+
   test('reabrir o app não planta o livro de novo', () async {
-    final (_, _, journal) = await _demo(today);
+    final (_, _, journal, _) = await _demo(today);
 
     await DemoSeed.plantIn(journal, today);
 
