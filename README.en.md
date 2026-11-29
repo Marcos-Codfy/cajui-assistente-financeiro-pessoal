@@ -39,7 +39,7 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
 
 ---
 
-**For reviewers:** [In 30 seconds](#in-30-seconds) · [Visuals](#visuals) · [Behind the scenes](#behind-the-scenes) ·
+**For reviewers:** [In 30 seconds](#in-30-seconds) · [Try it on your phone](#try-it-on-your-phone) · [Visuals](#visuals) · [Behind the scenes](#behind-the-scenes) ·
 [Challenges I solved](#challenges-i-solved) · [Stack](#stack) · [Architecture](#architecture) ·
 [Patterns applied](#design-patterns-applied) · [Security and privacy](#security-and-privacy) ·
 [Quality](#quality) · [What went wrong](#what-went-wrong)<br />
@@ -67,6 +67,38 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
   answer is treated as untrusted input: every amount it returns must be written in the document.
 - **Engineering:** clean architecture with the layers locked by a custom checker, 1,942 tests named after the rule
   they prove, 86% to 93% coverage per package, 32 ADRs and a GitHub Actions pipeline.
+
+## Try it on your phone
+
+There is a demo version of the app, made for anyone who wants to try it without an account or any setup.
+
+1. Download `cajui-demo.apk` from the
+   [releases page](https://github.com/Marcos-Codfy/cajui-assistente-financeiro-pessoal/releases/latest) and open it
+   on an Android phone (you may need to allow installs from unknown sources).
+2. Open **Cajui Demo**. It starts with a made-up month: Ana and Beto's household, with salaries, bills, two credit
+   cards, a meal voucher, a loan and the month's expenses.
+
+The Cajui server runs **inside the app itself**, with the same code that runs in the cloud; the app talks to it
+through the same HTTP routes, without leaving the phone. Nothing is sent out, and the demo app can live next to the
+real one on the same device.
+
+The difference is Juju: in the demo she does not use a language model but a pattern-based phrase reader. She calls
+the same server tools, under the same rules, so she understands everyday requests (in Portuguese):
+
+| Request                       | Example                                     |
+| ----------------------------- | ------------------------------------------- |
+| Record an expense             | "gastei 12 na padaria", "40 de uber"         |
+| With payment, date, instalments | "paguei 300 no cartão Ipê em 3x ontem"    |
+| Correct or cancel             | "era 15", "foi ontem", "cancela o último"    |
+| Change the category           | "muda para lanche"                          |
+| Record income                 | "recebi 2400 do salário do Beto"            |
+| Pay down a debt               | "abati 200 do banco"                        |
+| Ask                           | "quanto sobra este mês?", "o que falta pagar?" |
+
+Sentences far from these get examples back. AI reading of statements and receipts is also left out: the demo uses
+the local rules, as the server does when it has no AI key.
+
+To build the demo APK yourself: `.\scripts\apk-demo.ps1` (needs Flutter and the Android SDK).
 
 ## Visuals
 
@@ -430,6 +462,7 @@ web build comes from `flutter build web --no-web-resources-cdn` inside `app/`.
 | Command (PowerShell, from the root)    | What it does                                                                 |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | `.\scripts\apk.ps1 -Release`           | Builds the APK with the API key and installs it on the phone on USB    |
+| `.\scripts\apk-demo.ps1`               | Builds the demo APK, with the server and a made-up month inside         |
 | `.\scripts\servidor-local.ps1`         | Runs the server on this machine, reading the AI key from outside the repo    |
 | `.\scripts\servidor-atualizar.ps1`     | Ships the server from the latest green `main` run to the VM                  |
 | `.\scripts\backup-baixar.ps1`          | Brings the VM's encrypted backups to this computer                           |
