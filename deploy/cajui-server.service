@@ -10,7 +10,7 @@
 
 [Unit]
 Description=Cajui — servidor do app de controle financeiro
-Documentation=https://github.com/Marcos-Codfy/cajui
+Documentation=https://github.com/Marcos-Codfy/cajui-assistente-financeiro-pessoal
 After=network-online.target
 Wants=network-online.target
 

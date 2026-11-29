@@ -19,7 +19,7 @@ Flutter app, own server, design system and a quality pipeline. Fixed cost: **R$ 
 
 <sub>Recorded from the real app, running with a made-up household. No number belongs to anyone.</sub>
 
-![CI](https://github.com/Marcos-Codfy/cajui/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Marcos-Codfy/cajui-assistente-financeiro-pessoal/actions/workflows/ci.yml/badge.svg)
 ![Flutter](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.13-0175C2?logo=dart&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
@@ -416,7 +416,7 @@ web on Vercel's Hobby plan. The only variable cost is the AI, **about R$ 0.60 a 
 the pipeline's checkers.
 
 ```bash
-git clone https://github.com/Marcos-Codfy/cajui.git
+git clone https://github.com/Marcos-Codfy/cajui-assistente-financeiro-pessoal.git
 cd cajui
 flutter pub get
 cd app && flutter run
@@ -506,6 +506,10 @@ scripts/                  APK, deploy, backup, keys
 - **Touch sounds:** Pixabay, under the Pixabay Content License, processed in the project; the others are synthesized
   here ([origin of each file](packages/design_system/assets/CREDITS.md))
 - **Icons and illustrations:** drawn in the project
+
+## License
+
+[MIT](LICENSE). Fonts and sounds have their own licenses, listed in the credits above.
 
 ---
 
