@@ -65,6 +65,7 @@ final class DemoChatClient extends ChatClient {
     final edits = DemoEdits(_lastEntry);
     return switch (intent) {
       DemoIntent.expense => DemoWrites.expense(turn),
+      DemoIntent.payBill => DemoWrites.payBill(turn),
       DemoIntent.income => DemoWrites.income(turn),
       DemoIntent.debt => DemoWrites.debt(turn),
       DemoIntent.correct => edits.correct(turn),

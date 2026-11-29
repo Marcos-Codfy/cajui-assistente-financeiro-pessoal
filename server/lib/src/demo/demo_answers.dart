@@ -61,6 +61,7 @@ abstract final class DemoAnswers {
     'assinatura': ['Assinaturas do mês'],
     'vale': ['Vale do mês', 'Parte que o vale paga'],
     'divida|parcela': ['Parcelas de dívida do mês'],
+    'para onde|onde foi|categoria': ['Gasto em'],
     'gast|gasto': ['Gasto do mês'],
   };
 

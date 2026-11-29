@@ -91,6 +91,21 @@ void main() {
     );
   });
 
+  test('"Paguei Aluguel", a sugestão do próprio app, lança a conta com o '
+      'valor dela; "para onde foi" mostra o gasto por categoria', () async {
+    final (container, juju, _) = await _demo(today);
+    await container
+        .read(ledgerSyncProvider)
+        .run(await container.read(ledgerProvider.future));
+
+    final paid = await _ask(juju, 'Paguei Aluguel');
+    final where = await _ask(juju, 'Para onde foi o dinheiro deste mês?');
+
+    expect(paid, startsWith('Lancei Aluguel'));
+    expect(paid, contains('1.400,00'));
+    expect(where, contains('Gasto em'));
+  });
+
   test('reabrir o app não planta o livro de novo', () async {
     final (_, _, journal) = await _demo(today);
 
