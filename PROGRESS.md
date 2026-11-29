@@ -466,7 +466,9 @@ O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema 
   - A gallery sai em WebAssembly, com o desenho em outra thread (cabeçalhos de isolamento só em `/gallery/`); navegador sem suporte usa o JavaScript do mesmo build.
   - Resultado (quadros acima de 25 ms numa rolagem de 1,5 s): Botão 117 → 28, Vidro 95 → 16, Carrossel 48 → 2, Juju 38 → 2; troca de página de até 600 ms para até 250 ms; abertura de 7,4 s para 4,7 s. A Visão geral continua a mais pesada (rolar sobre o celular de exemplo).
   - Testes da gallery ajustados para rolar até o que querem achar (114 passam).
-- Não validado: o ganho num computador mais fraco de verdade (só a CPU simulada); Safari (deve cair no JavaScript).
+- Segunda passada, a pedido do dono ("essa árvore de acessibilidade não precisa"; é para a apresentação em chamada de vídeo): a gallery não liga mais a árvore de acessibilidade sozinha (a RNF-WEB-03 ficou só para a web do app; o botão do Flutter continua ligando sob demanda). As miniaturas de Estados das telas entram uma por quadro (`DeferredBuild`), em vez de oito no mesmo quadro.
+  - Resultado com a CPU quatro vezes mais lenta: Visão geral 50 → 4 (rolando sobre o celular, 72 → 4), Botão 24 → 6, Vidro 14 → 2, Juju 8 → 0; Estados das telas, pior quadro 367 → 117 ms. Na velocidade normal desta máquina, nenhum quadro acima de 25 ms nas páginas medidas, e troca de página em 17 ms. Varredura das 59 páginas: só Estados das telas passava do limite.
+- Não validado: num computador mais fraco de verdade (só a CPU simulada); Safari (deve cair no JavaScript).
 
 ### 28/11/2026 — gallery no formato de design system de empresa
 

@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/phone_frame.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
+import 'package:gallery/src/shell/deferred_build.dart';
 
 /// A miniatura de um estado: a tela de verdade, no aparelho, reduzida, com
 /// o nome do estado embaixo. Tocar nela abre a tela grande nesse estado.
@@ -85,22 +86,23 @@ class _ScreenThumbnailState extends State<ScreenThumbnail> {
       ),
       child: Stack(
         children: [
-          RepaintBoundary(
-            // A tela pequena não recebe toque, leitor de tela nem foco: sem
-            // o ExcludeFocus, o Tab entrava nos botões e campos de cada
-            // miniatura, e o Enter acionava o botão de dentro em vez de abrir
-            // a tela.
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: ExcludeFocus(child: _still(context)),
-              ),
-            ),
-          ),
+          RepaintBoundary(child: _inert(context)),
           if (widget.variant.moving) _movingBadge(context),
         ],
       ),
     );
   }
+
+  /// A tela pequena não recebe toque, leitor de tela nem foco: sem o
+  /// ExcludeFocus, o Tab entrava nos botões e campos de cada miniatura, e o
+  /// Enter acionava o botão de dentro em vez de abrir a tela.
+  Widget _inert(BuildContext context) => IgnorePointer(
+    child: ExcludeSemantics(
+      child: ExcludeFocus(
+        child: DeferredBuild(builder: _still, placeholder: _blank(context)),
+      ),
+    ),
+  );
 
   /// O selo do estado que só se vê em movimento: parada, a tela é igual à
   /// do vizinho, e sem o selo a vitrine parecia ter um estado repetido.
@@ -140,6 +142,15 @@ class _ScreenThumbnailState extends State<ScreenThumbnail> {
   /// congelava a entrada do Início no meio quando o navegador demorava a
   /// montar a página, e a miniatura saía vazia. A entrada reduzida dura
   /// 120 ms e para sozinha.
+  /// O fundo da miniatura enquanto a tela dela espera a vez de ser montada.
+  static Widget _blank(BuildContext context) => ClipRRect(
+    borderRadius: ScreenThumbnail._radius,
+    child: ColoredBox(
+      color: CajuiTheme.of(context).colors.surface.sunken,
+      child: const SizedBox.expand(),
+    ),
+  );
+
   Widget _still(BuildContext context) {
     final theme = CajuiTheme.of(context);
     // O mesmo número aparece em várias miniaturas; sem isto, um voo entre
