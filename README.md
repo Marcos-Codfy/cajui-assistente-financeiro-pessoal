@@ -37,7 +37,7 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
 
 ---
 
-**Para quem avalia:** [Em 30 segundos](#em-30-segundos) · [Visual](#visual) · [Bastidores](#bastidores) ·
+**Para quem avalia:** [Em 30 segundos](#em-30-segundos) · [Testar no celular](#testar-no-seu-celular) · [Visual](#visual) · [Bastidores](#bastidores) ·
 [Desafios que resolvi](#desafios-que-resolvi) · [Stack](#stack) · [Arquitetura](#arquitetura) ·
 [Padrões aplicados](#padrões-de-projeto-aplicados) · [Segurança e privacidade](#segurança-e-privacidade) ·
 [Qualidade](#qualidade) · [O que deu errado](#o-que-deu-errado)<br />
@@ -63,6 +63,37 @@ Flutter, servidor próprio, design system e esteira de qualidade. Custo fixo: **
   tratada como entrada não confiável: todo valor que ela devolve precisa estar escrito no documento.
 - **Engenharia:** arquitetura limpa com as camadas travadas por um verificador próprio, 1.942 testes nomeados pela
   regra que provam, cobertura de 86% a 93% por pacote, 32 ADRs e esteira no GitHub Actions.
+
+## Testar no seu celular
+
+Existe uma versão de demonstração do app, feita para quem quer experimentar sem criar conta nem configurar nada.
+
+1. Baixe o `cajui-demo.apk` na [página de versões](https://github.com/Marcos-Codfy/cajui-assistente-financeiro-pessoal/releases/latest) e abra no celular Android (pode ser preciso permitir a
+   instalação de fontes desconhecidas).
+2. Abra o **Cajui Demo**. Ele já começa com um mês inventado: a casa de Ana e Beto, com salários, contas, dois
+   cartões, vale-alimentação, um empréstimo e os gastos do mês.
+
+O servidor do Cajui roda **dentro do próprio app**, no mesmo código que roda na nuvem; o app conversa com ele pelas
+mesmas rotas HTTP, só que sem sair do celular. Nada é enviado para fora, e o app de demonstração convive com o app de
+uso no mesmo aparelho.
+
+A diferença está na Juju: na demonstração ela não usa um modelo de linguagem, e sim um leitor de frases por
+padrões. Ela chama as mesmas ferramentas do servidor, com as mesmas regras, então entende os pedidos do dia a dia:
+
+| Peça                         | Exemplo                                    |
+| ---------------------------- | ------------------------------------------ |
+| Lançar um gasto              | "gastei 12 na padaria", "40 de uber"        |
+| Com forma, data e parcelas   | "paguei 300 no cartão Ipê em 3x ontem"      |
+| Corrigir ou cancelar         | "era 15", "foi ontem", "cancela o último"   |
+| Trocar a categoria           | "muda para lanche"                         |
+| Registrar entrada            | "recebi 2400 do salário do Beto"           |
+| Abater dívida                | "abati 200 do banco"                       |
+| Perguntar                    | "quanto sobra este mês?", "o que falta pagar?", "quanto gastei no mercado?" |
+
+Frases muito diferentes dessas ela não entende, e responde com exemplos. A leitura de extrato e de comprovante por
+IA também fica de fora: a demonstração usa as regras locais, como o servidor faz quando está sem a chave da IA.
+
+Para compilar o APK de demonstração você mesmo: `.\scripts\apk-demo.ps1` (precisa do Flutter e do Android SDK).
 
 ## Visual
 
@@ -427,6 +458,7 @@ Sem a chave de API compilada, o app nasce sem servidor e funciona sozinho no apa
 | Comando (PowerShell, da raiz)          | O que faz                                                                    |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | `.\scripts\apk.ps1 -Release`           | Compila o APK de uso com a chave de API e instala no celular ligado         |
+| `.\scripts\apk-demo.ps1`               | Compila o APK de demonstração, com o servidor e um mês inventado dentro      |
 | `.\scripts\servidor-local.ps1`         | Sobe o servidor nesta máquina, lendo a chave da IA de fora do repositório    |
 | `.\scripts\servidor-atualizar.ps1`     | Leva à VM o servidor da última esteira verde da `main`                       |
 | `.\scripts\backup-baixar.ps1`          | Traz para este computador os backups cifrados da VM                          |

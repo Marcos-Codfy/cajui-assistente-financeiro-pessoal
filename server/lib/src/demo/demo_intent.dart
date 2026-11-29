@@ -27,6 +27,9 @@ enum DemoIntent {
   /// Gasto novo.
   expense,
 
+  /// Pagar uma conta do mês pelo nome, sem dizer o valor: "paguei Aluguel".
+  payBill,
+
   /// O que ainda falta pagar no mês.
   dueBills,
 
@@ -75,6 +78,8 @@ enum DemoIntent {
     '|planilha|resumo|como (esta|estou|ta|anda)|saldo|mes',
   );
 
+  static final _question = RegExp('quanto|o que|qual|quando|onde|como');
+
   /// Lê o pedido de [text] com o [catalog] da casa.
   static DemoIntent of(String text, DemoCatalog catalog) {
     final words = DemoText.plain(text).trim();
@@ -86,6 +91,9 @@ enum DemoIntent {
     if (amount) return _withAmount(text, words, catalog);
     if (_due.hasMatch(words)) return dueBills;
     if (_list.hasMatch(words)) return list;
+    // "paguei aluguel" paga a conta; "quanto gastei?" só pergunta.
+    final asks = words.contains('?') || words.startsWith(_question);
+    if (_spent.hasMatch(words) && !asks) return payBill;
     return _numbers.hasMatch(words) ? numbers : unknown;
   }
 

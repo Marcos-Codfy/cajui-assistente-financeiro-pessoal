@@ -457,6 +457,16 @@ O dono vai usar o projeto na disciplina e no portfólio. O professor pede: tema 
 - **IP da VM e o repositório da apresentação:** o IP público saiu da árvore (`docs/ops/infraestrutura-oracle.md`). O histórico deste repositório **não foi reescrito**; foi feita uma cópia com o histórico reescrito sem o IP (git-filter-repo, 783 commits, árvores conferidas contra o backup), publicada como `finance-cajui` (privada) para a apresentação da disciplina. Este repositório continua sendo o do dia a dia.
 - **Ficou para depois:** o IP e os números reais da casa de 11/10 seguem nos commits antigos daqui (BL-125).
 
+### 29/11/2026 — APK de demonstração para quem avalia
+
+- Pedido: o professor (ou qualquer pessoa) testar o app do jeito mais fácil, com a Juju "bem completinha". O dono não quer mais o termo "chave da casa" (dizer "chave de acesso") e deixou a web do app fora dos planos.
+- Decisão: em vez de servidor no PC + celular na mesma rede, o **servidor de verdade roda dentro do APK de demonstração**, atendido por um cliente HTTP no mesmo processo (`InProcessClient`): sem porta, sem rede, sem tráfego sem TLS.
+- [x] **PR #3** — `server/lib/demo.dart`: `DemoServer` (o `App` de produção com chave de acesso conhecida) e a **Juju de demonstração** (`DemoChatClient`, a mesma porta `ChatClient` da DeepSeek). Lê a frase por padrões e chama as ferramentas de verdade: lançar (categoria, forma, data, parcelas), corrigir, cancelar, trocar categoria, entrada, abater dívida, listar, contas a pagar e perguntas sobre os números. 16 testes.
+- [x] **App** (branch `feat/demo-app`): `lib/main_demo.dart`, `features/demo` (livro inventado de Ana e Beto no mês corrente, plantado só em livro vazio; cliente no mesmo processo; chave de acesso da demonstração), `Composition.demo`, `-P cajuiDemo=true` no Gradle (pacote `app.cajui.demo`, nome "Cajui Demo") e `scripts/apk-demo.ps1`. README nas duas línguas com a seção "Testar no seu celular". 3 testes de ponta a ponta (sobe o mês, a Juju lança e o gasto desce, reabrir não duplica). App 638 testes, servidor 293.
+- **Validado no S22** (instalado ao lado do app oficial, que ficou intacto): abre com o mês inventado, Painel "Sincronizado agora", Juju respondeu sobra, resumo, "Paguei Aluguel" (corrigido no teste: antes caía no "não entendi"), "gastei 12 na padaria" e "era 15" virando um só lançamento, Desfazer funcionando.
+- **Não validado:** foto/galeria/extrato na demonstração e o widget. Ações de intent do Android com nome fixo (`app.cajui.action.*`) podem se cruzar se os dois apps estiverem no mesmo aparelho — não testado.
+- **Falta:** publicar o APK numa release do GitHub (precisa do OK do dono) para o link do README funcionar.
+
 ### 29/11/2026 — repositório único e gallery mais leve
 
 - Pedido: deixar só os commits dos grandes marcos, sem os PRs antigos, e trabalhar num repositório só; depois, tirar as microtravadas do site do design system.

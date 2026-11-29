@@ -65,6 +65,16 @@ abstract final class DemoText {
     return LocalDate(back.year, back.month, day > back.day ? back.day : day);
   }
 
+  /// Se [name] e [text] têm uma palavra própria em comum: "paguei o
+  /// aluguel" acha a conta "Aluguel".
+  static bool shares(String text, String name) {
+    final spoken = plain(text).split(RegExp('[^a-z0-9]+')).toSet();
+    return plain(name)
+        .split(RegExp('[^a-z0-9]+'))
+        .where((word) => word.length > 2)
+        .any(spoken.contains);
+  }
+
   /// Se a frase fala de um dia: "ontem", "anteontem", "dia 5".
   static bool mentionsDate(String text) =>
       RegExp(r'ontem|\bdia\s+\d').hasMatch(plain(text));

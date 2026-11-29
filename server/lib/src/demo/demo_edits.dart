@@ -51,7 +51,7 @@ final class DemoEdits {
     (done) => done['recebimento_desfeito_centavos'] != null
         ? 'Desfiz a entrada de '
               '${DemoText.money(done['recebimento_desfeito_centavos'])}.'
-        : 'Cancelei ${done['descricao']}. Ele sai das contas do mês.',
+        : 'Cancelei ${done['descricao']}. Saiu das contas do mês.',
   );
 
   /// "muda para farmácia", "era lanche".

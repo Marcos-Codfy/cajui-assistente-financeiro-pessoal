@@ -95,6 +95,7 @@ void main() {
       expect(of('recebi 3200 de salário'), DemoIntent.income);
       expect(of('abati 200 do banco'), DemoIntent.debt);
       expect(of('cancela o último'), DemoIntent.cancel);
+      expect(of('Paguei Aluguel'), DemoIntent.payBill);
       expect(of('oi'), DemoIntent.help);
       expect(of('qual a capital da França?'), DemoIntent.unknown);
     });

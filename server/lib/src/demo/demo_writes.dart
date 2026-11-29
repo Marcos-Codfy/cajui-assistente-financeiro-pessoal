@@ -17,7 +17,7 @@ abstract final class DemoWrites {
     final category = turn.catalog.categoryIn(text);
     return turn.call(AssistantToolCatalog.recordExpense, {
       'descricao': category == null
-          ? 'Gasto'
+          ? 'Compra'
           : DemoText.spoken(text, category.word),
       'valor_centavos': DemoText.cents(text),
       'categoria_id': category?.id ?? turn.catalog.fallbackCategory,
@@ -35,12 +35,46 @@ abstract final class DemoWrites {
           'com "é outro".';
     }
     final parts = DemoText.installments(turn.question);
+    // "Lancei Padaria: R$ 12,00 em Padaria" repetia a palavra.
+    final category = result['categoria'] == result['descricao']
+        ? ''
+        : ' em ${result['categoria']}';
     return 'Lancei ${result['descricao']}: '
-        '${DemoText.money(result['valor_centavos'])} '
-        'em ${result['categoria']}, pago com ${result['forma']}'
+        '${DemoText.money(result['valor_centavos'])}$category, '
+        'pago com ${result['forma']}'
         '${parts == null ? '' : ', em $parts parcelas'}, '
         'no dia ${DemoText.shortDate(result['data'])}.';
   }
+
+  /// "paguei Aluguel": o valor e a categoria saem da conta do mês, como a
+  /// descrição da ferramenta de contas ensina ao modelo.
+  static ChatReply payBill(DemoTurn turn) {
+    final done = turn.results[AssistantToolCatalog.recordExpense];
+    if (done != null) return turn.say(_recorded(turn, done));
+    final due = turn.results[AssistantToolCatalog.dueBills];
+    if (due == null) return turn.call(AssistantToolCatalog.dueBills, const {});
+    final bills = [
+      for (final bill in due['contas'] as List? ?? const [])
+        if (bill is Map) bill,
+    ];
+    final bill = bills
+        .where((bill) => DemoText.shares(turn.question, '${bill['conta']}'))
+        .firstOrNull;
+    if (bill == null) return turn.say(_whichBill(bills));
+    return turn.call(AssistantToolCatalog.recordExpense, {
+      'descricao': bill['conta'],
+      'valor_centavos': bill['valor_centavos'],
+      'categoria_id': bill['categoria_id'] ?? turn.catalog.fallbackCategory,
+      'forma': ?turn.catalog.paymentIn(turn.question),
+      'data': ?_date(turn),
+    });
+  }
+
+  static String _whichBill(List<Map<Object?, Object?>> bills) => bills.isEmpty
+      ? 'Não há conta pendente neste mês. Para lançar um gasto, diga o valor: '
+            '"gastei 12 na padaria".'
+      : 'Qual conta? Pendentes: '
+            '${bills.map((bill) => bill['conta']).join(', ')}.';
 
   /// "recebi 3200 de salário", "caiu o vale".
   static ChatReply income(DemoTurn turn) {
