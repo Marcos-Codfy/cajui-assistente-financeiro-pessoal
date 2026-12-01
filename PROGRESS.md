@@ -587,6 +587,11 @@ O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai n
 - **Validado no S22 em 02/11:** gasto de R$ 83 no vale (supermercado do bairro) lançado pela Juju, uma vez só, chegou ao servidor na hora; a aba de Cartões mostra as contas do mês no cartão.
 - **Não validado:** o estado compartilhado dos formulários de cartão e de dívida (provider global, sem `family`) pode, reabrindo a tela durante a animação de saída, herdar o "salvo" da anterior e fechar duas telas (BL-125). Raro; não corrigido.
 
+### 01/12/2026 — número do widget para o launcher do dono
+
+- [x] **`LauncherSnapshotProvider`** (só de leitura, authority `${applicationId}.launcher`, URI `.../snapshot`): entrega ao `dev.marcos.launcher` o mesmo que o widget grande mostra (rótulo, valor, legenda, `current`, `hidden`, `saved_at`, só a próxima conta, revisões e vale). Outro pacote recebe `null`; sem retrato, cursor vazio. `HomeWidget.refresh` passou a chamar `notifyChange`, então publicar, alternar o olho, reiniciar e o alarme de domingo avisam o launcher. Widget sem mudança. Primeiros testes de unidade da parte nativa (JUnit). **Não validado no aparelho** com o launcher.
+- Instalado no S22 por cima (versionCode 481826); o `dumpsys` mostra o provedor e o shell recebe "No result found", como esperado. O demo do S22 está assinado pela chave de depuração do outro PC e não atualizou. Mergeado na `main` local (squash), sem push. **APK para o Poco não gerado:** o projeto não tem chave de release — o release é assinado com a chave de depuração de cada PC — e o pedido era não usar a de depuração se o Poco tivesse outra.
+
 ## Feito
 
 | Data | Entrega | Referência |
