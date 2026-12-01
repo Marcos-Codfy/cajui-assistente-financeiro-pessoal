@@ -63,4 +63,6 @@ dependencies {
     // OCR no aparelho, com o modelo embutido no APK: lê sem rede desde a
     // primeira vez e não depende do Google Play Services (ADR-007).
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Testes de unidade da parte nativa: só lógica pura, sem aparelho.
+    testImplementation("junit:junit:4.13.2")
 }
