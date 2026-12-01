@@ -160,6 +160,14 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_voucher_info"/>
         </receiver>
+        <!-- O número do widget grande para o launcher do dono
+             (`dev.marcos.launcher`). Só de leitura, e o próprio provedor
+             recusa quem não for o launcher. A authority segue o pacote: a
+             variante demo tem a sua (`app.cajui.demo.launcher`). -->
+        <provider
+            android:name=".home.LauncherSnapshotProvider"
+            android:authorities="${applicationId}.launcher"
+            android:exported="true"/>
         <!-- O olho do widget grande: esconde ou mostra os valores de todos
              os widgets. Só o próprio widget o chama. -->
         <receiver

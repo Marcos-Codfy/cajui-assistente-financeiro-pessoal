@@ -21,8 +21,14 @@ class HomeWidget : AppWidgetProvider() {
     }
 
     companion object {
-        /** Redesenha todos os widgets do Cajui na tela inicial: o grande, o pequeno e o do vale. */
+        /**
+         * Redesenha todos os widgets do Cajui na tela inicial: o grande, o
+         * pequeno e o do vale. Avisa também o launcher do dono, que lê o
+         * mesmo retrato pelo [LauncherSnapshotProvider] — antes de olhar os
+         * widgets, porque o launcher precisa saber mesmo sem widget posto.
+         */
         fun refresh(context: Context) {
+            context.contentResolver.notifyChange(LauncherSnapshotProvider.uri(context), null)
             val manager = AppWidgetManager.getInstance(context) ?: return
             val large = manager.getAppWidgetIds(ComponentName(context, HomeWidget::class.java))
             if (large.isNotEmpty()) manager.updateAppWidget(large, HomeWidgetViews.large(context))
