@@ -1,12 +1,9 @@
 import 'package:cajui/src/core/presentation/loading_page.dart';
-import 'package:cajui/src/features/ledger/application/entry_draft.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
-import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form/entry_form_page.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form/entry_form_view_model.dart';
 import 'package:cajui/src/features/receipts/application/capture.dart';
-import 'package:cajui/src/features/receipts/application/capture_draft.dart';
-import 'package:cajui/src/features/receipts/presentation/capture/capture_view_model.dart';
+import 'package:cajui/src/features/receipts/presentation/capture_confirm/capture_confirm_state.dart';
+import 'package:cajui/src/features/receipts/presentation/capture_confirm/capture_confirm_view_model.dart';
 import 'package:cajui/src/features/receipts/presentation/capture_confirm/widgets/capture_header.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
@@ -19,7 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// dúvida: a pessoa bate o olho e confirma com um toque. A captura não tem
 /// um caminho próprio para gravar — e por isso não tem como gravar algo que
 /// o lançamento à mão recusaria.
-class CaptureConfirmPage extends ConsumerStatefulWidget {
+class CaptureConfirmPage extends ConsumerWidget {
   /// Cria a conferência de [capture], com [waiting] ainda na fila.
   const new({required this.capture, this.waiting = 0, super.key});
 
@@ -30,60 +27,60 @@ class CaptureConfirmPage extends ConsumerStatefulWidget {
   final int waiting;
 
   @override
-  ConsumerState<CaptureConfirmPage> createState() => _CaptureConfirmPageState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(captureConfirmViewModelProvider(capture))) {
+      CaptureConfirmLoading() => const LoadingPage(
+        title: 'Conferir comprovante',
+      ),
+      CaptureConfirmReady() && final ready => _form(ready, () => _of(ref)),
+    };
+  }
 
-class _CaptureConfirmPageState extends ConsumerState<CaptureConfirmPage> {
-  EntryDraft? _draft;
+  /// O ViewModel é lido na hora do toque, e não guardado: ele é refeito
+  /// quando o livro muda — e muda justamente ao gravar o lançamento.
+  CaptureConfirmViewModel _of(WidgetRef ref) =>
+      ref.read(captureConfirmViewModelProvider(capture).notifier);
 
-  CaptureViewModel get _capture => ref.read(captureProvider.notifier);
-
-  @override
-  Widget build(BuildContext context) {
-    final book = ref.watch(ledgerProvider).value;
-    if (book == null) {
-      return const LoadingPage(title: 'Conferir comprovante');
-    }
-    // Montado uma vez só: se o rascunho inicial mudasse a cada reconstrução
-    // da tela, o formulário recomeçaria e apagaria o que a pessoa corrigiu.
-    final today = ref.read(clockProvider).today();
-    final draft = _draft ??= CaptureDraft.of(widget.capture, book: book);
+  Widget _form(
+    CaptureConfirmReady state,
+    CaptureConfirmViewModel Function() viewModel,
+  ) {
     return ProviderScope(
-      overrides: [initialDraftProvider.overrideWithValue(draft)],
+      overrides: [initialDraftProvider.overrideWithValue(state.draft)],
       child: EntryFormPage(
         title: 'Conferir comprovante',
         // Voltar é o caminho seguro: guarda para depois, não perde nada.
-        onBack: () => _capture.defer(widget.capture),
-        onSaved: (entry) => _capture.confirmed(widget.capture, entry),
+        onBack: () => viewModel().defer(),
+        onSaved: (entry) => viewModel().confirmed(entry),
         header: (context, edit) => Consumer(
           // O cabeçalho sabe o que está no campo para não oferecer de novo.
           builder: (context, ref, _) => CaptureHeader(
-            capture: widget.capture,
-            book: book,
+            capture: capture,
+            book: state.book,
             edit: edit,
-            today: today,
+            today: state.today,
             selectedCategoryId: ref.watch(entryFormProvider).draft.category?.id,
           ),
         ),
-        extraActions: _actions(),
+        extraActions: _actions(viewModel),
       ),
     );
   }
 
   /// Guardar para depois e descartar, cada um em um toque. Descartar só
   /// apaga a foto guardada no app — o comprovante continua onde estava.
-  List<Widget> _actions() => [
+  List<Widget> _actions(CaptureConfirmViewModel Function() viewModel) => [
     CajuiButton(
       label: 'Conferir depois',
       variant: CajuiButtonVariant.secondary,
       expand: true,
-      onPressed: () => _capture.defer(widget.capture),
+      onPressed: () => viewModel().defer(),
     ),
     CajuiButton(
       label: 'Descartar',
       variant: CajuiButtonVariant.ghost,
       expand: true,
-      onPressed: () => _capture.discard(widget.capture),
+      onPressed: () => viewModel().discard(),
     ),
   ];
 }

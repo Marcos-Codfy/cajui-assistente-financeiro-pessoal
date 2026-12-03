@@ -1,8 +1,11 @@
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
+import 'package:cajui/src/features/receipts/presentation/read_text/read_text_state.dart';
+import 'package:cajui/src/features/receipts/presentation/read_text/read_text_view_model.dart';
 import 'package:cajui/src/features/receipts/presentation/read_text/widgets/understood_section.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// "Ver o que foi lido" (RN-735): o que o app entendeu do comprovante, o
 /// texto que o aparelho extraiu e esse mesmo texto **como sairia do
@@ -10,9 +13,9 @@ import 'package:flutter/widgets.dart';
 ///
 /// A ordem é a da pergunta que a pessoa tem: primeiro *o que você entendeu
 /// disso?*, e só depois o texto cru, que é longo e serve para conferir. O
-/// texto cru vai arrumado em linhas (`ReceiptLayout`), porque cupom achatado
-/// pelo OCR não se lê.
-class ReadTextPage extends StatelessWidget {
+/// texto cru vai arrumado em linhas, porque cupom achatado pelo OCR não se
+/// lê.
+class ReadTextPage extends ConsumerWidget {
   /// Cria a tela para o texto lido [text].
   const new({required this.text, this.proposal, super.key});
 
@@ -23,30 +26,37 @@ class ReadTextPage extends StatelessWidget {
   final EntryProposal? proposal;
 
   @override
-  Widget build(BuildContext context) {
-    final understood = proposal;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(
+      readTextViewModelProvider((text: text, proposal: proposal)),
+    );
     return CajuiScreen(
       title: 'O que foi lido',
       onBack: context.back,
-      children: [
-        if (understood != null) ...UnderstoodSection.of(understood, text: text),
-        _section(
-          context,
-          'O texto do comprovante',
-          'Como o aparelho leu, linha por linha. Fica só aqui: a imagem '
-              'nunca é enviada.',
-          ReceiptLayout.readable(text),
-        ),
-        const SizedBox(height: CajuiSpacing.xl),
-        _section(
-          context,
-          'Como sai do aparelho',
-          'Só o texto, e com nome, CPF, conta e chave Pix mascarados.',
-          ReceiptLayout.readable(PiiRedactor.redact(text)),
-        ),
-      ],
+      children: switch (state) {
+        ReadTextReady() => _ready(context, state),
+      },
     );
   }
+
+  List<Widget> _ready(BuildContext context, ReadTextReady state) => [
+    if (state.proposal case final understood?)
+      ...UnderstoodSection.of(understood, text: state.text),
+    _section(
+      context,
+      'O texto do comprovante',
+      'Como o aparelho leu, linha por linha. Fica só aqui: a imagem '
+          'nunca é enviada.',
+      state.readable,
+    ),
+    const SizedBox(height: CajuiSpacing.xl),
+    _section(
+      context,
+      'Como sai do aparelho',
+      'Só o texto, e com nome, CPF, conta e chave Pix mascarados.',
+      state.redacted,
+    ),
+  ];
 
   Widget _section(
     BuildContext context,

@@ -1,9 +1,7 @@
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
-import 'package:cajui/src/features/settings/application/household_names_service.dart';
+import 'package:cajui/src/features/settings/presentation/household_names/household_names_state.dart';
+import 'package:cajui/src/features/settings/presentation/household_names/household_names_view_model.dart';
 import 'package:design_system/design_system.dart';
-import 'package:domain/domain.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +22,8 @@ class HouseholdNamesPage extends ConsumerStatefulWidget {
 class _HouseholdNamesPageState extends ConsumerState<HouseholdNamesPage> {
   final _name = TextEditingController();
 
-  HouseholdNamesService get _service => ref.read(householdNamesServiceProvider);
+  HouseholdNamesViewModel get _viewModel =>
+      ref.read(householdNamesViewModelProvider.notifier);
 
   @override
   void dispose() {
@@ -33,46 +32,46 @@ class _HouseholdNamesPageState extends ConsumerState<HouseholdNamesPage> {
   }
 
   Future<void> _add() async {
-    final name = _name.text;
     _name.clear();
-    setState(() {});
-    await _service.add(name);
+    await _viewModel.add();
   }
 
-  /// O primeiro nome que o salário sugere vai para o campo, com o cursor
-  /// no fim: falta o sobrenome, como o banco escreve.
+  /// O texto sugerido vai para o campo com o cursor no fim, onde falta o
+  /// sobrenome.
   void _suggest(String name) {
-    final text = '$name ';
+    final text = _viewModel.suggest(name);
     _name.value = TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
-    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final names =
-        ref.watch(ledgerProvider).value?.householdNames ?? HouseholdNames.empty;
-    final salaries = ref.watch(financesProvider)?.plan.salaries ?? const [];
-    final suggestions = names.suggestedBy(salaries.map((s) => s.name));
+    final state = ref.watch(householdNamesViewModelProvider);
+    return switch (state) {
+      HouseholdNamesEditing() => _editing(context, state),
+    };
+  }
+
+  Widget _editing(BuildContext context, HouseholdNamesEditing state) {
     return CajuiScreen(
       title: 'Nomes da casa',
       onBack: context.back,
       footer: CajuiButton(
         label: 'Incluir',
         expand: true,
-        onPressed: names.canAdd(_name.text) ? _add : null,
+        onPressed: state.canAdd ? _add : null,
       ),
       children: [
         _intro(context),
         const SizedBox(height: CajuiSpacing.xl),
-        for (final name in names.names) _row(name),
-        if (names.names.isNotEmpty) const SizedBox(height: CajuiSpacing.lg),
-        _field(names),
-        if (suggestions.isNotEmpty) ...[
+        for (final name in state.names) _row(name),
+        if (state.names.isNotEmpty) const SizedBox(height: CajuiSpacing.lg),
+        _field(state),
+        if (state.suggestions.isNotEmpty) ...[
           const SizedBox(height: CajuiSpacing.md),
-          _suggestions(context, suggestions),
+          _suggestions(context, state.suggestions),
         ],
       ],
     );
@@ -95,39 +94,24 @@ class _HouseholdNamesPageState extends ConsumerState<HouseholdNamesPage> {
       label: 'Tirar',
       variant: CajuiButtonVariant.ghost,
       size: CajuiButtonSize.compact,
-      onPressed: () => _service.remove(name),
+      onPressed: () => _viewModel.remove(name),
     ),
   );
 
   /// Sem sobrenome, "Incluir" fica apagado, e o apoio diz por quê: só o
   /// primeiro nome casaria com qualquer pessoa de mesmo nome.
-  Widget _field(HouseholdNames names) => CajuiTextField(
+  Widget _field(HouseholdNamesEditing state) => CajuiTextField(
     label: 'Nome completo',
     controller: _name,
     hint: 'Como aparece no banco',
-    helper: _helper(names),
-    maxLength: HouseholdNames.maxLength,
+    helper: state.helper,
+    maxLength: state.maxLength,
     textInputAction: TextInputAction.done,
-    onChanged: (_) => setState(() {}),
+    onChanged: _viewModel.type,
     onSubmitted: (_) async {
-      if (names.canAdd(_name.text)) await _add();
+      if (state.canAdd) await _add();
     },
   );
-
-  /// O apoio do campo diz por que "Incluir" está apagado, quando está: a
-  /// lista cheia, ou o nome que já está nela com outra grafia.
-  String _helper(HouseholdNames names) {
-    if (names.names.length >= HouseholdNames.maxNames) {
-      return 'Cabem ${HouseholdNames.maxNames} nomes. Tire um para incluir '
-          'outro.';
-    }
-    final known = HouseholdNames.accepts(_name.text)
-        ? names.whoIs(_name.text)
-        : null;
-    return known == null
-        ? 'Nome e sobrenome. O banco abrevia e corta, e o Cajui entende.'
-        : 'Já está na lista, como $known.';
-  }
 
   Widget _suggestions(BuildContext context, List<String> names) {
     final theme = CajuiTheme.of(context);
