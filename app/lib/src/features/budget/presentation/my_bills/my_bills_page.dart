@@ -1,12 +1,9 @@
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/budget/application/plan_service.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
+import 'package:cajui/src/features/budget/presentation/my_bills/my_bills_state.dart';
+import 'package:cajui/src/features/budget/presentation/my_bills/my_bills_view_model.dart';
 import 'package:cajui/src/features/budget/presentation/my_bills/widgets/my_bills_rows.dart';
-import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
-import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:design_system/design_system.dart';
-import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,67 +18,57 @@ class MyBillsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final finances = ref.watch(financesProvider);
     final back = context.back;
-    if (finances == null) {
-      return CajuiScreen(
+    return switch (ref.watch(myBillsViewModelProvider)) {
+      MyBillsLoading() => CajuiScreen(
         title: 'Minhas contas',
         onBack: back,
         children: const [CajuiSkeleton(height: 240)],
-      );
-    }
-    return CajuiScreen(
-      title: 'Minhas contas',
-      overline: 'Só mexa no que mudou: o resto o app calcula',
-      onBack: back,
-      // A rolagem em profundidade e a entrada de câmera (ADR-028).
-      depth: true,
-      cinematic: true,
-      children: _rows(context, ref, finances).all(),
+      ),
+      final MyBillsReady ready => CajuiScreen(
+        title: 'Minhas contas',
+        overline: 'Só mexa no que mudou: o resto o app calcula',
+        onBack: back,
+        // A rolagem em profundidade e a entrada de câmera (ADR-028).
+        depth: true,
+        cinematic: true,
+        children: _rows(context, ref, ready).all(),
+      ),
+    };
+  }
+
+  MyBillsRows _rows(BuildContext context, WidgetRef ref, MyBillsReady ready) {
+    final coordinator = context.coordinator(budgetCoordinatorProvider);
+    return MyBillsRows(
+      plan: ready.plan,
+      categories: ready.categories,
+      debts: ready.debts,
+      readOnly: ready.readOnly,
+      titheTitle: ready.titheTitle,
+      onLine: (group, line) => coordinator.openBillLine(group, line: line),
+      onSalary: (salary) => coordinator.openSalary(salary: salary),
+      onVoucher: () => _voucher(coordinator, ref, ready.plan.voucher.cents),
+      onExtra: coordinator.openIncome,
+      onTithe: coordinator.openTithe,
     );
   }
 
-  MyBillsRows _rows(BuildContext context, WidgetRef ref, Finances finances) =>
-      MyBillsRows(
-        plan: finances.plan,
-        categories: finances.categories,
-        debts: finances.openDebtsOn(ref.watch(todayProvider)),
-        readOnly: !ref.watch(ledgerUplinkProvider).isPaired,
-        onLine: (group, line) => context
-            .coordinator(budgetCoordinatorProvider)
-            .openBillLine(group, line: line),
-        onSalary: (salary) => context
-            .coordinator(budgetCoordinatorProvider)
-            .openSalary(salary: salary),
-        onVoucher: () => _voucher(context, ref, finances.plan),
-        onExtra: () =>
-            context.coordinator(budgetCoordinatorProvider).openIncome(),
-        onTithe: () =>
-            context.coordinator(budgetCoordinatorProvider).openTithe(),
-      );
-
   /// O vale que entra por mês: um valor só, na tela de valor de sempre.
   static Future<void> _voucher(
-    BuildContext context,
+    BudgetCoordinator coordinator,
     WidgetRef ref,
-    BudgetPlan plan,
+    int currentCents,
   ) async {
-    final cents = await context
-        .coordinator(budgetCoordinatorProvider)
-        .askAmount(
-          title: 'Vale alimentação',
-          label: 'Quanto entra por mês',
-          explanation:
-              'O vale não é dinheiro: só compra comida. Ele paga o mercado até '
-              'o que entra por mês.',
-          initialCents: plan.voucher.cents,
-        );
+    final viewModel = ref.read(myBillsViewModelProvider.notifier);
+    final cents = await coordinator.askAmount(
+      title: 'Vale alimentação',
+      label: 'Quanto entra por mês',
+      explanation:
+          'O vale não é dinheiro: só compra comida. Ele paga o mercado até '
+          'o que entra por mês.',
+      initialCents: currentCents,
+    );
     if (cents == null) return;
-    // Relido depois da espera: o outro aparelho pode ter salvo o plano
-    // enquanto a tela de valor estava aberta.
-    final current = ref.read(financesProvider)?.plan ?? plan;
-    await ref
-        .read(planServiceProvider)
-        .define(current.copyWith(voucher: Money.fromCents(cents)));
+    await viewModel.setVoucher(cents);
   }
 }

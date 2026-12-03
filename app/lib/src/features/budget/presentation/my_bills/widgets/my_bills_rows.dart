@@ -1,4 +1,3 @@
-import 'package:cajui/src/features/budget/presentation/tithe/tithe_page.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -14,6 +13,7 @@ final class MyBillsRows {
     required this.categories,
     required this.debts,
     required this.readOnly,
+    required this.titheTitle,
     required this.onLine,
     required this.onSalary,
     required this.onVoucher,
@@ -32,6 +32,9 @@ final class MyBillsRows {
 
   /// Consulta pela web: mostra, sem abrir nada.
   final bool readOnly;
+
+  /// A frase do dízimo, já pronta: "Não pago dízimo", "10% da renda…".
+  final String titheTitle;
 
   /// Abre uma linha do grupo; `null` cria uma nova.
   final void Function(LineGroup group, BudgetLine? line) onLine;
@@ -58,13 +61,7 @@ final class MyBillsRows {
     ..._group('Dia a dia', LineGroup.dayToDay),
     ..._installments(),
     const CajuiSectionTitle('Dízimo'),
-    _row(
-      title: plan.titheBasisPoints == 0
-          ? 'Não pago dízimo'
-          : '${TithePage.labelOf(plan.titheBasisPoints)} da renda em dinheiro',
-      subtitle: 'Toque para mudar',
-      onPressed: onTithe,
-    ),
+    _row(title: titheTitle, subtitle: 'Toque para mudar', onPressed: onTithe),
   ];
 
   List<Widget> _comesIn() => [

@@ -1,11 +1,12 @@
+import 'dart:async';
+
 import 'package:cajui/src/core/appearance/block_badge.dart';
 import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
+import 'package:cajui/src/features/budget/presentation/month/month_state.dart';
+import 'package:cajui/src/features/budget/presentation/month/month_view_model.dart';
 import 'package:cajui/src/features/budget/presentation/month/widgets/month_ring.dart';
 import 'package:cajui/src/features/budget/presentation/month/widgets/month_timeline.dart';
-import 'package:cajui/src/features/export/application/export_month.dart';
-import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -21,55 +22,51 @@ class MonthPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final view = ref.watch(homeViewProvider);
-    final finances = ref.watch(financesProvider);
     final back = context.back;
-    if (view == null || finances == null) {
-      return CajuiScreen(
+    return switch (ref.watch(monthViewModelProvider)) {
+      MonthLoading() => CajuiScreen(
         title: 'Meu mês',
         onBack: back,
         children: const [CajuiSkeleton(height: 240)],
-      );
-    }
-    final budget = view.budget;
-    return CajuiScreen(
-      title: 'Meu mês',
-      overline: DateLabels.month(budget.month),
-      onBack: back,
-      // A rolagem em profundidade, sem a entrada de câmera: aqui quem chega
-      // é o número que voa do Início, e a pose de chegada deformava o
-      // destino do voo — ele pousava 14% menor e dava um salto (ADR-028).
-      depth: true,
-      footer: _export(ref, budget.month),
-      children: [
-        ?_headline(budget),
-        ..._comesIn(budget, finances.plan),
-        ..._where(budget, finances.categories),
-        ..._goesOut(budget, finances.categories),
-        ..._closes(budget),
-      ],
-    );
+      ),
+      final MonthReady ready => CajuiScreen(
+        title: 'Meu mês',
+        overline: DateLabels.month(ready.budget.month),
+        onBack: back,
+        // A rolagem em profundidade, sem a entrada de câmera: aqui quem
+        // chega é o número que voa do Início, e a pose de chegada deformava
+        // o destino do voo — ele pousava 14% menor e dava um salto
+        // (ADR-028).
+        depth: true,
+        footer: _export(ref),
+        children: [
+          ?_headline(ready.budget),
+          ..._comesIn(ready),
+          ..._where(ready),
+          ..._goesOut(ready.budget, ready.categories),
+          ..._closes(ready.budget),
+        ],
+      ),
+    };
   }
 
   /// Para onde foi — o anel; sem nada saindo, não há o que mostrar — e os
   /// vencimentos do mês.
-  static List<Widget> _where(
-    MonthBudget budget,
-    Map<String, Category> categories,
-  ) => [
-    if (budget.totalOut.isPositive)
-      MonthRing(budget: budget, categories: categories),
-    MonthTimeline(month: budget.month),
+  static List<Widget> _where(MonthReady ready) => [
+    if (ready.budget.totalOut.isPositive)
+      MonthRing(budget: ready.budget, categories: ready.categories),
+    MonthTimeline(bills: ready.bills, today: ready.today),
   ];
 
   /// Levar o mês para planilha (RN-1090): a garantia de que os números
   /// nunca ficam presos no app — o dono veio de uma planilha.
-  static Widget _export(WidgetRef ref, BudgetMonth month) => CajuiButton(
+  static Widget _export(WidgetRef ref) => CajuiButton(
     label: 'Levar para planilha',
     icon: CajuiIconData.share,
     variant: CajuiButtonVariant.secondary,
     expand: true,
-    onPressed: () => ref.read(exportMonthProvider).call(month),
+    onPressed: () =>
+        unawaited(ref.read(monthViewModelProvider.notifier).export()),
   );
 
   /// A etiqueta do número do mês: o do Início voa até aqui (escolha 3 do
@@ -110,19 +107,12 @@ class MonthPage extends ConsumerWidget {
     trailing: CajuiAmountText(amount.cents),
   );
 
-  static List<Widget> _comesIn(MonthBudget budget, BudgetPlan plan) => [
+  static List<Widget> _comesIn(MonthReady ready) => [
     const CajuiSectionTitle('Renda do mês'),
-    _row(
-      'Dinheiro',
-      budget.cashIncome,
-      subtitle: plan.salaries.isEmpty
-          ? 'Entradas do mês'
-          : '${plan.salaries.map((salary) => salary.name).join(', ')} '
-                'e extras · é este que paga as contas',
-    ),
+    _row('Dinheiro', ready.budget.cashIncome, subtitle: ready.cashSubtitle),
     _row(
       'Vale alimentação',
-      budget.voucher,
+      ready.budget.voucher,
       subtitle: 'Não é dinheiro: só compra comida',
     ),
   ];

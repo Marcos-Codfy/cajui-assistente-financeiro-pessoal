@@ -27,6 +27,15 @@ class PlanService {
         .append(BudgetDefined(plan.savedAt(_after(known))));
   }
 
+  /// Salva o plano em vigor depois de passar por [edit]. O plano é lido do
+  /// livro na hora de gravar, e não quando a tela abriu: o outro aparelho
+  /// pode ter salvo outra mudança enquanto a pessoa preenchia, e partir do
+  /// plano velho a desfaria.
+  Future<void> change(BudgetPlan Function(BudgetPlan plan) edit) async {
+    final book = await ref.read(ledgerProvider.future);
+    await define(edit(BookFinances.of(book).plan));
+  }
+
   /// Decide que as dívidas se quitam na ordem [ids].
   Future<void> orderDebts(List<String> ids) async {
     final book = await ref.read(ledgerProvider.future);
