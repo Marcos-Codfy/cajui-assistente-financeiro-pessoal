@@ -1,5 +1,5 @@
 import 'package:api_contract/api_contract.dart';
-import 'package:cajui/src/features/statements/presentation/statement_endings.dart';
+import 'package:cajui/src/features/statements/presentation/shared/statement_endings.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 

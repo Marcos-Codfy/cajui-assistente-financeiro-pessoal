@@ -602,6 +602,7 @@ O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai n
 | 2026-09-20 | Especificação aprovada: 345 regras, 65 casos de uso, 134 requisitos não-funcionais | PR #3, `cba661f` |
 | 2026-09-20 | Design system aprovado: pacote `packages/design_system`, gallery com 62 estados de tela, catálogo de 45 erros, `docs/design/`, verificador de tamanho | PR #4, `42f65ab` |
 | 2026-09-20 | Arquitetura aprovada: C4, 16 ADRs, spike da web (Lighthouse 100/100/81) e spike do servidor (arm64 em 6 s) | PR #5, `d51a0dd` |
+| 2026-12-03 | `presentation` de cada feature organizada por tela: View, ViewModel e estado na pasta da tela, componentes em `widgets/` e os compartilhados em `shared/` (ADR-033). Só mudança de lugar: 640 testes do app passando. **Não conferido no navegador nem no aparelho.** | branch `refactor/presentation-by-scene` |
 
 Onde está cada coisa: design system em [docs/design/](docs/design/README.md) · arquitetura em [docs/architecture/](docs/architecture/README.md) · erros em [docs/spec/error-catalog.md](docs/spec/error-catalog.md).
 

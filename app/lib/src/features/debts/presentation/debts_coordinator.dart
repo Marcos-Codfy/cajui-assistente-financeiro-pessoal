@@ -1,8 +1,8 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
-import 'package:cajui/src/features/debts/presentation/debt_detail_page.dart';
-import 'package:cajui/src/features/debts/presentation/debt_form_page.dart';
-import 'package:cajui/src/features/debts/presentation/debts_page.dart';
+import 'package:cajui/src/features/debts/presentation/debt_detail/debt_detail_page.dart';
+import 'package:cajui/src/features/debts/presentation/debt_form/debt_form_page.dart';
+import 'package:cajui/src/features/debts/presentation/debts/debts_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Para onde levam as telas das dívidas (ADR-031).

@@ -1,14 +1,14 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
-import 'package:cajui/src/features/budget/presentation/amount_page.dart';
-import 'package:cajui/src/features/budget/presentation/bill_line_page.dart';
-import 'package:cajui/src/features/budget/presentation/income_page.dart';
-import 'package:cajui/src/features/budget/presentation/month_history_page.dart';
-import 'package:cajui/src/features/budget/presentation/month_page.dart';
-import 'package:cajui/src/features/budget/presentation/my_bills_page.dart';
-import 'package:cajui/src/features/budget/presentation/salary_page.dart';
-import 'package:cajui/src/features/budget/presentation/tithe_page.dart';
-import 'package:cajui/src/features/budget/presentation/voucher_page.dart';
+import 'package:cajui/src/features/budget/presentation/amount/amount_page.dart';
+import 'package:cajui/src/features/budget/presentation/bill_line/bill_line_page.dart';
+import 'package:cajui/src/features/budget/presentation/income/income_page.dart';
+import 'package:cajui/src/features/budget/presentation/month/month_page.dart';
+import 'package:cajui/src/features/budget/presentation/month_history/month_history_page.dart';
+import 'package:cajui/src/features/budget/presentation/my_bills/my_bills_page.dart';
+import 'package:cajui/src/features/budget/presentation/salary/salary_page.dart';
+import 'package:cajui/src/features/budget/presentation/tithe/tithe_page.dart';
+import 'package:cajui/src/features/budget/presentation/voucher/voucher_page.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

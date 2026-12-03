@@ -1,7 +1,7 @@
 import 'package:cajui/src/app/cajui_app.dart';
 import 'package:cajui/src/app/home_tab.dart';
 import 'package:cajui/src/app/home_tab_controller.dart';
-import 'package:cajui/src/features/budget/presentation/my_bills_page.dart';
+import 'package:cajui/src/features/budget/presentation/my_bills/my_bills_page.dart';
 import 'package:cajui/src/features/home_widget/presentation/widget_arrival.dart';
 import 'package:cajui/src/features/notifications/application/notification_providers.dart';
 import 'package:design_system/design_system.dart';

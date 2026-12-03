@@ -1,6 +1,6 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
-import 'package:cajui/src/features/receipts/presentation/read_text_page.dart';
+import 'package:cajui/src/features/receipts/presentation/read_text/read_text_page.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

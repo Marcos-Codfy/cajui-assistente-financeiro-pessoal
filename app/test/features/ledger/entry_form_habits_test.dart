@@ -1,7 +1,7 @@
 import 'package:cajui/src/features/ledger/application/frequent_spends.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
-import 'package:cajui/src/features/ledger/presentation/entry_form_state.dart';
-import 'package:cajui/src/features/ledger/presentation/entry_form_view_model.dart';
+import 'package:cajui/src/features/ledger/presentation/entry_form/entry_form_state.dart';
+import 'package:cajui/src/features/ledger/presentation/entry_form/entry_form_view_model.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

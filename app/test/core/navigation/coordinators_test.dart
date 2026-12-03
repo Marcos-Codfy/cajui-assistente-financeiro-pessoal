@@ -1,17 +1,17 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
-import 'package:cajui/src/features/budget/presentation/amount_page.dart';
+import 'package:cajui/src/features/budget/presentation/amount/amount_page.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
-import 'package:cajui/src/features/budget/presentation/month_page.dart';
+import 'package:cajui/src/features/budget/presentation/month/month_page.dart';
+import 'package:cajui/src/features/cards/presentation/cards/cards_page.dart';
 import 'package:cajui/src/features/cards/presentation/cards_coordinator.dart';
-import 'package:cajui/src/features/cards/presentation/cards_page.dart';
-import 'package:cajui/src/features/debts/presentation/debt_detail_page.dart';
+import 'package:cajui/src/features/debts/presentation/debt_detail/debt_detail_page.dart';
 import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
-import 'package:cajui/src/features/ledger/presentation/entry_detail_page.dart';
-import 'package:cajui/src/features/ledger/presentation/entry_form_page.dart';
+import 'package:cajui/src/features/ledger/presentation/entry_detail/entry_detail_page.dart';
+import 'package:cajui/src/features/ledger/presentation/entry_form/entry_form_page.dart';
 import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
-import 'package:cajui/src/features/ledger/presentation/option_picker_page.dart';
+import 'package:cajui/src/features/ledger/presentation/option_picker/option_picker_page.dart';
+import 'package:cajui/src/features/settings/presentation/settings/settings_page.dart';
 import 'package:cajui/src/features/settings/presentation/settings_coordinator.dart';
-import 'package:cajui/src/features/settings/presentation/settings_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -8,7 +8,7 @@ Como o Cajui é construído, e **por quê**. A especificação ([`docs/spec/`](.
 |---|---|
 | [c4.md](c4.md) | Que partes existem, quem fala com quem, e onde ficam as fronteiras de confiança |
 | [spikes/](spikes/) | O que foi **medido** antes de decidir |
-| [adr/](adr/) | As 32 decisões, cada uma com contexto, alternativas e consequências |
+| [adr/](adr/) | As 33 decisões, cada uma com contexto, alternativas e consequências |
 | [desvios-do-plano.md](desvios-do-plano.md) | Onde a execução se afastou do plano de 19/09, uma a uma, e o que o app **não** faz hoje |
 
 ## A arquitetura em um parágrafo
@@ -64,6 +64,7 @@ Arquitetura limpa, organizada por feature, em quatro camadas — `domain`, `appl
 | [030](adr/ADR-030-extrato-pela-juju.md) | Extrato pela Juju: a IA lê uma página por pedido e o app conversa; o celular resolve cada linha (marca, memória, data, chave pelo conteúdo); memória como fato sincronizado; entrada desfeita | aceita |
 | [031](adr/ADR-031-navegacao-com-coordinator.md) | Navegação com Coordinator: uma porta `SceneNavigator`, um coordinator por feature que decide qual cena abrir e com que dados, e ViewModel que nunca navega | aceita |
 | [032](adr/ADR-032-injecao-e-factory-de-cena.md) | Injeção com Riverpod e o papel da factory de cena dividido entre o coordinator (monta a tela) e o provider do ViewModel (entrega as dependências) | aceita |
+| [033](adr/ADR-033-pasta-por-tela.md) | Uma pasta por tela dentro de `presentation`: View, ViewModel e estado juntos, componentes da tela em `widgets/`, os compartilhados em `shared/` | aceita |
 
 As 16 foram aceitas em 2026-09-20, no checkpoint da Fase 4. Toda ADR nasce como *proposta* e vira *aceita* num checkpoint. Decisão que mudar depois ganha ADR nova, que substitui a antiga — a antiga não é apagada.
 

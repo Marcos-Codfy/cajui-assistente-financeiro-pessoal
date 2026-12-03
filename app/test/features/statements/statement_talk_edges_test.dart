@@ -1,8 +1,8 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/receipts/application/receipt_providers.dart';
-import 'package:cajui/src/features/statements/presentation/statement_talk_state.dart';
-import 'package:cajui/src/features/statements/presentation/statement_talk_view_model.dart';
+import 'package:cajui/src/features/statements/presentation/statement_talk/statement_talk_state.dart';
+import 'package:cajui/src/features/statements/presentation/statement_talk/statement_talk_view_model.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 

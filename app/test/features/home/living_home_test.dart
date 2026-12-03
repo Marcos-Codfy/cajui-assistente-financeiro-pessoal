@@ -1,7 +1,7 @@
 import 'package:cajui/src/app/cajui_app.dart';
 import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/storage/memory_event_store.dart';
-import 'package:cajui/src/features/home/presentation/month_celebration.dart';
+import 'package:cajui/src/features/home/presentation/home/widgets/month_celebration.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';

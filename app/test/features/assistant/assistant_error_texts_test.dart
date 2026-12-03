@@ -1,5 +1,5 @@
 import 'package:api_contract/api_contract.dart';
-import 'package:cajui/src/features/assistant/presentation/assistant_reply_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Nenhum código do catálogo pode derrubar a tela que deveria contá-lo.
