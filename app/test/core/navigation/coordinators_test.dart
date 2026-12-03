@@ -9,7 +9,7 @@ import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_detail/entry_detail_page.dart';
 import 'package:cajui/src/features/ledger/presentation/entry_form/entry_form_page.dart';
 import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
-import 'package:cajui/src/features/ledger/presentation/option_picker/option_picker_page.dart';
+import 'package:cajui/src/features/ledger/presentation/shared/option_picker_page.dart';
 import 'package:cajui/src/features/settings/presentation/settings/settings_page.dart';
 import 'package:cajui/src/features/settings/presentation/settings_coordinator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
