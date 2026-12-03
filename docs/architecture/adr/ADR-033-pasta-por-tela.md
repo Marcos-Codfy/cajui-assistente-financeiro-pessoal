@@ -25,6 +25,7 @@ presentation/
 
 - Um componente vai para `widgets/` de uma tela quando só aquela tela o usa. Se duas telas ou outra feature o usam, vai para `shared/`.
 - Features que não têm tela própria (só uma linha de ajuste ou um componente da Home, como `notifications` e `reminders`) continuam com os arquivos direto em `presentation/`.
+- **Toda tela tem as três peças.** O verificador (`tool/code_metrics`, regra `mvvm`) reprova o `<tela>_page.dart` que não importa o `<tela>_view_model.dart` da mesma pasta. A View não lê a camada `application` nem chama serviço: só desenha o estado e repassa o toque ao ViewModel.
 - Os testes continuam em `app/test/features/<feature>/`, sem subpastas.
 
 ## Consequências

@@ -2,6 +2,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/source/line_info.dart';
 import 'package:code_metrics/src/layer_rules.dart';
+import 'package:code_metrics/src/mvvm_rule.dart';
 import 'package:code_metrics/src/raw_style_visitor.dart';
 import 'package:code_metrics/src/todo_finder.dart';
 import 'package:code_metrics/src/violation.dart';
@@ -26,6 +27,7 @@ class ArchitectureChecker {
       if (LayerRules.ownsNoAppearance(path))
         ..._rawStyle(path, parsed.unit, parsed.lineInfo),
       ..._orphanTodos(path, parsed.unit, parsed.lineInfo),
+      ...MvvmRule.check(path, parsed.unit),
     ];
   }
 
