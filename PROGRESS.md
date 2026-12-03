@@ -603,6 +603,7 @@ O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai n
 | 2026-09-20 | Design system aprovado: pacote `packages/design_system`, gallery com 62 estados de tela, catálogo de 45 erros, `docs/design/`, verificador de tamanho | PR #4, `42f65ab` |
 | 2026-09-20 | Arquitetura aprovada: C4, 16 ADRs, spike da web (Lighthouse 100/100/81) e spike do servidor (arm64 em 6 s) | PR #5, `d51a0dd` |
 | 2026-12-03 | `presentation` de cada feature organizada por tela: View, ViewModel e estado na pasta da tela, componentes em `widgets/` e os compartilhados em `shared/` (ADR-033). Só mudança de lugar: 640 testes do app passando. **Não conferido no navegador nem no aparelho.** | branch `refactor/presentation-by-scene` |
+| 2026-12-03 | MVVM em todas as telas: as 25 que liam a `application` direto ganharam ViewModel e estado próprios (#9 orçamento, #10 cartões, dívidas, Início e lançamentos, #11 chave, comprovantes e ajustes), com testes de cada ViewModel; o verificador passou a reprovar tela sem ViewModel (#12). Trava de toque duplo nova em salário, linha de conta, cancelamento, estorno, renda e nomes da casa. 759 testes no app. **Não conferido no navegador nem no aparelho.** | PRs #9–#12 |
 
 Onde está cada coisa: design system em [docs/design/](docs/design/README.md) · arquitetura em [docs/architecture/](docs/architecture/README.md) · erros em [docs/spec/error-catalog.md](docs/spec/error-catalog.md).
 
