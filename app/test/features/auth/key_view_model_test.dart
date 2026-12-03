@@ -1,7 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/auth/application/code_exchange.dart';
-import 'package:cajui/src/features/auth/presentation/key_state.dart';
-import 'package:cajui/src/features/auth/presentation/key_view_model.dart';
+import 'package:cajui/src/features/auth/presentation/key/key_state.dart';
+import 'package:cajui/src/features/auth/presentation/key/key_view_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

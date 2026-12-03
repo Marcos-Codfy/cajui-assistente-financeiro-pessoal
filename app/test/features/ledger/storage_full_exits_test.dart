@@ -1,7 +1,7 @@
 import 'package:cajui/src/core/device/storage_settings.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/ledger/application/ledger_journal.dart';
-import 'package:cajui/src/features/ledger/presentation/entries_page.dart';
+import 'package:cajui/src/features/ledger/presentation/entries/entries_page.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

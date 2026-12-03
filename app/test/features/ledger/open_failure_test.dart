@@ -3,7 +3,7 @@ import 'package:cajui/src/core/errors/open_failure.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/ledger/application/ledger_journal.dart';
-import 'package:cajui/src/features/ledger/presentation/entries_state.dart';
+import 'package:cajui/src/features/ledger/presentation/entries/entries_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:persistence/persistence.dart';

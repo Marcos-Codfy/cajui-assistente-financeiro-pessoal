@@ -1,9 +1,9 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
-import 'package:cajui/src/features/auth/presentation/household_key_page.dart';
-import 'package:cajui/src/features/settings/presentation/help_page.dart';
-import 'package:cajui/src/features/settings/presentation/household_names_page.dart';
-import 'package:cajui/src/features/settings/presentation/settings_page.dart';
+import 'package:cajui/src/features/auth/presentation/household_key/household_key_page.dart';
+import 'package:cajui/src/features/settings/presentation/help/help_page.dart';
+import 'package:cajui/src/features/settings/presentation/household_names/household_names_page.dart';
+import 'package:cajui/src/features/settings/presentation/settings/settings_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Para onde levam os Ajustes (ADR-031).

@@ -109,7 +109,7 @@ O Cajui também é o meu trabalho de Dispositivos Móveis II. A regra foi **um p
 
 | Pergunta / entrega   | No Cajui                                                                                                                   |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Uma tela             | MVVM: a tela só desenha e o `Notifier` decide ([exemplo](app/lib/src/features/ledger/presentation/entries_view_model.dart)) |
+| Uma tela             | MVVM: a tela só desenha e o `Notifier` decide; cada tela tem a sua pasta ([exemplo](app/lib/src/features/ledger/presentation/entries), [ADR-033](docs/architecture/adr/ADR-033-pasta-por-tela.md)) |
 | O app inteiro        | Camadas, travadas por um [verificador próprio](tool/code_metrics) que roda a cada commit                                   |
 | Navegação            | Coordinator por feature ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md))                            |
 | Dependências         | Injeção com Riverpod num único [`composition.dart`](app/lib/src/app/composition.dart)                                      |

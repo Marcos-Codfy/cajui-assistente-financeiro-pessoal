@@ -6,7 +6,7 @@ import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/ledger/application/ledger_journal.dart';
 import 'package:cajui/src/features/ledger/application/server_head.dart';
 import 'package:cajui/src/features/ledger/infrastructure/no_ledger_uplink.dart';
-import 'package:cajui/src/features/ledger/presentation/sync_on_resume.dart';
+import 'package:cajui/src/features/ledger/presentation/shared/sync_on_resume.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

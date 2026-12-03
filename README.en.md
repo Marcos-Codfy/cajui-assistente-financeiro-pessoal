@@ -108,7 +108,7 @@ Cajui is also my Mobile Devices II course project. The rule was **one pattern pe
 
 | Question / deliverable | In Cajui                                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| One screen             | MVVM: the screen only draws and the `Notifier` decides ([example](app/lib/src/features/ledger/presentation/entries_view_model.dart)) |
+| One screen             | MVVM: the screen only draws and the `Notifier` decides; each screen has its own folder ([example](app/lib/src/features/ledger/presentation/entries), [ADR-033](docs/architecture/adr/ADR-033-pasta-por-tela.md)) |
 | The whole app          | Layers, locked by a [custom checker](tool/code_metrics) that runs on every commit                                         |
 | Navigation             | One Coordinator per feature ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md))                      |
 | Dependencies           | Riverpod injection in a single [`composition.dart`](app/lib/src/app/composition.dart)                                    |

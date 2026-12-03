@@ -1,6 +1,6 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
-import 'package:cajui/src/features/review/presentation/review_page.dart';
+import 'package:cajui/src/features/review/presentation/review/review_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Para onde leva a revisão da semana (ADR-031).

@@ -1,8 +1,8 @@
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/receipts/application/read_outcome.dart';
 import 'package:cajui/src/features/receipts/application/shared_item.dart';
-import 'package:cajui/src/features/receipts/presentation/capture_state.dart';
-import 'package:cajui/src/features/receipts/presentation/capture_view_model.dart';
+import 'package:cajui/src/features/receipts/presentation/capture/capture_state.dart';
+import 'package:cajui/src/features/receipts/presentation/capture/capture_view_model.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

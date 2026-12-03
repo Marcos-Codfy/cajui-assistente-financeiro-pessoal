@@ -1,5 +1,5 @@
-import 'package:cajui/src/features/debts/presentation/debt_form_state.dart';
-import 'package:cajui/src/features/debts/presentation/debt_form_view_model.dart';
+import 'package:cajui/src/features/debts/presentation/debt_form/debt_form_state.dart';
+import 'package:cajui/src/features/debts/presentation/debt_form/debt_form_view_model.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

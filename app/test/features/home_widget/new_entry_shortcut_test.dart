@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:cajui/src/app/cajui_app.dart';
 import 'package:cajui/src/features/home_widget/presentation/new_entry_shortcut.dart';
-import 'package:cajui/src/features/ledger/presentation/entry_form_page.dart';
+import 'package:cajui/src/features/ledger/presentation/entry_form/entry_form_page.dart';
 import 'package:cajui/src/features/notifications/application/notification_providers.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';

@@ -1,4 +1,4 @@
-import 'package:cajui/src/features/home/presentation/sync_badge.dart';
+import 'package:cajui/src/features/home/presentation/home/widgets/sync_badge.dart';
 import 'package:cajui/src/features/ledger/application/sync_status.dart';
 import 'package:cajui/src/features/ledger/application/sync_status_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -587,6 +587,11 @@ O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai n
 - **Validado no S22 em 02/11:** gasto de R$ 83 no vale (supermercado do bairro) lançado pela Juju, uma vez só, chegou ao servidor na hora; a aba de Cartões mostra as contas do mês no cartão.
 - **Não validado:** o estado compartilhado dos formulários de cartão e de dívida (provider global, sem `family`) pode, reabrindo a tela durante a animação de saída, herdar o "salvo" da anterior e fechar duas telas (BL-125). Raro; não corrigido.
 
+### 01/12/2026 — número do widget para o launcher do dono
+
+- [x] **`LauncherSnapshotProvider`** (só de leitura, authority `${applicationId}.launcher`, URI `.../snapshot`): entrega ao `dev.marcos.launcher` o mesmo que o widget grande mostra (rótulo, valor, legenda, `current`, `hidden`, `saved_at`, só a próxima conta, revisões e vale). Outro pacote recebe `null`; sem retrato, cursor vazio. `HomeWidget.refresh` passou a chamar `notifyChange`, então publicar, alternar o olho, reiniciar e o alarme de domingo avisam o launcher. Widget sem mudança. Primeiros testes de unidade da parte nativa (JUnit). **Não validado no aparelho** com o launcher.
+- Instalado no S22 por cima (versionCode 481826); o `dumpsys` mostra o provedor e o shell recebe "No result found", como esperado. O demo do S22 está assinado pela chave de depuração do outro PC e não atualizou. Mergeado na `main` local (squash), sem push. **APK para o Poco não gerado:** o projeto não tem chave de release — o release é assinado com a chave de depuração de cada PC — e o pedido era não usar a de depuração se o Poco tivesse outra.
+
 ## Feito
 
 | Data | Entrega | Referência |
@@ -597,6 +602,7 @@ O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai n
 | 2026-09-20 | Especificação aprovada: 345 regras, 65 casos de uso, 134 requisitos não-funcionais | PR #3, `cba661f` |
 | 2026-09-20 | Design system aprovado: pacote `packages/design_system`, gallery com 62 estados de tela, catálogo de 45 erros, `docs/design/`, verificador de tamanho | PR #4, `42f65ab` |
 | 2026-09-20 | Arquitetura aprovada: C4, 16 ADRs, spike da web (Lighthouse 100/100/81) e spike do servidor (arm64 em 6 s) | PR #5, `d51a0dd` |
+| 2026-12-03 | `presentation` de cada feature organizada por tela: View, ViewModel e estado na pasta da tela, componentes em `widgets/` e os compartilhados em `shared/` (ADR-033). Só mudança de lugar: 640 testes do app passando. **Não conferido no navegador nem no aparelho.** | branch `refactor/presentation-by-scene` |
 
 Onde está cada coisa: design system em [docs/design/](docs/design/README.md) · arquitetura em [docs/architecture/](docs/architecture/README.md) · erros em [docs/spec/error-catalog.md](docs/spec/error-catalog.md).
 

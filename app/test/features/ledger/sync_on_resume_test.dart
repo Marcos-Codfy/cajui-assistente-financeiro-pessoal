@@ -1,4 +1,4 @@
-import 'package:cajui/src/features/ledger/presentation/sync_on_resume.dart';
+import 'package:cajui/src/features/ledger/presentation/shared/sync_on_resume.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

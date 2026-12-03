@@ -1,8 +1,8 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
-import 'package:cajui/src/features/cards/presentation/card_form_page.dart';
-import 'package:cajui/src/features/cards/presentation/cards_page.dart';
-import 'package:cajui/src/features/cards/presentation/statement_page.dart';
+import 'package:cajui/src/features/cards/presentation/card_form/card_form_page.dart';
+import 'package:cajui/src/features/cards/presentation/cards/cards_page.dart';
+import 'package:cajui/src/features/cards/presentation/statement/statement_page.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
