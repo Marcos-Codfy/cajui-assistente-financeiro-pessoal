@@ -1,20 +1,18 @@
+import 'dart:async';
+
 import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/budget/application/plan_service.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
-import 'package:cajui/src/features/export/application/export_month.dart';
-import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:cajui/src/features/home/presentation/home/home_state.dart';
+import 'package:cajui/src/features/home/presentation/home/home_view_model.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_actions.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_cards.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_links.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_setup_card.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/month_celebration.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/sync_badge.dart';
-import 'package:cajui/src/features/home/presentation/web_empty/web_empty_state.dart';
+import 'package:cajui/src/features/home/presentation/home/widgets/web_empty_view.dart';
 import 'package:cajui/src/features/home_widget/presentation/widget_arrival.dart';
-import 'package:cajui/src/features/ledger/application/sync_now.dart';
 import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
 import 'package:cajui/src/features/receipts/presentation/shared/capture_tools.dart';
 import 'package:cajui/src/features/settings/presentation/settings_coordinator.dart';
@@ -33,7 +31,8 @@ class HomePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(homeStateProvider);
+    final state = ref.watch(homeViewModelProvider);
+    final model = ref.read(homeViewModelProvider.notifier);
     return switch (state) {
       HomeLoading() => const CajuiScreen(
         title: 'Painel',
@@ -48,12 +47,12 @@ class HomePage extends ConsumerWidget {
       HomeFirstUse() => CajuiScreen(
         title: 'Painel',
         trailing: _tools(context, readOnly: true),
-        children: const [WebEmptyState()],
+        children: [WebEmptyView(onReload: model.reload)],
       ),
       // Do topo, puxar para baixo força a sincronização (16/10/2026).
-      HomeReady(:final view) => CajuiPullToRefresh(
-        onRefresh: () => ref.read(syncNowProvider)(),
-        child: _ready(context, ref, state, view),
+      HomeReady() => CajuiPullToRefresh(
+        onRefresh: model.refresh,
+        child: _ready(context, ref, model, state),
       ),
     };
   }
@@ -63,13 +62,13 @@ class HomePage extends ConsumerWidget {
   Widget _cards(
     BuildContext context,
     WidgetRef ref,
-    HomeView view, {
+    HomeReady state, {
     required bool visible,
   }) => CajuiGlassArrival(
     arrival: ref.watch(widgetArrivalProvider),
     child: HomeCards.of(
-      view,
-      party: _party(ref, view, visible: visible),
+      state.view,
+      party: _party(ref, state, visible: visible),
       onExplain: () =>
           context.coordinator(budgetCoordinatorProvider).openMonth(),
     ),
@@ -78,13 +77,10 @@ class HomePage extends ConsumerWidget {
   Widget _ready(
     BuildContext context,
     WidgetRef ref,
+    HomeViewModel model,
     HomeReady state,
-    HomeView view,
   ) {
-    final month = DateLabels.month(view.budget.month).split(' ').first;
-    // O Início fica montado por baixo da conversa e das telas abertas por
-    // cima: só à vista ele faz festa.
-    final visible = TickerMode.valuesOf(context).enabled;
+    final month = DateLabels.month(state.view.budget.month).split(' ').first;
     // A rolagem em profundidade e o travelling de câmera na entrada (pedido
     // do dono: "3d scrolling com animações cinematográficas"). A chave é o
     // mês: a entrada roda de novo quando ele vira, e não a cada lançamento.
@@ -94,36 +90,51 @@ class HomePage extends ConsumerWidget {
       footer: state.readOnly ? null : const HomeActions(),
       depth: true,
       cinematic: true,
-      replayKey: view.budget.month,
-      children: [
-        if (!state.readOnly) const SyncBadge(),
-        ..._notice(context, ref, state),
-        _cards(context, ref, view, visible: visible),
-        const SizedBox(height: CajuiSpacing.xl),
-        if (!state.readOnly) const HomeSetupCard(),
-        ..._links(context, ref, view),
-      ],
+      replayKey: state.view.budget.month,
+      children: _children(context, ref, model, state),
     );
   }
 
-  /// As portas do Início, com a planilha do mês que o Início abre.
-  static List<Widget> _links(
+  List<Widget> _children(
     BuildContext context,
     WidgetRef ref,
-    HomeView view,
-  ) => HomeLinks.of(
-    context,
-    view,
-    export: () => ref.read(exportMonthProvider).call(view.budget.month),
+    HomeViewModel model,
+    HomeReady state,
+  ) {
+    final month = state.view.budget.month;
+    // O Início fica montado por baixo da conversa e das telas abertas por
+    // cima: só à vista ele faz festa.
+    final visible = TickerMode.valuesOf(context).enabled;
+    return [
+      if (state.sync case final sync?)
+        SyncBadge(status: sync.status, now: sync.now, onSync: model.syncNow),
+      ..._notice(context, model, state),
+      _cards(context, ref, state, visible: visible),
+      const SizedBox(height: CajuiSpacing.xl),
+      if (!state.readOnly) _setup(model, state),
+      ...HomeLinks.of(
+        context,
+        state.view,
+        export: () => unawaited(model.exportMonth(month)),
+      ),
+    ];
+  }
+
+  /// "Primeiros passos": os passos vêm do estado, as ações do ViewModel.
+  static Widget _setup(HomeViewModel model, HomeReady state) => HomeSetupCard(
+    steps: state.setupSteps,
+    onDismiss: model.dismissSetup,
+    onPinWidget: model.pinWidget,
+    onReturn: model.recheckSetup,
   );
 
   /// Se o mês no verde está em festa; a primeira vez é anotada, para não
   /// repetir na próxima abertura (escolha 5 do dono).
-  static bool _party(WidgetRef ref, HomeView view, {required bool visible}) {
-    final month = view.budget.month;
+  static bool _party(WidgetRef ref, HomeReady state, {required bool visible}) {
+    final month = state.view.budget.month;
     final celebration = ref.watch(monthCelebrationProvider);
     final party =
-        view.budget.closes && celebration.party(month, visible: visible);
+        state.view.budget.closes && celebration.party(month, visible: visible);
     if (party) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => celebration.mark(month),
@@ -149,13 +160,17 @@ class HomePage extends ConsumerWidget {
 
   /// O aviso que vem antes dos números — um só: comprovante esperando, ou a
   /// sugestão de contas depois de um mês sem plano (RN-1050).
-  List<Widget> _notice(BuildContext context, WidgetRef ref, HomeReady state) {
+  List<Widget> _notice(
+    BuildContext context,
+    HomeViewModel model,
+    HomeReady state,
+  ) {
     final suggestion = state.view.suggestion;
     final notice = switch (state) {
       HomeReady(pendingCaptures: > 0) => _waiting(context, state),
       HomeReady(readOnly: false) when suggestion != null => _suggest(
         context,
-        ref,
+        model,
         suggestion,
       ),
       _ => null,
@@ -184,7 +199,7 @@ class HomePage extends ConsumerWidget {
 
   Widget _suggest(
     BuildContext context,
-    WidgetRef ref,
+    HomeViewModel model,
     PlanSuggestion suggestion,
   ) {
     final first = suggestion.lines.first;
@@ -197,7 +212,7 @@ class HomePage extends ConsumerWidget {
           '${suggestion.lines.length} linhas, e você ajusta depois.',
       primaryAction: CajuiNoticeAction(
         label: 'Usar como minhas contas',
-        onPressed: () => _accept(ref, suggestion),
+        onPressed: () => unawaited(model.acceptSuggestion(suggestion)),
       ),
       secondaryAction: CajuiNoticeAction(
         label: 'Ver minhas contas',
@@ -205,12 +220,5 @@ class HomePage extends ConsumerWidget {
             context.coordinator(budgetCoordinatorProvider).openMyBills(),
       ),
     );
-  }
-
-  static Future<void> _accept(WidgetRef ref, PlanSuggestion suggestion) {
-    final plan = ref.read(financesProvider)?.plan ?? BudgetPlan.empty;
-    return ref
-        .read(planServiceProvider)
-        .define(plan.copyWith(lines: suggestion.lines));
   }
 }

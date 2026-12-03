@@ -1,11 +1,12 @@
-import 'package:cajui/src/core/format/date_labels.dart';
+import 'dart:async';
+
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/core/presentation/loading_page.dart';
+import 'package:cajui/src/features/debts/presentation/debt_detail/debt_detail_state.dart';
+import 'package:cajui/src/features/debts/presentation/debt_detail/debt_detail_view_model.dart';
 import 'package:cajui/src/features/debts/presentation/debt_detail/widgets/debt_actions.dart';
 import 'package:cajui/src/features/debts/presentation/debt_detail/widgets/debt_payoff_section.dart';
 import 'package:cajui/src/features/debts/presentation/shared/debt_kind_label.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
-import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -27,52 +28,46 @@ class DebtDetailPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final book = ref.watch(ledgerProvider).value;
-    if (book == null) return const LoadingPage(title: 'Dívida');
-    // Apagada: não há mais o que mostrar, e a tela já está fechando.
-    final saved = book.debtOf(debtId);
-    if (saved == null) return const SizedBox.shrink();
-    final today = ref.watch(todayProvider);
-    // A dívida como está hoje: na parcelada, o calendário já venceu parcelas
-    // que o cadastro não contava, e "já pago", o medidor e "terminar antes"
-    // precisam vê-las, como o "ainda devo" (RN-1030).
-    final debt = DebtCalendar.asOf(saved, today);
-    final owed = DebtCalendar.outstandingOn(debt, today);
-    return CajuiScreen(
-      title: debt.creditor,
-      onBack: context.back,
-      footer: DebtActions(debt: debt, owed: owed),
-      children: [
-        _owedCard(debt, owed),
-        const CajuiSectionTitle('Como está'),
-        ..._facts(debt),
-        ...DebtPayoffSection.of(debt, today: today),
-      ],
+    final provider = debtDetailViewModelProvider(debtId);
+    return switch (ref.watch(provider)) {
+      DebtDetailLoading() => const LoadingPage(title: 'Dívida'),
+      // Apagada: não há mais o que mostrar, e a tela já está fechando.
+      DebtDetailGone() => const SizedBox.shrink(),
+      final DebtDetailReady state => CajuiScreen(
+        title: state.debt.creditor,
+        onBack: context.back,
+        footer: _actions(ref.read(provider.notifier), state),
+        children: [
+          _owedCard(state),
+          const CajuiSectionTitle('Como está'),
+          ..._facts(state.debt),
+          ...DebtPayoffSection.of(state.debt, today: state.today),
+        ],
+      ),
+    };
+  }
+
+  /// A consulta pela web não grava: sem botão que gire para sempre.
+  static Widget _actions(DebtDetailViewModel model, DebtDetailReady state) {
+    if (!state.canEdit) return const SizedBox();
+    return DebtActions(
+      debt: state.debt,
+      owed: state.owed,
+      isFirst: state.isFirst,
+      onPrioritize: () => unawaited(model.prioritize()),
+      onBalance: (balance) => unawaited(model.updateBalance(balance)),
     );
   }
 
-  static Widget _owedCard(Debt debt, Money owed) => CajuiStatCard(
+  static Widget _owedCard(DebtDetailReady state) => CajuiStatCard(
     label: 'Ainda devo',
-    cents: owed.cents,
+    cents: state.owed.cents,
     large: true,
-    caption: _caption(debt, owed),
-    // O medidor é secundário e conta desde o começo (RN-541); só a
-    // parcelada tem começo e fim para medir.
-    meter: debt.informedBalance == null && debt.totalInstallments > 0
-        ? debt.paidInstallments / debt.totalInstallments
-        : null,
+    caption: state.caption,
+    meter: state.meter,
   );
 
-  static String _caption(Debt debt, Money owed) {
-    if (owed.isZero) return 'Quitada. Fica no histórico.';
-    if (!debt.installmentAmount.isPositive) {
-      return 'Sem parcela por mês: o saldo fica até ser negociado.';
-    }
-    final forecast = DateLabels.month(debt.payoffForecast);
-    return 'No ritmo atual, quita em $forecast';
-  }
-
-  List<Widget> _facts(Debt debt) => [
+  static List<Widget> _facts(Debt debt) => [
     CajuiListRow(
       title: 'Por mês',
       subtitle: 'vence dia ${debt.dueDay} · ${DebtKindLabel.of(debt.kind)}',
