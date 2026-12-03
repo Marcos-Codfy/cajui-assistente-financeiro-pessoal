@@ -1,12 +1,15 @@
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
+import 'package:cajui/src/features/budget/presentation/amount/amount_state.dart';
+import 'package:cajui/src/features/budget/presentation/amount/amount_view_model.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Uma tela para informar um valor só — a renda do mês, as parcelas de
 /// dívida —, com a explicação do que ele é e de como o app o usa.
 ///
 /// Fecha devolvendo o valor em centavos; voltar sem guardar devolve `null`.
-class AmountPage extends StatefulWidget {
+class AmountPage extends ConsumerWidget {
   /// Cria a tela [title].
   const new({
     required this.title,
@@ -29,34 +32,31 @@ class AmountPage extends StatefulWidget {
   final int initialCents;
 
   @override
-  State<AmountPage> createState() => _AmountPageState();
-}
-
-class _AmountPageState extends State<AmountPage> {
-  late int _cents = widget.initialCents;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = amountViewModelProvider(initialCents);
+    final cents = switch (ref.watch(provider)) {
+      AmountEditing(:final cents) => cents,
+    };
     final theme = CajuiTheme.of(context);
     final navigator = context.navigator;
     return CajuiScreen(
-      title: widget.title,
+      title: title,
       onBack: navigator.pop,
       footer: CajuiButton(
         label: 'Guardar',
         expand: true,
-        onPressed: () => navigator.pop(_cents),
+        onPressed: () => navigator.pop(cents),
       ),
       children: [
         Text(
-          widget.explanation,
+          explanation,
           style: theme.typography.body.copyWith(color: theme.colors.text.muted),
         ),
         const SizedBox(height: CajuiSpacing.xl),
         CajuiAmountField(
-          label: widget.label,
-          initialCents: widget.initialCents,
-          onChanged: (cents) => _cents = cents,
+          label: label,
+          initialCents: initialCents,
+          onChanged: ref.read(provider.notifier).change,
         ),
       ],
     );
