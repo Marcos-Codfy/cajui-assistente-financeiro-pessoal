@@ -1,28 +1,35 @@
-import 'dart:async';
-
 import 'package:cajui/src/core/format/date_labels.dart';
-import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
-import 'package:cajui/src/features/ledger/application/sync_now.dart';
 import 'package:cajui/src/features/ledger/application/sync_status.dart';
-import 'package:cajui/src/features/ledger/application/sync_status_controller.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A linha discreta do alto do Início que diz se o servidor tem tudo
 /// (17/10/2026): sincronizado, sincronizando ou sem conexão. Um toque
 /// sincroniza na hora, como o puxar para atualizar.
-class SyncBadge extends ConsumerWidget {
-  /// Cria o selo.
-  const new({super.key});
+class SyncBadge extends StatelessWidget {
+  /// Cria o selo de [status], lido em [now]; [onSync] sincroniza.
+  const new({
+    required this.status,
+    required this.now,
+    required this.onSync,
+    super.key,
+  });
+
+  /// Como está a conversa com o servidor.
+  final SyncStatus status;
+
+  /// O instante da leitura, para dizer "há 5 minutos".
+  final DateTime now;
+
+  /// Sincroniza agora.
+  final VoidCallback onSync;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(syncStatusProvider);
-    final words = wordsOf(status, now: ref.read(clockProvider).now());
+  Widget build(BuildContext context) {
+    final words = wordsOf(status, now: now);
     if (words == null) return const SizedBox.shrink();
     return CajuiPressable(
-      onPressed: () => unawaited(ref.read(syncNowProvider)()),
+      onPressed: onSync,
       semanticLabel: '$words. Toque para sincronizar agora',
       builder: (context, _) => _line(context, words, failing: status.failing),
     );
