@@ -11,6 +11,7 @@ const _notifier = 'app/lib/src/features/ledger/application/entry_form.dart';
 const _adapter = 'app/lib/src/features/ledger/infrastructure/file_store.dart';
 const _money = 'packages/domain/lib/src/money/money.dart';
 const _feature = 'package:cajui/src/features/ledger';
+const _cards = 'package:cajui/src/features/cards/presentation';
 
 void main() {
   group('importação por camada', () {
@@ -150,6 +151,35 @@ Object style(dynamic theme) => theme.typography.body.copyWith(color: null);
           .single;
 
       expect('$violation', startsWith('$_page:3  [raw-style] Color('));
+    });
+  });
+
+  group('MVVM por tela (ADR-033)', () {
+    const scene =
+        'app/lib/src/features/cards/presentation/cards/cards_page.dart';
+
+    test('a tela que importa o seu ViewModel passa', () {
+      const ok = "import '$_cards/cards/cards_view_model.dart';";
+      expect(_rules(scene, ok), isEmpty);
+    });
+
+    test('a tela sem ViewModel é reprovada, mesmo lendo a application', () {
+      const skips =
+          "import 'package:cajui/src/features/cards/application/x.dart';";
+      expect(_rules(scene, skips), ['mvvm']);
+      expect(_rules(scene, ''), ['mvvm']);
+    });
+
+    test('o ViewModel de outra tela não conta', () {
+      const other = "import '$_cards/card_form/card_form_view_model.dart';";
+      expect(_rules(scene, other), ['mvvm']);
+    });
+
+    test('componente dentro de widgets/ e teste não são telas', () {
+      const widget =
+          'app/lib/src/features/cards/presentation/cards/widgets/x_page.dart';
+      expect(_rules(widget, ''), isEmpty);
+      expect(_rules('app/test/features/cards/cards_page.dart', ''), isEmpty);
     });
   });
 }
