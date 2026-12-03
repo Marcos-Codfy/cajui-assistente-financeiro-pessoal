@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/budget/application/plan_service.dart';
+import 'package:cajui/src/features/budget/presentation/tithe/tithe_state.dart';
+import 'package:cajui/src/features/budget/presentation/tithe/tithe_view_model.dart';
 import 'package:design_system/design_system.dart';
-import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -12,19 +13,12 @@ class TithePage extends ConsumerWidget {
   /// Cria a tela.
   const new({super.key});
 
-  /// As opções, em centésimos de por cento: não pago, 5% e 10%.
-  static const options = [0, 500, 1000];
-
-  /// O nome de [basisPoints] na tela: "Não pago", "10%", "12,5%".
-  static String labelOf(int basisPoints) {
-    if (basisPoints == 0) return 'Não pago';
-    if (basisPoints % 100 == 0) return '${basisPoints ~/ 100}%';
-    return '${(basisPoints / 100).toString().replaceAll('.', ',')}%';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(financesProvider)?.plan ?? BudgetPlan.empty;
+    ref.listen(titheViewModelProvider, (before, now) {
+      if (now is TitheSaved && before is! TitheSaved) context.back();
+    });
+    final state = ref.watch(titheViewModelProvider);
     final theme = CajuiTheme.of(context);
     return CajuiScreen(
       title: 'Dízimo',
@@ -36,32 +30,28 @@ class TithePage extends ConsumerWidget {
           style: theme.typography.body.copyWith(color: theme.colors.text.muted),
         ),
         const SizedBox(height: CajuiSpacing.lg),
-        Wrap(
-          spacing: CajuiSpacing.sm,
-          runSpacing: CajuiSpacing.sm,
-          children: [
-            for (final basisPoints in options)
-              CajuiChip(
-                label: labelOf(basisPoints),
-                selected: plan.titheBasisPoints == basisPoints,
-                onSelected: (_) => _choose(context, ref, plan, basisPoints),
-              ),
-          ],
-        ),
+        switch (state) {
+          TitheChoosing(:final options) => _chips(ref, options),
+          TitheSaved(:final options) => _chips(ref, options),
+        },
       ],
     );
   }
 
-  static Future<void> _choose(
-    BuildContext context,
-    WidgetRef ref,
-    BudgetPlan plan,
-    int basisPoints,
-  ) async {
-    final navigator = context.navigator;
-    await ref
-        .read(planServiceProvider)
-        .define(plan.copyWith(titheBasisPoints: basisPoints));
-    navigator.pop();
-  }
+  static Widget _chips(WidgetRef ref, List<TitheOption> options) => Wrap(
+    spacing: CajuiSpacing.sm,
+    runSpacing: CajuiSpacing.sm,
+    children: [
+      for (final option in options)
+        CajuiChip(
+          label: option.label,
+          selected: option.selected,
+          onSelected: (_) => unawaited(
+            ref
+                .read(titheViewModelProvider.notifier)
+                .choose(option.basisPoints),
+          ),
+        ),
+    ],
+  );
 }

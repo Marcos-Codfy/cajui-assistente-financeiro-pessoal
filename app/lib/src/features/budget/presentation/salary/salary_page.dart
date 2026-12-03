@@ -1,8 +1,9 @@
+import 'dart:async';
+
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/budget/application/plan_service.dart';
-import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
+import 'package:cajui/src/features/budget/presentation/salary/salary_state.dart';
+import 'package:cajui/src/features/budget/presentation/salary/salary_view_model.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/services.dart';
@@ -41,45 +42,32 @@ class _SalaryPageState extends ConsumerState<SalaryPage> {
     return day == null || day < 1 || day > 31 ? null : day;
   }
 
-  /// O identificador do salário novo. O primeiro de quem nunca teve renda
-  /// no plano herda o do app antigo, que gravava todo salário recebido com
-  /// ele (RN-131). Se esse salário já existiu — a "Renda" do plano antigo,
-  /// que a pessoa tirou —, o novo nasce com outro: herdar faria o recebido
-  /// de antes valer como salário de outra pessoa.
-  String _newId() {
-    final plans = ref.read(financesProvider)?.plans ?? const <BudgetPlan>[];
-    final used = plans.any(
-      (plan) => plan.salaries.any((s) => s.id == BudgetPlan.firstSalaryId),
-    );
-    return used ? ref.read(newIdProvider)() : BudgetPlan.firstSalaryId;
+  void _closeWhenSaved(SalaryState? before, SalaryState now) {
+    if (now is SalarySaved && before is! SalarySaved) context.back();
   }
 
-  Future<void> _save(BudgetPlan plan, int payDay) async {
-    final salary = IncomeSource(
-      id: widget.salary?.id ?? _newId(),
-      name: _name.text.trim(),
-      tender: Tender.cash,
-      expectedAmount: Money.fromCents(_cents),
-      expectedDay: payDay,
-    );
-    final navigator = context.navigator;
-    await ref.read(planServiceProvider).define(plan.withSalary(salary));
-    navigator.pop();
-  }
+  SalaryViewModel get _viewModel => ref.read(salaryViewModelProvider.notifier);
 
-  Future<void> _remove(BudgetPlan plan, String id) async {
-    final navigator = context.navigator;
-    await ref.read(planServiceProvider).define(plan.withoutSalary(id));
-    navigator.pop();
-  }
+  void _save(int payDay) => unawaited(
+    _viewModel.save((
+      id: widget.salary?.id,
+      name: _name.text,
+      cents: _cents,
+      payDay: payDay,
+    )),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final plan = ref.watch(financesProvider)?.plan ?? BudgetPlan.empty;
+    ref.listen(salaryViewModelProvider, _closeWhenSaved);
+    final saving = switch (ref.watch(salaryViewModelProvider)) {
+      SalaryEditing() => false,
+      SalarySaving() || SalarySaved() => true,
+    };
     return CajuiScreen(
       title: widget.salary?.name ?? 'Novo salário',
       onBack: context.back,
-      footer: _footer(plan),
+      footer: _footer(saving: saving),
       children: _fields(),
     );
   }
@@ -110,10 +98,10 @@ class _SalaryPageState extends ConsumerState<SalaryPage> {
     ),
   ];
 
-  Widget _footer(BudgetPlan plan) {
+  Widget _footer({required bool saving}) {
     final salary = widget.salary;
     final day = _payDay;
-    final canSave = _name.text.trim().isNotEmpty && day != null;
+    final canSave = !saving && _name.text.trim().isNotEmpty && day != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,14 +109,16 @@ class _SalaryPageState extends ConsumerState<SalaryPage> {
         CajuiButton(
           label: 'Salvar',
           expand: true,
-          onPressed: canSave ? () => _save(plan, day) : null,
+          onPressed: canSave ? () => _save(day) : null,
         ),
         if (salary != null)
           CajuiButton(
             label: 'Tirar este salário',
             variant: CajuiButtonVariant.ghost,
             expand: true,
-            onPressed: () => _remove(plan, salary.id),
+            onPressed: saving
+                ? null
+                : () => unawaited(_viewModel.remove(salary.id)),
           ),
       ],
     );

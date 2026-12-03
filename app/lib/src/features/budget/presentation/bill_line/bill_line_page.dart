@@ -1,10 +1,10 @@
+import 'dart:async';
+
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/budget/application/plan_service.dart';
+import 'package:cajui/src/features/budget/presentation/bill_line/bill_line_state.dart';
+import 'package:cajui/src/features/budget/presentation/bill_line/bill_line_view_model.dart';
 import 'package:cajui/src/features/budget/presentation/bill_line/widgets/bill_line_choices.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
-import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -41,42 +41,43 @@ class _BillLinePageState extends ConsumerState<BillLinePage> {
     super.dispose();
   }
 
-  Future<void> _save(BudgetPlan plan, String categoryId) async {
-    final line = BudgetLine.create(
-      id: widget.line?.id ?? ref.read(newIdProvider)(),
-      name: _name.text,
-      amount: Money.fromCents(_cents),
-      group: _group,
-      categoryId: categoryId,
-      paymentMethodId: _method,
-      note: _note.text,
-      dueDay: widget.line?.dueDay,
-    ).valueOrNull;
-    if (line == null) return;
-    final navigator = context.navigator;
-    await ref.read(planServiceProvider).define(plan.withLine(line));
-    navigator.pop();
+  void _closeWhenSaved(BillLineState? before, BillLineState now) {
+    if (now is BillLineSaved && before is! BillLineSaved) context.back();
   }
 
-  Future<void> _delete(BudgetPlan plan, String id) async {
-    final navigator = context.navigator;
-    await ref.read(planServiceProvider).define(plan.withoutLine(id));
-    navigator.pop();
-  }
+  BillLineViewModel get _viewModel =>
+      ref.read(billLineViewModelProvider.notifier);
+
+  void _save(String categoryId) => unawaited(
+    _viewModel.save((
+      id: widget.line?.id,
+      name: _name.text,
+      cents: _cents,
+      group: _group,
+      categoryId: categoryId,
+      methodId: _method,
+      note: _note.text,
+      dueDay: widget.line?.dueDay,
+    )),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final plan = ref.watch(financesProvider)?.plan ?? BudgetPlan.empty;
-    final book = ref.watch(ledgerProvider).value;
+    ref.listen(billLineViewModelProvider, _closeWhenSaved);
+    final state = ref.watch(billLineViewModelProvider);
     final choices = BillLineChoices(
-      categories: book?.categories ?? const [],
-      methods: book?.methods ?? const [],
+      categories: state.categories,
+      methods: state.methods,
     );
     final category = choices.categoryFor(_group, _category);
+    final saving = switch (state) {
+      BillLineEditing() => false,
+      BillLineSaving() || BillLineSaved() => true,
+    };
     return CajuiScreen(
       title: widget.line == null ? 'Nova conta' : widget.line!.name,
       onBack: context.back,
-      footer: _footer(plan, category),
+      footer: _footer(category, saving: saving),
       children: _fields(choices, category),
     );
   }
@@ -110,9 +111,9 @@ class _BillLinePageState extends ConsumerState<BillLinePage> {
     ),
   ];
 
-  Widget _footer(BudgetPlan plan, String? category) {
+  Widget _footer(String? category, {required bool saving}) {
     final line = widget.line;
-    final canSave = _name.text.trim().isNotEmpty && category != null;
+    final canSave = !saving && _name.text.trim().isNotEmpty && category != null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,14 +121,16 @@ class _BillLinePageState extends ConsumerState<BillLinePage> {
         CajuiButton(
           label: 'Salvar',
           expand: true,
-          onPressed: canSave ? () => _save(plan, category) : null,
+          onPressed: canSave ? () => _save(category) : null,
         ),
         if (line != null)
           CajuiButton(
             label: 'Tirar esta conta',
             variant: CajuiButtonVariant.ghost,
             expand: true,
-            onPressed: () => _delete(plan, line.id),
+            onPressed: saving
+                ? null
+                : () => unawaited(_viewModel.delete(line.id)),
           ),
       ],
     );

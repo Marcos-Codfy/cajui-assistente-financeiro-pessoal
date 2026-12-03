@@ -1,9 +1,8 @@
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
+import 'package:cajui/src/features/debts/presentation/debts/debts_state.dart';
+import 'package:cajui/src/features/debts/presentation/debts/debts_view_model.dart';
 import 'package:cajui/src/features/debts/presentation/debts/widgets/debt_row.dart';
 import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
-import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
-import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -20,11 +19,7 @@ class DebtsPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final finances = ref.watch(financesProvider);
-    final today = ref.watch(todayProvider);
-    final debts = finances?.debts ?? const <Debt>[];
-    final open = finances?.openDebtsOn(today) ?? const <Debt>[];
-    final paidOff = [...debts.where((debt) => !open.contains(debt))];
+    final state = ref.watch(debtsViewModelProvider);
     return CajuiScreen(
       title: 'Minhas dívidas',
       overline: 'Só o que você paga em mais de um mês',
@@ -32,32 +27,31 @@ class DebtsPage extends ConsumerWidget {
       // A rolagem em profundidade e a entrada de câmera (ADR-028).
       depth: true,
       cinematic: true,
-      footer: _register(context, ref),
+      footer: state.canRegister ? _register(context) : null,
       children: [
-        if (debts.isEmpty) _noDebtsYet,
-        for (final (index, debt) in open.indexed)
-          _row(context, debt, today, position: index + 1),
-        if (finances != null && finances.owedOn(today).isPositive)
-          _Owed(finances.owedOn(today)),
-        if (paidOff.isNotEmpty) ...[
+        ...switch (state) {
+          DebtsEmpty() => const [_noDebtsYet],
+          DebtsListed(:final open) => [
+            for (final line in open) _row(context, line),
+          ],
+        },
+        if (state.owed case final owed?) _Owed(owed),
+        if (state case DebtsListed(:final paidOff) when paidOff.isNotEmpty) ...[
           const CajuiSectionTitle('Quitadas'),
-          for (final debt in paidOff) _row(context, debt, today),
+          for (final line in paidOff) _row(context, line),
         ],
       ],
     );
   }
 
   /// A consulta pela web não grava: sem o botão que giraria para sempre.
-  static Widget? _register(BuildContext context, WidgetRef ref) =>
-      ref.watch(ledgerUplinkProvider).isPaired
-      ? CajuiButton(
-          label: 'Cadastrar dívida',
-          icon: CajuiIconData.plus,
-          expand: true,
-          onPressed: () =>
-              context.coordinator(debtsCoordinatorProvider).openDebtForm(),
-        )
-      : null;
+  static Widget _register(BuildContext context) => CajuiButton(
+    label: 'Cadastrar dívida',
+    icon: CajuiIconData.plus,
+    expand: true,
+    onPressed: () =>
+        context.coordinator(debtsCoordinatorProvider).openDebtForm(),
+  );
 
   /// O ipê em flor: não ter dívida é o vazio que é boa notícia.
   static const _noDebtsYet = CajuiEmptyState(
@@ -69,17 +63,12 @@ class DebtsPage extends ConsumerWidget {
         'na fatura seguinte é gasto do mês.',
   );
 
-  Widget _row(
-    BuildContext context,
-    Debt debt,
-    LocalDate today, {
-    int? position,
-  }) => DebtRow(
-    debt: debt,
-    owed: DebtCalendar.outstandingOn(debt, today),
-    position: position,
+  static Widget _row(BuildContext context, DebtLine line) => DebtRow(
+    debt: line.debt,
+    owed: line.owed,
+    position: line.position,
     onPressed: () =>
-        context.coordinator(debtsCoordinatorProvider).openDebt(debt.id),
+        context.coordinator(debtsCoordinatorProvider).openDebt(line.debt.id),
   );
 }
 

@@ -1,12 +1,9 @@
-import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/core/presentation/loading_page.dart';
-import 'package:cajui/src/features/cards/application/statement_view.dart';
 import 'package:cajui/src/features/cards/presentation/cards_coordinator.dart';
+import 'package:cajui/src/features/cards/presentation/statement/statement_state.dart';
+import 'package:cajui/src/features/cards/presentation/statement/statement_view_model.dart';
 import 'package:cajui/src/features/cards/presentation/statement/widgets/statement_section.dart';
-import 'package:cajui/src/features/ledger/application/ledger_book.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
-import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -27,40 +24,34 @@ class StatementPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final book = ref.watch(ledgerProvider).value;
-    if (book == null) return LoadingPage(title: this.card.name);
-    final today = ref.watch(todayProvider);
-    final card = _latestIn(book);
-    final views = StatementView.current(book, card, today);
-    final nothingYet = views.every((view) => view.statement.total.isZero);
-    final limit = StatementView.limitOf(book, card, today);
-    return CajuiScreen(
-      title: card.name,
-      overline: 'fecha dia ${card.closingDay} · vence dia ${card.dueDay}',
-      onBack: context.back,
-      children: [
-        if (limit != null) ...[
-          _limitCard(limit),
-          const SizedBox(height: CajuiSpacing.lg),
-        ],
-        if (nothingYet) _noPurchasesYet,
-        for (final view in views)
-          if (!view.statement.total.isZero)
+    final provider = statementViewModelProvider(card);
+    return switch (ref.watch(provider)) {
+      StatementLoading(:final title) => LoadingPage(title: title),
+      final StatementReady state => CajuiScreen(
+        title: state.card.name,
+        overline:
+            'fecha dia ${state.card.closingDay} · '
+            'vence dia ${state.card.dueDay}',
+        onBack: context.back,
+        children: [
+          if (state.limit case final limit?) ...[
+            _limitCard(limit),
+            const SizedBox(height: CajuiSpacing.lg),
+          ],
+          if (state.nothingYet) _noPurchasesYet,
+          for (final part in state.parts)
             StatementSection(
-              view: view,
-              book: book,
-              title: _titleOf(view, today),
-              onSettle: (amount) => _settle(ref, view, amount),
+              view: part.view,
+              book: state.book,
+              title: part.title,
+              onSettle: (amount) =>
+                  ref.read(provider.notifier).settle(part.view, amount),
             ),
-        ..._edit(context, card),
-      ],
-    );
+          ..._edit(context, state.card),
+        ],
+      ),
+    };
   }
-
-  /// A versão mais nova do cartão: alterado pela tela de edição, o nome e o
-  /// limite mudam aqui sem precisar voltar e abrir a fatura de novo.
-  CreditCard _latestIn(LedgerBook book) =>
-      book.cards.firstWhere((each) => each.id == card.id, orElse: () => card);
 
   /// O caminho para alterar o cartão — o limite muda com o banco.
   static List<Widget> _edit(BuildContext context, CreditCard card) => [
@@ -101,20 +92,4 @@ class StatementPage extends ConsumerWidget {
         'A compra conta na categoria dela, no dia em que foi feita; a fatura '
         'aparece aqui, calculada.',
   );
-
-  Future<void> _settle(WidgetRef ref, StatementView view, Money amount) => ref
-      .read(ledgerProvider.notifier)
-      .settleStatement(
-        card: card,
-        dueMonth: view.cycle.dueMonth,
-        amount: amount,
-      );
-
-  static String _titleOf(StatementView view, LocalDate today) {
-    final due = DateLabels.long(view.cycle.dueOn);
-    return view.isClosedOn(today)
-        ? 'Fatura fechada · vence em $due'
-        : 'Fatura aberta · fecha em '
-              '${DateLabels.long(view.cycle.closesOn)}, vence em $due';
-  }
 }
