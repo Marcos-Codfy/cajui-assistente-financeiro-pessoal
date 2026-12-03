@@ -1,7 +1,7 @@
 import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/ledger/application/today_controller.dart';
+import 'package:cajui/src/features/budget/presentation/month_history/month_history_state.dart';
+import 'package:cajui/src/features/budget/presentation/month_history/month_history_view_model.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -18,34 +18,32 @@ class MonthHistoryPage extends ConsumerWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final finances = ref.watch(financesProvider);
-    final month = ref.watch(todayProvider).budgetMonth;
-    final history = finances?.history(month) ?? const <MonthRecord>[];
-    return CajuiScreen(
-      title: 'Mês a mês',
-      overline: 'Meta: sobrar dinheiro três meses seguidos',
-      onBack: context.back,
-      // A rolagem em profundidade e a entrada de câmera (ADR-028).
-      depth: true,
-      cinematic: true,
-      children: [
-        if (history.isEmpty)
-          const CajuiEmptyState(
-            title: 'Ainda não há meses',
-            message:
-                'Assim que houver um lançamento ou uma entrada, cada mês '
-                'aparece aqui com o que entrou, saiu e sobrou.',
-          ),
-        if (history.length > 1) ...[
+  Widget build(BuildContext context, WidgetRef ref) => CajuiScreen(
+    title: 'Mês a mês',
+    overline: 'Meta: sobrar dinheiro três meses seguidos',
+    onBack: context.back,
+    // A rolagem em profundidade e a entrada de câmera (ADR-028).
+    depth: true,
+    cinematic: true,
+    children: switch (ref.watch(monthHistoryViewModelProvider)) {
+      MonthHistoryEmpty() => const [
+        CajuiEmptyState(
+          title: 'Ainda não há meses',
+          message:
+              'Assim que houver um lançamento ou uma entrada, cada mês '
+              'aparece aqui com o que entrou, saiu e sobrou.',
+        ),
+      ],
+      MonthHistoryReady(:final history, :final current, :final showsChart) => [
+        if (showsChart) ...[
           _chart(history),
           const SizedBox(height: CajuiSpacing.xl),
         ],
         for (final record in history)
-          _row(record, current: record.month == month),
+          _row(record, current: record.month == current),
       ],
-    );
-  }
+    },
+  );
 
   /// As barras do mês a mês, da mais antiga à mais nova, crescendo com mola
   /// (escolha 6 do dono). A palavra diz o sentido; a cor, não.
