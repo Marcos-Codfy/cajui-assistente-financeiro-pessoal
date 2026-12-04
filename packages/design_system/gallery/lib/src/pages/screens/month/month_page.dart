@@ -1,7 +1,10 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/month/history_variants.dart';
 import 'package:gallery/src/pages/screens/month/month_blocks.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
+import 'package:gallery/src/pages/screens/month/my_bills_variants.dart';
+import 'package:gallery/src/pages/screens/month/voucher_income_variants.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
@@ -51,6 +54,9 @@ class MonthPage extends StatelessWidget {
       MonthSample.noPlan,
     ),
     _loading(),
+    ...MyBillsVariants.all(),
+    ...VoucherIncomeVariants.all(),
+    ...HistoryVariants.all(),
   ];
 
   /// O mês que não fecha. É público porque a página da cor da falta mostra

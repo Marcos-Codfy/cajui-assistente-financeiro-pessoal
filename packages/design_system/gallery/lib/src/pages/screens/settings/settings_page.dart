@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/settings/access_key_variants.dart';
 import 'package:gallery/src/pages/screens/settings/help_texts.dart';
 import 'package:gallery/src/pages/screens/shared/mock_screen.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
@@ -61,6 +62,7 @@ class SettingsPage extends StatelessWidget {
         children: HelpTexts.screen(context, open: 'Vale alimentação'),
       ),
     ),
+    ...AccessKeyVariants.all(),
   ];
 
   static List<Widget> _rows({required bool phone}) => [
