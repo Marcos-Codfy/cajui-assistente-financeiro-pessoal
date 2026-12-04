@@ -1,12 +1,14 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/entries/entries_parts.dart';
+import 'package:gallery/src/pages/screens/entries/entry_detail_variants.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
 import 'package:gallery/src/pages/screens/shared/mock_screen.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
-/// Os lançamentos do mês, em todos os estados da matriz de telas.
+/// Os lançamentos do mês, em todos os estados da matriz de telas, e as
+/// telas que abrem a partir de um lançamento: detalhe e estorno.
 ///
 /// Os valores são inventados e fecham entre si: R$ 192,30 em dinheiro e
 /// R$ 30,00 no vale, a soma das linhas por moeda.
@@ -52,6 +54,7 @@ class EntriesPage extends StatelessWidget {
     _noMatch(),
     _empty(),
     CommonVariants.loading(title),
+    ...EntryDetailVariants.all(),
   ];
 
   static ScreenVariant _list() => _variant(

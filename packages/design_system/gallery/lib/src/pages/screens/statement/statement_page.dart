@@ -3,10 +3,12 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
+import 'package:gallery/src/pages/screens/statement/cards_variants.dart';
 import 'package:gallery/src/pages/screens/statement/statement_blocks.dart';
 
 /// A fatura do cartão, em todos os estados que o app mostra: a tela tem o
-/// nome do cartão, a fatura fechada e a aberta, e o limite livre.
+/// nome do cartão, a fatura fechada e a aberta, e o limite livre. No fim, a
+/// lista de cartões, de onde se chega à fatura, e o pagamento dela.
 class StatementPage extends StatelessWidget {
   /// Cria a página da fatura, aberta no estado [initialIndex].
   const new({this.initialIndex = 0, super.key});
@@ -41,6 +43,7 @@ class StatementPage extends StatelessWidget {
     ..._main(),
     ..._checks(),
     ..._payments(),
+    ...CardsVariants.all(),
   ];
 
   static List<ScreenVariant> _main() => [
