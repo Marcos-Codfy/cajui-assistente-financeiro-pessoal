@@ -28,7 +28,7 @@ servidor próprio e design system. Custo fixo: **R$ 0,00 por mês**.
 **[Gallery do design system](https://cajui-teal.vercel.app/gallery/)**
 
 [Especificação](docs/spec) · [Decisões (ADRs)](docs/architecture/adr) · [API](docs/api.md) ·
-[Segurança](docs/security) · [Wireframes](docs/design/wireframes.html)
+[Wireframes](docs/design/wireframes.html)
 
 </div>
 
@@ -45,8 +45,9 @@ servidor próprio e design system. Custo fixo: **R$ 0,00 por mês**.
 O servidor do Cajui roda **dentro do próprio app**, com o mesmo código que roda na nuvem e pelas mesmas rotas HTTP,
 sem sair do celular. Nada é enviado para fora, e a demonstração convive com o app de uso no mesmo aparelho.
 
-Na demonstração, a Juju não usa um modelo de linguagem: ela lê a frase por padrões e chama as mesmas ferramentas do
-servidor, com as mesmas regras. Experimente:
+Na demonstração, a Juju não usa IA generativa. Ela lê a frase com técnicas clássicas de processamento de linguagem
+natural (PLN) e chama as mesmas ferramentas do servidor, com as mesmas regras (detalhes em
+[App de uso e demonstração](#app-de-uso-e-demonstração)). Experimente:
 
 - "gastei 12 na padaria", depois "era 15" ou "cancela o último"
 - "paguei 300 no cartão Ipê em 3x ontem", "paguei aluguel", "recebi 2400 do salário do Beto"
@@ -58,14 +59,41 @@ Frases muito diferentes dessas ela não entende, e responde com exemplos. Para c
 
 ## O que o app faz
 
-- **Juju, a assistente:** lança o gasto que você diz e responde com os números do mês.
+- **Juju, a assistente:** você escreve "gastei 45 no mercado" e ela lança; pergunta "quanto sobra?" e ela responde
+  com os seus números. Também corrige e cancela o que já foi lançado.
+- **Leitura da notificação do banco:** a notificação de compra aprovada vira lançamento sozinha, com "Desfazer".
+- **Comprovante por foto ou PDF:** o texto é lido no próprio aparelho, com OCR (reconhecimento de texto em imagem), e
+  vira uma proposta de lançamento pronta para um toque.
 - **Extrato pela conversa:** lê o PDF do banco página a página, avisa o que já estava lançado e confere por blocos
   antes de gravar, com "Desfazer tudo".
-- **O celular trabalha sozinho:** a notificação de compra aprovada vira lançamento, com "Desfazer"; o comprovante
-  compartilhado vira proposta para um toque.
-- **Dois conceitos que quase todo app de finanças erra:** cartão de crédito é forma de pagamento, nunca despesa; e
-  vale-alimentação é outra moeda, que nunca se soma ao dinheiro. Os dois são garantidos pelos tipos do domínio.
-- **Dois celulares, os mesmos lançamentos**, sincronizados ao vivo, e três widgets na tela inicial.
+
+## App de uso e demonstração
+
+As duas versões têm as mesmas telas, as mesmas regras e as mesmas ferramentas no servidor. Muda quem entende o que a
+pessoa escreveu e onde o servidor roda.
+
+| Funcionalidade                | App de uso                                                         | Demonstração (APK)                                     |
+| ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| Conversa com a Juju           | IA generativa (DeepSeek V4) com *tool calling*                     | PLN clássico, sem IA generativa                        |
+| Lançar, corrigir e cancelar   | A IA escolhe a ferramenta do servidor e preenche os campos         | O classificador escolhe a mesma ferramenta             |
+| Notificação do banco          | Vira lançamento, com "Desfazer"                                    | Igual                                                  |
+| Comprovante por foto ou PDF   | OCR no aparelho (ML Kit); a IA organiza os dados lidos             | OCR no aparelho; regras locais organizam os dados      |
+| Extrato em PDF                | A IA lê bloco a bloco                                              | Regras locais leem bloco a bloco                       |
+| Onde ficam os dados           | Servidor na nuvem                                                 | Servidor dentro do app, sem internet                   |
+
+*Tool calling* é quando o modelo de IA não responde só com texto: ele pede para o servidor executar uma ação, como
+"lançar R$ 45 em Mercado". O servidor confere os dados com as regras do domínio antes de gravar.
+
+Na demonstração, o PLN tenta chegar perto da IA sem custo e sem internet. A frase passa por:
+
+- **Pré-processamento:** minúsculas, sem acento, sem palavras vazias e com radical (RSLP).
+- **Classificação do pedido:** TF-IDF com similaridade de cosseno, Naive Bayes e regras, combinados com um limite de
+  confiança. Abaixo do limite, a Juju mostra exemplos em vez de chutar.
+- **Leitura dos campos:** busca gulosa para o valor ("trinta e cinco e cinquenta"), distância de edição para erro de
+  digitação ("farmacai") e pontuação para achar qual lançamento a frase cita ("o de 45 era 54").
+
+O treino foi medido contra frases que o classificador nunca viu, para ele generalizar em vez de decorar. Como foi feito
+e medido: [`docs/demo-juju-nlp.md`](docs/demo-juju-nlp.md).
 
 <p align="center">
   <img src="docs/media/o-mes-na-mao.png" width="860" alt="Três telas: o Início com o carrossel da sobra do mês; o Meu mês, com dinheiro e vale separados; e a carteira de cartões." />
@@ -73,60 +101,53 @@ Frases muito diferentes dessas ela não entende, e responde com exemplos. Para c
 
 ## Como foi feito
 
-Arquitetura limpa, organizada por feature (`features/<x>/{application,infrastructure,presentation}`). As contas
-moram num domínio em Dart puro, e o mesmo código roda no celular e no servidor. A IA só lê texto e foto e devolve
-dados estruturados, que o domínio confere.
+O app segue a arquitetura limpa, organizada por feature (`features/<x>/{application,infrastructure,presentation}`).
+As regras e as contas ficam num domínio em Dart puro, que não conhece Flutter, banco nem IA. O mesmo código roda no
+celular e no servidor.
 
 ```mermaid
 flowchart LR
-  subgraph PHONE["Celular Android"]
-    UI["Telas Flutter<br/>MVVM, estado selado"] --> APP["Casos de uso"]
-    NAT["Kotlin<br/>OCR · notificações · widget"] --> APP
-    APP --> LOG[("Registro local<br/>cifrado")]
-  end
-  APP --> DOM["Domínio<br/>Dart puro"]
-  APP -- "HTTPS + chave de acesso" --> API
-  subgraph VM["Servidor"]
-    API["API Shelf"] --> STORE[("Registro de eventos<br/>AES-256-GCM")]
-    API --> AI["Leitura com IA<br/>dados mascarados"]
-  end
-  API --> DOM
+  APP["Celular<br/>Flutter + Kotlin"] -- "HTTPS" --> API["Servidor<br/>Dart"]
+  API --> DOM["Domínio<br/>regras e contas"]
+  API --> AI["IA<br/>tool calling"]
+  API --> DB[("Lançamentos")]
 ```
 
 | Camada        | Tecnologias                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------- |
 | App           | Flutter 3.47, Riverpod 3, Dart 3.13                                                             |
-| Nativo        | Kotlin: compartilhamento, OCR com ML Kit no aparelho, notificações, widget, lembretes           |
-| Servidor      | Dart + Shelf, executável único numa VM gratuita da Oracle, com Caddy (TLS) e systemd           |
-| Dados         | Registro de eventos cifrado (AES-256-GCM), encadeado por SHA-256, com backup diário             |
-| IA            | DeepSeek V4, só no servidor                                                                     |
+| Nativo        | Kotlin: OCR com ML Kit no aparelho, leitura de notificações, compartilhamento, widget, lembretes |
+| Servidor      | Dart + Shelf                                                                                    |
+| IA            | DeepSeek V4 com tool calling, só no servidor                                                    |
 | Design system | Pacote próprio com tokens, componentes, movimento e sons; [gallery publicada](https://cajui-teal.vercel.app/gallery/) |
-| Esteira       | GitHub Actions, Conventional Commits, Vercel                                                    |
 
-## Padrões e entregas da disciplina
+## Padrões aplicados
 
-O Cajui também é o meu trabalho de Dispositivos Móveis II. A regra foi **um padrão por pergunta**:
+O Cajui também é o meu trabalho de Dispositivos Móveis II. Cada padrão entrou para resolver um problema concreto:
 
-| Pergunta / entrega   | No Cajui                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Uma tela             | MVVM: a tela só desenha e o `Notifier` decide; cada tela tem a sua pasta ([exemplo](app/lib/src/features/ledger/presentation/entries), [ADR-033](docs/architecture/adr/ADR-033-pasta-por-tela.md)) |
-| O app inteiro        | Camadas, travadas por um [verificador próprio](tool/code_metrics) que roda a cada commit                                   |
-| Navegação            | Coordinator por feature ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md))                            |
-| Dependências         | Injeção com Riverpod num único [`composition.dart`](app/lib/src/app/composition.dart)                                      |
-| Outros padrões       | Repository, Adapter, Strategy (`ChatClient`: DeepSeek, Claude ou a Juju da demonstração), Factory e `Result` selado        |
-| Tema e protótipo     | [Problema e público](docs/spec/problem.md), [marca](docs/brand) e [wireframes](docs/design/wireframes.html)                |
-| Design system        | [`packages/design_system`](packages/design_system) e a [gallery](https://cajui-teal.vercel.app/gallery/), que é o app de exemplo |
-| API                  | [`docs/api.md`](docs/api.md): cada rota com pedido, resposta e erros                                                       |
+| Padrão                  | O que resolve no Cajui                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| MVVM                    | A tela só desenha; o ViewModel (`Notifier`) decide e entrega um estado selado: carregando, com dados ou erro ([exemplo](app/lib/src/features/ledger/presentation/entries)) |
+| Arquitetura limpa       | O domínio fica no centro e não depende de nada; app, servidor e banco dependem dele, nunca o contrário       |
+| Injeção de dependência  | Um único [`composition.dart`](app/lib/src/app/composition.dart) liga cada interface à sua implementação      |
+| Repository              | A tela pede "os lançamentos do mês" sem saber se vêm do celular ou do servidor                              |
+| Adapter                 | Traduz o que vem de fora (IA, OCR, notificação do banco) para os tipos do app                               |
+| Strategy                | `ChatClient` troca DeepSeek, Claude ou a Juju da demonstração sem mudar quem conversa com ela               |
+| Factory                 | Monta o objeto certo pelos dados: `TenderAmounts.single` põe o valor no dinheiro ou no vale, conforme a forma de pagamento |
+| Observer                | A tela observa o estado com Riverpod e se redesenha sozinha quando ele muda                                 |
+| Coordinator             | A navegação fica num lugar só por feature; a tela só diz "quero ir para os lançamentos" ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md)) |
+| `Result` selado         | Erro vira valor: o compilador obriga a tratar o sucesso e a falha                                           |
+| Event Sourcing          | Cada lançamento é um evento; corrigir é um evento novo, e o saldo sai da soma de todos                      |
 
-## Segurança e qualidade
+Entregas da disciplina: [problema e público](docs/spec/problem.md), [marca](docs/brand),
+[wireframes](docs/design/wireframes.html), [design system](packages/design_system) com a
+[gallery](https://cajui-teal.vercel.app/gallery/) como app de exemplo, e a [API](docs/api.md) com cada rota.
 
-- A chave da IA existe só no servidor. Uma varredura de segredos roda no repositório e no histórico a cada PR.
-- Antes de qualquer envio à IA, o celular mascara nome de pessoa, CPF e conta. A resposta da IA é tratada como entrada
-  não confiável: todo valor que ela devolve precisa estar escrito no documento.
-- Dados cifrados em repouso; modelo de ameaças e checklist ASVS em [`docs/security`](docs/security).
+## Qualidade
+
 - Cada regra de negócio tem um teste com o mesmo número, e todo exemplo numérico da especificação vira teste.
-- Analisador sem aviso, cobertura de 86% a 93% por pacote e um verificador que reprova arquivo, função ou aninhamento
-  grandes demais e import entre camadas.
+- Analisador sem aviso e um [verificador próprio](tool/code_metrics) que reprova arquivo ou função grandes demais e
+  import entre camadas, a cada commit.
 
 ## Problemas que encontrei
 

@@ -28,7 +28,7 @@ its own server and design system. Fixed cost: **R$ 0.00 a month**.
 **[Design system gallery](https://cajui-teal.vercel.app/gallery/)**
 
 [Specification](docs/spec) · [Decisions (ADRs)](docs/architecture/adr) · [API](docs/api.md) ·
-[Security](docs/security) · [Wireframes](docs/design/wireframes.html)
+[Wireframes](docs/design/wireframes.html)
 
 </div>
 
@@ -45,8 +45,9 @@ its own server and design system. Fixed cost: **R$ 0.00 a month**.
 The Cajui server runs **inside the app itself**, with the same code that runs in the cloud and through the same HTTP
 routes, without leaving the phone. Nothing is sent out, and the demo can live next to the real app on the same device.
 
-In the demo, Juju does not use a language model: she reads the sentence by patterns and calls the same server tools,
-under the same rules. Try (in Portuguese):
+In the demo, Juju does not use generative AI. She reads the sentence with classical natural language processing (NLP)
+techniques and calls the same server tools, under the same rules (details in
+[Real app and demo](#real-app-and-demo)). Try (in Portuguese):
 
 - "gastei 12 na padaria", then "era 15" or "cancela o último"
 - "paguei 300 no cartão Ipê em 3x ontem", "paguei aluguel", "recebi 2400 do salário do Beto"
@@ -57,14 +58,41 @@ Sentences far from these get examples back. To build the demo yourself: `.\scrip
 
 ## What the app does
 
-- **Juju, the assistant:** records the expense you tell her and answers with the month's numbers.
+- **Juju, the assistant:** you write "gastei 45 no mercado" (I spent 45 at the grocery store) and she records it; ask
+  "how much is left?" and she answers with your numbers. She also corrects and cancels past entries.
+- **Bank notification reading:** an approved-purchase notification becomes an entry on its own, with "Undo".
+- **Receipt by photo or PDF:** the text is read on the phone itself, with OCR (text recognition in images), and becomes
+  an entry proposal one tap away.
 - **Statements through the conversation:** reads the bank's PDF page by page, flags what was already recorded and
   checks it block by block before saving, with "Undo all".
-- **The phone works on its own:** an approved-purchase notification becomes an entry, with "Undo"; a shared receipt
-  becomes a proposal one tap away.
-- **Two concepts almost every finance app gets wrong:** a credit card is a way to pay, never an expense; and a meal
-  voucher is another currency, never added to cash. Both are enforced by the domain's types.
-- **Two phones, the same entries**, synced live, and three home-screen widgets.
+
+## Real app and demo
+
+Both versions have the same screens, the same rules and the same server tools. What changes is who understands what
+the person wrote and where the server runs.
+
+| Feature                       | Real app                                                           | Demo (APK)                                             |
+| ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| Talking to Juju               | Generative AI (DeepSeek V4) with tool calling                      | Classical NLP, no generative AI                        |
+| Record, correct and cancel    | The AI picks the server tool and fills in the fields               | The classifier picks the same tool                     |
+| Bank notification             | Becomes an entry, with "Undo"                                      | Same                                                   |
+| Receipt by photo or PDF       | On-device OCR (ML Kit); the AI organises the data read             | On-device OCR; local rules organise the data           |
+| PDF statement                 | The AI reads it block by block                                     | Local rules read it block by block                     |
+| Where the data lives          | Cloud server                                                       | Server inside the app, offline                         |
+
+Tool calling means the AI model does not only answer with text: it asks the server to run an action, such as "record
+R$ 45 under Groceries". The server checks the data against the domain rules before saving.
+
+In the demo, NLP tries to get close to the AI at no cost and without internet. The sentence goes through:
+
+- **Preprocessing:** lowercase, no accents, no stopwords, and stemming (RSLP, a Portuguese stemmer).
+- **Intent classification:** TF-IDF with cosine similarity, Naive Bayes and rules, combined with a confidence
+  threshold. Below it, Juju shows examples instead of guessing.
+- **Field reading:** greedy search for the amount ("trinta e cinco e cinquenta"), edit distance for typos
+  ("farmacai") and scoring to find which entry the sentence refers to ("o de 45 era 54").
+
+Training was measured against sentences the classifier had never seen, so it generalises instead of memorising. How it
+was built and measured: [`docs/demo-juju-nlp.md`](docs/demo-juju-nlp.md) (in Portuguese).
 
 <p align="center">
   <img src="docs/media/o-mes-na-mao.png" width="860" alt="Three screens: the home screen with the carousel of what is left this month; the month view, with cash and voucher kept apart; and the card wallet." />
@@ -72,60 +100,53 @@ Sentences far from these get examples back. To build the demo yourself: `.\scrip
 
 ## How it was built
 
-Clean architecture, organised by feature (`features/<x>/{application,infrastructure,presentation}`). The arithmetic
-lives in a pure Dart domain, and the same code runs on the phone and on the server. The AI only reads text and photos
-and returns structured data, which the domain checks.
+The app follows clean architecture, organised by feature (`features/<x>/{application,infrastructure,presentation}`).
+The rules and the maths live in a pure Dart domain that knows nothing about Flutter, the database or the AI. The same
+code runs on the phone and on the server.
 
 ```mermaid
 flowchart LR
-  subgraph PHONE["Android phone"]
-    UI["Flutter screens<br/>MVVM, sealed state"] --> APP["Use cases"]
-    NAT["Kotlin<br/>OCR · notifications · widget"] --> APP
-    APP --> LOG[("Local log<br/>encrypted")]
-  end
-  APP --> DOM["Domain<br/>pure Dart"]
-  APP -- "HTTPS + access key" --> API
-  subgraph VM["Server"]
-    API["Shelf API"] --> STORE[("Event log<br/>AES-256-GCM")]
-    API --> AI["AI reading<br/>masked data"]
-  end
-  API --> DOM
+  APP["Phone<br/>Flutter + Kotlin"] -- "HTTPS" --> API["Server<br/>Dart"]
+  API --> DOM["Domain<br/>rules and maths"]
+  API --> AI["AI<br/>tool calling"]
+  API --> DB[("Entries")]
 ```
 
 | Layer         | Technologies                                                                                    |
 | ------------- | ----------------------------------------------------------------------------------------------- |
 | App           | Flutter 3.47, Riverpod 3, Dart 3.13                                                             |
-| Native        | Kotlin: sharing, on-device OCR with ML Kit, notifications, widget, reminders                    |
-| Server        | Dart + Shelf, a single executable on a free Oracle VM, with Caddy (TLS) and systemd             |
-| Data          | Encrypted event log (AES-256-GCM), chained with SHA-256, with daily backups                     |
-| AI            | DeepSeek V4, server side only                                                                   |
+| Native        | Kotlin: on-device OCR with ML Kit, notification reading, sharing, widget, reminders             |
+| Server        | Dart + Shelf                                                                                    |
+| AI            | DeepSeek V4 with tool calling, server side only                                                 |
 | Design system | Own package with tokens, components, motion and sounds; [published gallery](https://cajui-teal.vercel.app/gallery/) |
-| Pipeline      | GitHub Actions, Conventional Commits, Vercel                                                    |
 
-## Patterns and course deliverables
+## Patterns applied
 
-Cajui is also my Mobile Devices II course project. The rule was **one pattern per question**:
+Cajui is also my Mobile Development II coursework. Each pattern came in to solve a concrete problem:
 
-| Question / deliverable | In Cajui                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| One screen             | MVVM: the screen only draws and the `Notifier` decides; each screen has its own folder ([example](app/lib/src/features/ledger/presentation/entries), [ADR-033](docs/architecture/adr/ADR-033-pasta-por-tela.md)) |
-| The whole app          | Layers, locked by a [custom checker](tool/code_metrics) that runs on every commit                                         |
-| Navigation             | One Coordinator per feature ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md))                      |
-| Dependencies           | Riverpod injection in a single [`composition.dart`](app/lib/src/app/composition.dart)                                    |
-| Other patterns         | Repository, Adapter, Strategy (`ChatClient`: DeepSeek, Claude or the demo Juju), Factory and a sealed `Result`            |
-| Theme and prototype    | [Problem and audience](docs/spec/problem.md), [brand](docs/brand) and [wireframes](docs/design/wireframes.html)          |
-| Design system          | [`packages/design_system`](packages/design_system) and the [gallery](https://cajui-teal.vercel.app/gallery/), the sample app |
-| API                    | [`docs/api.md`](docs/api.md): every route with request, response and errors                                              |
+| Pattern                 | What it solves in Cajui                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| MVVM                    | The screen only draws; the ViewModel (`Notifier`) decides and hands over a sealed state: loading, data or error ([example](app/lib/src/features/ledger/presentation/entries)) |
+| Clean architecture      | The domain sits at the centre and depends on nothing; app, server and database depend on it, never the reverse |
+| Dependency injection    | A single [`composition.dart`](app/lib/src/app/composition.dart) wires each interface to its implementation   |
+| Repository              | The screen asks for "this month's entries" without knowing whether they come from the phone or the server   |
+| Adapter                 | Translates what comes from outside (AI, OCR, bank notification) into the app's types                        |
+| Strategy                | `ChatClient` swaps DeepSeek, Claude or the demo Juju without changing who talks to it                       |
+| Factory                 | Builds the right object from the data: `TenderAmounts.single` puts the amount in cash or in the meal voucher, depending on how it was paid|
+| Observer                | The screen watches the state with Riverpod and redraws itself when it changes                               |
+| Coordinator             | Navigation lives in one place per feature; the screen only says "go to the entries" ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md)) |
+| Sealed `Result`         | Errors become values: the compiler forces both success and failure to be handled                           |
+| Event Sourcing          | Each entry is an event; a correction is a new event, and the balance is the sum of all of them             |
 
-## Security and quality
+Course deliverables: [problem and audience](docs/spec/problem.md), [brand](docs/brand),
+[wireframes](docs/design/wireframes.html), the [design system](packages/design_system) with the
+[gallery](https://cajui-teal.vercel.app/gallery/) as the sample app, and the [API](docs/api.md) with every route.
 
-- The AI key exists only on the server. A secret scan runs over the repository and its history on every PR.
-- Before anything is sent to the AI, the phone masks people's names, tax IDs and account numbers. The AI's answer is
-  treated as untrusted input: every amount it returns must be written in the document.
-- Data encrypted at rest; threat model and ASVS checklist in [`docs/security`](docs/security).
-- Every business rule has a test with the same number, and every numeric example in the specification becomes a test.
-- Zero analyzer warnings, 86% to 93% coverage per package and a checker that rejects oversized files, functions or
-  nesting and cross-layer imports.
+## Quality
+
+- Every business rule has a test with the same number, and every numeric example in the spec becomes a test.
+- Zero analyzer warnings and an [own checker](tool/code_metrics) that fails oversized files or functions and imports
+  across layers, on every commit.
 
 ## Problems I ran into
 
