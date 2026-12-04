@@ -14,6 +14,7 @@ typedef EnsembleSettings = ({
   double ruleWeight,
   double alpha,
   bool centroids,
+  bool subwords,
   double threshold,
 });
 
@@ -31,9 +32,9 @@ final class EnsembleIntentClassifier implements IntentClassifier {
   /// Aprende com [examples] (as frases de treino, por padrão).
   factory trained({
     EnsembleSettings settings = defaults,
-    FeatureExtractor features = const FeatureExtractor(),
     Map<DemoIntent, List<String>> examples = IntentExamples.byIntent,
   }) {
+    final features = FeatureExtractor(subwords: settings.subwords);
     final documents = [
       for (final MapEntry(key: intent, value: texts) in examples.entries)
         for (final text in texts) (intent, features.of(text)),
@@ -46,15 +47,21 @@ final class EnsembleIntentClassifier implements IntentClassifier {
     );
   }
 
-  /// Os valores escolhidos na rodada em vigor (rodada 2: as regras pesam
-  /// metade, e o limite caiu de 0,35 para 0,25). O histórico está em
+  /// Os valores escolhidos na rodada em vigor. Rodada 2: as regras pesam
+  /// metade e o limite caiu de 0,35 para 0,25. Rodada 3: o TF-IDF compara
+  /// com o centroide de cada pedido, e não com cada frase, e os radicais
+  /// entram também em pedaços de 3 letras; o treino caiu e a validação
+  /// subiu, que é o sinal de que decorava menos. Com centroides, alfa 1
+  /// alisava demais e errava frases do próprio treino, como "o que gastei
+  /// este mês?" (pouco ajuste); ficou 0,3. O histórico está em
   /// `docs/demo-juju-nlp.md`.
   static const EnsembleSettings defaults = (
     tfIdfWeight: 1,
     bayesWeight: 1,
     ruleWeight: 0.5,
-    alpha: 1,
-    centroids: false,
+    alpha: 0.3,
+    centroids: true,
+    subwords: true,
     threshold: 0.25,
   );
 

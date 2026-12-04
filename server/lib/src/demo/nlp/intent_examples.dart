@@ -8,6 +8,10 @@ import 'package:server/src/demo/demo_intent.dart';
 /// e de teste ficam em `server/test/demo/corpus/`, escritas com outras
 /// palavras, para medir se ele generaliza em vez de decorar. Todos os valores
 /// e nomes são inventados.
+///
+/// Entram também as sugestões que o próprio app mostra na conversa
+/// (`AssistantSuggestions`, no app): são frases que a demonstração recebe
+/// com certeza, e não frases da validação ou do teste.
 abstract final class IntentExamples {
   /// Frases de exemplo de cada pedido.
   static const byIntent = <DemoIntent, List<String>>{
@@ -124,6 +128,7 @@ abstract final class IntentExamples {
       'meti 40 no ifood',
       'custou 22 a feira',
       'paguei 9,90 no spotify',
+      'Gastei 35 no mercado',
     ],
     DemoIntent.payBill: [
       'paguei o aluguel',
@@ -138,6 +143,7 @@ abstract final class IntentExamples {
       'a internet tá paga',
       'paguei a energia ontem',
       'paguei o gás',
+      'Paguei Aluguel',
     ],
     DemoIntent.dueBills: [
       'o que falta pagar?',
@@ -180,6 +186,8 @@ abstract final class IntentExamples {
       'qual o saldo',
       'como tô de grana',
       'quanto já gastei esse mês',
+      'Quanto sobra neste mês?',
+      'Para onde foi o dinheiro deste mês?',
     ],
     DemoIntent.unknown: [
       'qual a capital da frança?',
