@@ -29,6 +29,14 @@ void main() {
       expect(of('o que gastei este mês?'), DemoIntent.list);
     });
 
+    test('as sugestões que o app mostra na conversa também', () {
+      expect(of('Gastei 35 no mercado'), DemoIntent.expense);
+      expect(of('Quanto sobra neste mês?'), DemoIntent.numbers);
+      expect(of('Para onde foi o dinheiro deste mês?'), DemoIntent.numbers);
+      expect(of('O que falta pagar?'), DemoIntent.dueBills);
+      expect(of('Paguei Aluguel'), DemoIntent.payBill);
+    });
+
     test('frase sem nada conhecido não vira pedido que grava', () {
       expect(of('xpto zzz'), DemoIntent.unknown);
     });

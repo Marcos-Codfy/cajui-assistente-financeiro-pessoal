@@ -34,7 +34,7 @@ O conjunto tem 295 frases inventadas, em português do dia a dia, com gírias, e
 
 | Parte | Frases | Onde fica | Para que serve |
 |---|---|---|---|
-| Treino | 158 | `server/lib/src/demo/nlp/intent_examples.dart` | o classificador aprende com elas ao subir |
+| Treino | 158 (162 depois do ajuste final) | `server/lib/src/demo/nlp/intent_examples.dart` | o classificador aprende com elas ao subir |
 | Validação | 69 | `server/test/demo/corpus/validation_set.dart` | escolher pesos, limite e o que muda em cada rodada |
 | Teste | 68 | `server/test/demo/corpus/test_set.dart` | medida final, rodada uma vez só, no fim |
 
@@ -98,6 +98,12 @@ Rodado uma vez, depois da rodada 3, com as 68 frases que nunca entraram em ajust
 | Classificador final | 85,3% | 85,0% | 100,0% (56 de 56) |
 
 O teste ficou 5,5 pontos abaixo da validação (90,5%). É o esperado: a validação foi usada para escolher pesos e limite, então ela é um pouco otimista. O número que vale para dizer "quanto a Juju da demonstração acerta" é o do teste.
+
+### Ajuste depois do teste
+
+A CI do app pegou uma regressão que os testes do servidor não pegavam: "Para onde foi o dinheiro deste mês?", uma das sugestões que o próprio app mostra na conversa, passou a ser lida como pergunta de conceito (a palavra "dinheiro" só aparecia em conceito no treino). As quatro sugestões fixas do app (`AssistantSuggestions`) entraram no treino, que ficou com 162 frases. Não são frases de validação nem de teste: são entradas que a demonstração recebe com certeza, e um teste novo trava que elas sejam lidas certo.
+
+Com elas, o treino ficou em 98,8% e a validação continuou em 90,5%. O teste não foi rodado de novo, para continuar sendo uma medida feita uma vez só; o 85,0% acima é o do classificador da rodada 3 sem essas quatro frases.
 
 ## Limites
 
