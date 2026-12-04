@@ -28,7 +28,7 @@ servidor próprio e design system. Custo fixo: **R$ 0,00 por mês**.
 **[Gallery do design system](https://cajui-teal.vercel.app/gallery/)**
 
 [Especificação](docs/spec) · [Decisões (ADRs)](docs/architecture/adr) · [API](docs/api.md) ·
-[Segurança](docs/security) · [Wireframes](docs/design/wireframes.html)
+[Wireframes](docs/design/wireframes.html)
 
 </div>
 
@@ -79,7 +79,7 @@ pessoa escreveu e onde o servidor roda.
 | Notificação do banco          | Vira lançamento, com "Desfazer"                                    | Igual                                                  |
 | Comprovante por foto ou PDF   | OCR no aparelho (ML Kit); a IA organiza os dados lidos             | OCR no aparelho; regras locais organizam os dados      |
 | Extrato em PDF                | A IA lê bloco a bloco                                              | Regras locais leem bloco a bloco                       |
-| Onde ficam os dados           | Servidor na nuvem, cifrado                                         | Servidor dentro do app, sem internet                   |
+| Onde ficam os dados           | Servidor na nuvem                                                 | Servidor dentro do app, sem internet                   |
 
 *Tool calling* é quando o modelo de IA não responde só com texto: ele pede para o servidor executar uma ação, como
 "lançar R$ 45 em Mercado". O servidor confere os dados com as regras do domínio antes de gravar.
@@ -101,52 +101,53 @@ e medido: [`docs/demo-juju-nlp.md`](docs/demo-juju-nlp.md).
 
 ## Como foi feito
 
-Arquitetura limpa, organizada por feature (`features/<x>/{application,infrastructure,presentation}`). As contas
-moram num domínio em Dart puro, e o mesmo código roda no celular e no servidor. A IA só lê texto e foto e devolve
-dados estruturados, que o domínio confere.
+O app segue a arquitetura limpa, organizada por feature (`features/<x>/{application,infrastructure,presentation}`).
+As regras e as contas ficam num domínio em Dart puro, que não conhece Flutter, banco nem IA. O mesmo código roda no
+celular e no servidor.
 
 ```mermaid
 flowchart LR
   APP["Celular<br/>Flutter + Kotlin"] -- "HTTPS" --> API["Servidor<br/>Dart"]
   API --> DOM["Domínio<br/>regras e contas"]
   API --> AI["IA<br/>tool calling"]
-  API --> DB[("Dados<br/>cifrados")]
+  API --> DB[("Lançamentos")]
 ```
 
 | Camada        | Tecnologias                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------- |
 | App           | Flutter 3.47, Riverpod 3, Dart 3.13                                                             |
-| Nativo        | Kotlin: compartilhamento, OCR com ML Kit no aparelho, notificações, widget, lembretes           |
-| Servidor      | Dart + Shelf, executável único numa VM gratuita da Oracle, com Caddy (TLS) e systemd           |
-| Dados         | Registro de eventos cifrado (AES-256-GCM), encadeado por SHA-256, com backup diário             |
-| IA            | DeepSeek V4, só no servidor                                                                     |
+| Nativo        | Kotlin: OCR com ML Kit no aparelho, leitura de notificações, compartilhamento, widget, lembretes |
+| Servidor      | Dart + Shelf                                                                                    |
+| IA            | DeepSeek V4 com tool calling, só no servidor                                                    |
 | Design system | Pacote próprio com tokens, componentes, movimento e sons; [gallery publicada](https://cajui-teal.vercel.app/gallery/) |
-| Esteira       | GitHub Actions, Conventional Commits, Vercel                                                    |
 
-## Padrões e entregas da disciplina
+## Padrões aplicados
 
-O Cajui também é o meu trabalho de Dispositivos Móveis II. A regra foi **um padrão por pergunta**:
+O Cajui também é o meu trabalho de Dispositivos Móveis II. Cada padrão entrou para resolver um problema concreto:
 
-| Pergunta / entrega   | No Cajui                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Uma tela             | MVVM: a tela só desenha e o `Notifier` decide; cada tela tem a sua pasta ([exemplo](app/lib/src/features/ledger/presentation/entries), [ADR-033](docs/architecture/adr/ADR-033-pasta-por-tela.md)) |
-| O app inteiro        | Camadas, travadas por um [verificador próprio](tool/code_metrics) que roda a cada commit                                   |
-| Navegação            | Coordinator por feature ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md))                            |
-| Dependências         | Injeção com Riverpod num único [`composition.dart`](app/lib/src/app/composition.dart)                                      |
-| Outros padrões       | Repository, Adapter, Strategy (`ChatClient`: DeepSeek, Claude ou a Juju da demonstração), Factory e `Result` selado        |
-| Tema e protótipo     | [Problema e público](docs/spec/problem.md), [marca](docs/brand) e [wireframes](docs/design/wireframes.html)                |
-| Design system        | [`packages/design_system`](packages/design_system) e a [gallery](https://cajui-teal.vercel.app/gallery/), que é o app de exemplo |
-| API                  | [`docs/api.md`](docs/api.md): cada rota com pedido, resposta e erros                                                       |
+| Padrão                  | O que resolve no Cajui                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| MVVM                    | A tela só desenha; o ViewModel (`Notifier`) decide e entrega um estado selado: carregando, com dados ou erro ([exemplo](app/lib/src/features/ledger/presentation/entries)) |
+| Arquitetura limpa       | O domínio fica no centro e não depende de nada; app, servidor e banco dependem dele, nunca o contrário       |
+| Injeção de dependência  | Um único [`composition.dart`](app/lib/src/app/composition.dart) liga cada interface à sua implementação      |
+| Repository              | A tela pede "os lançamentos do mês" sem saber se vêm do celular ou do servidor                              |
+| Adapter                 | Traduz o que vem de fora (IA, OCR, notificação do banco) para os tipos do app                               |
+| Strategy                | `ChatClient` troca DeepSeek, Claude ou a Juju da demonstração sem mudar quem conversa com ela               |
+| Factory                 | Monta o objeto certo pelos dados: `TenderAmounts.single` põe o valor no dinheiro ou no vale, conforme a forma de pagamento |
+| Observer                | A tela observa o estado com Riverpod e se redesenha sozinha quando ele muda                                 |
+| Coordinator             | A navegação fica num lugar só por feature; a tela só diz "quero ir para os lançamentos" ([ADR-031](docs/architecture/adr/ADR-031-navegacao-com-coordinator.md)) |
+| `Result` selado         | Erro vira valor: o compilador obriga a tratar o sucesso e a falha                                           |
+| Event Sourcing          | Cada lançamento é um evento; corrigir é um evento novo, e o saldo sai da soma de todos                      |
 
-## Segurança e qualidade
+Entregas da disciplina: [problema e público](docs/spec/problem.md), [marca](docs/brand),
+[wireframes](docs/design/wireframes.html), [design system](packages/design_system) com a
+[gallery](https://cajui-teal.vercel.app/gallery/) como app de exemplo, e a [API](docs/api.md) com cada rota.
 
-- A chave da IA existe só no servidor. Uma varredura de segredos roda no repositório e no histórico a cada PR.
-- Antes de qualquer envio à IA, o celular mascara nome de pessoa, CPF e conta. A resposta da IA é tratada como entrada
-  não confiável: todo valor que ela devolve precisa estar escrito no documento.
-- Dados cifrados em repouso; modelo de ameaças e checklist ASVS em [`docs/security`](docs/security).
+## Qualidade
+
 - Cada regra de negócio tem um teste com o mesmo número, e todo exemplo numérico da especificação vira teste.
-- Analisador sem aviso, cobertura de 86% a 93% por pacote e um verificador que reprova arquivo, função ou aninhamento
-  grandes demais e import entre camadas.
+- Analisador sem aviso e um [verificador próprio](tool/code_metrics) que reprova arquivo ou função grandes demais e
+  import entre camadas, a cada commit.
 
 ## Problemas que encontrei
 
