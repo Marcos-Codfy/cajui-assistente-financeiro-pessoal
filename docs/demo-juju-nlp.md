@@ -2,6 +2,8 @@
 
 O APK de demonstração roda o servidor dentro do celular, sem rede e sem chave de IA. No lugar do modelo de linguagem entra o `DemoChatClient`, que lê a frase da pessoa e chama as mesmas ferramentas do servidor da nuvem. Este documento registra como essa leitura foi melhorada com técnicas clássicas de processamento de linguagem natural (NLP), sem modelo de IA e sem custo, e como a melhora foi medida.
 
+Relatório com gráficos (curvas de treino e validação, F1 por pedido, matriz de confusão e exemplos): [Juju da demonstração: evolução da precisão](https://claude.ai/artifact/KuzWE8KrAm5MBprdKbupe6).
+
 Tudo fica em `server/lib/src/demo/`. O app, o servidor da nuvem e as regras de negócio não mudaram. A resposta continua passando pela conferência de valores do servidor: nenhum valor em reais sai sem origem no resumo do mês, no resultado de uma ferramenta ou na própria pergunta.
 
 ## Como a frase é lida
@@ -50,12 +52,14 @@ A avaliação imprime acurácia, precisão, revocação e F1 por pedido, a matri
 
 ## Rodadas
 
-| Rodada | O que mudou | F1 macro treino | F1 macro validação | Campos validação |
-|---|---|---|---|---|
-| Linha de base | expressões regulares em cascata | 71,1% | 58,2% | 75,0% |
-| 1 | TF-IDF por frase + Naive Bayes (alfa 1) + regras, pesos iguais, limite 0,35 | 96,1% | 70,6% | 75,0% |
-| 2 | regras com metade do peso, limite 0,25; campos com busca gulosa, radical, Levenshtein e trigramas; lançamento citado | 99,4% | 88,4% | 100,0% |
-| 3 | TF-IDF por centroide, pedaços de 3 letras, alfa 0,3 | 98,7% | 90,5% | 100,0% |
+| Rodada | O que mudou | F1 macro treino | F1 macro validação | Distância | Campos validação |
+|---|---|---|---|---|---|
+| Linha de base | expressões regulares em cascata | 71,1% | 58,2% | 12,9 | 75,0% |
+| 1 | TF-IDF por frase + Naive Bayes (alfa 1) + regras, pesos iguais, limite 0,35 | 96,1% | 70,6% | 25,5 | 75,0% |
+| 2 | regras com metade do peso, limite 0,25; campos com busca gulosa, radical, Levenshtein e trigramas; lançamento citado | 99,4% | 88,4% | 11,0 | 100,0% |
+| 3 | TF-IDF por centroide, pedaços de 3 letras, alfa 0,3 | 98,7% | 90,5% | 8,2 | 100,0% |
+
+Nas rodadas, as frases de treino não mudaram: nenhuma frase de validação ou de teste, nem paráfrase próxima delas, entrou no treino, e nenhuma regra foi escrita para uma frase específica que falhou.
 
 **Como ler a tabela.** Treino alto e validação baixa é sobreajuste (overfitting): o classificador decorou as frases que viu. Os dois baixos é pouco ajuste (underfitting): faltam sinal, termos ou exemplos. A regra de parada combinada era: se numa rodada a validação piorasse enquanto o treino melhorava, voltar para a rodada anterior.
 
@@ -68,6 +72,21 @@ A avaliação imprime acurácia, precisão, revocação e F1 por pedido, a matri
 - *Centroide com alfa 1* teve a menor distância entre treino e validação (96,0% × 90,5%), mas errava frases do próprio treino, entre elas "o que gastei este mês?", que a própria Juju sugere. Aqui a distância pequena vinha de pouco ajuste, e não de generalizar melhor. Com alfa 0,3 o treino voltou a 98,7% e a validação ficou em 90,5%.
 
 A validação subiu em todas as rodadas, então nenhuma foi revertida.
+
+**O gap de 11 pontos da rodada 2 era decoreba?** Em parte. O TF-IDF por frase fazia cada frase de treino achar a si mesma, e isso inflava o treino; trocar pelo centroide tirou essa vantagem e o gap caiu para 8,2 pontos, com a validação subindo. O resto do gap se explica pela quantidade de exemplos, como mostra a curva abaixo.
+
+### Curva por tamanho do treino
+
+Mesmo classificador da rodada 3, treinado com uma parte das frases de treino de cada pedido:
+
+| Parte do treino | Frases | F1 treino | F1 validação |
+|---|---|---|---|
+| 25% | 40 | 97,4% | 71,7% |
+| 50% | 79 | 98,7% | 79,2% |
+| 75% | 119 | 98,3% | 85,2% |
+| 100% | 158 | 98,7% | 90,5% |
+
+O treino fica parado perto de 98% e a validação sobe a cada parte a mais. A curva ainda não achatou: o que mais ajudaria agora são mais frases de treino, variadas e escritas sem olhar a validação, e não mais ajuste de pesos.
 
 ## Resultado no teste
 
