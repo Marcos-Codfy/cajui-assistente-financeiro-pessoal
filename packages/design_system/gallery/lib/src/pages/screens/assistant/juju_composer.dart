@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 /// O campo de pergunta da Juju, com o microfone e o botão de enviar ao lado,
 /// como no app. Enquanto a resposta não chega, tudo espera: uma pergunta
-/// por vez.
+/// por vez. Com o campo vazio, "Enviar" fica apagado.
 class JujuComposer extends StatelessWidget {
   /// Cria o campo; com [enabled] falso, ele espera a resposta.
   const new({this.enabled = true, super.key});
@@ -32,11 +32,13 @@ class JujuComposer extends StatelessWidget {
           onPressed: enabled ? _nothing : null,
         ),
         const SizedBox(width: CajuiSpacing.sm),
-        CajuiIconButton(
+        const CajuiIconButton(
           icon: CajuiIconData.chevronRight,
           semanticLabel: 'Enviar pergunta',
           variant: CajuiButtonVariant.primary,
-          onPressed: enabled ? _nothing : null,
+          // O campo do exemplo está vazio; no app, "Enviar" só acende
+          // quando há o que perguntar.
+          onPressed: null,
         ),
       ],
     );

@@ -55,6 +55,7 @@ class NotAnExpenseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = CajuiTheme.of(context);
     return MockScreen(
+      back: true,
       title: _title,
       footer: _footer(),
       children: [

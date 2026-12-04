@@ -30,6 +30,7 @@ class CaptureReadingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final (at, total) = (page, of);
     return MockScreen(
+      back: true,
       title: 'Lendo o comprovante',
       overline: _waitingLabel,
       children: [

@@ -40,7 +40,7 @@ class SettingsPage extends StatelessWidget {
           'A ajuda vem primeiro. A chave de API aparece só no celular, que '
           'é de onde se lança.',
       builder: (context) =>
-          MockScreen(title: title, children: _rows(phone: true)),
+          MockScreen(title: title, back: true, children: _rows(phone: true)),
     ),
     ScreenVariant(
       label: 'Na consulta pela web',
@@ -48,7 +48,7 @@ class SettingsPage extends StatelessWidget {
           'A web só lê: no lugar da chave, o "Sair", que esquece a entrada '
           'deste navegador.',
       builder: (context) =>
-          MockScreen(title: title, children: _rows(phone: false)),
+          MockScreen(title: title, back: true, children: _rows(phone: false)),
     ),
     ScreenVariant(
       label: 'Como o Cajui conta',
@@ -57,6 +57,7 @@ class SettingsPage extends StatelessWidget {
           'aberto mostra como cada assunto se lê.',
       builder: (context) => MockScreen(
         title: 'Como o Cajui conta',
+        back: true,
         children: HelpTexts.screen(context, open: 'Vale alimentação'),
       ),
     ),
@@ -91,9 +92,11 @@ class SettingsPage extends StatelessWidget {
 
   /// O que se cadastra uma vez e se revisita de vez em quando.
   static List<Widget> get _registrations => [
-    _opens(
+    _status(
       'Lançar pelas notificações do banco',
-      'Compra e Pix avisados pelo banco entram sozinhos',
+      'Compra e Pix avisados pelo banco entram sozinhos, e dá para desfazer '
+          'na hora.',
+      'Ligado',
     ),
     _opens(
       'Nomes da casa',
@@ -104,9 +107,10 @@ class SettingsPage extends StatelessWidget {
       'Dois dias antes e no dia, às 9h: contas, parcelas e faturas em aberto',
       on: true,
     ),
-    _opens(
+    _status(
       'Widget na tela inicial',
       'A sobra do mês na tela do celular, sem abrir o app.',
+      'Pôr na tela',
     ),
   ];
 
@@ -117,6 +121,27 @@ class SettingsPage extends StatelessWidget {
     semanticLabel: '$title, abrir',
     onPressed: () {},
   );
+
+  /// A linha que mostra a situação em palavras, à direita, como no app:
+  /// quem resolve é o Android, então a linha diz onde está e abre lá.
+  static Widget _status(String title, String subtitle, String status) =>
+      Builder(
+        builder: (context) {
+          final theme = CajuiTheme.of(context);
+          return CajuiListRow(
+            title: title,
+            subtitle: subtitle,
+            trailing: Text(
+              status,
+              style: theme.typography.label.copyWith(
+                color: theme.colors.text.muted,
+              ),
+            ),
+            semanticLabel: '$title, $status, abrir',
+            onPressed: () {},
+          );
+        },
+      );
 
   static Widget _toggle(String title, String subtitle, {bool on = false}) =>
       CajuiListRow(

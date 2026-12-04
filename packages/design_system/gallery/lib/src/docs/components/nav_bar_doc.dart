@@ -4,7 +4,7 @@ import 'package:gallery/src/docs/component_doc.dart';
 
 void _went(int _) {}
 
-const _home = CajuiNavDestination(icon: CajuiIconData.wallet, label: 'Início');
+const _home = CajuiNavDestination(icon: CajuiIconData.wallet, label: 'Painel');
 const _statement = CajuiNavDestination(
   icon: CajuiIconData.receipt,
   label: 'Extrato',
@@ -108,7 +108,7 @@ final ComponentDoc navBarDoc = ComponentDoc(
   code: '''
 CajuiNavBar(
   destinations: const [
-    CajuiNavDestination(icon: CajuiIconData.wallet, label: 'Início'),
+    CajuiNavDestination(icon: CajuiIconData.wallet, label: 'Painel'),
     CajuiNavDestination(icon: CajuiIconData.receipt, label: 'Extrato'),
     CajuiNavDestination(icon: CajuiIconData.chart, label: 'Meu mês'),
   ],

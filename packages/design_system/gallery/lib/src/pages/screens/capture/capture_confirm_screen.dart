@@ -17,6 +17,7 @@ class CaptureConfirmScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MockScreen(
+      back: true,
       title: 'Conferir comprovante',
       footer: _footer(),
       children: [

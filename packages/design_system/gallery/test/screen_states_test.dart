@@ -182,7 +182,7 @@ void main() {
       );
 
       expect(
-        find.bySemanticsLabel('Início: Carregando. Abrir'),
+        find.bySemanticsLabel('Painel: Carregando. Abrir'),
         findsOneWidget,
       );
       await tapVisible(tester, _thumbnail(HomePage.title, 'Carregando'));

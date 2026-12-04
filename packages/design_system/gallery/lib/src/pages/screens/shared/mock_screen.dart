@@ -1,8 +1,12 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 
-/// O esqueleto comum das telas de estado: título, conteúdo rolável e, se
-/// houver, a área de ação presa embaixo — onde o polegar alcança.
+/// O esqueleto comum das telas de estado: o mesmo `CajuiScreen` do app, com
+/// a seta de voltar quando a tela é aberta a partir de outra.
+///
+/// Antes este arquivo redesenhava o alto da tela por conta própria e ficou
+/// sem a seta que o app mostra; usar o componente do app evita que os dois
+/// se afastem de novo.
 class MockScreen extends StatelessWidget {
   /// Cria a tela [title] com o conteúdo [children].
   const new({
@@ -10,6 +14,7 @@ class MockScreen extends StatelessWidget {
     required this.children,
     this.overline,
     this.footer,
+    this.back = false,
     super.key,
   });
 
@@ -25,43 +30,17 @@ class MockScreen extends StatelessWidget {
   /// As ações principais, presas ao pé da tela.
   final Widget? footer;
 
+  /// Se a tela mostra a seta de voltar, como as telas que o app empilha.
+  final bool back;
+
   @override
   Widget build(BuildContext context) {
-    final foot = footer;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(CajuiSpacing.xl),
-            children: [..._header(context), ...children],
-          ),
-        ),
-        if (foot != null)
-          Padding(padding: const EdgeInsets.all(CajuiSpacing.xl), child: foot),
-      ],
+    return CajuiScreen(
+      title: title,
+      overline: overline,
+      footer: footer,
+      onBack: back ? () {} : null,
+      children: children,
     );
-  }
-
-  List<Widget> _header(BuildContext context) {
-    final theme = CajuiTheme.of(context);
-    final above = overline;
-    return [
-      const SizedBox(height: CajuiSpacing.lg),
-      if (above != null)
-        Text(
-          above.toUpperCase(),
-          style: theme.typography.overline.copyWith(
-            color: theme.colors.text.faint,
-          ),
-        ),
-      Text(
-        title,
-        style: theme.typography.headline.copyWith(
-          color: theme.colors.text.primary,
-        ),
-      ),
-      const SizedBox(height: CajuiSpacing.xl),
-    ];
   }
 }

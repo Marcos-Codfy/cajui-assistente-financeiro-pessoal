@@ -22,32 +22,33 @@ class PendingCapturesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MockScreen(
+      back: true,
       title: 'Lançamentos',
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: CajuiSpacing.xl),
-          child: CajuiCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '${_pending.length} comprovantes para conferir',
-                  style: CajuiTheme.of(context).typography.bodyStrong,
-                ),
-                const SizedBox(height: CajuiSpacing.sm),
-                for (final (name, arrived) in _pending)
-                  CajuiListRow(
-                    title: name,
-                    subtitle: arrived,
-                    semanticLabel: 'Conferir $name',
-                    trailing: const CajuiIcon(CajuiIconData.chevronRight),
-                    onPressed: () {},
-                  ),
-              ],
-            ),
-          ),
+          child: CajuiCard(child: _list(context)),
         ),
       ],
     );
   }
+
+  Widget _list(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        '${_pending.length} comprovantes para conferir',
+        style: CajuiTheme.of(context).typography.bodyStrong,
+      ),
+      const SizedBox(height: CajuiSpacing.sm),
+      for (final (name, arrived) in _pending)
+        CajuiListRow(
+          title: name,
+          subtitle: arrived,
+          semanticLabel: 'Conferir $name',
+          trailing: const CajuiIcon(CajuiIconData.chevronRight),
+          onPressed: () {},
+        ),
+    ],
+  );
 }
