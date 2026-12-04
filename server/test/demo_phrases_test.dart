@@ -2,6 +2,7 @@ import 'package:domain/domain.dart';
 import 'package:server/src/demo/demo_catalog.dart';
 import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/demo_text.dart';
+import 'package:server/src/demo/nlp/rule_intent_classifier.dart';
 import 'package:test/test.dart';
 
 final _catalog = DemoCatalog({
@@ -70,7 +71,8 @@ void main() {
   });
 
   group('o que a pessoa pediu', () {
-    DemoIntent of(String text) => DemoIntent.of(text, _catalog);
+    DemoIntent of(String text) =>
+        const RuleIntentClassifier().classify(text, _catalog).intent;
 
     test('gasto, com ou sem verbo', () {
       expect(of('gastei 12 na padaria'), DemoIntent.expense);
