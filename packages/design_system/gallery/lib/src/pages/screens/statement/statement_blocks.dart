@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// Os blocos da fatura, montados como o app os monta: o limite livre, uma
 /// seção por fatura — total, categorias, parcelas e pagamento — e o
@@ -105,7 +107,12 @@ abstract final class StatementBlocks {
   static List<Widget> _payment(int total, int paid) => [
     if (paid > 0) _PaidLine(total: total, paid: paid),
     if (paid < total)
-      const CajuiButton(label: 'Registrar pagamento', onPressed: _nothing),
+      Builder(
+        builder: (context) => CajuiButton(
+          label: 'Registrar pagamento',
+          onPressed: DemoNav.to(context, DemoRoute.payment),
+        ),
+      ),
     const CajuiButton(
       label: 'Conferir com o banco',
       variant: CajuiButtonVariant.ghost,

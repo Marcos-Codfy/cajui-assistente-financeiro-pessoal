@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 import 'package:gallery/src/pages/screens/shared/sample_text_field.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
@@ -27,10 +29,10 @@ abstract final class MyBillsVariants {
         'O plano do mês: só se mexe no que mudou. O vale fica na renda, mas '
         'com a frase que o separa do dinheiro (RN-111); a parcela vem da '
         'dívida e não se edita aqui.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: 'Minhas contas',
       overline: 'Só mexa no que mudou: o resto o app calcula',
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       depth: true,
       cinematic: true,
       children: [..._income(), ..._spending()],
@@ -62,10 +64,20 @@ abstract final class MyBillsVariants {
 
   static List<Widget> _income() => [
     const CajuiSectionTitle('Renda do mês'),
-    _row('Meu salário', 'Salário · cai no dia 5', 420000),
-    _add('Adicionar quem recebe salário'),
-    _row('Vale alimentação', 'Não é dinheiro: só compra comida', 60000),
-    _add('Registrar dinheiro extra deste mês'),
+    _row(
+      'Meu salário',
+      'Salário · cai no dia 5',
+      420000,
+      route: DemoRoute.salary,
+    ),
+    _add('Adicionar quem recebe salário', route: DemoRoute.newSalary),
+    _row(
+      'Vale alimentação',
+      'Não é dinheiro: só compra comida',
+      60000,
+      route: DemoRoute.voucherMonth,
+    ),
+    _add('Registrar dinheiro extra deste mês', route: DemoRoute.income),
   ];
 
   static List<Widget> _group(
@@ -77,19 +89,31 @@ abstract final class MyBillsVariants {
     _add('Adicionar em ${title.toLowerCase()}'),
   ];
 
-  static Widget _row(String title, String subtitle, int cents) => CajuiListRow(
-    title: title,
-    subtitle: subtitle,
-    trailing: CajuiAmountText(cents),
-    semanticLabel: '$title, $subtitle, ${BrlFormatter.format(cents)}',
-    onPressed: () {},
+  /// A linha do plano. As contas, assinaturas e o dia a dia abrem no app
+  /// uma tela de edição que a gallery não replica: sem [route], o toque
+  /// fica parado.
+  static Widget _row(
+    String title,
+    String subtitle,
+    int cents, {
+    DemoRoute? route,
+  }) => Builder(
+    builder: (context) => CajuiListRow(
+      title: title,
+      subtitle: subtitle,
+      trailing: CajuiAmountText(cents),
+      semanticLabel: '$title, $subtitle, ${BrlFormatter.format(cents)}',
+      onPressed: route == null ? () {} : DemoNav.to(context, route),
+    ),
   );
 
-  static Widget _add(String label) => CajuiListRow(
-    title: label,
-    leading: const CajuiIcon(CajuiIconData.plus),
-    semanticLabel: label,
-    onPressed: () {},
+  static Widget _add(String label, {DemoRoute? route}) => Builder(
+    builder: (context) => CajuiListRow(
+      title: label,
+      leading: const CajuiIcon(CajuiIconData.plus),
+      semanticLabel: label,
+      onPressed: route == null ? () {} : DemoNav.to(context, route),
+    ),
   );
 
   static ScreenVariant _salary(
@@ -104,9 +128,9 @@ abstract final class MyBillsVariants {
               'dinheiro extra. "Tirar este salário" só aparece quando já '
               'existe um.'
         : 'Mais de um salário na casa: cada um tem nome e dia em que cai.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: existing ? name : 'Novo salário',
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       footer: _salaryActions(existing: existing),
       children: _salaryFields(name, cents, existing: existing),
     ),
@@ -133,21 +157,39 @@ abstract final class MyBillsVariants {
     SampleTextField(label: 'Dia em que cai', text: existing ? '5' : ''),
   ];
 
-  static Widget _salaryActions({required bool existing}) => Column(
+  static Widget _salaryActions({required bool existing}) => Builder(
+    builder: (context) => _salaryButtons(context, existing: existing),
+  );
+
+  static Widget _salaryButtons(
+    BuildContext context, {
+    required bool existing,
+  }) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      CajuiButton(label: 'Salvar', expand: true, onPressed: () {}),
+      CajuiButton(
+        label: 'Salvar',
+        expand: true,
+        onPressed: DemoNav.pop(context),
+      ),
       if (existing) ...[
         const SizedBox(height: CajuiSpacing.sm),
         CajuiButton(
           label: 'Tirar este salário',
           variant: CajuiButtonVariant.ghost,
           expand: true,
-          onPressed: () {},
+          onPressed: DemoNav.pop(context),
         ),
       ],
     ],
+  );
+
+  /// O "Guardar" do pé, que fecha a tela como no app.
+  static Widget _keep(BuildContext context) => CajuiButton(
+    label: 'Guardar',
+    expand: true,
+    onPressed: DemoNav.pop(context),
   );
 
   static ScreenVariant _voucherAmount() => ScreenVariant(
@@ -159,8 +201,8 @@ abstract final class MyBillsVariants {
       final theme = CajuiTheme.of(context);
       return CajuiScreen(
         title: 'Vale alimentação',
-        onBack: () {},
-        footer: CajuiButton(label: 'Guardar', expand: true, onPressed: () {}),
+        onBack: DemoNav.pop(context),
+        footer: _keep(context),
         children: [
           Text(
             'O vale não é dinheiro: só compra comida. Ele paga o mercado '

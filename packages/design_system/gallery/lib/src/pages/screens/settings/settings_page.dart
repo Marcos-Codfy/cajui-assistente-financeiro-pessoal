@@ -2,6 +2,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/settings/access_key_variants.dart';
 import 'package:gallery/src/pages/screens/settings/help_texts.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 import 'package:gallery/src/pages/screens/shared/mock_screen.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
@@ -70,6 +72,7 @@ class SettingsPage extends StatelessWidget {
     _opens(
       'Como o Cajui conta',
       'O que é cada número: renda, gastos, vale e cartão',
+      route: DemoRoute.help,
     ),
     _access(phone: phone),
     ..._registrations,
@@ -83,6 +86,7 @@ class SettingsPage extends StatelessWidget {
       ? _opens(
           'Chave de API',
           'Para entrar na consulta pela web de outro computador',
+          route: DemoRoute.accessKey,
         )
       : CajuiListRow(
           title: 'Sair',
@@ -117,13 +121,18 @@ class SettingsPage extends StatelessWidget {
     ),
   ];
 
-  static Widget _opens(String title, String subtitle) => CajuiListRow(
-    title: title,
-    subtitle: subtitle,
-    trailing: const CajuiIcon(CajuiIconData.chevronRight),
-    semanticLabel: '$title, abrir',
-    onPressed: () {},
-  );
+  /// A linha que abre outra tela. Nomes da casa ficou fora da gallery, e
+  /// sem [route] o toque fica parado.
+  static Widget _opens(String title, String subtitle, {DemoRoute? route}) =>
+      Builder(
+        builder: (context) => CajuiListRow(
+          title: title,
+          subtitle: subtitle,
+          trailing: const CajuiIcon(CajuiIconData.chevronRight),
+          semanticLabel: '$title, abrir',
+          onPressed: route == null ? () {} : DemoNav.to(context, route),
+        ),
+      );
 
   /// A linha que mostra a situação em palavras, à direita, como no app:
   /// quem resolve é o Android, então a linha diz onde está e abre lá.

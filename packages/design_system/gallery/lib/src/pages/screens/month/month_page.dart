@@ -5,6 +5,7 @@ import 'package:gallery/src/pages/screens/month/month_blocks.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
 import 'package:gallery/src/pages/screens/month/my_bills_variants.dart';
 import 'package:gallery/src/pages/screens/month/voucher_income_variants.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
@@ -73,10 +74,10 @@ class MonthPage extends StatelessWidget {
       ScreenVariant(
         label: label,
         note: note,
-        builder: (_) => CajuiScreen(
+        builder: (context) => CajuiScreen(
           title: title,
           overline: 'outubro de 2026',
-          onBack: () {},
+          onBack: DemoNav.pop(context),
           depth: true,
           footer: _export,
           children: MonthBlocks.of(sample),
@@ -96,9 +97,9 @@ class MonthPage extends StatelessWidget {
   static ScreenVariant _loading() => ScreenVariant(
     label: 'Carregando',
     note: 'O título já no lugar e um esqueleto só, do tamanho do mês.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: title,
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       children: const [CajuiSkeleton(height: 240)],
     ),
   );

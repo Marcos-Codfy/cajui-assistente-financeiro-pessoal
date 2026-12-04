@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/capture/capture_date_section.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/sample_text_field.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
@@ -45,7 +46,7 @@ abstract final class VoucherIncomeVariants {
     builder: (context) => CajuiScreen(
       title: 'Vale',
       overline: 'outubro de 2026',
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       depth: true,
       cinematic: true,
       footer: const CajuiButton(
@@ -119,10 +120,14 @@ abstract final class VoucherIncomeVariants {
               'dele sobe sem mexer no dinheiro.'
         : 'Dinheiro extra pede uma linha do que foi; salário já tem nome. '
               '"Saldo da conta" é o que já estava no banco ao começar.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: 'Registrar recebimento',
-      onBack: () {},
-      footer: CajuiButton(label: 'Registrar', expand: true, onPressed: () {}),
+      onBack: DemoNav.pop(context),
+      footer: CajuiButton(
+        label: 'Registrar',
+        expand: true,
+        onPressed: DemoNav.pop(context),
+      ),
       children: [
         _chips([('Em dinheiro', !voucher), ('No vale alimentação', voucher)]),
         _gap,

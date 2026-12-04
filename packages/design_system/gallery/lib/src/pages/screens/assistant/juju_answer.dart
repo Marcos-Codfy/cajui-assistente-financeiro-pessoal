@@ -2,6 +2,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/assistant/chat_bubble.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// Uma resposta da Juju, como o app a monta: a fala e, embaixo, o que ela
 /// fez com o "Desfazer" ao lado; ou, sem nada feito, o atalho para o número
@@ -50,7 +52,7 @@ class _JujuAnswerState extends State<JujuAnswer> {
             child: CajuiButton(
               label: link,
               variant: CajuiButtonVariant.ghost,
-              onPressed: () {},
+              onPressed: DemoNav.to(context, DemoRoute.month),
             ),
           ),
         if (done == null && asks) _quickReplies(),

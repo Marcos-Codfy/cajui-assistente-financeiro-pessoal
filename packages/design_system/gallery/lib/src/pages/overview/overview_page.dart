@@ -1,8 +1,8 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/overview/demo_phone.dart';
 import 'package:gallery/src/pages/overview/overview_figures.dart';
 import 'package:gallery/src/pages/overview/overview_highlights.dart';
-import 'package:gallery/src/pages/screens/home/home_page.dart';
 import 'package:gallery/src/pages/screens/shared/phone_frame.dart';
 import 'package:gallery/src/shell/gallery_author.dart';
 import 'package:gallery/src/shell/gallery_destination.dart';
@@ -63,9 +63,10 @@ class _HowTo extends StatelessWidget {
   }
 }
 
-/// O app como ele é hoje: o Painel, a tela que abre primeiro, dentro do
-/// celular e com os números inventados. Antes a página abria no widget da
-/// tela inicial, uma peça de canto, e quem chegava não via o app.
+/// O app como ele é hoje, dentro do celular e com os números inventados:
+/// abre no Painel e navega como o app. Antes a página abria no widget da
+/// tela inicial, uma peça de canto, e quem chegava não via o app; depois
+/// mostrava o Painel parado, e quem tocava numa porta não ia a lugar nenhum.
 class _Showcase extends StatelessWidget {
   const new();
 
@@ -73,11 +74,7 @@ class _Showcase extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final painel = HomePage.variants().first;
-    final phone = PhoneFrame(
-      height: 720,
-      child: Builder(builder: painel.builder),
-    );
+    const phone = DemoPhone();
     return Padding(
       padding: const EdgeInsets.only(bottom: CajuiSpacing.block),
       child: Wrap(
@@ -91,7 +88,7 @@ class _Showcase extends StatelessWidget {
               width: constraints.maxWidth < PhoneFrame.width
                   ? constraints.maxWidth
                   : PhoneFrame.width,
-              child: FittedBox(fit: BoxFit.scaleDown, child: phone),
+              child: const FittedBox(fit: BoxFit.scaleDown, child: phone),
             ),
           ),
           _caption(context),
@@ -111,9 +108,10 @@ class _Showcase extends StatelessWidget {
         children: [
           Text(
             'O Painel do app: a sobra do mês, a renda e os gastos num '
-            'carrossel com o nome de cada número, e as portas para o resto '
-            'do app. Ao lado dele fica a conversa com a Juju, a aba que abre '
-            'primeiro.',
+            'carrossel, e as portas para o resto do app. Toque à vontade: '
+            'cada porta abre a tela, a seta volta, e a barra do pé leva à '
+            'conversa com a Juju. Só a foto e a galeria ficam paradas, porque '
+            'usam a câmera e os arquivos do celular.',
             style: theme.typography.body.copyWith(
               color: theme.colors.text.muted,
             ),

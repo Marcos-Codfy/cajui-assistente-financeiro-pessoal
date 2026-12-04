@@ -1,6 +1,8 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/capture/capture_date_section.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
 /// As telas que abrem ao tocar num lançamento: o detalhe, o cancelamento
@@ -43,9 +45,9 @@ abstract final class EntryDetailVariants {
   }) => ScreenVariant(
     label: label,
     note: note,
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: 'Lançamento',
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       children: [
         ..._summary(reversed: reversed),
         const SizedBox(height: CajuiSpacing.section),
@@ -78,10 +80,14 @@ abstract final class EntryDetailVariants {
     required bool confirming,
     required bool reversed,
   }) => [
-    _button('Corrigir', CajuiButtonVariant.primary),
+    _button('Corrigir', CajuiButtonVariant.primary, DemoRoute.editSpend),
     if (!reversed) ...[
       _gap,
-      _button('Registrar estorno', CajuiButtonVariant.secondary),
+      _button(
+        'Registrar estorno',
+        CajuiButtonVariant.secondary,
+        DemoRoute.reversal,
+      ),
     ],
     _gap,
     if (confirming) ...[
@@ -89,16 +95,29 @@ abstract final class EntryDetailVariants {
       _gap,
       _button('Manter', CajuiButtonVariant.ghost),
     ] else
-      _button('Cancelar lançamento', CajuiButtonVariant.ghost),
+      _button(
+        'Cancelar lançamento',
+        CajuiButtonVariant.ghost,
+        DemoRoute.entryCancel,
+      ),
   ];
 
-  static Widget _button(String label, CajuiButtonVariant variant) =>
-      CajuiButton(
-        label: label,
-        variant: variant,
-        expand: true,
-        onPressed: () {},
-      );
+  /// O botão que abre [route]; sem ela, o que fecha a tela, como o
+  /// "Manter" e o "Confirmar".
+  static Widget _button(
+    String label,
+    CajuiButtonVariant variant, [
+    DemoRoute? route,
+  ]) => Builder(
+    builder: (context) => CajuiButton(
+      label: label,
+      variant: variant,
+      expand: true,
+      onPressed: route == null
+          ? DemoNav.pop(context)
+          : DemoNav.to(context, route),
+    ),
+  );
 
   static void _typed(int _) {}
 
@@ -109,7 +128,7 @@ abstract final class EntryDetailVariants {
         'dinheiro voltou. O valor já vem com o da compra.',
     builder: (context) => CajuiScreen(
       title: 'Registrar estorno',
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       footer: _button('Registrar estorno', CajuiButtonVariant.primary),
       children: [
         _explanation(context),

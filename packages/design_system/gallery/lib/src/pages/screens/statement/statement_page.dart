@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 import 'package:gallery/src/pages/screens/statement/cards_variants.dart';
@@ -119,10 +120,10 @@ class StatementPage extends StatelessWidget {
   ) => ScreenVariant(
     label: label,
     note: note,
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: _card,
       overline: StatementBlocks.overline,
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       children: [...children, ...StatementBlocks.edit],
     ),
   );
@@ -145,9 +146,9 @@ class StatementPage extends StatelessWidget {
   static ScreenVariant _loading() => ScreenVariant(
     label: 'Carregando',
     note: 'O nome do cartão já no lugar, e o esqueleto com a forma da fatura.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: _card,
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       children: const [
         CajuiSkeleton(height: 120),
         SizedBox(height: CajuiSpacing.lg),

@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// Os números do Painel, como o app os mostra: num carrossel 3D, na ordem da
 /// planilha do dono — se o mês fecha, a renda, os gastos e o vale
@@ -50,7 +52,10 @@ abstract final class HomeNumbers {
 
   static String _brl(int cents) => BrlFormatter.format(cents);
 
-  static void _nothing() {}
+  /// O cartão que [card] monta, com o "Ver a conta" levando ao Meu mês,
+  /// como no app.
+  static Widget _explained(CajuiStatCard Function(VoidCallback open) card) =>
+      Builder(builder: (context) => card(DemoNav.to(context, DemoRoute.month)));
 
   /// A barra do quanto da renda já tem destino. Passar de 100% enche a
   /// barra, sem alarme, como no app.
@@ -71,18 +76,20 @@ abstract final class HomeNumbers {
   /// O mês no verde. A sobra brilha; com [party], faz a festa ao aparecer,
   /// como na primeira vez em que o mês fecha (escolha 5 do dono).
   static List<Widget> closing({bool party = false}) => [
-    CajuiStatCard(
-      key: ValueKey(('month-result', party)),
-      label: 'Sobra de outubro',
-      cents: leftover,
-      large: true,
-      tone: CajuiAmountTone.positive,
-      caption: 'Depois de pagar tudo · 69% da renda já está gasto',
-      meter: _fill(69),
-      glowing: true,
-      celebrate: party,
-      onPressed: _nothing,
-      actionLabel: _explain,
+    _explained(
+      (open) => CajuiStatCard(
+        key: ValueKey(('month-result', party)),
+        label: 'Sobra de outubro',
+        cents: leftover,
+        large: true,
+        tone: CajuiAmountTone.positive,
+        caption: 'Depois de pagar tudo · 69% da renda já está gasto',
+        meter: _fill(69),
+        glowing: true,
+        celebrate: party,
+        onPressed: open,
+        actionLabel: _explain,
+      ),
     ),
     comesIn(income),
     goesOut(totalOut),
@@ -92,15 +99,17 @@ abstract final class HomeNumbers {
   /// O mês que não fecha: a falta entra em silêncio, sem brilho, e a frase
   /// diz o que fazer com ela (RN-1060).
   static List<Widget> short() => [
-    CajuiStatCard(
-      label: 'Faltam para fechar outubro',
-      cents: tightOutOfPocket - income,
-      large: true,
-      tone: CajuiAmountTone.shortfall,
-      caption: '107% da renda já está gasto. É a meta de corte do mês.',
-      meter: _fill(107),
-      onPressed: _nothing,
-      actionLabel: _explain,
+    _explained(
+      (open) => CajuiStatCard(
+        label: 'Faltam para fechar outubro',
+        cents: tightOutOfPocket - income,
+        large: true,
+        tone: CajuiAmountTone.shortfall,
+        caption: '107% da renda já está gasto. É a meta de corte do mês.',
+        meter: _fill(107),
+        onPressed: open,
+        actionLabel: _explain,
+      ),
     ),
     comesIn(income),
     goesOut(tightTotalOut),
@@ -124,49 +133,57 @@ abstract final class HomeNumbers {
   /// Sem plano, não há sobra a dizer: o número é o que já saiu, e a frase
   /// diz onde se cadastra o resto. O plano não é obrigatório (RN-1050).
   static List<Widget> noPlan() => [
-    const CajuiStatCard(
-      label: 'Gastos do mês',
-      cents: firstSpent,
-      large: true,
-      caption:
-          'Cadastre sua renda e suas contas em Minhas contas para ver se o '
-          'mês fecha.',
-      onPressed: _nothing,
-      actionLabel: _explain,
+    _explained(
+      (open) => CajuiStatCard(
+        label: 'Gastos do mês',
+        cents: firstSpent,
+        large: true,
+        caption:
+            'Cadastre sua renda e suas contas em Minhas contas para ver se o '
+            'mês fecha.',
+        onPressed: open,
+        actionLabel: _explain,
+      ),
     ),
   ];
 
   /// A renda, em dinheiro.
-  static Widget comesIn(int cents) => CajuiStatCard(
-    label: 'Renda do mês',
-    cents: cents,
-    large: true,
-    caption: 'Em dinheiro: salários e o que mais entrou',
-    onPressed: _nothing,
-    actionLabel: _explain,
+  static Widget comesIn(int cents) => _explained(
+    (open) => CajuiStatCard(
+      label: 'Renda do mês',
+      cents: cents,
+      large: true,
+      caption: 'Em dinheiro: salários e o que mais entrou',
+      onPressed: open,
+      actionLabel: _explain,
+    ),
   );
 
   /// Os gastos: o total previsto menos o que o vale paga.
-  static Widget goesOut(int total) => CajuiStatCard(
-    label: 'Gastos do mês',
-    cents: total - voucher,
-    large: true,
-    caption:
-        'Previsto para o mês todo, em dinheiro · o vale alimentação '
-        'cobre mais ${_brl(voucher)}',
-    onPressed: _nothing,
-    actionLabel: _explain,
+  static Widget goesOut(int total) => _explained(
+    (open) => CajuiStatCard(
+      label: 'Gastos do mês',
+      cents: total - voucher,
+      large: true,
+      caption:
+          'Previsto para o mês todo, em dinheiro · o vale alimentação '
+          'cobre mais ${_brl(voucher)}',
+      onPressed: open,
+      actionLabel: _explain,
+    ),
   );
 
   /// O vale: outra moeda, rebaixada ao lado do dinheiro.
-  static Widget voucherCard() => CajuiStatCard(
-    label: 'Vale alimentação do mês',
-    cents: voucher,
-    large: true,
-    tone: CajuiAmountTone.accent,
-    caption: '${_brl(voucher)} cobre o mercado · não se soma ao dinheiro',
-    sunken: true,
-    onPressed: _nothing,
-    actionLabel: _explain,
+  static Widget voucherCard() => _explained(
+    (open) => CajuiStatCard(
+      label: 'Vale alimentação do mês',
+      cents: voucher,
+      large: true,
+      tone: CajuiAmountTone.accent,
+      caption: '${_brl(voucher)} cobre o mercado · não se soma ao dinheiro',
+      sunken: true,
+      onPressed: open,
+      actionLabel: _explain,
+    ),
   );
 }

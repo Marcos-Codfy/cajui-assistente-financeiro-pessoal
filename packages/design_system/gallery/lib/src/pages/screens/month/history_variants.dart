@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
 /// O "Mês a mês": cada mês com o que entrou, saiu e sobrou, e a barra de
@@ -26,10 +27,10 @@ abstract final class HistoryVariants {
         'A barra para baixo é o mês que faltou, sem vermelho de alarme: a '
         'falta tem a mesma cor dos números do app. O mês corrente diz '
         '"até agora", porque ainda não fechou.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: _title,
       overline: _goal,
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       depth: true,
       cinematic: true,
       children: [
@@ -46,10 +47,10 @@ abstract final class HistoryVariants {
     note:
         'Sem nada lançado não há mês a mostrar, e o vazio diz quando ele '
         'aparece.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: _title,
       overline: _goal,
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       children: const [
         CajuiEmptyState(
           title: 'Ainda não há meses',

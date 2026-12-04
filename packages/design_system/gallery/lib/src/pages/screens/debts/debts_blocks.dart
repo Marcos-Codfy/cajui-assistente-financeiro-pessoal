@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// Os blocos das dívidas, montados como o app os monta.
 ///
@@ -33,12 +35,14 @@ abstract final class DebtsBlocks {
     final subtitle = '${place}Parcelado · $headline';
     return Padding(
       padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
-      child: CajuiListRow(
-        title: creditor,
-        subtitle: subtitle,
-        trailing: const CajuiIcon(CajuiIconData.chevronRight),
-        semanticLabel: '$creditor, $subtitle, abrir',
-        onPressed: _nothing,
+      child: Builder(
+        builder: (context) => CajuiListRow(
+          title: creditor,
+          subtitle: subtitle,
+          trailing: const CajuiIcon(CajuiIconData.chevronRight),
+          semanticLabel: '$creditor, $subtitle, abrir',
+          onPressed: DemoNav.to(context, DemoRoute.debtDetail),
+        ),
       ),
     );
   }
