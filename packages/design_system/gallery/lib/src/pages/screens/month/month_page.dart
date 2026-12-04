@@ -1,7 +1,10 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/month/history_variants.dart';
 import 'package:gallery/src/pages/screens/month/month_blocks.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
+import 'package:gallery/src/pages/screens/month/my_bills_variants.dart';
+import 'package:gallery/src/pages/screens/month/voucher_income_variants.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
@@ -22,7 +25,8 @@ class MonthPage extends StatelessWidget {
   static const lead =
       'A conta do mês por inteiro, como na planilha: o que entra, o que sai '
       'em cada grupo — o previsto, o gasto e o que conta — e se sobra ou '
-      'falta. Os números são os mesmos do Painel.';
+      'falta. Os números são os mesmos do Painel. Daqui abrem Minhas contas, '
+      'o salário, o vale, o "Recebi" e o Mês a mês.';
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +55,9 @@ class MonthPage extends StatelessWidget {
       MonthSample.noPlan,
     ),
     _loading(),
+    ...MyBillsVariants.all(),
+    ...VoucherIncomeVariants.all(),
+    ...HistoryVariants.all(),
   ];
 
   /// O mês que não fecha. É público porque a página da cor da falta mostra
