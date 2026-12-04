@@ -45,8 +45,9 @@ its own server and design system. Fixed cost: **R$ 0.00 a month**.
 The Cajui server runs **inside the app itself**, with the same code that runs in the cloud and through the same HTTP
 routes, without leaving the phone. Nothing is sent out, and the demo can live next to the real app on the same device.
 
-In the demo, Juju does not use a language model: she reads the sentence by patterns and calls the same server tools,
-under the same rules. Try (in Portuguese):
+In the demo, Juju does not use generative AI. She reads the sentence with classical natural language processing (NLP)
+techniques and calls the same server tools, under the same rules (details in
+[Real app and demo](#real-app-and-demo)). Try (in Portuguese):
 
 - "gastei 12 na padaria", then "era 15" or "cancela o último"
 - "paguei 300 no cartão Ipê em 3x ontem", "paguei aluguel", "recebi 2400 do salário do Beto"
@@ -57,14 +58,41 @@ Sentences far from these get examples back. To build the demo yourself: `.\scrip
 
 ## What the app does
 
-- **Juju, the assistant:** records the expense you tell her and answers with the month's numbers.
+- **Juju, the assistant:** you write "gastei 45 no mercado" (I spent 45 at the grocery store) and she records it; ask
+  "how much is left?" and she answers with your numbers. She also corrects and cancels past entries.
+- **Bank notification reading:** an approved-purchase notification becomes an entry on its own, with "Undo".
+- **Receipt by photo or PDF:** the text is read on the phone itself, with OCR (text recognition in images), and becomes
+  an entry proposal one tap away.
 - **Statements through the conversation:** reads the bank's PDF page by page, flags what was already recorded and
   checks it block by block before saving, with "Undo all".
-- **The phone works on its own:** an approved-purchase notification becomes an entry, with "Undo"; a shared receipt
-  becomes a proposal one tap away.
-- **Two concepts almost every finance app gets wrong:** a credit card is a way to pay, never an expense; and a meal
-  voucher is another currency, never added to cash. Both are enforced by the domain's types.
-- **Two phones, the same entries**, synced live, and three home-screen widgets.
+
+## Real app and demo
+
+Both versions have the same screens, the same rules and the same server tools. What changes is who understands what
+the person wrote and where the server runs.
+
+| Feature                       | Real app                                                           | Demo (APK)                                             |
+| ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| Talking to Juju               | Generative AI (DeepSeek V4) with tool calling                      | Classical NLP, no generative AI                        |
+| Record, correct and cancel    | The AI picks the server tool and fills in the fields               | The classifier picks the same tool                     |
+| Bank notification             | Becomes an entry, with "Undo"                                      | Same                                                   |
+| Receipt by photo or PDF       | On-device OCR (ML Kit); the AI organises the data read             | On-device OCR; local rules organise the data           |
+| PDF statement                 | The AI reads it block by block                                     | Local rules read it block by block                     |
+| Where the data lives          | Cloud server, encrypted                                            | Server inside the app, offline                         |
+
+Tool calling means the AI model does not only answer with text: it asks the server to run an action, such as "record
+R$ 45 under Groceries". The server checks the data against the domain rules before saving.
+
+In the demo, NLP tries to get close to the AI at no cost and without internet. The sentence goes through:
+
+- **Preprocessing:** lowercase, no accents, no stopwords, and stemming (RSLP, a Portuguese stemmer).
+- **Intent classification:** TF-IDF with cosine similarity, Naive Bayes and rules, combined with a confidence
+  threshold. Below it, Juju shows examples instead of guessing.
+- **Field reading:** greedy search for the amount ("trinta e cinco e cinquenta"), edit distance for typos
+  ("farmacai") and scoring to find which entry the sentence refers to ("o de 45 era 54").
+
+Training was measured against sentences the classifier had never seen, so it generalises instead of memorising. How it
+was built and measured: [`docs/demo-juju-nlp.md`](docs/demo-juju-nlp.md) (in Portuguese).
 
 <p align="center">
   <img src="docs/media/o-mes-na-mao.png" width="860" alt="Three screens: the home screen with the carousel of what is left this month; the month view, with cash and voucher kept apart; and the card wallet." />
@@ -78,18 +106,10 @@ and returns structured data, which the domain checks.
 
 ```mermaid
 flowchart LR
-  subgraph PHONE["Android phone"]
-    UI["Flutter screens<br/>MVVM, sealed state"] --> APP["Use cases"]
-    NAT["Kotlin<br/>OCR · notifications · widget"] --> APP
-    APP --> LOG[("Local log<br/>encrypted")]
-  end
-  APP --> DOM["Domain<br/>pure Dart"]
-  APP -- "HTTPS + access key" --> API
-  subgraph VM["Server"]
-    API["Shelf API"] --> STORE[("Event log<br/>AES-256-GCM")]
-    API --> AI["AI reading<br/>masked data"]
-  end
-  API --> DOM
+  APP["Phone<br/>Flutter + Kotlin"] -- "HTTPS" --> API["Server<br/>Dart"]
+  API --> DOM["Domain<br/>rules and maths"]
+  API --> AI["AI<br/>tool calling"]
+  API --> DB[("Data<br/>encrypted")]
 ```
 
 | Layer         | Technologies                                                                                    |

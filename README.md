@@ -45,8 +45,9 @@ servidor próprio e design system. Custo fixo: **R$ 0,00 por mês**.
 O servidor do Cajui roda **dentro do próprio app**, com o mesmo código que roda na nuvem e pelas mesmas rotas HTTP,
 sem sair do celular. Nada é enviado para fora, e a demonstração convive com o app de uso no mesmo aparelho.
 
-Na demonstração, a Juju não usa um modelo de linguagem: ela lê a frase por padrões e chama as mesmas ferramentas do
-servidor, com as mesmas regras. Experimente:
+Na demonstração, a Juju não usa IA generativa. Ela lê a frase com técnicas clássicas de processamento de linguagem
+natural (PLN) e chama as mesmas ferramentas do servidor, com as mesmas regras (detalhes em
+[App de uso e demonstração](#app-de-uso-e-demonstração)). Experimente:
 
 - "gastei 12 na padaria", depois "era 15" ou "cancela o último"
 - "paguei 300 no cartão Ipê em 3x ontem", "paguei aluguel", "recebi 2400 do salário do Beto"
@@ -58,14 +59,41 @@ Frases muito diferentes dessas ela não entende, e responde com exemplos. Para c
 
 ## O que o app faz
 
-- **Juju, a assistente:** lança o gasto que você diz e responde com os números do mês.
+- **Juju, a assistente:** você escreve "gastei 45 no mercado" e ela lança; pergunta "quanto sobra?" e ela responde
+  com os seus números. Também corrige e cancela o que já foi lançado.
+- **Leitura da notificação do banco:** a notificação de compra aprovada vira lançamento sozinha, com "Desfazer".
+- **Comprovante por foto ou PDF:** o texto é lido no próprio aparelho, com OCR (reconhecimento de texto em imagem), e
+  vira uma proposta de lançamento pronta para um toque.
 - **Extrato pela conversa:** lê o PDF do banco página a página, avisa o que já estava lançado e confere por blocos
   antes de gravar, com "Desfazer tudo".
-- **O celular trabalha sozinho:** a notificação de compra aprovada vira lançamento, com "Desfazer"; o comprovante
-  compartilhado vira proposta para um toque.
-- **Dois conceitos que quase todo app de finanças erra:** cartão de crédito é forma de pagamento, nunca despesa; e
-  vale-alimentação é outra moeda, que nunca se soma ao dinheiro. Os dois são garantidos pelos tipos do domínio.
-- **Dois celulares, os mesmos lançamentos**, sincronizados ao vivo, e três widgets na tela inicial.
+
+## App de uso e demonstração
+
+As duas versões têm as mesmas telas, as mesmas regras e as mesmas ferramentas no servidor. Muda quem entende o que a
+pessoa escreveu e onde o servidor roda.
+
+| Funcionalidade                | App de uso                                                         | Demonstração (APK)                                     |
+| ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
+| Conversa com a Juju           | IA generativa (DeepSeek V4) com *tool calling*                     | PLN clássico, sem IA generativa                        |
+| Lançar, corrigir e cancelar   | A IA escolhe a ferramenta do servidor e preenche os campos         | O classificador escolhe a mesma ferramenta             |
+| Notificação do banco          | Vira lançamento, com "Desfazer"                                    | Igual                                                  |
+| Comprovante por foto ou PDF   | OCR no aparelho (ML Kit); a IA organiza os dados lidos             | OCR no aparelho; regras locais organizam os dados      |
+| Extrato em PDF                | A IA lê bloco a bloco                                              | Regras locais leem bloco a bloco                       |
+| Onde ficam os dados           | Servidor na nuvem, cifrado                                         | Servidor dentro do app, sem internet                   |
+
+*Tool calling* é quando o modelo de IA não responde só com texto: ele pede para o servidor executar uma ação, como
+"lançar R$ 45 em Mercado". O servidor confere os dados com as regras do domínio antes de gravar.
+
+Na demonstração, o PLN tenta chegar perto da IA sem custo e sem internet. A frase passa por:
+
+- **Pré-processamento:** minúsculas, sem acento, sem palavras vazias e com radical (RSLP).
+- **Classificação do pedido:** TF-IDF com similaridade de cosseno, Naive Bayes e regras, combinados com um limite de
+  confiança. Abaixo do limite, a Juju mostra exemplos em vez de chutar.
+- **Leitura dos campos:** busca gulosa para o valor ("trinta e cinco e cinquenta"), distância de edição para erro de
+  digitação ("farmacai") e pontuação para achar qual lançamento a frase cita ("o de 45 era 54").
+
+O treino foi medido contra frases que o classificador nunca viu, para ele generalizar em vez de decorar. Como foi feito
+e medido: [`docs/demo-juju-nlp.md`](docs/demo-juju-nlp.md).
 
 <p align="center">
   <img src="docs/media/o-mes-na-mao.png" width="860" alt="Três telas: o Início com o carrossel da sobra do mês; o Meu mês, com dinheiro e vale separados; e a carteira de cartões." />
@@ -79,18 +107,10 @@ dados estruturados, que o domínio confere.
 
 ```mermaid
 flowchart LR
-  subgraph PHONE["Celular Android"]
-    UI["Telas Flutter<br/>MVVM, estado selado"] --> APP["Casos de uso"]
-    NAT["Kotlin<br/>OCR · notificações · widget"] --> APP
-    APP --> LOG[("Registro local<br/>cifrado")]
-  end
-  APP --> DOM["Domínio<br/>Dart puro"]
-  APP -- "HTTPS + chave de acesso" --> API
-  subgraph VM["Servidor"]
-    API["API Shelf"] --> STORE[("Registro de eventos<br/>AES-256-GCM")]
-    API --> AI["Leitura com IA<br/>dados mascarados"]
-  end
-  API --> DOM
+  APP["Celular<br/>Flutter + Kotlin"] -- "HTTPS" --> API["Servidor<br/>Dart"]
+  API --> DOM["Domínio<br/>regras e contas"]
+  API --> AI["IA<br/>tool calling"]
+  API --> DB[("Dados<br/>cifrados")]
 ```
 
 | Camada        | Tecnologias                                                                                     |
