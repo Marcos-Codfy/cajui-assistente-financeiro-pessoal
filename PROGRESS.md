@@ -598,6 +598,7 @@ Pedido: melhorar a leitura da Juju do APK de demonstração sem modelo de IA, s�
 
 - [x] **Linha de base**: conjunto rotulado (158 de treino em `nlp/intent_examples.dart`, 69 de validação e 69 de teste em `server/test/demo/corpus/`), avaliação com F1 macro e matriz de confusão (`server/test/demo/demo_eval_test.dart`), regras antigas viraram `RuleIntentClassifier` atrás da porta `IntentClassifier`. Regras: F1 macro 71,1% no treino e 58,2% na validação; campos 75,0% na validação.
 - [x] **Rodada 1**: `nlp/` com `Tokenizer` (palavras vazias), `PortugueseStemmer` (RSLP curto), `FeatureExtractor` (marcas `#valor`, `#pergunta`, `#data`), `TfIdfIndex`, `NaiveBayesClassifier` e `EnsembleIntentClassifier` (limite de confiança: abaixo dele, `unknown`); pedido `concept` respondido pelo `HelpRetriever` (TF-IDF sobre os textos de "Como o Cajui conta", sem valores). F1 macro 96,1% treino × 70,6% validação: sobreajuste e voto das regras puxando para `unknown`.
+- [x] **Rodada 2**: regras com peso 0,5 e limite 0,25 (busca em grade só na validação, ponto do meio da faixa boa); `AmountExtractor` (valor por extenso e gíria, guloso), `DateReader` (dia da semana, "há N dias"), `CategoryMatcher` (mais longa primeiro, radical, Levenshtein OSA, trigramas), `PaymentReader`, `EditPhrase` + `EntryMatcher` ("cancela o mercado", "o de 45 era 54"), `DemoSlots` usado por `DemoWrites` e `DemoEdits`. F1 macro 99,4% treino × 88,4% validação; campos 100% na validação. Corrigidos: pista "gas" pegava "gastei" e "99" pegava valor.
 
 ## Feito
 

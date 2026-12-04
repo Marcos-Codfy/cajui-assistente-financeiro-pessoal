@@ -1,7 +1,11 @@
 import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
+import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/demo_text.dart';
 import 'package:server/src/demo/demo_turn.dart';
+import 'package:server/src/demo/nlp/amount_extractor.dart';
+import 'package:server/src/demo/nlp/date_reader.dart';
+import 'package:server/src/demo/nlp/demo_slots.dart';
 
 /// Os pedidos que gravam algo novo: gasto, entrada e abatimento de dívida.
 ///
@@ -14,16 +18,17 @@ abstract final class DemoWrites {
     final done = turn.results[AssistantToolCatalog.recordExpense];
     if (done != null) return turn.say(_recorded(turn, done));
     final text = turn.question;
-    final category = turn.catalog.categoryIn(text);
+    final slots = _slots(turn, DemoIntent.expense);
+    final category = slots.category;
     return turn.call(AssistantToolCatalog.recordExpense, {
       'descricao': category == null
           ? 'Compra'
           : DemoText.spoken(text, category.word),
-      'valor_centavos': DemoText.cents(text),
+      'valor_centavos': slots.amount,
       'categoria_id': category?.id ?? turn.catalog.fallbackCategory,
-      'forma': ?turn.catalog.paymentIn(text),
-      'data': ?_date(turn),
-      'parcelas': ?DemoText.installments(text),
+      'forma': ?slots.payment,
+      'data': ?slots.isoDate,
+      'parcelas': ?slots.installments,
       if (DemoText.plain(text).contains('outro')) 'repetido': true,
     });
   }
@@ -89,7 +94,7 @@ abstract final class DemoWrites {
     }
     final words = DemoText.plain(turn.question);
     return turn.call(AssistantToolCatalog.recordIncome, {
-      'valor_centavos': DemoText.cents(turn.question),
+      'valor_centavos': AmountExtractor.first(turn.question),
       'moeda': words.contains('vale') ? 'vale' : 'dinheiro',
       'tipo': words.contains('salario') ? 'salario' : 'avulsa',
       'salario_id': ?turn.catalog.salaryIn(turn.question),
@@ -112,7 +117,7 @@ abstract final class DemoWrites {
     }
     return turn.call(AssistantToolCatalog.payDownDebt, {
       'divida_id': debt.id,
-      'valor_centavos': DemoText.cents(turn.question),
+      'valor_centavos': AmountExtractor.first(turn.question),
       'forma': ?turn.catalog.paymentIn(turn.question),
       'data': ?_date(turn),
     });
@@ -126,7 +131,10 @@ abstract final class DemoWrites {
   }
 
   static String? _date(DemoTurn turn) {
-    final date = DemoText.date(turn.question, turn.today);
+    final date = DateReader.read(turn.question, turn.today);
     return date == null ? null : DemoText.iso(date);
   }
+
+  static DemoSlots _slots(DemoTurn turn, DemoIntent intent) =>
+      DemoSlots.read(turn.question, intent, turn.catalog, turn.today);
 }

@@ -73,6 +73,20 @@ void main() {
       expect(said, contains('15,00'));
     });
 
+    test(
+      '"cancela o mercado" cancela o mercado, não o último lançado',
+      () async {
+        final (server, token) = await _demoServer();
+        await _ask(server, token, 'gastei trinta conto na padaria');
+
+        final said = await _ask(server, token, 'cancela o mercado');
+
+        expect(said, startsWith('Cancelei Mercado Boa Compra'));
+        final listed = await _ask(server, token, 'meus lançamentos');
+        expect(listed, contains('30,00'));
+      },
+    );
+
     test('"cancela" sem gasto lançado na conversa acha o mais recente pela '
         'listagem', () async {
       final (server, token) = await _demoServer();

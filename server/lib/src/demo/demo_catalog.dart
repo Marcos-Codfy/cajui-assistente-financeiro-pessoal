@@ -1,4 +1,7 @@
 import 'package:server/src/demo/demo_text.dart';
+import 'package:server/src/demo/nlp/category_hints.dart';
+import 'package:server/src/demo/nlp/category_matcher.dart';
+import 'package:server/src/demo/nlp/payment_reader.dart';
 
 /// O cadastro que o servidor manda junto da pergunta (categorias, cartões,
 /// salários e dívidas), lido pela Juju de demonstração para achar os ids que
@@ -9,87 +12,36 @@ final class DemoCatalog {
     : _categories = _list(json['categorias']),
       _cards = _list(json['cartoes']),
       _salaries = _list(json['salarios']),
-      _debts = _list(json['dividas']);
+      _debts = _list(json['dividas']),
+      _matcher = CategoryMatcher(_wordsOf(_list(json['categorias'])));
 
   final List<Map<String, Object?>> _categories;
   final List<Map<String, Object?>> _cards;
   final List<Map<String, Object?>> _salaries;
   final List<Map<String, Object?>> _debts;
+  final CategoryMatcher _matcher;
 
-  /// Palavras do dia a dia que apontam para cada categoria padrão. Uma
-  /// categoria criada pela pessoa entra pelo próprio nome.
-  static const _hints = <String, List<String>>{
-    'groceries': ['supermercado', 'mercado', 'atacad', 'assai', 'carrefour'],
-    'street-market': ['feira'],
-    'butcher': ['acougue', 'carne', 'frango'],
-    'bakery': ['padaria', 'pao '],
-    'produce': ['hortifruti', 'sacolao', 'verdura', 'fruta'],
-    'eating-out': [
-      'restaurante',
-      'lanche',
-      'ifood',
-      'pizza',
-      'hamburguer',
-      'almoco',
-      'jantar',
-      'delivery',
-      'sorvete',
-      'acai',
-    ],
-    'transport': [
-      'uber',
-      '99',
-      'onibus',
-      'gasolina',
-      'combustivel',
-      'posto',
-      'taxi',
-      'estacionamento',
-      'metro',
-      'passagem',
-    ],
-    'health': [
-      'farmacia',
-      'remedio',
-      'drogaria',
-      'medico',
-      'consulta',
-      'exame',
-      'dentista',
-    ],
-    'subscriptions': [
-      'assinatura',
-      'netflix',
-      'spotify',
-      'streaming',
-      'disney',
-      'prime video',
-    ],
-    'leisure': [
-      'cinema',
-      'show',
-      'bar ',
-      'cerveja',
-      'jogo',
-      'viagem',
-      'passeio',
-      'presente',
-      'roupa',
-      'tenis',
-    ],
-    'home': ['limpeza', 'material', 'movel', 'moveis', 'utensilio'],
-    'rent': ['aluguel'],
-    'utilities': [
-      'conta de luz',
-      'luz',
-      'agua',
-      'internet',
-      'energia',
-      'gas',
-      'telefone',
-    ],
-    'interest-and-fees': ['juros', 'tarifa', 'multa', 'anuidade'],
-  };
+  /// Palavras do próprio nome que não distinguem categoria nenhuma.
+  static const _vagueNameWords = {'conta', 'outra', 'fixa', 'parcela'};
+
+  /// O nome inteiro de cada categoria, as palavras próprias do nome
+  /// ("saude" em "Saúde e farmácia") e as pistas do dia a dia.
+  static List<CategoryWord> _wordsOf(List<Map<String, Object?>> categories) {
+    final words = <CategoryWord>[];
+    for (final category in categories) {
+      final id = '${category['id']}';
+      final name = '${category['nome']}';
+      final plain = DemoText.plain(name);
+      final own = plain.split(RegExp('[^a-z0-9]+')).where(_ownWord);
+      for (final word in {plain, ...own, ...?CategoryHints.byId[id]}) {
+        words.add((word: word, id: id, name: name));
+      }
+    }
+    return words;
+  }
+
+  static bool _ownWord(String word) =>
+      word.length > 3 && !_vagueNameWords.contains(word);
 
   static List<Map<String, Object?>> _list(Object? raw) => [
     if (raw is List)
@@ -97,53 +49,28 @@ final class DemoCatalog {
         if (item is Map) item.cast<String, Object?>(),
   ];
 
-  /// A categoria e a palavra que a apontou, ou `null` sem pista nenhuma.
-  ({String id, String name, String word})? categoryIn(String text) {
-    final words = ' ${DemoText.plain(text)} ';
-    for (final category in _categories) {
-      final name = DemoText.plain('${category['nome']}');
-      if (name.length > 2 && words.contains(' $name')) {
-        return _found(category, name.trim());
-      }
-    }
-    for (final MapEntry(key: id, value: hints) in _hints.entries) {
-      final hit = hints.where(words.contains).firstOrNull;
-      final category = _byId(_categories, id);
-      if (hit != null && category != null) return _found(category, hit.trim());
-    }
-    return null;
-  }
+  /// A categoria e a palavra que a apontou, ou `null` sem pista nenhuma. Com
+  /// mais de uma, vale a palavra mais longa: "conta de luz" diz mais que
+  /// "luz".
+  CategoryMention? categoryIn(String text) => _matcher.best(text);
 
-  static ({String id, String name, String word}) _found(
-    Map<String, Object?> category,
-    String word,
-  ) => (id: '${category['id']}', name: '${category['nome']}', word: word);
+  /// A última categoria citada: em "muda o Uber para lazer", é lazer.
+  CategoryMention? lastCategoryIn(String text) =>
+      _matcher.mentions(text).lastOrNull;
+
+  /// Todas as categorias citadas, na ordem da frase.
+  List<CategoryMention> categoriesIn(String text) => _matcher.mentions(text);
 
   /// "Outros", o destino de um gasto sem pista nenhuma.
   String get fallbackCategory =>
       _byId(_categories, 'other') == null ? '' : 'other';
 
   /// A forma de pagamento dita na frase, no vocabulário das ferramentas.
-  String? paymentIn(String text) {
-    final words = DemoText.plain(text);
-    final card = _named(_cards, words);
-    if (card != null) return card;
-    if (RegExp('cartao|credito').hasMatch(words)) {
-      return _cards.isEmpty ? null : '${_cards.first['id']}';
-    }
-    const plainForms = {
-      'debito': 'debito',
-      'dinheiro': 'dinheiro',
-      'especie': 'dinheiro',
-      'vale': 'vale',
-      'boleto': 'boleto',
-      'pix': 'pix',
-    };
-    for (final MapEntry(:key, :value) in plainForms.entries) {
-      if (words.contains(key)) return value;
-    }
-    return null;
-  }
+  String? paymentIn(String text) => PaymentReader.read(
+    text,
+    namedCard: _named(_cards, DemoText.plain(text)),
+    firstCard: _cards.isEmpty ? null : '${_cards.first['id']}',
+  );
 
   /// O id do salário de quem a frase cita ("o salário da Ana").
   String? salaryIn(String text) => _named(_salaries, DemoText.plain(text));
