@@ -60,7 +60,10 @@ Future<String> _ask(HttpAssistantGateway juju, String message) async {
 }
 
 void main() {
-  final today = LocalDate.fromDateTime(DateTime.now());
+  // O dia de Brasília, o mesmo que o servidor embutido usa. Com o relógio
+  // local, a CI (em UTC) via o dia seguinte entre 21h e meia-noite, e o
+  // servidor recusava os lançamentos de "hoje" como data no futuro.
+  final today = BusinessTime.dateOf(DateTime.now());
 
   test('o mês inventado sobe ao servidor embutido sem erro, e a Juju '
       'responde com os números dele', () async {
