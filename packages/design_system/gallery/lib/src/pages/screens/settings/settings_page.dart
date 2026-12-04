@@ -21,7 +21,8 @@ class SettingsPage extends StatelessWidget {
   static const lead =
       'O que se cadastra uma vez e se revisita de vez em quando, e a ajuda: '
       '"Como o Cajui conta" explica cada número do app em poucas linhas, '
-      'com exemplo inventado. Cada assunto abre sozinho.';
+      'com exemplo inventado. Cada assunto abre sozinho. A chave de API, que '
+      'liga o celular ao servidor, abre daqui.';
 
   @override
   Widget build(BuildContext context) {

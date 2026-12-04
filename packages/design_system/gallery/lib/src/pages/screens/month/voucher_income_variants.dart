@@ -19,6 +19,7 @@ abstract final class VoucherIncomeVariants {
   ];
 
   static const _balance = 17000;
+  static const _settled = 18500;
   static const _gap = SizedBox(height: CajuiSpacing.lg);
 
   static void _typed(int _) {}
@@ -36,22 +37,26 @@ abstract final class VoucherIncomeVariants {
   static ScreenVariant _voucher({required bool settled}) => ScreenVariant(
     label: settled ? 'Vale acertado' : 'Saldo do vale',
     note: settled
-        ? 'Acertar com a operadora não é gasto nem renda: a diferença só '
-              'corrige o saldo, e o aviso some com um toque.'
-        : 'O saldo é o que está lançado. Se a operadora diz outro, digita-se '
-              'o dela e o Cajui acerta a diferença.',
+        ? r'A operadora dizia R$ 185,00: o Cajui acertou os R$ 15,00 de '
+              'diferença, que não contam como gasto nem como renda, e o '
+              'acerto fica listado com o dia.'
+        : '"Acertar o saldo" só acende quando o número digitado é diferente '
+              'do lançado: com os dois iguais, não há o que acertar.',
     builder: (context) => CajuiScreen(
       title: 'Vale',
       overline: 'outubro de 2026',
       onBack: () {},
-      footer: CajuiButton(
+      depth: true,
+      cinematic: true,
+      footer: const CajuiButton(
         label: 'Acertar o saldo',
         expand: true,
-        onPressed: () {},
+        onPressed: null,
       ),
       children: [
-        ..._numbers(),
+        ..._numbers(settled ? _settled : _balance),
         ..._check(context, settled: settled),
+        if (settled) ..._adjustments(),
       ],
     ),
   );
@@ -66,22 +71,32 @@ abstract final class VoucherIncomeVariants {
     _gap,
     if (settled) ...[
       const CajuiNotice(
-        what: r'Saldo acertado para R$ 170,00.',
+        what: r'Saldo acertado para R$ 185,00.',
         intent: CajuiNoticeIntent.positive,
       ),
       _gap,
     ],
-    const CajuiAmountField(
+    CajuiAmountField(
       label: 'O app da operadora diz',
-      initialCents: _balance,
+      initialCents: settled ? _settled : _balance,
       onChanged: _typed,
     ),
   ];
 
-  static List<Widget> _numbers() => const [
+  /// Os últimos acertos, com o dia e o quanto, como o app lista.
+  static List<Widget> _adjustments() => const [
+    CajuiSectionTitle('Acertos'),
+    CajuiListRow(
+      title: 'sex., 16 de out.',
+      subtitle: 'Saldo do app da operadora',
+      trailing: CajuiAmountText(1500),
+    ),
+  ];
+
+  static List<Widget> _numbers(int balance) => [
     CajuiStatCard(
       label: 'Saldo do vale',
-      cents: _balance,
+      cents: balance,
       large: true,
       tone: CajuiAmountTone.accent,
       caption:
@@ -89,7 +104,7 @@ abstract final class VoucherIncomeVariants {
           'com ele. Não se soma ao dinheiro.',
     ),
     _gap,
-    CajuiStatCard(
+    const CajuiStatCard(
       label: 'Vale alimentação do mês',
       cents: 60000,
       caption: r'R$ 600,00 cobre o mercado neste mês',

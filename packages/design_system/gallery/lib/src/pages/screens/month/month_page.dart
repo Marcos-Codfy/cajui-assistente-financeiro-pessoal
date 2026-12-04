@@ -25,7 +25,8 @@ class MonthPage extends StatelessWidget {
   static const lead =
       'A conta do mês por inteiro, como na planilha: o que entra, o que sai '
       'em cada grupo — o previsto, o gasto e o que conta — e se sobra ou '
-      'falta. Os números são os mesmos do Painel.';
+      'falta. Os números são os mesmos do Painel. Daqui abrem Minhas contas, '
+      'o salário, o vale, o "Recebi" e o Mês a mês.';
 
   @override
   Widget build(BuildContext context) {
