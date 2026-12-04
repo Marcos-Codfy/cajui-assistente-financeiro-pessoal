@@ -54,6 +54,17 @@ void main() {
     });
   });
 
+  test('com pedaços de 3 letras, palavras da mesma família se encontram', () {
+    const plain = FeatureExtractor();
+    const pieces = FeatureExtractor(subwords: true);
+    Set<String> shared(FeatureExtractor f) =>
+        f.of('salario').toSet().intersection(f.of('salarial').toSet());
+    expect(shared(plain), isEmpty);
+    expect(shared(pieces), containsAll(['~sal', '~ala', '~lar']));
+    // Marca e número não viram pedaços.
+    expect(pieces.of('12').where((t) => t.startsWith('~')), isEmpty);
+  });
+
   group('TF-IDF', () {
     final docs = [
       ('a', ['gast', 'padar']),

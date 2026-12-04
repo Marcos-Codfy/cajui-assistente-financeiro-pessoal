@@ -18,6 +18,17 @@ void main() {
       expect(of('o que falta pagar?'), DemoIntent.dueBills);
     });
 
+    test('as frases que a própria Juju sugere são lidas certo', () {
+      // Estão na mensagem de ajuda: quem testa a demonstração começa por
+      // elas, e errar uma delas é o pior primeiro contato.
+      expect(of('gastei 12 na padaria'), DemoIntent.expense);
+      expect(of('era 15'), DemoIntent.correct);
+      expect(of('paguei 300 no cartão Ipê em 3x ontem'), DemoIntent.expense);
+      expect(of('recebi o salário de 3200'), DemoIntent.income);
+      expect(of('quanto sobra este mês?'), DemoIntent.numbers);
+      expect(of('o que gastei este mês?'), DemoIntent.list);
+    });
+
     test('frase sem nada conhecido não vira pedido que grava', () {
       expect(of('xpto zzz'), DemoIntent.unknown);
     });
@@ -29,6 +40,7 @@ void main() {
         ruleWeight: 1.0,
         alpha: 1.0,
         centroids: false,
+        subwords: false,
         threshold: 1.01,
       );
       final doubtful = EnsembleIntentClassifier.trained(settings: strict);
