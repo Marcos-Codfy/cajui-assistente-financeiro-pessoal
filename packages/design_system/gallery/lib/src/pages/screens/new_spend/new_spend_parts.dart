@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/sample_text_field.dart';
 
 /// As peças do "Novo gasto", como o app as desenha: os gastos de sempre, os
@@ -115,20 +116,25 @@ abstract final class NewSpendParts {
   ];
 
   /// O botão de gravar, que diz o que falta quando falta.
-  static Widget submit(String label, {bool enabled = true}) => CajuiButton(
-    label: label,
-    expand: true,
-    onPressed: enabled ? () {} : null,
+  static Widget submit(String label, {bool enabled = true}) => Builder(
+    builder: (context) => CajuiButton(
+      label: label,
+      expand: true,
+      onPressed: enabled ? DemoNav.pop(context) : null,
+    ),
   );
 
   /// A pergunta do valor fora do comum, no lugar do botão.
   static Widget confirm({required String amount, required String typical}) =>
+      Builder(builder: (context) => _confirm(context, amount, typical));
+
+  static Widget _confirm(BuildContext context, String amount, String typical) =>
       CajuiNotice(
         what: 'Confere o valor: $amount?',
         meaning: 'Nessa categoria, o normal fica perto de $typical.',
         primaryAction: CajuiNoticeAction(
           label: 'Está certo, salvar',
-          onPressed: () {},
+          onPressed: DemoNav.pop(context),
         ),
         secondaryAction: CajuiNoticeAction(
           label: 'Corrigir o valor',

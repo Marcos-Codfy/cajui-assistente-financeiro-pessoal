@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// O pé do Painel, como no app: lançar o que saiu e, ao lado, registrar o
 /// que entrou. Rótulos curtos e de mesma largura, para caberem lado a lado
@@ -18,13 +20,13 @@ class HomeActions extends StatelessWidget {
       label: 'Gastei',
       icon: CajuiIconData.plus,
       expand: true,
-      onPressed: () {},
+      onPressed: DemoNav.to(context, DemoRoute.newSpend),
     );
     final received = CajuiButton(
       label: 'Recebi',
       variant: CajuiButtonVariant.secondary,
       expand: true,
-      onPressed: () {},
+      onPressed: DemoNav.to(context, DemoRoute.income),
     );
     if (MediaQuery.textScalerOf(context).scale(1) > _stackFrom) {
       return Column(spacing: CajuiSpacing.sm, children: [spent, received]);

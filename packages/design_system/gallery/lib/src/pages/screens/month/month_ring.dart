@@ -2,6 +2,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/month/month_group.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// "Para onde foi", como no Meu mês do app: uma fatia por grupo do que sai,
 /// na cor do grupo. Tocar a fatia mostra as categorias dela.
@@ -58,7 +60,7 @@ class _MonthRingState extends State<MonthRing> {
           title: item.name,
           trailing: CajuiAmountText(MonthSample.counted(item)),
           semanticLabel: '${item.name}, ver os lançamentos',
-          onPressed: () {},
+          onPressed: DemoNav.to(context, DemoRoute.entries),
         ),
   ];
 }

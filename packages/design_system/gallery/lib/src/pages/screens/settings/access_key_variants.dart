@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
 /// A "Chave de API", que abre de Ajustes no celular.
@@ -40,7 +41,7 @@ abstract final class AccessKeyVariants {
         note: note,
         builder: (context) => CajuiScreen(
           title: _title,
-          onBack: () {},
+          onBack: DemoNav.pop(context),
           children: [
             _muted(
               context,
@@ -77,7 +78,7 @@ abstract final class AccessKeyVariants {
         'chave, a explicação.',
     builder: (context) => CajuiScreen(
       title: _title,
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       children: [
         _muted(
           context,

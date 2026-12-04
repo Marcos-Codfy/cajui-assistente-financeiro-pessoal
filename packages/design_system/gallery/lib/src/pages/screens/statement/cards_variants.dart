@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 import 'package:gallery/src/pages/screens/statement/statement_blocks.dart';
 
@@ -33,12 +35,14 @@ abstract final class CardsVariants {
         'A porta para a fatura. Cada cartão vem em 3D com a linha de uso '
         'embaixo; tocar na linha abre a fatura. O cartão é por onde se paga, '
         'nunca o que se gastou (RN-301).',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: 'Cartões de crédito',
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       footer: _register,
       children: [
-        CajuiWalletStack(children: [for (final card in _cards) _card(card)]),
+        CajuiWalletStack(
+          children: [for (final card in _cards) _card(context, card)],
+        ),
       ],
     ),
   );
@@ -48,9 +52,9 @@ abstract final class CardsVariants {
     note:
         'Sem cartão não é erro: o convite diz o que o Cajui pede — e o que '
         'nunca pede, o número do cartão.',
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: 'Cartões de crédito',
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       footer: _register,
       children: const [
         CajuiEmptyState(
@@ -74,8 +78,8 @@ abstract final class CardsVariants {
       final theme = CajuiTheme.of(context);
       return CajuiScreen(
         title: 'Pagamento da fatura',
-        onBack: () {},
-        footer: CajuiButton(label: 'Guardar', expand: true, onPressed: () {}),
+        onBack: DemoNav.pop(context),
+        footer: _keep(context),
         children: [
           Text(
             'Pagar a fatura não é uma despesa nova: as compras já contaram '
@@ -96,6 +100,13 @@ abstract final class CardsVariants {
     },
   );
 
+  /// O "Guardar" do pé, que fecha a tela como no app.
+  static Widget _keep(BuildContext context) => CajuiButton(
+    label: 'Guardar',
+    expand: true,
+    onPressed: DemoNav.pop(context),
+  );
+
   static void _typed(int _) {}
 
   static final _register = CajuiButton(
@@ -106,7 +117,7 @@ abstract final class CardsVariants {
   );
 
   /// O cartão em 3D e, embaixo, a linha que abre a fatura dele.
-  static Widget _card((String, String, int, int) card) {
+  static Widget _card(BuildContext context, (String, String, int, int) card) {
     final (name, usage, used, limit) = card;
     const days = StatementBlocks.overline;
     return Column(
@@ -128,7 +139,7 @@ abstract final class CardsVariants {
           subtitle: '$usage · $days',
           trailing: const CajuiIcon(CajuiIconData.chevronRight),
           semanticLabel: '$name, ver a fatura',
-          onPressed: () {},
+          onPressed: DemoNav.to(context, DemoRoute.statement),
         ),
       ],
     );

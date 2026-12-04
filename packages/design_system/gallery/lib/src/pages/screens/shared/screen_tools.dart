@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// Os botões do alto do Painel e da Juju, como no app: a câmera e a
 /// galeria — fotografar ou escolher um comprovante é o caminho mais comum de
@@ -44,7 +46,7 @@ class ScreenTools extends StatelessWidget {
             icon: CajuiIconData.gear,
             semanticLabel: 'Ajustes',
             caption: 'Ajustes',
-            onPressed: _nothing,
+            onPressed: DemoNav.to(context, DemoRoute.settings),
           ),
       ],
     );

@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
 /// A barra do pé do app, com as duas áreas: Conversar (a Juju) e Painel.
@@ -35,7 +37,10 @@ abstract final class AppTabs {
             CajuiNavBar(
               destinations: _destinations,
               selectedIndex: selected,
-              onSelected: (_) {},
+              onSelected: (index) => DemoNav.to(
+                context,
+                index == chat ? DemoRoute.juju : DemoRoute.panel,
+              )(),
             ),
           ],
         ),

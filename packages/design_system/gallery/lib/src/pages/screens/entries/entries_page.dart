@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/entries/entries_parts.dart';
 import 'package:gallery/src/pages/screens/entries/entry_detail_variants.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/mock_screen.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
@@ -63,7 +64,7 @@ class EntriesPage extends StatelessWidget {
         'ficam na mesma linha dos filtros.',
     (context) => [
       ..._top(context),
-      EntriesParts.filters(),
+      EntriesParts.filters(context),
       _gap,
       ...EntriesParts.rows(EntriesParts.month),
     ],
@@ -75,7 +76,7 @@ class EntriesPage extends StatelessWidget {
         'barra, e não do texto: apagar a última letra não fecha a busca.',
     (context) => [
       ..._top(context),
-      EntriesParts.search('padaria'),
+      EntriesParts.search(context, 'padaria'),
       _gap,
       ...EntriesParts.rows(EntriesParts.month.take(1).toList()),
     ],
@@ -87,7 +88,7 @@ class EntriesPage extends StatelessWidget {
         'uma das linhas saiu do vale (RN-204).',
     (context) => [
       ..._top(context),
-      EntriesParts.filters(on: 'Só vale alimentação'),
+      EntriesParts.filters(context, on: 'Só vale alimentação'),
       _gap,
       ...EntriesParts.rows([EntriesParts.month[1]]),
     ],
@@ -99,12 +100,15 @@ class EntriesPage extends StatelessWidget {
         'qual filtro tirar, em vez de "nada lançado".',
     (context) => [
       ..._top(context),
-      EntriesParts.filters(on: 'Só cartão'),
+      EntriesParts.filters(context, on: 'Só cartão'),
       _gap,
       CajuiEmptyState(
         title: 'Nenhum lançamento com esses filtros',
         message: 'Tire “Só cartão” para ver mais.',
-        action: CajuiNoticeAction(label: 'Tirar os filtros', onPressed: () {}),
+        action: CajuiNoticeAction(
+          label: 'Tirar os filtros',
+          onPressed: DemoNav.pop(context),
+        ),
       ),
     ],
   );
@@ -145,7 +149,7 @@ class EntriesPage extends StatelessWidget {
     builder: (context) => MockScreen(
       back: true,
       title: title,
-      footer: EntriesParts.footer(),
+      footer: EntriesParts.footer(context),
       children: children(context),
     ),
   );

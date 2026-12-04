@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/debts/debts_blocks.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
@@ -109,10 +110,10 @@ class DebtsPage extends StatelessWidget {
   }) => ScreenVariant(
     label: label,
     note: note,
-    builder: (_) => CajuiScreen(
+    builder: (context) => CajuiScreen(
       title: _screenTitle,
       overline: _overline,
-      onBack: () {},
+      onBack: DemoNav.pop(context),
       depth: true,
       cinematic: true,
       replayKey: label,
@@ -131,7 +132,10 @@ class DebtsPage extends StatelessWidget {
   ) => ScreenVariant(
     label: label,
     note: note,
-    builder: (_) =>
-        CajuiScreen(title: creditor, onBack: () {}, children: children),
+    builder: (context) => CajuiScreen(
+      title: creditor,
+      onBack: DemoNav.pop(context),
+      children: children,
+    ),
   );
 }

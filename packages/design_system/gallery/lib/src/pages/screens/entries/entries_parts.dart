@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 import 'package:gallery/src/pages/screens/shared/sample_text_field.dart';
 
 /// Um lançamento do exemplo, inventado: o que foi, de que grupo, por onde
@@ -140,7 +142,7 @@ abstract final class EntriesParts {
   }
 
   /// A lupa fechada e os filtros ao lado; [on] é o atalho ligado.
-  static Widget filters({String? on}) => Row(
+  static Widget filters(BuildContext context, {String? on}) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       CajuiIconButton(
@@ -148,7 +150,7 @@ abstract final class EntriesParts {
         caption: 'Buscar',
         semanticLabel: 'Buscar nos lançamentos',
         variant: CajuiButtonVariant.secondary,
-        onPressed: () {},
+        onPressed: DemoNav.to(context, DemoRoute.entriesSearch),
       ),
       const SizedBox(width: CajuiSpacing.md),
       Expanded(child: chips(on: on)),
@@ -156,7 +158,7 @@ abstract final class EntriesParts {
   );
 
   /// A busca aberta com [text], o fechar ao lado e os filtros embaixo.
-  static Widget search(String text) => Column(
+  static Widget search(BuildContext context, String text) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Row(
@@ -173,7 +175,7 @@ abstract final class EntriesParts {
           CajuiIconButton(
             icon: CajuiIconData.close,
             semanticLabel: 'Fechar a busca',
-            onPressed: () {},
+            onPressed: DemoNav.pop(context),
           ),
         ],
       ),
@@ -213,26 +215,28 @@ abstract final class EntriesParts {
     ],
   ];
 
-  static Widget _row(SampleEntry entry) => CajuiListRow(
-    leading: CajuiIcon(entry.icon, size: 20),
-    title: entry.description,
-    subtitle: '${entry.category} · ${entry.paidWith} · ${entry.day}',
-    trailing: CajuiAmountText(entry.cents),
-    semanticLabel:
-        '${entry.description}, ${BrlFormatter.format(entry.cents)}, '
-        '${entry.category}, ${entry.paidWith}, ${entry.day}, abrir',
-    onPressed: () {},
+  static Widget _row(SampleEntry entry) => Builder(
+    builder: (context) => CajuiListRow(
+      leading: CajuiIcon(entry.icon, size: 20),
+      title: entry.description,
+      subtitle: '${entry.category} · ${entry.paidWith} · ${entry.day}',
+      trailing: CajuiAmountText(entry.cents),
+      semanticLabel:
+          '${entry.description}, ${BrlFormatter.format(entry.cents)}, '
+          '${entry.category}, ${entry.paidWith}, ${entry.day}, abrir',
+      onPressed: DemoNav.to(context, DemoRoute.entryDetail),
+    ),
   );
 
   /// O rodapé numa linha: "Gastei" e, ao lado, a foto e a galeria.
-  static Widget footer() => Row(
+  static Widget footer(BuildContext context) => Row(
     children: [
       Expanded(
         child: CajuiButton(
           label: 'Gastei',
           icon: CajuiIconData.plus,
           expand: true,
-          onPressed: () {},
+          onPressed: DemoNav.to(context, DemoRoute.newSpend),
         ),
       ),
       for (final (caption, icon) in const [
