@@ -604,6 +604,18 @@ Pedido: melhorar a leitura da Juju do APK de demonstração sem modelo de IA, s�
 - **Lição:** passo que mexe na Juju da demonstração roda também `flutter test test/features/demo` no app.
 - **Não validado:** frases do conjunto no APK do S22; conjunto escrito por um autor só (BL-132). Erros que sobraram no teste em BL-131.
 
+### 04/12/2026 — Juju da demonstração, rodada 4: mais exemplos
+
+Pedido: a curva por tamanho mostrava a validação ainda subindo; dobrar o treino com frases variadas, sem olhar validação nem teste, e medir num teste novo e maior (BL-132).
+
+- [x] **Pesquisa de fontes**: MASSIVE (Amazon, CC BY 4.0; só pt-PT, sem pt-BR), BANKING77 (PolyAI, CC BY 4.0, inglês) e listas de gíria de dinheiro (iDinheiro, Nubank). Usadas só como referência de intenção e vocabulário; nenhuma frase copiada.
+- [x] **Teste novo** (`server/test/demo/corpus/fresh_test_set*.dart`, 147 frases, 86 campos) escrito e commitado antes de qualquer frase nova de treino, com outras vozes (idoso formal, gíria, sem acento, frase longa).
+- [x] **Treino 162 → 376** (`server/lib/src/demo/nlp/examples/`, 214 frases novas). Checagem automática de vazamento (`server/test/demo/leak_check_test.dart`, cosseno de trigramas > 0,8 contra validação, teste e teste novo) descartou 11 frases novas. Achado: 6 frases antigas e curtas já tinham par quase igual na validação/teste.
+- [x] **Treino × validação**: 98,8% × 90,5% → 97,3% × 91,5% (distância 8,3 → 5,8). Sem reversão. Grade de alfa/limite: alfa 0,1 dava 93,0% (uma frase a mais); mantido 0,3 para não ajustar à validação. Piso da avaliação: 85% → 88%.
+- [x] **Curva** (`learning_curve_test.dart`, média de 5 sorteios): 75,2 → 83,5 → 90,0 → 91,5. Achatou: mais frases do mesmo tipo rendem pouco agora.
+- [x] **Teste novo, uma vez**: F1 macro 86,2% (regras 51,1%; treino antigo 82,4%), campos 93,0% (80/86). Teste antigo, só referência: 85,0% → 87,6%.
+- **Não validado:** frases de outras pessoas (BL-133); erros do teste novo concentrados em ajuda × conceito × "não sei" (BL-133).
+
 ## Feito
 
 | Data | Entrega | Referência |
