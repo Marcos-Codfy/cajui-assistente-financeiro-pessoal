@@ -20,9 +20,12 @@ final List<LabeledPhrase> freshTestSet = [
   ...freshTestMore,
 ];
 
-const _h = DemoIntent.help;
-const _help = [
-  LabeledPhrase('Boa tarde, minha filha. Como é que eu uso esse aplicativo?', _h),
+const DemoIntent _h = DemoIntent.help;
+const _help = <LabeledPhrase>[
+  LabeledPhrase(
+    'Boa tarde, minha filha. Como é que eu uso esse aplicativo?',
+    _h,
+  ),
   LabeledPhrase('eae juju beleza', _h),
   LabeledPhrase('oi sumida kkk', _h),
   LabeledPhrase('preciso de uma mãozinha aqui', _h),
@@ -36,8 +39,8 @@ const _help = [
   LabeledPhrase('quais as funções dessa assistente', _h),
 ];
 
-const _k = DemoIntent.concept;
-const _concept = [
+const DemoIntent _k = DemoIntent.concept;
+const _concept = <LabeledPhrase>[
   LabeledPhrase('Gostaria de entender o que significa essa tal de sobra', _k),
   LabeledPhrase('pq o cartao nao aparece como gasto?', _k),
   LabeledPhrase('vale refeição entra junto com o salário na conta?', _k),
@@ -54,8 +57,8 @@ const _concept = [
   LabeledPhrase('como é feita a sincronizacao entre os celulares', _k),
 ];
 
-const _c = DemoIntent.cancel;
-const _cancel = [
+const DemoIntent _c = DemoIntent.cancel;
+const _cancel = <LabeledPhrase>[
   LabeledPhrase(
     'Juju, por gentileza, apague o último lançamento que eu fiz',
     _c,
@@ -81,14 +84,9 @@ const _cancel = [
   LabeledPhrase('nem era pra ter lançado isso, cancela', _c),
 ];
 
-const _x = DemoIntent.correct;
-const _correct = [
-  LabeledPhrase(
-    'o uber foi 21 e não 18,40',
-    _x,
-    amount: 2100,
-    target: 'e-3',
-  ),
+const DemoIntent _x = DemoIntent.correct;
+const _correct = <LabeledPhrase>[
+  LabeledPhrase('o uber foi 21 e não 18,40', _x, amount: 2100, target: 'e-3'),
   LabeledPhrase('Me enganei, o valor correto é 47 reais', _x, amount: 4700),
   LabeledPhrase('na real foi trinta e dois', _x, amount: 3200),
   LabeledPhrase(
@@ -116,8 +114,8 @@ const _correct = [
   LabeledPhrase('a data ta errada, foi quarta', _x, date: '2026-11-18'),
 ];
 
-const _r = DemoIntent.recategorize;
-const _recategorize = [
+const DemoIntent _r = DemoIntent.recategorize;
+const _recategorize = <LabeledPhrase>[
   LabeledPhrase(
     'esse ultimo é lanche, não padaria',
     _r,
@@ -166,8 +164,8 @@ const _recategorize = [
   LabeledPhrase('era pra estar em lazer', _r, category: 'leisure'),
 ];
 
-const _i = DemoIntent.income;
-const _income = [
+const DemoIntent _i = DemoIntent.income;
+const _income = <LabeledPhrase>[
   LabeledPhrase(
     'Recebi minha aposentadoria hoje, 1.412 reais',
     _i,

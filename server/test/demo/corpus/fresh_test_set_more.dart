@@ -14,8 +14,8 @@ const List<LabeledPhrase> freshTestMore = [
   ..._unknown,
 ];
 
-const _d = DemoIntent.debt;
-const _debt = [
+const DemoIntent _d = DemoIntent.debt;
+const _debt = <LabeledPhrase>[
   LabeledPhrase(
     'paguei mais 200 pro banco do bairro do emprestimo',
     _d,
@@ -49,8 +49,8 @@ const _debt = [
   LabeledPhrase('acertei 250 com o banco do bairro', _d, amount: 25000),
 ];
 
-const _e = DemoIntent.expense;
-const _expense = [
+const DemoIntent _e = DemoIntent.expense;
+const _expense = <LabeledPhrase>[
   LabeledPhrase('comprei pão e leite, deu 14 reais', _e, amount: 1400),
   LabeledPhrase(
     'gastei uns 80 conto no mercadinho',
@@ -113,8 +113,8 @@ const _expense = [
   ),
 ];
 
-const _p = DemoIntent.payBill;
-const _payBill = [
+const DemoIntent _p = DemoIntent.payBill;
+const _payBill = <LabeledPhrase>[
   LabeledPhrase('acabei de quitar a conta de agua', _p),
   LabeledPhrase('paguei a luz hj', _p),
   LabeledPhrase('a conta da internet foi paga ontem', _p),
@@ -128,8 +128,8 @@ const _payBill = [
   LabeledPhrase('paguei o spotify desse mes', _p),
 ];
 
-const _b = DemoIntent.dueBills;
-const _dueBills = [
+const DemoIntent _b = DemoIntent.dueBills;
+const _dueBills = <LabeledPhrase>[
   LabeledPhrase('tem boleto pra vencer?', _b),
   LabeledPhrase('Quais são as contas que ainda estão em aberto?', _b),
   LabeledPhrase('oq ainda falta eu pagar esse mes', _b),
@@ -143,8 +143,8 @@ const _dueBills = [
   LabeledPhrase('quanto falta pagar de conta', _b),
 ];
 
-const _l = DemoIntent.list;
-const _list = [
+const DemoIntent _l = DemoIntent.list;
+const _list = <LabeledPhrase>[
   LabeledPhrase('me mostra tudo que eu gastei', _l),
   LabeledPhrase('quero ver meus lançamentos, por favor', _l),
   LabeledPhrase('cade minhas despesas', _l),
@@ -158,8 +158,8 @@ const _list = [
   LabeledPhrase('o que tem lançado até agora', _l),
 ];
 
-const _n = DemoIntent.numbers;
-const _numbers = [
+const DemoIntent _n = DemoIntent.numbers;
+const _numbers = <LabeledPhrase>[
   LabeledPhrase('quanto ainda posso gastar?', _n),
   LabeledPhrase('como tá meu saldo', _n),
   LabeledPhrase('quanto eu ja torrei esse mes', _n),
@@ -174,8 +174,8 @@ const _numbers = [
   LabeledPhrase('qual o total das assinaturas', _n),
 ];
 
-const _u = DemoIntent.unknown;
-const _unknown = [
+const DemoIntent _u = DemoIntent.unknown;
+const _unknown = <LabeledPhrase>[
   LabeledPhrase('qual a previsão do tempo pra palmas', _u),
   LabeledPhrase('me conta uma história', _u),
   LabeledPhrase('quem descobriu o brasil', _u),
