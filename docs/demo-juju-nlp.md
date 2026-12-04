@@ -31,3 +31,6 @@ A avaliação imprime acurácia, precisão, revocação e F1 por pedido, F1 macr
 | Rodada | O que mudou | F1 macro treino | F1 macro validação | Campos validação |
 |---|---|---|---|---|
 | Linha de base | expressões regulares em cascata | 71,1% | 58,2% | 75,0% |
+| 1 | TF-IDF (vizinho mais próximo) + Naive Bayes (alfa 1) + regras, pesos iguais, limite 0,35 | 96,1% | 70,6% | 75,0% |
+
+**Rodada 1.** O classificador novo subiu a validação em 12 pontos, mas a distância entre treino (96%) e validação (71%) é grande: sinal de sobreajuste (overfitting). Duas causas na matriz de confusão: o TF-IDF compara com cada frase de treino, então a frase de treino sempre acha a si mesma (cosseno 1), o que infla o treino; e o voto das regras pesa um terço da nota, e as regras respondem "não sei" para tudo o que não conhecem, o que puxou 13 frases boas da validação para `unknown` (precisão de `unknown` em 26%).

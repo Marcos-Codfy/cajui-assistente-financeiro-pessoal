@@ -11,8 +11,9 @@ import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/demo_statement.dart';
 import 'package:server/src/demo/demo_turn.dart';
 import 'package:server/src/demo/demo_writes.dart';
+import 'package:server/src/demo/nlp/ensemble_intent_classifier.dart';
+import 'package:server/src/demo/nlp/help_retriever.dart';
 import 'package:server/src/demo/nlp/intent_classifier.dart';
-import 'package:server/src/demo/nlp/rule_intent_classifier.dart';
 
 /// A Juju da demonstração: responde no lugar do modelo de linguagem, sem
 /// rede e sem chave.
@@ -20,12 +21,18 @@ import 'package:server/src/demo/nlp/rule_intent_classifier.dart';
 /// Entra pela mesma porta (`ChatClient`) que a DeepSeek e o Claude, então
 /// tudo o que vem depois é o servidor de verdade: as ferramentas gravam no
 /// registro com as regras de sempre, o orçamento conta, e a resposta passa
-/// pela conferência de valores. Só a leitura da frase é por padrões.
+/// pela conferência de valores. Só a leitura da frase é local: um
+/// classificador de NLP clássico (TF-IDF, Naive Bayes e regras), sem modelo.
 final class DemoChatClient extends ChatClient {
-  /// Cria a Juju de demonstração, que lê o pedido com o `classifier`.
-  new({this._classifier = const RuleIntentClassifier()});
+  /// Cria a Juju de demonstração, que lê o pedido com [classifier] e
+  /// responde pergunta de conceito com [help]. Sem eles, aprende com as
+  /// frases de treino ao ser criada.
+  new({IntentClassifier? classifier, HelpRetriever? help})
+    : _classifier = classifier ?? EnsembleIntentClassifier.trained(),
+      _help = help ?? HelpRetriever.of();
 
   final IntentClassifier _classifier;
+  final HelpRetriever _help;
 
   /// O último gasto lançado, para "era 15" e "cancela" saberem qual é.
   String? _lastEntry;
@@ -97,7 +104,11 @@ final class DemoChatClient extends ChatClient {
       DemoIntent.list => DemoAnswers.list(turn),
       DemoIntent.dueBills => DemoAnswers.dueBills(turn),
       DemoIntent.numbers => DemoAnswers.numbers(turn),
-      DemoIntent.help || DemoIntent.concept => DemoAnswers.help(turn),
+      DemoIntent.help => DemoAnswers.help(turn),
+      DemoIntent.concept => DemoAnswers.concept(
+        turn,
+        _help.answer(turn.question),
+      ),
       DemoIntent.unknown => DemoAnswers.unknown(turn),
     };
   }

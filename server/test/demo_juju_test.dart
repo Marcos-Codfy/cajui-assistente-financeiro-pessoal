@@ -107,6 +107,16 @@ void main() {
       expect(said, isNot(contains('Não consegui responder')));
     });
 
+    test('pergunta de conceito responde com o trecho da ajuda, que passa '
+        'pela conferência de valores', () async {
+      final (server, token) = await _demoServer();
+
+      final said = await _ask(server, token, 'cartão de crédito é despesa?');
+
+      expect(said, startsWith('Cartão de crédito:'));
+      expect(said, contains('forma de pagamento'));
+    });
+
     test('frase fora do roteiro recebe exemplos, e nada é gravado', () async {
       final (server, token) = await _demoServer();
       int entries() =>

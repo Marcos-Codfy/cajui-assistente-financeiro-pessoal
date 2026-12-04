@@ -597,6 +597,7 @@ O dono relatou: lançar e o saldo não mudar, a Juju não "pegar", e o que vai n
 Pedido: melhorar a leitura da Juju do APK de demonstração sem modelo de IA, só em `server/lib/src/demo/`, medindo treino × validação em 3 rodadas e o teste uma vez no fim. Relatório em `docs/demo-juju-nlp.md`.
 
 - [x] **Linha de base**: conjunto rotulado (158 de treino em `nlp/intent_examples.dart`, 69 de validação e 69 de teste em `server/test/demo/corpus/`), avaliação com F1 macro e matriz de confusão (`server/test/demo/demo_eval_test.dart`), regras antigas viraram `RuleIntentClassifier` atrás da porta `IntentClassifier`. Regras: F1 macro 71,1% no treino e 58,2% na validação; campos 75,0% na validação.
+- [x] **Rodada 1**: `nlp/` com `Tokenizer` (palavras vazias), `PortugueseStemmer` (RSLP curto), `FeatureExtractor` (marcas `#valor`, `#pergunta`, `#data`), `TfIdfIndex`, `NaiveBayesClassifier` e `EnsembleIntentClassifier` (limite de confiança: abaixo dele, `unknown`); pedido `concept` respondido pelo `HelpRetriever` (TF-IDF sobre os textos de "Como o Cajui conta", sem valores). F1 macro 96,1% treino × 70,6% validação: sobreajuste e voto das regras puxando para `unknown`.
 
 ## Feito
 
