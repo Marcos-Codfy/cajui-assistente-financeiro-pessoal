@@ -39,7 +39,7 @@ void main() {
   ) async {
     await openGallery(tester, page: GalleryDestination.screenStates);
 
-    await tapVisible(tester, find.bySemanticsLabel('Início: Sem rede. Abrir'));
+    await tapVisible(tester, find.bySemanticsLabel('Painel: Sem rede. Abrir'));
 
     expect(find.text(GalleryDestination.home.title), findsWidgets);
     expect(_openState(tester), 'Sem rede');

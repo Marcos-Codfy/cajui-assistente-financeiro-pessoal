@@ -51,6 +51,7 @@ class ReadTextScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MockScreen(
+      back: true,
       title: 'O que foi lido',
       children: [
         const CajuiSectionTitle('O que eu entendi'),

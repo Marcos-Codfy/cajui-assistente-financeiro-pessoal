@@ -20,6 +20,7 @@ class CaptureFailedScreen extends StatelessWidget {
     final theme = CajuiTheme.of(context);
     final [first, ...rest] = error.actions;
     return MockScreen(
+      back: true,
       title: 'Comprovante',
       children: [
         CajuiNotice(

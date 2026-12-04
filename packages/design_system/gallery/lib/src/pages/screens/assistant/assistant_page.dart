@@ -8,6 +8,7 @@ import 'package:gallery/src/pages/screens/assistant/juju_failure.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
 import 'package:gallery/src/pages/screens/assistant/statement_variants.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
+import 'package:gallery/src/pages/screens/shared/app_tabs.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
@@ -53,7 +54,7 @@ class AssistantPage extends StatelessWidget {
 
   /// Os estados, na ordem do seletor. Ficam fora do `build` para que a
   /// vitrine de estados mostre exatamente os mesmos, lado a lado.
-  static List<ScreenVariant> variants() => [
+  static List<ScreenVariant> variants() => AppTabs.wrap([
     _conversation(),
     _askingBack(),
     _firstTalk(),
@@ -64,7 +65,7 @@ class AssistantPage extends StatelessWidget {
     _failed('Sem rede', 'E-NET-01', AssistantFailures.offline),
     _readOnly(),
     ...StatementVariants.all(),
-  ];
+  ], selected: AppTabs.chat);
 
   static ScreenVariant _variant(
     String label,

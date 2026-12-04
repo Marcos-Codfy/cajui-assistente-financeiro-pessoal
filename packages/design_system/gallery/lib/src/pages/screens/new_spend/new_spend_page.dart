@@ -98,6 +98,7 @@ class NewSpendPage extends StatelessWidget {
     label: label,
     note: note,
     builder: (context) => MockScreen(
+      back: true,
       title: title,
       footer: footer,
       children: [

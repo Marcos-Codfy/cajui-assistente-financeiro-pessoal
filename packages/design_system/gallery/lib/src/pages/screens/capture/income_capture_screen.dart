@@ -22,6 +22,7 @@ class IncomeCaptureScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = CajuiTheme.of(context);
     return MockScreen(
+      back: true,
       title: 'Dinheiro que entrou',
       footer: _footer(),
       children: [

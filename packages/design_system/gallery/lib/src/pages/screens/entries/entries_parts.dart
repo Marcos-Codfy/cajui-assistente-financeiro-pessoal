@@ -3,13 +3,14 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/sample_text_field.dart';
 
 /// Um lançamento do exemplo, inventado: o que foi, de que grupo, por onde
-/// saiu, quando e quanto.
+/// saiu, quando e quanto — e quanto disso saiu do vale.
 typedef SampleEntry = ({
   String description,
   String category,
   String paidWith,
   String day,
   int cents,
+  int voucher,
   CajuiIconData icon,
 });
 
@@ -25,6 +26,7 @@ abstract final class EntriesParts {
       paidWith: 'Pix',
       day: 'hoje',
       cents: 1250,
+      voucher: 0,
       icon: CajuiIconData.wallet,
     ),
     (
@@ -33,6 +35,7 @@ abstract final class EntriesParts {
       paidWith: 'Vale alimentação + Pix',
       day: 'ontem',
       cents: 8600,
+      voucher: 3000,
       icon: CajuiIconData.wallet,
     ),
     (
@@ -41,6 +44,7 @@ abstract final class EntriesParts {
       paidWith: 'Cartão roxo',
       day: 'qua., 16 de set.',
       cents: 2390,
+      voucher: 0,
       icon: CajuiIconData.wallet,
     ),
     (
@@ -49,6 +53,7 @@ abstract final class EntriesParts {
       paidWith: 'Boleto',
       day: 'seg., 14 de set.',
       cents: 9990,
+      voucher: 0,
       icon: CajuiIconData.calendar,
     ),
   ];
@@ -198,20 +203,26 @@ abstract final class EntriesParts {
   static Widget _chip(String label, {bool selected = false}) =>
       CajuiChip(label: label, selected: selected, onSelected: (_) {});
 
-  /// As linhas de [entries], com o dia de cada uma no subtítulo.
+  /// As linhas de [entries], agrupadas por dia como no app: cada dia abre
+  /// com "Hoje · R$ 12,50", e o vale vem ao lado, nunca somado.
   static List<Widget> rows(List<SampleEntry> entries) => [
-    for (final entry in entries)
-      CajuiListRow(
-        leading: CajuiIcon(entry.icon, size: 20),
-        title: entry.description,
-        subtitle: '${entry.category} · ${entry.paidWith} · ${entry.day}',
-        trailing: CajuiAmountText(entry.cents),
-        semanticLabel:
-            '${entry.description}, ${BrlFormatter.format(entry.cents)}, '
-            '${entry.category}, ${entry.paidWith}, ${entry.day}, abrir',
-        onPressed: () {},
-      ),
+    for (final (index, entry) in entries.indexed) ...[
+      if (index == 0 || entries[index - 1].day != entry.day)
+        _DayHeader(entries.where((e) => e.day == entry.day).toList()),
+      _row(entry),
+    ],
   ];
+
+  static Widget _row(SampleEntry entry) => CajuiListRow(
+    leading: CajuiIcon(entry.icon, size: 20),
+    title: entry.description,
+    subtitle: '${entry.category} · ${entry.paidWith} · ${entry.day}',
+    trailing: CajuiAmountText(entry.cents),
+    semanticLabel:
+        '${entry.description}, ${BrlFormatter.format(entry.cents)}, '
+        '${entry.category}, ${entry.paidWith}, ${entry.day}, abrir',
+    onPressed: () {},
+  );
 
   /// O rodapé numa linha: "Gastei" e, ao lado, a foto e a galeria.
   static Widget footer() => Row(
@@ -240,4 +251,39 @@ abstract final class EntriesParts {
         ),
     ],
   );
+}
+
+/// O cabeçalho de um dia: "Ontem · R$ 56,00 · vale R$ 30,00".
+class _DayHeader extends StatelessWidget {
+  const new(this.entries);
+
+  final List<SampleEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = CajuiTheme.of(context);
+    final voucher = entries.fold(0, (sum, e) => sum + e.voucher);
+    final cash = entries.fold(0, (sum, e) => sum + e.cents) - voucher;
+    final day = entries.first.day;
+    final words = [
+      day[0].toUpperCase() + day.substring(1),
+      BrlFormatter.format(cash),
+      if (voucher > 0) 'vale ${BrlFormatter.format(voucher)}',
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: CajuiSpacing.lg,
+        bottom: CajuiSpacing.xs,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          words,
+          style: theme.typography.label.copyWith(
+            color: theme.colors.text.muted,
+          ),
+        ),
+      ),
+    );
+  }
 }
