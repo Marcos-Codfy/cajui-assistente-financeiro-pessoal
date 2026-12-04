@@ -46,14 +46,16 @@ final class EnsembleIntentClassifier implements IntentClassifier {
     );
   }
 
-  /// Os valores escolhidos na rodada em vigor.
+  /// Os valores escolhidos na rodada em vigor (rodada 2: as regras pesam
+  /// metade, e o limite caiu de 0,35 para 0,25). O histórico está em
+  /// `docs/demo-juju-nlp.md`.
   static const EnsembleSettings defaults = (
     tfIdfWeight: 1,
     bayesWeight: 1,
-    ruleWeight: 1,
+    ruleWeight: 0.5,
     alpha: 1,
     centroids: false,
-    threshold: 0.35,
+    threshold: 0.25,
   );
 
   final EnsembleSettings _settings;

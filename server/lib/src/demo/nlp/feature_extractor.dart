@@ -1,4 +1,6 @@
 import 'package:server/src/demo/demo_text.dart';
+import 'package:server/src/demo/nlp/amount_extractor.dart';
+import 'package:server/src/demo/nlp/date_reader.dart';
 import 'package:server/src/demo/nlp/portuguese_stemmer.dart';
 import 'package:server/src/demo/nlp/tokenizer.dart';
 
@@ -28,9 +30,9 @@ final class FeatureExtractor {
     return [
       for (final word in tokenizer.contentWords(text))
         if (_number.hasMatch(word)) '#num' else PortugueseStemmer.stem(word),
-      if (DemoText.cents(text) != null) '#valor',
+      if (AmountExtractor.first(text) != null) '#valor',
       if (plain.contains('?') || _question.hasMatch(plain)) '#pergunta',
-      if (DemoText.mentionsDate(text)) '#data',
+      if (DateReader.mentions(text)) '#data',
     ];
   }
 }
