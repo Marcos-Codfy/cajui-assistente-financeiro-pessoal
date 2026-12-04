@@ -2,6 +2,7 @@ import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
 import 'package:server/src/demo/demo_text.dart';
 import 'package:server/src/demo/demo_turn.dart';
+import 'package:server/src/demo/nlp/help_retriever.dart';
 
 /// As respostas que só leem: lançamentos, contas a pagar, números do mês e
 /// ajuda.
@@ -113,6 +114,17 @@ abstract final class DemoAnswers {
     'Oi, eu sou a Juju. Lanço gastos e entradas, corrijo e cancelo '
     'lançamentos e respondo sobre os números do mês.\n$examples',
   );
+
+  /// "o que é sobra?": o trecho da ajuda [topic] que a responde ou, sem
+  /// nenhum parecido, os assuntos que a ajuda tem.
+  static ChatReply concept(DemoTurn turn, HelpTopic? topic) {
+    if (topic != null) return turn.say('${topic.title}: ${topic.text}');
+    final titles = HelpRetriever.defaultTopics.map((t) => t.title);
+    return turn.say(
+      'Sobre como o Cajui conta, eu explico: ${titles.join(', ')}. '
+      'Pergunte, por exemplo, "o que é sobra ou falta?".',
+    );
+  }
 
   /// Fora do que a demonstração entende.
   static ChatReply unknown(DemoTurn turn) => turn.say(
