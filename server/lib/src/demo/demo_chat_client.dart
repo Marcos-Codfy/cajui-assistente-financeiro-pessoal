@@ -11,6 +11,8 @@ import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/demo_statement.dart';
 import 'package:server/src/demo/demo_turn.dart';
 import 'package:server/src/demo/demo_writes.dart';
+import 'package:server/src/demo/nlp/intent_classifier.dart';
+import 'package:server/src/demo/nlp/rule_intent_classifier.dart';
 
 /// A Juju da demonstração: responde no lugar do modelo de linguagem, sem
 /// rede e sem chave.
@@ -20,8 +22,10 @@ import 'package:server/src/demo/demo_writes.dart';
 /// registro com as regras de sempre, o orçamento conta, e a resposta passa
 /// pela conferência de valores. Só a leitura da frase é por padrões.
 final class DemoChatClient extends ChatClient {
-  /// Cria a Juju de demonstração.
-  new();
+  /// Cria a Juju de demonstração, que lê o pedido com o `classifier`.
+  new({this._classifier = const RuleIntentClassifier()});
+
+  final IntentClassifier _classifier;
 
   /// O último gasto lançado, para "era 15" e "cancela" saberem qual é.
   String? _lastEntry;
@@ -68,7 +72,8 @@ final class DemoChatClient extends ChatClient {
     if (turn.question.startsWith(_retry)) {
       return turn.say('Pronto. Confira o resultado em Lançamentos.');
     }
-    return _answer(turn, DemoIntent.of(turn.question, turn.catalog));
+    final guess = _classifier.classify(turn.question, turn.catalog);
+    return _answer(turn, guess.intent);
   }
 
   void _remember(DemoTurn turn) {
@@ -92,7 +97,7 @@ final class DemoChatClient extends ChatClient {
       DemoIntent.list => DemoAnswers.list(turn),
       DemoIntent.dueBills => DemoAnswers.dueBills(turn),
       DemoIntent.numbers => DemoAnswers.numbers(turn),
-      DemoIntent.help => DemoAnswers.help(turn),
+      DemoIntent.help || DemoIntent.concept => DemoAnswers.help(turn),
       DemoIntent.unknown => DemoAnswers.unknown(turn),
     };
   }
