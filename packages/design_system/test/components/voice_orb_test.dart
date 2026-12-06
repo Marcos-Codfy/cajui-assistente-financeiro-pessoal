@@ -64,10 +64,20 @@ void main() {
 
     test('a voz sobe rápido e desce devagar: o orbe não murcha entre '
         'palavras', () {
-      final motion = VoiceOrbMotion();
-      motion.advance(0.1, mood: CajuiVoiceMood.listening, targetLevel: 1, pointerTarget: null);
+      final motion = VoiceOrbMotion()
+        ..advance(
+          0.1,
+          mood: CajuiVoiceMood.listening,
+          targetLevel: 1,
+          pointerTarget: null,
+        );
       final rose = motion.level;
-      motion.advance(0.1, mood: CajuiVoiceMood.listening, targetLevel: 0, pointerTarget: null);
+      motion.advance(
+        0.1,
+        mood: CajuiVoiceMood.listening,
+        targetLevel: 0,
+        pointerTarget: null,
+      );
       final fell = rose - motion.level;
       expect(rose, greaterThan(0.4));
       expect(fell, lessThan(rose / 2));
