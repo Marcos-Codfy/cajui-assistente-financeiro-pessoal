@@ -20,6 +20,10 @@ abstract interface class BankNoticeDevice {
   /// Posta a notificação do Cajui.
   Future<void> announce(NoticeAnnouncement announcement);
 
+  /// Anota no diário da leitura o desfecho [event] de um aviso do banco
+  /// [bank] (BL-134): só o código e o pacote, nunca valor nem texto.
+  Future<void> note(String event, String bank);
+
   /// Se o lado nativo pediu para parar: o app abriu enquanto a leitura em
   /// segundo plano gravava, e o registro só aceita um escritor por vez.
   bool get stopRequested;

@@ -159,6 +159,7 @@ abstract final class Composition {
       bankNoticeDeviceProvider.overrideWithValue(channel),
       notificationAccessProvider.overrideWithValue(channel),
       launchRequestsProvider.overrideWithValue(channel),
+      noticeHealthProvider.overrideWithValue(channel),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
       // A saída do E-STORAGE-01: a tela de armazenamento do Android.
       storageSettingsProvider.overrideWithValue(const NativeStorageSettings()),

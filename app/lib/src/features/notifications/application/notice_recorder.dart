@@ -49,7 +49,9 @@ class NoticeRecorder {
       return withinHouse ? null : NoticeWords.income(noticeId, reading);
     }
     final id = entryIdOf(noticeId);
-    if (_known(book, id) || _alreadyThere(book, reading)) return null;
+    if (_known(book, id)) return null;
+    final twin = NoticeTwin.ofNotice(book.entries, reading);
+    if (twin != null) return _repeated(noticeId, reading, twin);
     if (withinHouse) return NoticeWords.ownTransfer(noticeId, reading);
     if (_unknownBoleto(reading)) return NoticeWords.boleto(noticeId, reading);
     final method = NoticePaymentMethod.of(reading, book);
@@ -93,8 +95,20 @@ class NoticeRecorder {
   /// Já está no livro: o mesmo valor no mesmo dia — o comprovante foi
   /// compartilhado também, ou a carteira e o banco avisaram a mesma compra
   /// —, ou o comprovante de ontem com o nome compatível (RN-1077).
-  static bool _alreadyThere(LedgerBook book, BankReading reading) =>
-      NoticeTwin.ofNotice(book.entries, reading) != null;
+  ///
+  /// Quando o que já está lá também veio de notificação de banco, pode ser
+  /// a segunda compra igual do dia — dois cafés de R$ 8,00 (BL-134). Pular
+  /// calado perdia essa compra; agora pede um toque. A carteira continua
+  /// quieta: ela repete o aviso do banco.
+  static NoticeAnnouncement? _repeated(
+    String noticeId,
+    BankReading reading,
+    Entry twin,
+  ) {
+    final secondNotice =
+        twin.origin == EntryOrigin.notification && !reading.app.isWallet;
+    return secondNotice ? NoticeWords.repeated(noticeId, reading) : null;
+  }
 
   /// A carteira não diz o banco do cartão: quando nem os dígitos o
   /// identificam, quem lança é a notificação do próprio banco, que chega

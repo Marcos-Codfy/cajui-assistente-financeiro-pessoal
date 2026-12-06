@@ -2,6 +2,8 @@ import 'package:cajui/src/features/notifications/application/bank_notice_device.
 import 'package:cajui/src/features/notifications/application/bank_notice_service.dart';
 import 'package:cajui/src/features/notifications/application/launch_requests.dart';
 import 'package:cajui/src/features/notifications/application/notice_announcement.dart';
+import 'package:cajui/src/features/notifications/application/notice_health.dart';
+import 'package:cajui/src/features/notifications/application/notice_health_report.dart';
 import 'package:cajui/src/features/notifications/application/notice_recorder.dart';
 import 'package:cajui/src/features/notifications/application/notification_access.dart';
 import 'package:cajui/src/features/notifications/application/queued_notice.dart';
@@ -19,6 +21,9 @@ final notificationAccessProvider = Provider<NotificationAccess>(
   (ref) => const _Silent(),
 );
 
+/// A saúde da leitura, para a tela "Leitura das notificações" (BL-134).
+final noticeHealthProvider = Provider<NoticeHealth>((ref) => const _Silent());
+
 /// As telas que as notificações do Cajui pedem para abrir.
 final launchRequestsProvider = Provider<LaunchRequests>(
   (ref) => const _Silent(),
@@ -35,8 +40,27 @@ final bankNoticeServiceProvider = Provider<BankNoticeService>(
 
 /// Nenhuma notificação: o aparelho não tem leitor, ou o teste não usa.
 final class _Silent
-    implements BankNoticeDevice, NotificationAccess, LaunchRequests {
+    implements
+        BankNoticeDevice,
+        NotificationAccess,
+        LaunchRequests,
+        NoticeHealth {
   const new();
+
+  @override
+  Future<void> note(String event, String bank) async {}
+
+  @override
+  Future<NoticeHealthReport?> report() async => null;
+
+  @override
+  Future<void> rebind() async {}
+
+  @override
+  Future<void> openAutostart() async {}
+
+  @override
+  Future<void> openBattery() async {}
 
   @override
   Stream<void> get arrivals => const Stream.empty();

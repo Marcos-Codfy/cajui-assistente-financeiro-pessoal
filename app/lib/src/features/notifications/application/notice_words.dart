@@ -87,6 +87,19 @@ abstract final class NoticeWords {
     );
   }
 
+  /// O mesmo valor que outra notificação já lançou hoje (BL-134): pode ser
+  /// a mesma compra avisada de novo ou uma segunda igual. Quem sabe é a
+  /// pessoa.
+  static AskAnnouncement repeated(String noticeId, BankReading reading) =>
+      AskAnnouncement(
+        noticeId: noticeId,
+        title: '${reading.kind.label} de ${_brl(reading.amount)} de novo',
+        text:
+            'Já lancei esse valor hoje. Se foi outra compra, toque para '
+            'registrar.',
+        shareText: receiptText(reading),
+      );
+
   /// O boleto pago sem dizer a quem: pede um toque (BL-087, 24/10/2026). Se
   /// for a fatura do cartão, lançar sozinho contaria o mês em dobro (RN-1001).
   static AskAnnouncement boleto(String noticeId, BankReading reading) =>

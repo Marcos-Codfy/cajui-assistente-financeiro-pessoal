@@ -1,6 +1,7 @@
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/notifications/application/bank_notice_device.dart';
 import 'package:cajui/src/features/notifications/application/notice_announcement.dart';
+import 'package:cajui/src/features/notifications/application/notice_outcome.dart';
 import 'package:cajui/src/features/notifications/application/notification_providers.dart';
 import 'package:cajui/src/features/notifications/application/queued_notice.dart';
 import 'package:domain/domain.dart';
@@ -73,13 +74,26 @@ class BankNoticeService {
     }
   }
 
+  /// Lê e decide, e anota o desfecho no diário (BL-134): sem ele, "não
+  /// lançou" não dizia se o aviso nem chegou ou se foi descartado.
   Future<NoticeAnnouncement?> _read(
     String id,
     BankNotification notification,
   ) async {
+    final bank = notification.packageName;
     final reading = BankNotificationParser.read(notification);
-    if (reading == null) return null;
-    return await ref.read(noticeRecorderProvider).handle(id, reading);
+    if (reading == null) {
+      await _device.note(NoticeOutcome.notAMovement, bank);
+      return null;
+    }
+    try {
+      final said = await ref.read(noticeRecorderProvider).handle(id, reading);
+      await _device.note(NoticeOutcome.of(said), bank);
+      return said;
+    } on Exception {
+      await _device.note(NoticeOutcome.failed, bank);
+      rethrow;
+    }
   }
 
   /// Desfazer é cancelar (RN-208): o lançamento sai de toda conta, e o fato
