@@ -1,10 +1,14 @@
+import 'package:cajui/src/features/export/infrastructure/summary_sheet.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_cell.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_sheet.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_style.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_writer.dart';
 import 'package:domain/domain.dart';
 
-/// O desenho da planilha do mês (RN-1090): a aba "Resumo", com os números
-/// do Meu mês, e a aba "Lançamentos", uma linha por lançamento, com o
-/// título parado no alto e os totais no fim.
+/// O desenho da planilha do mês (RN-1090): a aba "Resumo", que explica o
+/// mês, e a aba "Lançamentos", uma linha por lançamento, com o título
+/// parado no alto, filtro em cada coluna, linhas listradas e os totais no
+/// fim.
 ///
 /// Só arruma o que o domínio já contou: nenhum número nasce aqui.
 abstract final class MonthWorkbook {
@@ -14,33 +18,9 @@ abstract final class MonthWorkbook {
 
   /// As duas abas de [month].
   static List<XlsxSheet> of(MonthExport month) => [
-    _summary(month),
+    SummarySheet.of(month),
     _entries(month),
   ];
-
-  static XlsxSheet _summary(MonthExport month) => XlsxSheet(
-    name: 'Resumo',
-    widths: const [44, 18],
-    rows: [
-      [
-        XlsxText(
-          '${CalendarWords.monthCapitalized(month.month)} de '
-          '${month.month.year}',
-          bold: true,
-        ),
-      ],
-      const [XlsxEmpty()],
-      for (final line in month.summary)
-        [XlsxText(line.label), XlsxMoney(line.amount)],
-      // O "já está gasto" do Meu mês (RN-1016), em percentual; sem renda
-      // em dinheiro não há como dizer (RN-604).
-      if (month.spentPercent case final percent?)
-        [
-          const XlsxText('Já está gasto, da renda em dinheiro'),
-          XlsxPercent(percent),
-        ],
-    ],
-  );
 
   static const List<String> _titles = [
     'Data',
@@ -53,30 +33,47 @@ abstract final class MonthWorkbook {
     'Parcelas',
   ];
 
-  static XlsxSheet _entries(MonthExport month) => XlsxSheet(
-    name: 'Lançamentos',
-    widths: const [12, 34, 22, 20, 26, 16, 14, 10],
-    frozenRows: 1,
-    rows: [
-      [for (final title in _titles) XlsxText(title, bold: true)],
-      for (final row in month.rows) _row(row),
-      [
-        const XlsxText('Total', bold: true),
-        for (var i = 0; i < 4; i++) const XlsxEmpty(),
-        XlsxMoney(month.cashTotal, bold: true),
-        XlsxMoney(month.voucherTotal, bold: true),
+  static XlsxSheet _entries(MonthExport month) {
+    final last = month.rows.length + 1;
+    final lastColumn = XlsxWriter.column(_titles.length - 1);
+    return XlsxSheet(
+      name: 'Lançamentos',
+      widths: const [12, 34, 22, 16, 26, 16, 14, 10],
+      frozenRows: 1,
+      autoFilter: 'A1:$lastColumn$last',
+      heights: const {1: 20},
+      rows: [
+        [for (final title in _titles) XlsxText(title, style: XlsxStyle.header)],
+        for (final (i, row) in month.rows.indexed) _row(row, striped: i.isOdd),
+        [
+          const XlsxText('Total', style: XlsxStyle.totalText),
+          for (var i = 0; i < 4; i++)
+            const XlsxEmpty(style: XlsxStyle.totalText),
+          XlsxMoney(month.cashTotal, style: XlsxStyle.totalMoney),
+          XlsxMoney(month.voucherTotal, style: XlsxStyle.totalMoney),
+          const XlsxEmpty(style: XlsxStyle.totalText),
+        ],
       ],
-    ],
-  );
+    );
+  }
 
-  static List<XlsxCell> _row(ExportRow row) => [
-    XlsxDate(row.on),
-    XlsxText(row.description),
-    XlsxText(row.category),
-    XlsxText(row.group),
-    XlsxText(row.method),
-    XlsxMoney(row.cash),
-    XlsxMoney(row.voucher),
-    if (row.installments case final count?) XlsxCount(count),
-  ];
+  /// Uma linha listrada a cada duas: o olho não pula de linha num mês de
+  /// cem lançamentos.
+  static List<XlsxCell> _row(ExportRow row, {required bool striped}) {
+    final text = striped ? XlsxStyle.zebraText : XlsxStyle.text;
+    final money = striped ? XlsxStyle.zebraMoney : XlsxStyle.money;
+    return [
+      XlsxDate(row.on, style: striped ? XlsxStyle.zebraDate : XlsxStyle.date),
+      XlsxText(row.description, style: text),
+      XlsxText(row.category, style: text),
+      XlsxText(row.group, style: text),
+      XlsxText(row.method, style: text),
+      XlsxMoney(row.cash, style: money),
+      XlsxMoney(row.voucher, style: money),
+      if (row.installments case final count?)
+        XlsxCount(count)
+      else
+        XlsxEmpty(style: striped ? XlsxStyle.zebraText : null),
+    ];
+  }
 }

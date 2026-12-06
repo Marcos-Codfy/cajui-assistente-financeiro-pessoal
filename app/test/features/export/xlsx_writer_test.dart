@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:archive/archive.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_cell.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_parts.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_sheet.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_style.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_writer.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -119,5 +121,52 @@ void main() {
         ['A', 'Z', 'AA', 'AB', 'AZ', 'BA'],
       );
     });
+  });
+
+  test('o estilo de cada célula é o do enum: o XML define um por valor', () {
+    const styles = XlsxParts.styles;
+    final declared = RegExp(r'<cellXfs count="(\d+)"').firstMatch(styles)!;
+
+    expect(int.parse(declared.group(1)!), XlsxStyle.values.length);
+    expect(XlsxParts.styleCount, XlsxStyle.values.length);
+    expect(
+      RegExp('<xf[ />]').allMatches(styles.split('<cellXfs')[1]).length,
+      XlsxStyle.values.length,
+    );
+  });
+
+  test('mesclagem, filtro, barras e grade escondida saem no XML, na ordem '
+      'que o formato exige', () {
+    final xml = XlsxWriter.worksheet(
+      const XlsxSheet(
+        name: 'Resumo',
+        widths: [30, 18],
+        rows: [
+          [XlsxText('Outubro', style: XlsxStyle.title)],
+          [XlsxEmpty(style: XlsxStyle.section)],
+        ],
+        merges: ['A1:B1'],
+        autoFilter: 'A1:B2',
+        dataBars: ['B2:B2'],
+        heights: {1: 32},
+        gridLines: false,
+      ),
+    );
+
+    expect(xml, contains('showGridLines="0"'));
+    expect(xml, contains('<row r="1" ht="32.0" customHeight="1">'));
+    expect(xml, contains('s="${XlsxStyle.section.index}"/>'));
+    expect(xml, contains('<mergeCells count="1"><mergeCell ref="A1:B1"/>'));
+    expect(xml, contains('type="dataBar"'));
+    final order = [
+      '<sheetViews>',
+      '<cols>',
+      '<sheetData>',
+      '<autoFilter',
+      '<mergeCells',
+      '<conditionalFormatting',
+    ].map(xml.indexOf).toList();
+    expect(order, orderedEquals([...order]..sort()));
+    expect(order, everyElement(greaterThan(0)));
   });
 }

@@ -29,6 +29,7 @@ class ExportMonth {
       categories: book.categoriesById,
       methodName: (id) => names[id] ?? id,
       excluded: finances.excluded,
+      planLines: finances.planFor(month).lines,
     );
     await ref.read(monthExporterProvider).export(export);
   }
