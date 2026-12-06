@@ -25,11 +25,14 @@ object ListenerKeeper {
         private set
 
     private const val JOB_ID = 7401
+    private const val HARD_AFTER_MS = 60_000L
+    private const val STALLED_SINCE = "stalledSince"
     private const val EVERY_MS = 15 * 60 * 1000L
 
     /** O sistema ligou o leitor. */
     fun connected(context: Context) {
         isConnected = true
+        stalledSince(context, 0L)
         NoticeLog.add(context, "connected")
     }
 
@@ -41,16 +44,38 @@ object ListenerKeeper {
     }
 
     /**
-     * Religa o leitor se a pessoa deu o acesso e ele não está ligado. O
-     * pedido simples nem sempre basta no MIUI; desligar e ligar o
-     * componente obriga o sistema a se ligar a ele de novo.
+     * Religa o leitor se a pessoa deu o acesso e ele não está ligado.
+     *
+     * Primeiro só pede ao sistema, que é barato: na abertura do app, o
+     * leitor costuma ligar um instante depois desta conferência. Se na
+     * conferência seguinte, passado um minuto, ele continua parado, aí
+     * desliga e liga o componente, que obriga o MIUI a se ligar de novo —
+     * e avisa o sistema todo, por isso não a cada abertura (auditoria de
+     * 06/12).
      */
     fun ensure(context: Context) {
         if (isConnected || !NotificationAccess.isGranted(context)) return
-        NoticeLog.add(context, "rebind")
-        toggle(context)
+        val now = System.currentTimeMillis()
+        val since = stalledSince(context)
+        if (since > 0L && now - since >= HARD_AFTER_MS) {
+            NoticeLog.add(context, "rebind")
+            toggle(context)
+            stalledSince(context, now)
+        } else if (since == 0L) {
+            stalledSince(context, now)
+        }
         requestRebind(context)
     }
+
+    /** Desde quando o leitor está parado; 0 quando não está. */
+    private fun stalledSince(context: Context): Long =
+        prefs(context).getLong(STALLED_SINCE, 0L)
+
+    private fun stalledSince(context: Context, at: Long) =
+        prefs(context).edit().putLong(STALLED_SINCE, at).apply()
+
+    private fun prefs(context: Context) =
+        context.getSharedPreferences("cajui-listener", Context.MODE_PRIVATE)
 
     /** Agenda a checagem periódica; agendar de novo só troca a anterior. */
     fun schedule(context: Context) {
