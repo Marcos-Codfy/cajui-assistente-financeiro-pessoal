@@ -7,6 +7,7 @@ import app.cajui.capture.FileIntake
 import app.cajui.capture.PhotoIntake
 import app.cajui.files.FileShareChannel
 import app.cajui.home.HomeChannel
+import app.cajui.juju.JujuVoiceChannel
 import app.cajui.notifications.BackgroundEngine
 import app.cajui.notifications.ListenerKeeper
 import app.cajui.notifications.NoticeChannel
@@ -71,6 +72,7 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         capture = CaptureChannel(applicationContext, messenger, photos, files)
         speech = SpeechChannel(this, messenger)
+        JujuVoiceChannel(applicationContext, messenger)
         DeviceKeyChannel(messenger)
         FileShareChannel(this, messenger)
         configureOutside(messenger)

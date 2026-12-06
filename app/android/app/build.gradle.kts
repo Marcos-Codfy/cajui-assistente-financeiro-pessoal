@@ -34,6 +34,14 @@ android {
         versionName = flutter.versionName
     }
 
+    // Só as arquiteturas de celular de verdade (ARM). As bibliotecas da voz
+    // (BL-135) e do OCR trazem também as de emulador, que somavam uns 45 MB
+    // ao APK sem servir a ninguém. O filtro de ABI o plugin do Flutter
+    // refaz; a exclusão no empacotamento, não.
+    packaging {
+        jniLibs { excludes += listOf("lib/x86/**", "lib/x86_64/**") }
+    }
+
     buildTypes {
         release {
             // Assinado com a chave de depuração até a Fase 7, que cria a chave de
@@ -63,6 +71,10 @@ dependencies {
     // OCR no aparelho, com o modelo embutido no APK: lê sem rede desde a
     // primeira vez e não depende do Google Play Services (ADR-007).
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // A voz da Juju no aparelho (BL-135): o Kokoro roda pelo sherpa-onnx; o
+    // modelo é baixado uma vez, em .tar.bz2, e aberto pelo commons-compress.
+    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v1.13.8")
+    implementation("org.apache.commons:commons-compress:1.27.1")
     // Testes de unidade da parte nativa: só lógica pura, sem aparelho.
     testImplementation("junit:junit:4.13.2")
 }
