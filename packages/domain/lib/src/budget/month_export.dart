@@ -1,5 +1,7 @@
+import 'package:domain/src/budget/budget_line.dart';
 import 'package:domain/src/budget/export_row.dart';
 import 'package:domain/src/budget/month_budget.dart';
+import 'package:domain/src/budget/month_insights.dart';
 import 'package:domain/src/calendar/budget_month.dart';
 import 'package:domain/src/ledger/block.dart';
 import 'package:domain/src/ledger/category.dart';
@@ -24,8 +26,10 @@ typedef ExportLine = ({String label, Money amount});
 final class MonthExport {
   const new _({
     required this.month,
+    required this.budget,
     required this.summary,
     required this.rows,
+    required this.insights,
     this.spentPercent,
   });
 
@@ -33,6 +37,7 @@ final class MonthExport {
   /// nele e os estornos de [reversals] que voltaram nele. [methodName] dá o
   /// nome de cada forma de pagamento pelo identificador. [excluded] são os
   /// pagamentos de parcela ligados a uma dívida: contam pela dívida.
+  /// [planLines] são as linhas do plano do mês, para a aba do resumo.
   factory of({
     required BudgetMonth month,
     required MonthBudget budget,
@@ -41,26 +46,32 @@ final class MonthExport {
     required Map<String, Category> categories,
     required String Function(String methodId) methodName,
     Set<String> excluded = const {},
+    List<BudgetLine> planLines = const [],
   }) {
     final rows = _Rows(categories, methodName, budget, excluded);
-    final byId = {for (final entry in entries) entry.id: entry};
+    final lines = _lines(month, rows, entries, reversals);
     return MonthExport._(
       month: month,
+      budget: budget,
       summary: _summary(budget),
       spentPercent: budget.spentPercent,
-      rows: [
-        for (final entry in entries)
-          if (entry.occurredOn.budgetMonth == month) rows.entry(entry),
-        for (final reversal in reversals)
-          if (reversal.occurredOn.budgetMonth == month &&
-              byId[reversal.entryId] != null)
-            rows.reversal(reversal, byId[reversal.entryId]!),
-      ]..sort(_byDay),
+      rows: lines,
+      insights: MonthInsights.of(
+        budget: budget,
+        rows: lines,
+        planLines: planLines,
+      ),
     );
   }
 
   /// O mês.
   final BudgetMonth month;
+
+  /// A conta do mês, a mesma das telas: renda, sobra, vale.
+  final MonthBudget budget;
+
+  /// O mês explicado: ranking, contas fixas e assinaturas, lugares.
+  final MonthInsights insights;
 
   /// O resumo, na ordem da planilha: o que entra, o que sai por grupo, o
   /// que o vale paga, o que sai do bolso e a sobra ou a falta.
@@ -79,6 +90,25 @@ final class MonthExport {
   /// O total da coluna do vale — à parte, nunca somado ao dinheiro (RN-111).
   Money get voucherTotal =>
       rows.fold(Money.zero, (sum, row) => sum + row.voucher);
+
+  /// Os lançamentos que caem em [month] e os estornos que voltaram nele,
+  /// por dia.
+  static List<ExportRow> _lines(
+    BudgetMonth month,
+    _Rows rows,
+    Iterable<Entry> entries,
+    Iterable<Reversal> reversals,
+  ) {
+    final byId = {for (final entry in entries) entry.id: entry};
+    return [
+      for (final entry in entries)
+        if (entry.occurredOn.budgetMonth == month) rows.entry(entry),
+      for (final reversal in reversals)
+        if (reversal.occurredOn.budgetMonth == month &&
+            byId[reversal.entryId] != null)
+          rows.reversal(reversal, byId[reversal.entryId]!),
+    ]..sort(_byDay);
+  }
 
   static int _byDay(ExportRow a, ExportRow b) {
     final day = a.on.compareTo(b.on);

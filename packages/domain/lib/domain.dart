@@ -19,6 +19,7 @@ export 'src/budget/month_actuals.dart';
 export 'src/budget/month_budget.dart';
 export 'src/budget/month_close.dart';
 export 'src/budget/month_export.dart';
+export 'src/budget/month_insights.dart';
 export 'src/budget/month_plan.dart';
 export 'src/budget/month_record.dart';
 export 'src/budget/month_setup.dart';
