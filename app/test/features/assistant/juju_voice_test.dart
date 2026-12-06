@@ -70,6 +70,15 @@ void main() {
     expect(voice.spoken, isEmpty);
   });
 
+  test('auditoria · desligar a voz cala a fala que estava tocando', () {
+    container.read(jujuSpeaksProvider.notifier).set(enabled: true);
+    expect(voice.stops, 0);
+
+    container.read(jujuSpeaksProvider.notifier).set(enabled: false);
+
+    expect(voice.stops, 1);
+  });
+
   test('a escolha fica guardada nas preferências', () async {
     container.read(jujuSpeaksProvider.notifier).set(enabled: true);
     await Future<void>.delayed(Duration.zero);
@@ -105,6 +114,7 @@ final class _FakeVoice implements JujuVoice {
   JujuVoiceState state = JujuVoiceState.absent;
   final spoken = <String>[];
   int installs = 0;
+  int stops = 0;
 
   @override
   Future<JujuVoiceStatus> status() async =>
@@ -123,7 +133,7 @@ final class _FakeVoice implements JujuVoice {
   Future<void> speak(String text) async => spoken.add(text);
 
   @override
-  Future<void> stop() async {}
+  Future<void> stop() async => stops++;
 }
 
 final class _MemoryPreferences implements PreferencesStore {

@@ -12,7 +12,8 @@ abstract final class NoticeOutcome {
   /// Pediu um toque.
   static const asked = 'asked';
 
-  /// Lido e deixado quieto: já estava no livro, ou é entre contas da casa.
+  /// Lido e deixado quieto: já estava no livro, veio da carteira sem dizer o
+  /// cartão, ou é dinheiro entre contas da casa.
   static const quiet = 'quiet';
 
   /// Não era compra, Pix nem pagamento.
@@ -33,7 +34,7 @@ abstract final class NoticeOutcome {
     'queued' => 'Aviso recebido',
     recorded => 'Lançado',
     asked => 'Pediu um toque',
-    quiet => 'Já estava lançado',
+    quiet => 'Lido, sem lançar',
     notAMovement => 'Não era compra nem Pix',
     failed => 'Não deu para ler',
     'connected' => 'Leitura ligada',

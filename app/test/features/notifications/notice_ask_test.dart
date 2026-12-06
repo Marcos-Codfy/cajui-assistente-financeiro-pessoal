@@ -204,4 +204,34 @@ void main() {
     final line = book.entries.single.paymentLines.single;
     expect(book.methodOf(line.paymentMethodId).name, 'Nubank 1234');
   });
+
+  test('auditoria · a carteira lança a compra por aproximação e o banco '
+      'avisa a mesma logo depois: nada de "de novo"', () async {
+    await container
+        .read(ledgerProvider.notifier)
+        .defineCard(name: 'Nubank 1234', closingDay: 1, dueDay: 8);
+    device
+      ..push(
+        bankNotice(
+          'w1',
+          BankApp.googleWallet,
+          r'R$ 45,90 com Visa •••• 1234',
+          title: 'MERCADO BOM PRECO',
+        ),
+      )
+      ..push(
+        bankNotice(
+          'n1',
+          BankApp.nubank,
+          r'Compra de R$ 45,90 APROVADA em MERCADO BOM PRECO para o cartão '
+              'com final 1234.',
+        ),
+      );
+
+    await drain();
+
+    final book = await container.read(ledgerProvider.future);
+    expect(book.entries.single.id, 'notice-w-w1');
+    expect(device.announced, hasLength(1), reason: 'só o "Lancei"');
+  });
 }

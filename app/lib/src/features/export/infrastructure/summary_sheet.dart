@@ -102,7 +102,8 @@ abstract final class SummarySheet {
       month.budget.subscriptions,
       insights.subscriptionsPercent,
     ));
-    if (insights.subscriptionsPercent case final percent?) {
+    if (insights.subscriptionsPercent case final percent?
+        when month.budget.subscriptions.isPositive) {
       sheet.note(
         'As assinaturas levam $percent% da renda em dinheiro; as contas '
         'fixas, ${insights.fixedPercent ?? 0}%.',
@@ -128,7 +129,10 @@ abstract final class SummarySheet {
     sheet.add([
       XlsxText('$label, no total', style: XlsxStyle.totalText),
       XlsxMoney(total.$1, style: XlsxStyle.totalMoney),
-      _percent(total.$2, style: XlsxStyle.totalPercent),
+      if (total.$1.isPositive)
+        _percent(total.$2, style: XlsxStyle.totalPercent)
+      else
+        const XlsxEmpty(style: XlsxStyle.totalPercent),
     ]);
   }
 
