@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/notifications/application/notification_providers.dart';
+import 'package:cajui/src/features/settings/presentation/settings_coordinator.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,7 +71,11 @@ class _BankNotificationsRowState extends ConsumerState<BankNotificationsRow>
         style: theme.typography.label.copyWith(color: theme.colors.text.muted),
       ),
       semanticLabel: 'Lançar pelas notificações do banco, $status, abrir',
-      onPressed: access.openSettings,
+      // Ligado, o toque mostra como a leitura está (BL-134); desligado,
+      // leva direto à tela do sistema onde se liga.
+      onPressed: _granted
+          ? context.coordinator(settingsCoordinatorProvider).openNoticeHealth
+          : access.openSettings,
     );
   }
 }

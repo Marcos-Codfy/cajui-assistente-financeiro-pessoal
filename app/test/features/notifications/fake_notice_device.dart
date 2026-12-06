@@ -34,6 +34,9 @@ final class FakeNoticeDevice
   /// Se o lado nativo pediu para parar.
   bool stop = false;
 
+  /// O diário da leitura: código e banco, na ordem.
+  final notes = <(String, String)>[];
+
   final _arrivals = StreamController<void>.broadcast();
   final _requests = StreamController<String>.broadcast();
 
@@ -62,6 +65,10 @@ final class FakeNoticeDevice
   @override
   Future<void> announce(NoticeAnnouncement announcement) async =>
       announced.add(announcement);
+
+  @override
+  Future<void> note(String event, String bank) async =>
+      notes.add((event, bank));
 
   @override
   bool get stopRequested => stop;

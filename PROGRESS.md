@@ -616,6 +616,17 @@ Pedido: a curva por tamanho mostrava a validação ainda subindo; dobrar o trein
 - [x] **Teste novo, uma vez**: F1 macro 86,2% (regras 51,1%; treino antigo 82,4%), campos 93,0% (80/86). Teste antigo, só referência: 85,0% → 87,6%.
 - **Não validado:** frases de outras pessoas (BL-133); erros do teste novo concentrados em ajuda × conceito × "não sei" (BL-133).
 
+### 06/12/2026 — leitor no Poco, bateria, voz da Juju, planilha nova, auditoria e APK
+
+Pedido: executar BL-134 (leitura de notificação falhando no Poco), BL-136 (bateria) e BL-135 (voz `pf_dora`), um PR por passo, merge direto; refazer a planilha do mês para ser útil (onde mais gastou, quanto as assinaturas levam da renda), simples e bonita; depois auditoria de bugs e melhorias; gerar APK para o Poco (S22 no cabo).
+
+- [x] **BL-134** leitor de notificações (PR abaixo): `onListenerDisconnected` pede `requestRebind`; ao abrir o app e a cada 15 min (JobScheduler) confere e religa (desliga e liga o componente); ao ligar e a cada desbloqueio passa pela gaveta (avisos dos últimos 2 dias, a fila recusa o que já passou); notificação agrupada lida linha a linha (`EXTRA_TEXT_LINES`); mesmo valor no mesmo dia vindo de outra notificação de banco pede um toque ("de novo") em vez de sumir (carteira segue quieta; RN-789 atualizada); diário `NoticeLog` (hora, banco, desfecho, sem valor) e tela "Leitura das notificações" (Ajustes → linha das notificações, quando ligada) com status, Religar, início automático da Xiaomi e bateria sem restrição. Testes: 7 novos (app 767). **Não validado:** no Poco (só ele derruba o leitor); o desligar e ligar do componente e o `USER_PRESENT` só rodam em aparelho.
+- [ ] **BL-136** bateria: filtro no Kotlin antes do motor em segundo plano.
+- [ ] **BL-135** voz da Juju (app e demo).
+- [ ] **Planilha** do mês refeita.
+- [ ] **Auditoria** de bugs e melhorias.
+- [ ] **APK** release na pasta de APKs.
+
 ## Feito
 
 | Data | Entrega | Referência |

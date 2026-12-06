@@ -1,6 +1,7 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
 import 'package:cajui/src/features/auth/presentation/household_key/household_key_page.dart';
+import 'package:cajui/src/features/notifications/presentation/notice_health/notice_health_page.dart';
 import 'package:cajui/src/features/settings/presentation/help/help_page.dart';
 import 'package:cajui/src/features/settings/presentation/household_names/household_names_page.dart';
 import 'package:cajui/src/features/settings/presentation/settings/settings_page.dart';
@@ -22,6 +23,11 @@ final class SettingsCoordinator {
 
   /// "Como o Cajui conta": o que é cada número.
   Future<void> openHelp() => _navigator.push<void>(const HelpPage());
+
+  /// "Leitura das notificações": se a leitura está ligada e o diário dela
+  /// (BL-134).
+  Future<void> openNoticeHealth() =>
+      _navigator.push<void>(const NoticeHealthPage());
 
   /// A chave de API, para entrar na consulta pela web de outro computador.
   Future<void> openHouseholdKey() =>

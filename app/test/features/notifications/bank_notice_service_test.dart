@@ -202,4 +202,37 @@ void main() {
     expect(device.acked, isEmpty);
     expect(device.queue, hasLength(1));
   });
+
+  test('BL-134 · a segunda compra de mesmo valor no mesmo dia, avisada pelo '
+      'banco, pede um toque em vez de sumir', () async {
+    await card('Roxinho');
+    device
+      ..push(bankNotice('n1', BankApp.nubank, nubankPurchase))
+      ..push(bankNotice('n2', BankApp.nubank, nubankPurchase));
+
+    final book = await drain();
+
+    expect(book.entries.single.id, 'notice-n1');
+    expect(device.announced, hasLength(2));
+    final second = device.announced.last as AskAnnouncement;
+    expect(second.noticeId, 'n2');
+    expect(second.title, endsWith('de novo'));
+    expect(second.text, contains('Se foi outra compra'));
+    expect(device.acked, ['n1', 'n2']);
+  });
+
+  test('BL-134 · cada aviso deixa o desfecho no diário, só com o código e o '
+      'banco', () async {
+    await card('Roxinho');
+    device
+      ..push(bankNotice('n1', BankApp.nubank, nubankPurchase))
+      ..push(
+        bankNotice('f1', BankApp.nubank, r'A fatura fechou em R$ 1.234,56.'),
+      );
+
+    await drain();
+
+    const nubank = 'com.nu.production';
+    expect(device.notes, [('recorded', nubank), ('not-movement', nubank)]);
+  });
 }

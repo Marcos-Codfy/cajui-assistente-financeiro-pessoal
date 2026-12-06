@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:cajui/src/features/notifications/application/bank_notice_device.dart';
 import 'package:cajui/src/features/notifications/application/launch_requests.dart';
 import 'package:cajui/src/features/notifications/application/notice_announcement.dart';
+import 'package:cajui/src/features/notifications/application/notice_health.dart';
+import 'package:cajui/src/features/notifications/application/notice_health_report.dart';
 import 'package:cajui/src/features/notifications/application/notification_access.dart';
 import 'package:cajui/src/features/notifications/application/queued_notice.dart';
+import 'package:cajui/src/features/notifications/infrastructure/notice_health_codec.dart';
 import 'package:cajui/src/features/notifications/infrastructure/queued_notice_codec.dart';
 import 'package:flutter/services.dart';
 
@@ -15,7 +18,11 @@ import 'package:flutter/services.dart';
 /// que o lado nativo manda — "chegou algo", "abra a revisão", "pare" —
 /// chegam todos pelo mesmo tratador, e um canal só tem um.
 final class NativeNotificationsChannel
-    implements BankNoticeDevice, NotificationAccess, LaunchRequests {
+    implements
+        BankNoticeDevice,
+        NotificationAccess,
+        LaunchRequests,
+        NoticeHealth {
   /// Cria o canal. Ele entra por parâmetro para o teste simular o lado
   /// nativo.
   new({this._channel = const MethodChannel('app.cajui/notifications')}) {
@@ -90,6 +97,23 @@ final class NativeNotificationsChannel
 
   @override
   Stream<String> get requests => _requests.stream;
+
+  @override
+  Future<void> note(String event, String bank) =>
+      _ask<void>('note', {'event': event, 'bank': bank});
+
+  @override
+  Future<NoticeHealthReport?> report() async =>
+      NoticeHealthCodec.decode(await _ask<Object>('health'));
+
+  @override
+  Future<void> rebind() => _ask<void>('rebind');
+
+  @override
+  Future<void> openAutostart() => _ask<void>('openAutostart');
+
+  @override
+  Future<void> openBattery() => _ask<void>('openBattery');
 
   /// O lado nativo que falta ou recusa vira "nada": a notificação do banco
   /// continua no celular, e nada aqui pode derrubar o app.

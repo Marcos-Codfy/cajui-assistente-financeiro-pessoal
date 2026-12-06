@@ -33,6 +33,11 @@ class NoticeChannel(
                 "isGranted" -> result.success(NotificationAccess.isGranted(context))
                 "openSettings" -> openSettings(result)
                 "takeRoute" -> result.success(NoticeRouter.takeRoute())
+                "health" -> result.success(NoticeHealth.report(context))
+                "rebind" -> rebind(result)
+                "openAutostart" -> withActivity(result, NoticeHealth::openAutostart)
+                "openBattery" -> withActivity(result, NoticeHealth::openBattery)
+                "note" -> note(call, result)
                 else -> result.notImplemented()
             }
         } catch (failure: Exception) {
@@ -57,6 +62,23 @@ class NoticeChannel(
     /** Só o app aberto tem atividade para pedir permissão e abrir telas. */
     private fun openSettings(result: MethodChannel.Result) {
         activity?.let(NotificationAccess::open)
+        result.success(null)
+    }
+
+    private fun rebind(result: MethodChannel.Result) {
+        ListenerKeeper.ensure(context)
+        result.success(null)
+    }
+
+    private fun withActivity(result: MethodChannel.Result, action: (Activity) -> Unit) {
+        activity?.let(action)
+        result.success(null)
+    }
+
+    /** O desfecho que o Dart deu a um aviso: só o código e o banco. */
+    private fun note(call: MethodCall, result: MethodChannel.Result) {
+        val event = call.argument<String>("event")
+        if (event != null) NoticeLog.add(context, event, call.argument<String>("bank"))
         result.success(null)
     }
 
