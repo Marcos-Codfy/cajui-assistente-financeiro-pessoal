@@ -10,6 +10,10 @@
     <!-- Marcar de novo o aviso de domingo depois de o celular reiniciar: o
          Android esquece os alarmes ao desligar. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- O pedido para o sistema não pôr o Cajui para dormir, feito só pelo
+         botão da tela "Leitura das notificações" (BL-134): no Poco, dormir
+         derruba o leitor das notificações do banco. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <application
         android:label="${appLabel}"
         android:allowBackup="false"
@@ -87,6 +91,12 @@
                 <action android:name="android.service.notification.NotificationListenerService"/>
             </intent-filter>
         </service>
+        <!-- A checagem de 15 em 15 minutos que religa o leitor quando o
+             sistema o derruba (BL-134). Só o agendador do Android a chama. -->
+        <service
+            android:name=".notifications.ListenerCheckJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- O botão Desfazer do aviso de lançamento automático. Só o próprio
              Cajui o chama, pela intenção que ele mesmo montou. -->
         <receiver

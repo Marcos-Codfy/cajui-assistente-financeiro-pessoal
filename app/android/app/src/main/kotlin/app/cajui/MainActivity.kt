@@ -8,6 +8,7 @@ import app.cajui.capture.PhotoIntake
 import app.cajui.files.FileShareChannel
 import app.cajui.home.HomeChannel
 import app.cajui.notifications.BackgroundEngine
+import app.cajui.notifications.ListenerKeeper
 import app.cajui.notifications.NoticeChannel
 import app.cajui.notifications.NoticeRouter
 import app.cajui.notifications.NotificationAccess
@@ -52,6 +53,17 @@ class MainActivity : FlutterActivity() {
         // a câmera de novo sozinho.
         restored = savedInstanceState != null
         super.onCreate(savedInstanceState)
+    }
+
+    /**
+     * Cada vez que o app volta à frente, confere se o leitor das
+     * notificações continua ligado: no Poco o sistema o derruba sem avisar
+     * (BL-134).
+     */
+    override fun onResume() {
+        super.onResume()
+        ListenerKeeper.ensure(applicationContext)
+        ListenerKeeper.schedule(applicationContext)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

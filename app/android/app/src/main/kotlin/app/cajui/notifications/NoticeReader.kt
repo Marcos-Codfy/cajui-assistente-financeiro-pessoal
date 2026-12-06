@@ -15,20 +15,30 @@ object NoticeReader {
     private const val MAX_TEXT = 2000
 
     /**
-     * O item da fila para [sbn]; `null` para o que não é aviso de verdade —
-     * o resumo de um grupo repete o que os avisos dele já disseram, e o aviso
-     * fixo é de progresso, não de movimentação.
+     * Os itens da fila para [sbn]; nenhum para o que não é aviso de verdade
+     * — o resumo de um grupo repete o que os avisos dele já disseram, e o
+     * aviso fixo é de progresso, não de movimentação.
      */
-    fun read(sbn: StatusBarNotification): JSONObject? {
-        val notification = sbn.notification ?: return null
-        if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
-        if (sbn.isOngoing) return null
-        val extras = notification.extras ?: return null
+    fun readAll(sbn: StatusBarNotification): List<JSONObject> {
+        val notification = sbn.notification ?: return emptyList()
+        if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return emptyList()
+        if (sbn.isOngoing) return emptyList()
+        val extras = notification.extras ?: return emptyList()
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        // O banco que junta vários avisos num só (estilo caixa de entrada)
+        // põe cada compra numa linha, e o texto vira "2 novas mensagens"
+        // (BL-134): cada linha é lida como um aviso.
+        val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.map { it.toString() }?.filter { it.isNotBlank() }.orEmpty()
+        if (lines.size > 1) return lines.mapNotNull { item(sbn, title, it) }
         // O texto expandido, quando há: o recolhido costuma cortar o nome
         // do lugar no meio.
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+        return listOfNotNull(item(sbn, title, text))
+    }
+
+    private fun item(sbn: StatusBarNotification, title: String, text: String): JSONObject? {
         if (title.isBlank() && text.isBlank()) return null
         return JSONObject()
             .put("id", idOf(sbn, title, text))
