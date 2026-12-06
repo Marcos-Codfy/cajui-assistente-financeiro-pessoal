@@ -190,6 +190,14 @@ abstract final class ErrorTexts {
       'Não consegui abrir o painel. O carregamento parou no meio.',
       actions: ['Tentar de novo'],
     ),
+    ErrorCode.voice01 => const ErrorText(
+      'Para conversar por voz, o Cajui precisa do microfone. Quem ouve é o reconhecedor do celular: nada é gravado.',
+      actions: ['Permitir o microfone', 'Voltar'],
+    ),
+    ErrorCode.voice02 => const ErrorText(
+      'Não consegui ouvir agora. A conversa continua aqui; toque em continuar para tentar de novo.',
+      actions: ['Continuar', 'Sair'],
+    ),
     ErrorCode.app01 => const ErrorText(
       'O Cajui encontrou uma falha que ainda não tem nome. O que estava salvo continua salvo{fila}.',
       actions: ['Reabrir o app', 'Copiar o código'],

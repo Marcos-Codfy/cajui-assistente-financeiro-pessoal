@@ -147,6 +147,12 @@ enum ErrorCode {
   /// A web não desenhou o primeiro quadro em 10 s (RNF-WEB-10).
   web01('E-WEB-01', ErrorClass.app, null),
 
+  /// A conversa por voz abriu sem a permissão de microfone.
+  voice01('E-VOICE-01', ErrorClass.app, null),
+
+  /// O reconhecedor de fala falhou no meio da conversa por voz.
+  voice02('E-VOICE-02', ErrorClass.app, null),
+
   /// Exceção não prevista dentro do app.
   app01('E-APP-01', ErrorClass.app, null);
 
