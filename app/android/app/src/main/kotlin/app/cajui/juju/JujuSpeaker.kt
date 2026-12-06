@@ -10,6 +10,7 @@ import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -25,7 +26,10 @@ import java.util.concurrent.atomic.AtomicInteger
  * pela própria linha de trabalho: falar de novo ou parar só troca a vez, e
  * a fala antiga para no próximo pedaço e solta a faixa dela.
  */
-class JujuSpeaker(private val bundle: VoiceBundle) {
+class JujuSpeaker(
+    private val bundle: VoiceBundle,
+    private val onSpeaking: (Boolean) -> Unit,
+) {
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -36,12 +40,12 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
     private var playing: AudioTrack? = null
     private var tts: OfflineTts? = null
 
-    /** Fala [text]; a fala anterior, se ainda soava, para. */
-    fun speak(text: String) {
+    /** Fala [text] na velocidade [speed]; a fala anterior, se ainda soava, para. */
+    fun speak(text: String, speed: Float = SPEED) {
         val mine = turn.incrementAndGet()
         main.removeCallbacks(release)
         silence()
-        worker.execute { runCatching { play(text, mine) } }
+        worker.execute { runCatching { play(text, mine, speed) } }
     }
 
     /** Para de falar. */
@@ -49,28 +53,36 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
         turn.incrementAndGet()
         silence()
         scheduleRelease()
+        main.post { onSpeaking(false) }
     }
 
-    private fun play(text: String, mine: Int) {
+    private fun play(text: String, mine: Int, speed: Float) {
         val engine = tts ?: load().also { tts = it }
         if (turn.get() != mine) return scheduleRelease()
         val out = newTrack(engine.sampleRate())
         playing = out
         var written = 0
+        main.post { onSpeaking(true) }
         try {
             out.play()
             val sink = SampleSink { samples ->
                 if (turn.get() != mine) return@SampleSink false
+                louder(samples)
                 out.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
                 written += samples.size
                 true
             }
-            engine.generateWithCallback(text, sid = DORA, speed = SPEED, callback = sink)
+            engine.generateWithCallback(text, sid = DORA, speed = speed, callback = sink)
             drain(out, written, mine)
         } finally {
             if (playing === out) playing = null
             runCatching { out.release() }
-            if (turn.get() == mine) scheduleRelease()
+            if (turn.get() == mine) {
+                scheduleRelease()
+                // Terminou ou foi cortada por um "parar": a tela tira o
+                // "falando". Se outra fala tomou a vez, ela avisa por si.
+                main.post { onSpeaking(false) }
+            }
         }
     }
 
@@ -87,6 +99,20 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
             Thread.sleep(DRAIN_STEP_MS)
             waited += DRAIN_STEP_MS
         }
+    }
+
+    /**
+     * Sobe o volume da frase até o pico chegar perto do máximo. O Kokoro
+     * entrega a fala com pico de 30% a 50%, e no celular ela soava baixa
+     * (06/12/2026). O ganho tem teto, para o silêncio entre as palavras não
+     * virar chiado, e o pico nunca passa de [PEAK], para não distorcer.
+     */
+    private fun louder(samples: FloatArray) {
+        var peak = 0f
+        for (sample in samples) peak = maxOf(peak, abs(sample))
+        if (peak <= 0f) return
+        val gain = minOf(MAX_GAIN, PEAK / peak)
+        for (i in samples.indices) samples[i] = (samples[i] * gain).coerceIn(-PEAK, PEAK)
     }
 
     /** Corta a fala que está tocando; quem a criou solta a faixa. */
@@ -118,7 +144,9 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
             .build()
         val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+            // Mídia, e não assistente: no S22 o canal de assistente tem
+            // volume próprio, e o botão de volume não chegava nele (06/12).
+            .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
         val buffer = AudioTrack.getMinBufferSize(
@@ -142,6 +170,8 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
         const val THREADS = 4
         const val IDLE_MS = 60_000L
         const val MAX_DRAIN_MS = 5_000L
+        const val PEAK = 0.95f
+        const val MAX_GAIN = 3.5f
         const val DRAIN_STEP_MS = 50L
     }
 }
