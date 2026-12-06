@@ -1,0 +1,57 @@
+package app.cajui.juju
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+/**
+ * O tratamento da fala (06/12/2026): o ronco e o deslocamento do modelo
+ * int8 saem, a voz passa sem distorção, e nada passa do teto.
+ */
+class VoiceFilterTest {
+
+    private val rate = 24_000
+
+    private fun rms(x: FloatArray, from: Int = 0): Double =
+        sqrt(x.drop(from).sumOf { (it * it).toDouble() } / (x.size - from))
+
+    @Test
+    fun `o deslocamento continuo some`() {
+        val samples = FloatArray(rate) { 0.025f }
+        VoiceFilter(rate).process(samples)
+        // Depois de assentar, o que sobra do deslocamento é quase nada.
+        assertTrue(rms(samples, from = rate / 2) < 0.001)
+    }
+
+    @Test
+    fun `o ronco de 10 Hz cai e a voz em 300 Hz passa com o ganho`() {
+        fun tone(hz: Double) = FloatArray(rate) { (0.1 * sin(2 * PI * hz * it / rate)).toFloat() }
+        val hum = tone(10.0).also { VoiceFilter(rate).process(it) }
+        val voice = tone(300.0).also { VoiceFilter(rate).process(it) }
+        val input = 0.1 / sqrt(2.0)
+        assertTrue("ronco ${rms(hum, rate / 2)}", rms(hum, rate / 2) < input * 0.1)
+        assertEquals(input * VoiceFilter.GAIN, rms(voice, rate / 2), input * 0.15)
+    }
+
+    @Test
+    fun `abaixo do joelho o som passa igual, acima nunca passa de 1`() {
+        assertEquals(0.5f, VoiceFilter.limit(0.5f), 0f)
+        assertEquals(-0.79f, VoiceFilter.limit(-0.79f), 0f)
+        for (x in listOf(0.81f, 1.2f, 3f, 50f)) {
+            val y = VoiceFilter.limit(x)
+            assertTrue("$x vira $y", y > VoiceFilter.KNEE && y <= 1f)
+            assertEquals(-y, VoiceFilter.limit(-x), 0f)
+        }
+    }
+
+    @Test
+    fun `comeca em rampa, sem estalo`() {
+        val samples = FloatArray(rate / 10) { 0.2f }
+        VoiceFilter(rate).process(samples)
+        assertTrue(abs(samples[0]) < 0.01f)
+    }
+}
