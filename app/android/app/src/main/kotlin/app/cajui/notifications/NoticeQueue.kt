@@ -29,10 +29,19 @@ class NoticeQueue(context: Context) {
      * atualiza, e cada repetição seria um lançamento a mais.
      */
     fun offer(item: JSONObject): Boolean = synchronized(LOCK) {
-        val id = item.optString("id")
+        if (!remember(item.optString("id"))) return false
+        queue.appendText(item.toString() + "\n")
+        true
+    }
+
+    /**
+     * Marca [id] como visto sem pôr na fila — o aviso que a peneira
+     * descartou (BL-136) não volta a cada passada pela gaveta. Devolve
+     * `false` quando já tinha passado.
+     */
+    fun remember(id: String): Boolean = synchronized(LOCK) {
         val known = seenIds()
         if (id.isEmpty() || id in known) return false
-        queue.appendText(item.toString() + "\n")
         seen.writeText((known.takeLast(MAX_SEEN - 1) + id).joinToString("\n"))
         true
     }
