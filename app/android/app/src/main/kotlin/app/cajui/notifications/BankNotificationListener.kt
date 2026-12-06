@@ -70,9 +70,7 @@ class BankNotificationListener : NotificationListenerService() {
         return try {
             val queue = NoticeQueue(applicationContext)
             NoticeReader.readAll(sbn).fold(false) { found, item ->
-                val fresh = queue.offer(item)
-                if (fresh) NoticeLog.add(applicationContext, "queued", sbn.packageName)
-                fresh || found
+                enqueue(queue, item, sbn.packageName) || found
             }
         } catch (failure: Exception) {
             // Só o tipo da falha: o texto da notificação tem valor e nome, e
@@ -81,6 +79,24 @@ class BankNotificationListener : NotificationListenerService() {
             NoticeLog.add(applicationContext, "failed", sbn.packageName)
             false
         }
+    }
+
+    /**
+     * Passa pela peneira e põe na fila; `true` quando entrou. O que a
+     * peneira tira não acorda o Flutter (BL-136) e fica no diário uma vez.
+     */
+    private fun enqueue(queue: NoticeQueue, item: org.json.JSONObject, bank: String): Boolean {
+        val title = item.optString("title")
+        val text = item.optString("text")
+        if (!NoticePrefilter.mayBeMovement(bank, title, text)) {
+            if (queue.remember(item.optString("id"))) {
+                NoticeLog.add(applicationContext, "not-movement", bank)
+            }
+            return false
+        }
+        val fresh = queue.offer(item)
+        if (fresh) NoticeLog.add(applicationContext, "queued", bank)
+        return fresh
     }
 
     /** O desbloqueio só é ouvido enquanto o leitor está ligado. */

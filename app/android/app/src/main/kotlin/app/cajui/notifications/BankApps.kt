@@ -28,4 +28,10 @@ object BankApps {
         "com.google.android.apps.walletnfcrel",
         "com.samsung.android.spay",
     )
+
+    /** As carteiras: avisam só o valor e o cartão, sem palavra de compra. */
+    val wallets: Set<String> = setOf(
+        "com.google.android.apps.walletnfcrel",
+        "com.samsung.android.spay",
+    )
 }

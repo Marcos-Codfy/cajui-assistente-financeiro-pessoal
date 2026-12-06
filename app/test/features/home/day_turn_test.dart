@@ -39,4 +39,37 @@ void main() {
       const BudgetMonth(2026, 10),
     );
   });
+
+  testWidgets('BL-136 · o dia vira sozinho na meia-noite, com um despertador '
+      'só, sem relógio de minuto em minuto', (tester) async {
+    final clock = _NightClock();
+    final container = ProviderContainer(
+      overrides: testOverrides(journal: MemoryLedgerJournal(), clock: clock),
+    );
+    expect(container.read(todayProvider), LocalDate(2026, 9, 20));
+
+    clock.at = DateTime(2026, 9, 21, 0, 0, 6);
+    await tester.pump(const Duration(seconds: 9));
+    expect(
+      container.read(todayProvider),
+      LocalDate(2026, 9, 20),
+      reason: 'antes da meia-noite e da folga, nada muda',
+    );
+
+    await tester.pump(const Duration(seconds: 12));
+    expect(container.read(todayProvider), LocalDate(2026, 9, 21));
+    // Antes do fim do teste: o despertador do dia seguinte já está armado.
+    container.dispose();
+  });
+}
+
+/// Um relógio parado a 15 segundos da meia-noite, na hora local.
+final class _NightClock implements Clock {
+  DateTime at = DateTime(2026, 9, 20, 23, 59, 45);
+
+  @override
+  LocalDate today() => LocalDate(at.year, at.month, at.day);
+
+  @override
+  DateTime now() => at.toUtc();
 }
