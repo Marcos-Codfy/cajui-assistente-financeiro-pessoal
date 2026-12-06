@@ -1,6 +1,7 @@
 package app.cajui.juju
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
@@ -42,6 +43,9 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
 
     private fun status(): Map<String, Any> = mapOf(
         "state" to when {
+            // O leitor do pacote da voz usa `java.time`, que chega no
+            // Android 8: antes dele a opção nem aparece (auditoria de 06/12).
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> "unsupported"
             installing -> "downloading"
             bundle.isInstalled -> "ready"
             failed -> "failed"

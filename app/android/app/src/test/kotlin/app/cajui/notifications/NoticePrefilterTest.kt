@@ -45,6 +45,12 @@ class NoticePrefilterTest {
     }
 
     @Test
+    fun `espaco que nao quebra entre R$ e o numero, sem centavos`() {
+        assertTrue(NoticePrefilter.mayBeMovement(nubank, "", "Pix de R$ 50 recebido"))
+        assertTrue(NoticePrefilter.mayBeMovement(nubank, "", "Compra de R$ 8 aprovada"))
+    }
+
+    @Test
     fun `o titulo tambem conta`() {
         assertTrue(NoticePrefilter.mayBeMovement(nubank, "Compra aprovada", "R$ 8,00 em CAFE"))
     }

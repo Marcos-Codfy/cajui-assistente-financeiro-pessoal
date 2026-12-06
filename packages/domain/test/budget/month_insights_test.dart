@@ -1,6 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:test/test.dart';
 
+import '../support/fixtures.dart' show card, credit;
 import '../support/household.dart';
 
 /// A aba "Resumo" da planilha nova (06/12/2026): o mês explicado com os
@@ -108,5 +109,37 @@ void main() {
     expect(insights.categories, isEmpty);
     expect(insights.places, isEmpty);
     expect(insights.subscriptions, hasLength(2));
+  });
+
+  test('auditoria · a compra parcelada não entra inteira no mês da compra: '
+      'conta parcela a parcela, nas dívidas, como nas telas', () {
+    final on = LocalDate(2026, 10, 15);
+    final tv = Entry.create(
+      id: 'tv',
+      description: 'Loja de TV',
+      amount: const Money.fromCents(120000),
+      occurredOn: on,
+      category: householdCategories['health']!,
+      paymentLines: [credit(120000)],
+      installmentPlan: InstallmentPlan.forPurchase(
+        card: card,
+        purchasedOn: on,
+        principal: const Money.fromCents(120000),
+        count: 12,
+      ),
+      today: LocalDate(2026, 12, 31),
+    ).valueOrNull!;
+    final insights = insightsOf([...entries, tv]);
+
+    final pharmacy = insights.categories.firstWhere(
+      (c) => c.name == 'Farmácia',
+    );
+    expect(
+      pharmacy.cash,
+      const Money.fromCents(2000),
+      reason: r'os R$ 1.200 da TV não são gasto de outubro',
+    );
+    expect(insights.places.where((p) => p.name == tv.description), isEmpty);
+    expect(insights.weeks[2].cash, Money.zero);
   });
 }

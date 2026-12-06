@@ -18,40 +18,79 @@ import java.util.concurrent.atomic.AtomicInteger
  * começa a tocar enquanto as outras ainda estão sendo geradas.
  *
  * O modelo ocupa memória e acorda o processador: só é carregado quando a
- * Juju vai falar, e é solto um minuto depois da última fala (BL-136).
+ * Juju vai falar, e é solto um minuto depois da última fala, tenha ela
+ * terminado ou sido interrompida (BL-136).
+ *
+ * Cada fala tem a sua vez ([turn]) e a sua faixa de som, criada e solta
+ * pela própria linha de trabalho: falar de novo ou parar só troca a vez, e
+ * a fala antiga para no próximo pedaço e solta a faixa dela.
  */
 class JujuSpeaker(private val bundle: VoiceBundle) {
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     private val turn = AtomicInteger()
+    private val release = Runnable { worker.execute(::unload) }
+
+    @Volatile
+    private var playing: AudioTrack? = null
     private var tts: OfflineTts? = null
-    private var track: AudioTrack? = null
 
     /** Fala [text]; a fala anterior, se ainda soava, para. */
     fun speak(text: String) {
         val mine = turn.incrementAndGet()
-        main.removeCallbacksAndMessages(null)
-        stopTrack()
+        main.removeCallbacks(release)
+        silence()
         worker.execute { runCatching { play(text, mine) } }
     }
 
     /** Para de falar. */
     fun stop() {
         turn.incrementAndGet()
-        stopTrack()
+        silence()
+        scheduleRelease()
     }
 
     private fun play(text: String, mine: Int) {
         val engine = tts ?: load().also { tts = it }
-        val out = newTrack(engine.sampleRate()).also { track = it }
-        out.play()
-        engine.generateWithCallback(text, sid = DORA, speed = SPEED) { samples ->
-            if (turn.get() != mine) return@generateWithCallback 0
-            out.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-            1
+        if (turn.get() != mine) return scheduleRelease()
+        val out = newTrack(engine.sampleRate())
+        playing = out
+        var written = 0
+        try {
+            out.play()
+            engine.generateWithCallback(text, sid = DORA, speed = SPEED) { samples ->
+                if (turn.get() != mine) return@generateWithCallback 0
+                out.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+                written += samples.size
+                1
+            }
+            drain(out, written, mine)
+        } finally {
+            if (playing === out) playing = null
+            runCatching { out.release() }
+            if (turn.get() == mine) scheduleRelease()
         }
-        if (turn.get() == mine) scheduleRelease()
+    }
+
+    /**
+     * Espera tocar o que já foi escrito — [written] amostras — antes de
+     * soltar a faixa, sem prender a linha para sempre nem segurar uma fala
+     * que já perdeu a vez.
+     */
+    private fun drain(out: AudioTrack, written: Int, mine: Int) {
+        var waited = 0L
+        while (turn.get() == mine && waited < MAX_DRAIN_MS &&
+            out.playbackHeadPosition < written
+        ) {
+            Thread.sleep(DRAIN_STEP_MS)
+            waited += DRAIN_STEP_MS
+        }
+    }
+
+    /** Corta a fala que está tocando; quem a criou solta a faixa. */
+    private fun silence() {
+        runCatching { playing?.pause() }
     }
 
     private fun load(): OfflineTts {
@@ -64,6 +103,11 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
         )
         val model = OfflineTtsModelConfig(kokoro = kokoro, numThreads = THREADS)
         return OfflineTts(config = OfflineTtsConfig(model = model, maxNumSentences = 1))
+    }
+
+    private fun unload() {
+        tts?.release()
+        tts = null
     }
 
     private fun newTrack(rate: Int): AudioTrack {
@@ -84,25 +128,10 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
         return AudioTrack(attributes, format, buffer * 4, AudioTrack.MODE_STREAM, 0)
     }
 
-    private fun stopTrack() {
-        val old = track ?: return
-        track = null
-        runCatching {
-            old.pause()
-            old.flush()
-            old.release()
-        }
-    }
-
-    /** Solta o modelo um minuto depois da última fala. */
+    /** Solta o modelo um minuto depois; uma fala nova cancela. */
     private fun scheduleRelease() {
-        main.postDelayed({
-            stopTrack()
-            worker.execute {
-                tts?.release()
-                tts = null
-            }
-        }, IDLE_MS)
+        main.removeCallbacks(release)
+        main.postDelayed(release, IDLE_MS)
     }
 
     private companion object {
@@ -111,5 +140,7 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
         const val SPEED = 1.0f
         const val THREADS = 4
         const val IDLE_MS = 60_000L
+        const val MAX_DRAIN_MS = 5_000L
+        const val DRAIN_STEP_MS = 50L
     }
 }

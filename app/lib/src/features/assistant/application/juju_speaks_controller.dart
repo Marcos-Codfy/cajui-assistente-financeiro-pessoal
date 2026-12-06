@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cajui/src/core/settings/preferences_store.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Se a Juju lê as respostas em voz alta (BL-135). Nasce desligado e fica
@@ -12,6 +13,8 @@ class JujuSpeaksController extends Notifier<bool> {
   /// Liga ou desliga a voz das respostas.
   void set({required bool enabled}) {
     state = enabled;
+    // Desligar cala na hora a fala que estava tocando (auditoria de 06/12).
+    if (!enabled) unawaited(ref.read(jujuVoiceProvider).stop());
     unawaited(
       ref
           .read(preferencesStoreProvider)

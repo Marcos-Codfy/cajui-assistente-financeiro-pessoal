@@ -30,7 +30,14 @@ class NoticeRecorder {
   /// A chave do lançamento nascido da notificação [noticeId]. É a mesma a
   /// cada repetição da notificação: lançar de novo não grava outro fato
   /// (RN-781, RN-789).
-  static String entryIdOf(String noticeId) => 'notice-$noticeId';
+  ///
+  /// O lançamento que a carteira fez leva a marca `w-`: é por ela que o
+  /// aviso do banco da mesma compra, logo depois, sabe que não é uma
+  /// segunda compra (auditoria de 06/12).
+  static String entryIdOf(String noticeId, {bool wallet = false}) =>
+      wallet ? 'notice-w-$noticeId' : 'notice-$noticeId';
+
+  static const _walletPrefix = 'notice-w-';
 
   /// O que avisar depois de tratar [reading], vinda da notificação
   /// [noticeId]; `null` quando não há o que avisar.
@@ -48,7 +55,7 @@ class NoticeRecorder {
     if (reading.kind.isIncoming) {
       return withinHouse ? null : NoticeWords.income(noticeId, reading);
     }
-    final id = entryIdOf(noticeId);
+    final id = entryIdOf(noticeId, wallet: reading.app.isWallet);
     if (_known(book, id)) return null;
     final twin = NoticeTwin.ofNotice(book.entries, reading);
     if (twin != null) return _repeated(noticeId, reading, twin);
@@ -58,7 +65,7 @@ class NoticeRecorder {
     if (method == null || reading.isInstallment || _cardBill(reading, book)) {
       return _ask(noticeId, reading);
     }
-    return await _record(id, reading, book, method);
+    return await _record(noticeId, reading, book, method);
   }
 
   /// Pix, transferência ou boleto para o banco de um cartão cadastrado é,
@@ -98,16 +105,20 @@ class NoticeRecorder {
   ///
   /// Quando o que já está lá também veio de notificação de banco, pode ser
   /// a segunda compra igual do dia — dois cafés de R$ 8,00 (BL-134). Pular
-  /// calado perdia essa compra; agora pede um toque. A carteira continua
-  /// quieta: ela repete o aviso do banco.
+  /// calado perdia essa compra; agora pede um toque. A carteira fica
+  /// quieta dos dois lados: o aviso dela repete o do banco, e o do banco
+  /// repete o lançamento que ela fez segundos antes, na compra por
+  /// aproximação (auditoria de 06/12).
   static NoticeAnnouncement? _repeated(
     String noticeId,
     BankReading reading,
     Entry twin,
   ) {
-    final secondNotice =
-        twin.origin == EntryOrigin.notification && !reading.app.isWallet;
-    return secondNotice ? NoticeWords.repeated(noticeId, reading) : null;
+    final fromBank =
+        twin.origin == EntryOrigin.notification &&
+        !twin.id.startsWith(_walletPrefix);
+    final ask = fromBank && !reading.app.isWallet;
+    return ask ? NoticeWords.repeated(noticeId, reading) : null;
   }
 
   /// A carteira não diz o banco do cartão: quando nem os dígitos o
@@ -119,14 +130,14 @@ class NoticeRecorder {
       : NoticeWords.purchase(noticeId, reading);
 
   Future<NoticeAnnouncement?> _record(
-    String id,
+    String noticeId,
     BankReading reading,
     LedgerBook book,
     PaymentMethod method,
   ) async {
     final category = await _categoryOf(reading, book);
     final result = Entry.create(
-      id: id,
+      id: entryIdOf(noticeId, wallet: reading.app.isWallet),
       origin: EntryOrigin.notification,
       description:
           MerchantName.pretty(reading.counterpart) ?? reading.kind.label,
@@ -137,7 +148,9 @@ class NoticeRecorder {
       today: ref.read(clockProvider).today(),
     );
     final entry = result.valueOrNull;
-    if (entry == null) return null;
+    // A regra recusou (data, valor): em vez de sumir com a compra, pede um
+    // toque, e a conferência mostra o que falta (auditoria de 06/12).
+    if (entry == null) return NoticeWords.purchase(noticeId, reading);
     await ref.read(ledgerProvider.notifier).append(EntryRecorded(entry));
     return NoticeWords.recorded(
       entry,

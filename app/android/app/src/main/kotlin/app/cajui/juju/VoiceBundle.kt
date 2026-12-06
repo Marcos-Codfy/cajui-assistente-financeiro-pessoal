@@ -48,7 +48,12 @@ class VoiceBundle(context: Context) {
         val temp = File(root, "kokoro-baixando").apply { deleteRecursively(); mkdirs() }
         val connection = URL(SOURCE).openConnection() as HttpURLConnection
         connection.instanceFollowRedirects = true
+        // Sem prazo, a rede que cai no meio deixava o download "baixando"
+        // para sempre (auditoria de 06/12).
+        connection.connectTimeout = CONNECT_TIMEOUT_MS
+        connection.readTimeout = READ_TIMEOUT_MS
         try {
+            check(connection.responseCode == HttpURLConnection.HTTP_OK) { "download recusado" }
             val total = connection.contentLengthLong.takeIf { it > 0 } ?: EXPECTED_BYTES
             val counted = CountingStream(connection.inputStream) { read ->
                 progress(((read * 100) / total).toInt().coerceIn(0, 99))
@@ -75,7 +80,8 @@ class VoiceBundle(context: Context) {
                 val name = entry.name.substringAfter('/', "")
                 if (entry.isDirectory || !keeps(name)) return@forEach
                 val target = File(into, name)
-                check(target.canonicalPath.startsWith(into.canonicalPath)) { "caminho fora da pasta" }
+                val inside = into.canonicalPath + File.separator
+                check(target.canonicalPath.startsWith(inside)) { "caminho fora da pasta" }
                 target.parentFile?.mkdirs()
                 target.outputStream().use { tar.copyTo(it) }
             }
@@ -120,6 +126,8 @@ class VoiceBundle(context: Context) {
         const val EXPECTED_BYTES = 132_400_000L
 
         private const val STEP_BYTES = 1_000_000L
+        private const val CONNECT_TIMEOUT_MS = 15_000
+        private const val READ_TIMEOUT_MS = 30_000
         private val FILES = setOf("model.int8.onnx", "voices.bin", "tokens.txt")
     }
 }

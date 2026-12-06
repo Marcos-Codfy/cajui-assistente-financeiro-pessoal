@@ -30,7 +30,7 @@ object NoticeReader {
         // (BL-134): cada linha é lida como um aviso.
         val lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
             ?.map { it.toString() }?.filter { it.isNotBlank() }.orEmpty()
-        if (lines.size > 1) return lines.mapNotNull { item(sbn, title, it) }
+        if (lines.size > 1) return lines.mapNotNull { item(sbn, title, it, stamped = false) }
         // O texto expandido, quando há: o recolhido costuma cortar o nome
         // do lugar no meio.
         val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
@@ -38,10 +38,15 @@ object NoticeReader {
         return listOfNotNull(item(sbn, title, text))
     }
 
-    private fun item(sbn: StatusBarNotification, title: String, text: String): JSONObject? {
+    private fun item(
+        sbn: StatusBarNotification,
+        title: String,
+        text: String,
+        stamped: Boolean = true,
+    ): JSONObject? {
         if (title.isBlank() && text.isBlank()) return null
         return JSONObject()
-            .put("id", idOf(sbn, title, text))
+            .put("id", idOf(sbn, title, text, stamped))
             .put("type", "bank")
             .put("package", sbn.packageName)
             .put("title", title.take(MAX_TEXT))
@@ -53,9 +58,19 @@ object NoticeReader {
      * A chave da notificação: a mesma a cada vez que o Android repete o
      * aviso, outra para a compra seguinte — mesmo que seja do mesmo valor,
      * no mesmo lugar, porque a hora que o banco carimbou é outra.
+     *
+     * A linha de uma notificação agrupada fica sem a hora ([stamped] falso):
+     * o banco que acrescenta a compra C refaz o aviso com A e B e hora nova,
+     * e A e B não podem virar lançamentos novos (auditoria de 06/12).
      */
-    private fun idOf(sbn: StatusBarNotification, title: String, text: String): String {
-        val source = listOf(sbn.packageName, sbn.key, sbn.notification.`when`, title, text)
+    private fun idOf(
+        sbn: StatusBarNotification,
+        title: String,
+        text: String,
+        stamped: Boolean,
+    ): String {
+        val stamp: Any = if (stamped) sbn.notification.`when` else "linha"
+        val source = listOf(sbn.packageName, sbn.key, stamp, title, text)
             .joinToString("|")
         val digest = MessageDigest.getInstance("SHA-256").digest(source.toByteArray())
         return digest.take(12).joinToString("") { "%02x".format(it) }

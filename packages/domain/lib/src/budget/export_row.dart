@@ -21,7 +21,10 @@ final class ExportRow {
     required this.voucher,
     this.installments,
     this.isReversal = false,
-  });
+    Money? countedCash,
+    Money? countedVoucher,
+  }) : countedCash = countedCash ?? cash,
+       countedVoucher = countedVoucher ?? voucher;
 
   /// O dia da compra, ou o dia em que o estorno voltou.
   final LocalDate on;
@@ -50,4 +53,12 @@ final class ExportRow {
 
   /// Se a linha é um estorno — o dinheiro que voltou.
   final bool isReversal;
+
+  /// A parte em dinheiro que conta como gasto no mês (`Entry.spentIn`): a
+  /// compra parcelada no cartão conta parcela a parcela, nas dívidas, e não
+  /// inteira no mês da compra. É o que o resumo da planilha soma.
+  final Money countedCash;
+
+  /// A parte em vale que conta no mês, pela mesma regra.
+  final Money countedVoucher;
 }

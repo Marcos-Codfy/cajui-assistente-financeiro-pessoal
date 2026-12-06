@@ -79,7 +79,9 @@ abstract final class MoneyWords {
     final reais = cents ~/ 100;
     final rest = cents % 100;
     final sign = amount.cents < 0 ? 'menos ' : '';
-    final whole = reais == 1 ? 'um real' : '${number(reais)} reais';
+    // "um milhão de reais": milhão e bilhão redondos pedem o "de".
+    final of = reais > 0 && reais % 1000000 == 0 ? ' de' : '';
+    final whole = reais == 1 ? 'um real' : '${number(reais)}$of reais';
     final part = rest == 1 ? 'um centavo' : '${number(rest)} centavos';
     if (reais == 0) return '$sign$part';
     if (rest == 0) return '$sign$whole';

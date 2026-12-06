@@ -40,4 +40,7 @@ object NoticePrefilter {
     fun fold(text: String): String =
         Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "")
+            // O banco separa "R$" do número com espaço que não quebra, que o
+            // `\s` do Java não reconhece (auditoria de 06/12).
+            .replace(Regex("[\\s\\u00A0\\u202F]+"), " ")
 }

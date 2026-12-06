@@ -57,4 +57,19 @@ void main() {
       );
     });
   });
+
+  test('auditoria · milhão redondo pede o "de"', () {
+    expect(
+      MoneyWords.brl(const Money.fromCents(100000000)),
+      'um milhão de reais',
+    );
+    expect(
+      MoneyWords.brl(const Money.fromCents(200000000)),
+      'dois milhões de reais',
+    );
+    expect(
+      MoneyWords.brl(const Money.fromCents(120000000)),
+      'um milhão e duzentos mil reais',
+    );
+  });
 }

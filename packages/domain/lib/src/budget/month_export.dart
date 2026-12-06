@@ -10,6 +10,7 @@ import 'package:domain/src/ledger/payment_line.dart';
 import 'package:domain/src/ledger/reversal.dart';
 import 'package:domain/src/money/money.dart';
 import 'package:domain/src/money/tender.dart';
+import 'package:domain/src/money/tender_amounts.dart';
 import 'package:meta/meta.dart';
 
 /// Um número do resumo do mês exportado, com o nome que a planilha usa.
@@ -164,6 +165,9 @@ final class _Rows {
 
   ExportRow entry(Entry entry) {
     final category = _categories[entry.categoryId];
+    final counted = _excluded.contains(entry.id)
+        ? TenderAmounts.zero
+        : entry.spentIn(entry.occurredOn.budgetMonth);
     return ExportRow(
       on: entry.occurredOn,
       description: entry.description,
@@ -176,6 +180,8 @@ final class _Rows {
       cash: _sum(entry.paymentLines, Tender.cash),
       voucher: _sum(entry.paymentLines, Tender.mealVoucher),
       installments: entry.installmentPlan?.count,
+      countedCash: counted.cash,
+      countedVoucher: counted.mealVoucher,
     );
   }
 

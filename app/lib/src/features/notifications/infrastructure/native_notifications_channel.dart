@@ -106,8 +106,16 @@ final class NativeNotificationsChannel
   Future<NoticeHealthReport?> report() async =>
       NoticeHealthCodec.decode(await _ask<Object>('health'));
 
+  /// O sistema religa um instante depois do pedido: perguntar na hora
+  /// ainda dava "Parada" (auditoria de 06/12). A espera fica aqui, no
+  /// lado do aparelho, e não na tela.
   @override
-  Future<void> rebind() => _ask<void>('rebind');
+  Future<void> rebind() async {
+    await _ask<void>('rebind');
+    await Future<void>.delayed(_rebindSettle);
+  }
+
+  static const _rebindSettle = Duration(milliseconds: 1500);
 
   @override
   Future<void> openAutostart() => _ask<void>('openAutostart');
