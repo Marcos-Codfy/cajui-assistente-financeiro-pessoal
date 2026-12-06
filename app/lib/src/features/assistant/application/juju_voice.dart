@@ -16,11 +16,16 @@ abstract interface class JujuVoice {
   /// Apaga a voz do aparelho.
   Future<void> remove();
 
-  /// Fala [text], já escrito para a voz (`SpokenText`).
-  Future<void> speak(String text);
+  /// Fala [text], já escrito para a voz (`SpokenText`), na velocidade
+  /// [speed] (1 é a normal).
+  Future<void> speak(String text, {double speed = 1});
 
   /// Para de falar.
   Future<void> stop();
+
+  /// `true` quando a Juju começa a falar e `false` quando termina ou é
+  /// calada: é o que acende o "falando" na tela.
+  Stream<bool> get speaking;
 }
 
 /// A voz. A raiz do app liga a do Android; sem ligação, a Juju não fala.
@@ -39,8 +44,11 @@ final class _Mute implements JujuVoice {
   Future<void> remove() async {}
 
   @override
-  Future<void> speak(String text) async {}
+  Future<void> speak(String text, {double speed = 1}) async {}
 
   @override
   Future<void> stop() async {}
+
+  @override
+  Stream<bool> get speaking => const Stream.empty();
 }

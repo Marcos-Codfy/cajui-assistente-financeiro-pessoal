@@ -22,8 +22,17 @@ class AssistantReplyView extends StatefulWidget {
     this.onCapture,
     this.onLink,
     this.onQuickReply,
+    this.onListen,
+    this.speaking = false,
     super.key,
   });
+
+  /// O alto-falante da resposta: fala ou cala (BL-135). Sem ele — a voz não
+  /// está no aparelho —, o botão não aparece.
+  final VoidCallback? onListen;
+
+  /// Se esta resposta está sendo falada agora.
+  final bool speaking;
 
   /// Se este aparelho pode desfazer: só o celular grava. Na consulta pela
   /// web o botão não aparece — lá, gravar estoura por construção (T-12).
@@ -113,6 +122,7 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
       children: [
         // A resposta nova chega palavra por palavra (escolha 7 do dono).
         CajuiChatBubble(text, streamed: true),
+        ?_voice(context),
         for (final action in actions)
           if (widget.canUndo && action.isUndoable) _undoRow(context, action),
         if (actions.isEmpty) ?_link(text),
@@ -133,6 +143,39 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
       ),
     ),
   };
+
+  /// O alto-falante, e "Falando" com os pontos que respiram enquanto a Juju
+  /// fala esta resposta.
+  Widget? _voice(BuildContext context) {
+    final listen = widget.onListen;
+    if (listen == null) return null;
+    final theme = CajuiTheme.of(context);
+    return Row(
+      children: [
+        CajuiIconButton(
+          icon: CajuiIconData.sound,
+          semanticLabel: widget.speaking
+              ? 'Parar de falar'
+              : 'Ouvir a resposta',
+          onPressed: listen,
+        ),
+        if (widget.speaking) ...[
+          const SizedBox(width: CajuiSpacing.xs),
+          CajuiLoadingDots(
+            color: theme.colors.action.primary,
+            semanticLabel: 'Falando',
+          ),
+          const SizedBox(width: CajuiSpacing.sm),
+          Text(
+            'Falando · toque para parar',
+            style: theme.typography.caption.copyWith(
+              color: theme.colors.text.muted,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
   /// O texto da falha; depois de usada a saída, sem botão.
   ErrorText _failure(ErrorCode code, int? retryAfterSeconds) {
