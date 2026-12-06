@@ -16,6 +16,7 @@ import app.cajui.notifications.NotificationAccess
 import app.cajui.reminders.ReminderChannel
 import app.cajui.settings.SettingsChannel
 import app.cajui.reminders.ReminderPoster
+import app.cajui.voice.LiveVoiceChannel
 import app.cajui.voice.SpeechChannel
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -37,6 +38,7 @@ class MainActivity : FlutterActivity() {
 
     private var capture: CaptureChannel? = null
     private var speech: SpeechChannel? = null
+    private var live: LiveVoiceChannel? = null
     private var notices: MethodChannel? = null
     private val photos by lazy { PhotoIntake(this) }
     private val files by lazy { FileIntake(this) }
@@ -81,6 +83,7 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         capture = CaptureChannel(applicationContext, messenger, photos, files)
         speech = SpeechChannel(this, messenger)
+        live = LiveVoiceChannel(this, messenger)
         JujuVoiceChannel(applicationContext, messenger)
         DeviceKeyChannel(messenger)
         FileShareChannel(this, messenger)
@@ -141,6 +144,7 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         NotificationAccess.onPermissionResult(this, requestCode)
+        live?.onPermission(requestCode)
     }
 
     override fun onNewIntent(intent: Intent) {

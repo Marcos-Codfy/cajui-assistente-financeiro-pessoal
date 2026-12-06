@@ -14,6 +14,10 @@
          botão da tela "Leitura das notificações" (BL-134): no Poco, dormir
          derruba o leitor das notificações do banco. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+    <!-- O microfone da conversa por voz com a Juju (06/12/2026), pedido só
+         quando a pessoa abre essa tela. Quem ouve é o reconhecedor do
+         sistema; o Cajui não grava nem guarda áudio. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="${appLabel}"
         android:allowBackup="false"
@@ -210,6 +214,14 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
+        <!-- O reconhecedor de fala do aparelho, usado por dentro do app na
+             conversa por voz (LiveVoiceChannel). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH"/>
+        </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
