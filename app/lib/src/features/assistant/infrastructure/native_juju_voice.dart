@@ -58,6 +58,9 @@ final class NativeJujuVoice implements JujuVoice {
       _ask<void>('speak', {'text': text, 'speed': speed});
 
   @override
+  Future<void> warm() => _ask<void>('warm');
+
+  @override
   Future<void> stop() => _ask<void>('stop');
 
   /// Voz que falha vira silêncio: a resposta continua na tela.

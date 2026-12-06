@@ -20,6 +20,9 @@ abstract interface class JujuVoice {
   /// [speed] (1 é a normal).
   Future<void> speak(String text, {double speed = 1});
 
+  /// Deixa a voz carregada, para a primeira resposta sair sem espera.
+  Future<void> warm();
+
   /// Para de falar.
   Future<void> stop();
 
@@ -45,6 +48,9 @@ final class _Mute implements JujuVoice {
 
   @override
   Future<void> speak(String text, {double speed = 1}) async {}
+
+  @override
+  Future<void> warm() async {}
 
   @override
   Future<void> stop() async {}

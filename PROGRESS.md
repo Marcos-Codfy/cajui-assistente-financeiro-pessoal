@@ -642,6 +642,7 @@ Pedido: itens 1, 2, 3, 4, 6, 7 e 8 da proposta. O 5 (oferecer a voz no primeiro 
 - Ajustes: "Juju fala sempre", "Conversa contínua", "Voz um pouco mais rápida", "Apagar a voz". Preferências `jujuFaster` e `jujuHandsFree`.
 - Testes: domínio 3 novos (versão curta), app 9 (conversa falada).
 - **Volume** (o dono achou baixo no S22): ganho por frase até 3,5x com pico de 95% e canal de mídia em vez de assistente (o botão de volume não chegava no de assistente). APK gerado; o S22 saiu do cabo antes de instalar.
+- **Pré-carregar, qualidade e volume (2º pedido):** o modelo carrega quando a voz fica pronta e quando o app volta para a frente (`warm`), fica até 5 min sem falar e sai da memória quando o app vai para o fundo (`onStop` → `cool`). O ganho frase a frase virou um limitador suave (tanh, ~2,6x): volume constante entre as frases e sem estourar.
 - **Validado no S22 (Cajui real):** pergunta digitada com "fala sempre" falou a versão curta; alto-falante começou em ~0,1 s e leu a resposta inteira; tocar na conversa calou na hora; tela "Leitura das notificações" com "Funcionando" e o diário. **Não validado:** pergunta pelo microfone e conversa contínua (não falo no celular), volume novo, demo.
 ## Feito
 

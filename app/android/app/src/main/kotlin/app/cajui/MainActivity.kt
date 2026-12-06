@@ -61,6 +61,15 @@ class MainActivity : FlutterActivity() {
      * notificações continua ligado: no Poco o sistema o derruba sem avisar
      * (BL-134).
      */
+    /**
+     * O app saiu da tela: a voz da Juju carregada sai da memória (BL-136).
+     * Voltar a carrega de novo, pela conversa.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) JujuVoiceChannel.cool()
+    }
+
     override fun onResume() {
         super.onResume()
         ListenerKeeper.ensure(applicationContext)

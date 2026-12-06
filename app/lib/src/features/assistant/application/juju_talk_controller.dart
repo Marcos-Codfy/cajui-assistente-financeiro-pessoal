@@ -32,11 +32,21 @@ class JujuTalkController extends Notifier<JujuTalk> {
     return (ready: false, speaking: null, listenAgain: 0);
   }
 
-  /// Pergunta de novo se a voz está no aparelho.
+  /// Pergunta de novo se a voz está no aparelho. Quando ela acaba de ficar
+  /// pronta, já carrega o modelo: a primeira resposta sai sem espera.
   Future<void> refresh() async {
     final status = await ref.read(jujuVoiceProvider).status();
     if (!ref.mounted) return;
-    _set(ready: status.state == JujuVoiceState.ready);
+    final ready = status.state == JujuVoiceState.ready;
+    final turnedReady = ready && !state.ready;
+    _set(ready: ready);
+    if (turnedReady) await warm();
+  }
+
+  /// Carrega a voz, se ela está no aparelho. Chamado quando a conversa
+  /// aparece e quando o app volta para a frente.
+  Future<void> warm() async {
+    if (state.ready) await ref.read(jujuVoiceProvider).warm();
   }
 
   /// A resposta [index] chegou: fala a versão curta, se for o caso.

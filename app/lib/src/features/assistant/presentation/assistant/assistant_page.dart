@@ -43,8 +43,21 @@ class AssistantPage extends ConsumerStatefulWidget {
 class _AssistantPageState extends ConsumerState<AssistantPage> {
   final _scroll = ScrollController();
 
+  /// O app volta para a frente: a voz é carregada de novo, porque ao ir
+  /// para o fundo ela saiu da memória (BL-136).
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(jujuTalkProvider.notifier).warm(),
+    );
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _scroll.dispose();
     super.dispose();
   }

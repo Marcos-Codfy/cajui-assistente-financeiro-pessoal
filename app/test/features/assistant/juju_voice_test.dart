@@ -124,6 +124,20 @@ void main() {
     expect(container.read(jujuTalkProvider).listenAgain, 0);
   });
 
+  test('pré-carrega: quando a voz fica pronta, o modelo já carrega, e de '
+      'novo quando o app volta', () async {
+    voice.state = JujuVoiceState.ready;
+
+    await talk().refresh();
+    expect(voice.warms, 1);
+
+    await talk().refresh();
+    expect(voice.warms, 1, reason: 'já estava pronta: não recarrega à toa');
+
+    await talk().warm();
+    expect(voice.warms, 2);
+  });
+
   test('voz mais rápida vai com a velocidade de 1,15', () async {
     voice.state = JujuVoiceState.ready;
     prefs().setFaster(enabled: true);
@@ -178,6 +192,7 @@ final class _FakeVoice implements JujuVoice {
   final speeds = <double>[];
   int installs = 0;
   int stops = 0;
+  int warms = 0;
   final _events = StreamController<bool>.broadcast();
 
   /// A fala acabou, como o lado nativo avisa.
@@ -202,6 +217,9 @@ final class _FakeVoice implements JujuVoice {
     speeds.add(speed);
     _events.add(true);
   }
+
+  @override
+  Future<void> warm() async => warms++;
 
   @override
   Future<void> stop() async {

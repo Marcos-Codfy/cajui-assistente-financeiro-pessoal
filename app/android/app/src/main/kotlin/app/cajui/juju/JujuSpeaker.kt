@@ -10,7 +10,7 @@ import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import java.util.concurrent.Executors
-import kotlin.math.abs
+import kotlin.math.tanh
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -18,9 +18,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * próprio aparelho, sem internet, e o som sai frase a frase — a primeira
  * começa a tocar enquanto as outras ainda estão sendo geradas.
  *
- * O modelo ocupa memória e acorda o processador: só é carregado quando a
- * Juju vai falar, e é solto um minuto depois da última fala, tenha ela
- * terminado ou sido interrompida (BL-136).
+ * O modelo ocupa memória: é carregado quando a conversa aparece ([warm]),
+ * fica pronto por até cinco minutos sem falar e é solto na hora em que o
+ * app vai para o fundo ([cool]) (BL-136).
  *
  * Cada fala tem a sua vez ([turn]) e a sua faixa de som, criada e solta
  * pela própria linha de trabalho: falar de novo ou parar só troca a vez, e
@@ -46,6 +46,23 @@ class JujuSpeaker(
         main.removeCallbacks(release)
         silence()
         worker.execute { runCatching { play(text, mine, speed) } }
+    }
+
+    /**
+     * Deixa o modelo carregado: a primeira resposta sai sem a espera de
+     * carregar (06/12/2026). Fica pronto enquanto o app está na frente.
+     */
+    fun warm() {
+        main.removeCallbacks(release)
+        worker.execute { runCatching { if (tts == null) tts = load() } }
+        scheduleRelease()
+    }
+
+    /** O app foi para o fundo: solta o modelo já, sem esperar. */
+    fun cool() {
+        stop()
+        main.removeCallbacks(release)
+        worker.execute(::unload)
     }
 
     /** Para de falar. */
@@ -102,17 +119,13 @@ class JujuSpeaker(
     }
 
     /**
-     * Sobe o volume da frase até o pico chegar perto do máximo. O Kokoro
-     * entrega a fala com pico de 30% a 50%, e no celular ela soava baixa
-     * (06/12/2026). O ganho tem teto, para o silêncio entre as palavras não
-     * virar chiado, e o pico nunca passa de [PEAK], para não distorcer.
+     * Sobe o volume com um limitador suave (tangente hiperbólica): a fala
+     * baixa ganha cerca de [DRIVE] vezes, e o pico encosta no máximo sem
+     * estourar. Antes o ganho era calculado frase a frase, e uma frase saía
+     * mais alta que a outra (06/12/2026).
      */
     private fun louder(samples: FloatArray) {
-        var peak = 0f
-        for (sample in samples) peak = maxOf(peak, abs(sample))
-        if (peak <= 0f) return
-        val gain = minOf(MAX_GAIN, PEAK / peak)
-        for (i in samples.indices) samples[i] = (samples[i] * gain).coerceIn(-PEAK, PEAK)
+        for (i in samples.indices) samples[i] = tanh(samples[i] * DRIVE)
     }
 
     /** Corta a fala que está tocando; quem a criou solta a faixa. */
@@ -168,10 +181,10 @@ class JujuSpeaker(
         const val DORA = 42
         const val SPEED = 1.0f
         const val THREADS = 4
-        const val IDLE_MS = 60_000L
+        /** Quanto o modelo fica carregado sem falar, com o app na frente. */
+        const val IDLE_MS = 5 * 60_000L
         const val MAX_DRAIN_MS = 5_000L
-        const val PEAK = 0.95f
-        const val MAX_GAIN = 3.5f
+        const val DRIVE = 2.6f
         const val DRAIN_STEP_MS = 50L
     }
 }
