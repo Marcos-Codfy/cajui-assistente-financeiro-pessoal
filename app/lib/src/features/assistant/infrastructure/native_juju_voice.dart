@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
@@ -6,10 +8,23 @@ import 'package:flutter/services.dart';
 /// A voz da Juju no Android, pelo canal `app.cajui/juju-voice` (BL-135).
 final class NativeJujuVoice implements JujuVoice {
   /// Cria a porta. O canal entra por parâmetro para o teste simular o lado
-  /// nativo.
-  const new({this._channel = const MethodChannel('app.cajui/juju-voice')});
+  /// nativo. O lado nativo avisa "falando" pelo mesmo canal.
+  new({this._channel = const MethodChannel('app.cajui/juju-voice')}) {
+    _channel.setMethodCallHandler(_onCall);
+  }
 
   final MethodChannel _channel;
+  final _speaking = StreamController<bool>.broadcast();
+
+  Future<Object?> _onCall(MethodCall call) async {
+    if (call.method == 'speaking' && call.arguments is bool) {
+      _speaking.add(call.arguments as bool);
+    }
+    return null;
+  }
+
+  @override
+  Stream<bool> get speaking => _speaking.stream;
 
   @override
   Future<JujuVoiceStatus> status() async {
@@ -39,7 +54,11 @@ final class NativeJujuVoice implements JujuVoice {
   Future<void> remove() => _ask<void>('remove');
 
   @override
-  Future<void> speak(String text) => _ask<void>('speak', {'text': text});
+  Future<void> speak(String text, {double speed = 1}) =>
+      _ask<void>('speak', {'text': text, 'speed': speed});
+
+  @override
+  Future<void> warm() => _ask<void>('warm');
 
   @override
   Future<void> stop() => _ask<void>('stop');

@@ -2,9 +2,10 @@ import 'package:meta/meta.dart';
 
 /// O que a pessoa escolheu e espera encontrar do mesmo jeito amanhã.
 ///
-/// São sete chaves, e só elas: som, vibração, tema, o último mês que
+/// São nove chaves, e só elas: som, vibração, tema, o último mês que
 /// ganhou a festa de fechar no verde, os lembretes de vencimento, se o
-/// cartão "Primeiros passos" foi dispensado e se a Juju fala as respostas. Nada aqui é fato
+/// cartão "Primeiros passos" foi dispensado se a Juju fala as respostas, se fala mais rápido e se a conversa
+/// por voz continua sozinha. Nada aqui é fato
 /// financeiro — é preferência —, mas mora no mesmo registro cifrado do
 /// resto, porque um segundo lugar para guardar coisa seria um segundo lugar
 /// para esquecer de cifrar.
@@ -21,6 +22,8 @@ final class Preferences {
     this.remindDueBills = true,
     this.setupDismissed = false,
     this.jujuSpeaks = false,
+    this.jujuFaster = false,
+    this.jujuHandsFree = false,
   });
 
   /// Lê o que foi gravado. Campo que falta volta ao padrão: um registro
@@ -33,6 +36,8 @@ final class Preferences {
     remindDueBills: json['remindDueBills'] as bool? ?? true,
     setupDismissed: json['setupDismissed'] as bool? ?? false,
     jujuSpeaks: json['jujuSpeaks'] as bool? ?? false,
+    jujuFaster: json['jujuFaster'] as bool? ?? false,
+    jujuHandsFree: json['jujuHandsFree'] as bool? ?? false,
   );
 
   /// Se os sons tocam.
@@ -60,6 +65,13 @@ final class Preferences {
   /// o som: voz inesperada em lugar público constrange.
   final bool jujuSpeaks;
 
+  /// Se a voz da Juju fala um pouco mais rápido.
+  final bool jujuFaster;
+
+  /// Se, na conversa por voz, o microfone abre sozinho depois de a Juju
+  /// falar: pergunta e resposta sem tocar na tela.
+  final bool jujuHandsFree;
+
   /// As mesmas preferências com as partes dadas trocadas.
   Preferences copyWith({
     bool? soundEnabled,
@@ -69,6 +81,8 @@ final class Preferences {
     bool? remindDueBills,
     bool? setupDismissed,
     bool? jujuSpeaks,
+    bool? jujuFaster,
+    bool? jujuHandsFree,
   }) => Preferences(
     soundEnabled: soundEnabled ?? this.soundEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -77,6 +91,8 @@ final class Preferences {
     remindDueBills: remindDueBills ?? this.remindDueBills,
     setupDismissed: setupDismissed ?? this.setupDismissed,
     jujuSpeaks: jujuSpeaks ?? this.jujuSpeaks,
+    jujuFaster: jujuFaster ?? this.jujuFaster,
+    jujuHandsFree: jujuHandsFree ?? this.jujuHandsFree,
   );
 
   /// O que gravar.
@@ -88,6 +104,8 @@ final class Preferences {
     'remindDueBills': remindDueBills,
     'setupDismissed': setupDismissed,
     'jujuSpeaks': jujuSpeaks,
+    'jujuFaster': jujuFaster,
+    'jujuHandsFree': jujuHandsFree,
   };
 
   @override
@@ -99,7 +117,9 @@ final class Preferences {
       other.celebratedMonth == celebratedMonth &&
       other.remindDueBills == remindDueBills &&
       other.setupDismissed == setupDismissed &&
-      other.jujuSpeaks == jujuSpeaks;
+      other.jujuSpeaks == jujuSpeaks &&
+      other.jujuFaster == jujuFaster &&
+      other.jujuHandsFree == jujuHandsFree;
 
   @override
   int get hashCode => Object.hash(
@@ -110,5 +130,7 @@ final class Preferences {
     remindDueBills,
     setupDismissed,
     jujuSpeaks,
+    jujuFaster,
+    jujuHandsFree,
   );
 }

@@ -46,6 +46,35 @@ abstract final class SpokenText {
         .join(' ');
   }
 
+  /// Quantas frases a voz diz antes de mandar ler o resto na tela.
+  static const earSentences = 2;
+
+  /// A frase que fecha a versão curta.
+  static const onScreen = 'Os detalhes estão na tela.';
+
+  /// [text] para o ouvido: as primeiras [earSentences] frases, e o aviso de
+  /// que o resto está na tela. Ouvir uma lista de dez lançamentos cansa; ler
+  /// cansa menos. Lista e tabela nunca são faladas: a primeira linha que
+  /// começa com marcador encerra a parte falada.
+  static String forEar(String text) {
+    final lines = text.split('\n');
+    final head = lines.takeWhile((line) => !_bullet.hasMatch(line)).toList();
+    final spoken = of(head.join('\n'));
+    final sentences = [
+      for (final match in _sentence.allMatches(spoken)) match[0]!.trim(),
+    ];
+    // Sem ponto final ("Faltam pagar:"), o que vem antes da lista é a frase.
+    final kept = sentences.isEmpty
+        ? spoken
+        : sentences.take(earSentences).join(' ');
+    final cut = sentences.length > earSentences || head.length < lines.length;
+    if (kept.isEmpty) return of(text);
+    return cut ? '$kept $onScreen' : kept;
+  }
+
+  /// Uma frase: até o ponto, a exclamação ou a interrogação.
+  static final _sentence = RegExp('[^.!?]+[.!?]+');
+
   static String _moneyWords(Match match) {
     final reais = int.parse(match.group(2)!.replaceAll('.', ''));
     final cents = int.parse(match.group(3) ?? '0');

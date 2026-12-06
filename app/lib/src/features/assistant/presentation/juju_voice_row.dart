@@ -1,4 +1,4 @@
-import 'package:cajui/src/features/assistant/application/juju_speaks_controller.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status_controller.dart';
@@ -39,27 +39,58 @@ class JujuVoiceRow extends ConsumerWidget {
       : 'A Juju lê as respostas em voz alta, sem internet. Baixa uma vez, '
             '${status.megabytes} MB.';
 
-  Widget _ready(WidgetRef ref, JujuVoiceStatus status) {
-    final speaks = ref.watch(jujuSpeaksProvider);
-    return Column(
-      children: [
-        CajuiListRow(
-          title: 'Juju fala as respostas',
-          subtitle: 'Com a voz no aparelho, sem internet',
-          trailing: CajuiSwitch(
-            value: speaks,
-            semanticLabel: 'Juju fala as respostas',
-            onChanged: (enabled) =>
-                ref.read(jujuSpeaksProvider.notifier).set(enabled: enabled),
-          ),
-        ),
-        CajuiListRow(
-          title: 'Apagar a voz',
-          subtitle: 'Libera ${status.megabytes} MB; dá para baixar de novo',
-          semanticLabel: 'Apagar a voz da Juju',
-          onPressed: ref.read(jujuVoiceStatusProvider.notifier).remove,
-        ),
-      ],
-    );
+  Widget _ready(WidgetRef ref, JujuVoiceStatus status) => Column(
+    children: [
+      ..._choices(ref),
+      CajuiListRow(
+        title: 'Apagar a voz',
+        subtitle: 'Libera ${status.megabytes} MB; dá para baixar de novo',
+        semanticLabel: 'Apagar a voz da Juju',
+        onPressed: ref.read(jujuVoiceStatusProvider.notifier).remove,
+      ),
+    ],
+  );
+
+  /// Falar sempre, conversa contínua e voz mais rápida.
+  List<Widget> _choices(WidgetRef ref) {
+    final prefs = ref.watch(jujuVoicePrefsProvider);
+    final control = ref.read(jujuVoicePrefsProvider.notifier);
+    return [
+      _switch(
+        title: 'Juju fala sempre',
+        subtitle:
+            'Pergunta falada já volta falada. Ligue para ela falar também '
+            'o que você digita.',
+        value: prefs.always,
+        onChanged: (on) => control.setAlways(enabled: on),
+      ),
+      _switch(
+        title: 'Conversa contínua',
+        subtitle: 'Depois de responder, o microfone abre de novo',
+        value: prefs.handsFree,
+        onChanged: (on) => control.setHandsFree(enabled: on),
+      ),
+      _switch(
+        title: 'Voz um pouco mais rápida',
+        subtitle: 'Para quem já conhece as respostas',
+        value: prefs.faster,
+        onChanged: (on) => control.setFaster(enabled: on),
+      ),
+    ];
   }
+
+  static Widget _switch({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => CajuiListRow(
+    title: title,
+    subtitle: subtitle,
+    trailing: CajuiSwitch(
+      value: value,
+      semanticLabel: title,
+      onChanged: onChanged,
+    ),
+  );
 }

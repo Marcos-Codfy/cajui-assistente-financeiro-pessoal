@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
@@ -27,6 +28,9 @@ class JujuVoiceStatusController extends Notifier<JujuVoiceStatus> {
     if (!ref.mounted) return;
     state = status;
     _follow(status.state == JujuVoiceState.downloading);
+    // A conversa mostra o alto-falante assim que a voz fica pronta, e o
+    // esconde quando ela é apagada.
+    unawaited(ref.read(jujuTalkProvider.notifier).refresh());
   }
 
   /// Começa a baixar.

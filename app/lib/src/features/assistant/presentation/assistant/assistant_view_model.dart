@@ -4,8 +4,7 @@ import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
-import 'package:cajui/src/features/assistant/application/juju_voice.dart';
-import 'package:cajui/src/features/assistant/application/speak_reply.dart';
+import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/debts/application/debts_service.dart';
@@ -27,14 +26,15 @@ class AssistantViewModel extends Notifier<AssistantState> {
   AssistantState build() => const AssistantTalking();
 
   /// Pergunta [message]. Enquanto a resposta não chega, a tela espera: uma
-  /// segunda pergunta só depois da primeira resposta.
-  Future<void> ask(String message) async {
+  /// segunda pergunta só depois da primeira resposta. Com [byVoice], a
+  /// pergunta foi falada, e a resposta volta falada (BL-135).
+  Future<void> ask(String message, {bool byVoice = false}) async {
     final current = state;
     final question = message.trim();
     if (current is! AssistantTalking || current.isWaiting) return;
     if (question.isEmpty) return;
     // A pergunta nova cala a resposta anterior que ainda estava sendo lida.
-    unawaited(ref.read(jujuVoiceProvider).stop());
+    unawaited(ref.read(jujuTalkProvider.notifier).stop());
     state = current.asking(question);
     await _syncLedger();
     final reply = await ref
@@ -43,9 +43,14 @@ class AssistantViewModel extends Notifier<AssistantState> {
     if (reply is AssistantAnswered && reply.actions.isNotEmpty) {
       await _refreshLedger();
     }
-    state = current.answered(question, reply);
+    final answered = current.answered(question, reply);
+    state = answered;
     // A voz não segura a conversa: a resposta já está na tela.
-    unawaited(ref.read(speakReplyProvider).call(reply));
+    unawaited(
+      ref
+          .read(jujuTalkProvider.notifier)
+          .answered(answered.exchanges.length - 1, reply, byVoice: byVoice),
+    );
   }
 
   /// O que o assistente gravou no servidor chega aqui: no celular, pela

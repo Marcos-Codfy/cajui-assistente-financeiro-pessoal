@@ -2,6 +2,7 @@ import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/application/answer_link.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/assistant_suggestions.dart';
+import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_composer.dart';
@@ -42,8 +43,21 @@ class AssistantPage extends ConsumerStatefulWidget {
 class _AssistantPageState extends ConsumerState<AssistantPage> {
   final _scroll = ScrollController();
 
+  /// O app volta para a frente: a voz é carregada de novo, porque ao ir
+  /// para o fundo ela saiu da memória (BL-136).
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(jujuTalkProvider.notifier).warm(),
+    );
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -70,11 +84,29 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     // conversa desce sozinha.
     ref
       ..listen(assistantProvider, (_, _) => _followLatest())
-      ..listen(statementTalkProvider, (_, _) => _followLatest());
+      ..listen(statementTalkProvider, (_, _) => _followLatest())
+      ..listen<int?>(
+        jujuTalkProvider.select((talk) => talk.speaking),
+        _onSpeaking,
+      );
     final state = ref.watch(assistantProvider);
-    return switch (state) {
-      AssistantTalking() => _talking(ref, state),
-    };
+    final talk = ref.watch(jujuTalkProvider);
+    // Um toque em qualquer lugar da conversa cala a Juju (BL-135). Os botões
+    // ganham o toque antes: o alto-falante e o "Desfazer" seguem valendo.
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: talk.speaking == null
+          ? null
+          : ref.read(jujuTalkProvider.notifier).stop,
+      child: switch (state) {
+        AssistantTalking() => _talking(ref, state),
+      },
+    );
+  }
+
+  /// O som suave de quando a Juju começa a falar: avisa antes da voz.
+  void _onSpeaking(int? before, int? now) {
+    if (before == null && now != null) CajuiFeedbackScope.of(context).notice();
   }
 
   Widget _talking(WidgetRef ref, AssistantTalking state) {
@@ -114,6 +146,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       : AssistantComposer(
           enabled: !state.isWaiting,
           onSend: ref.read(assistantProvider.notifier).ask,
+          onSpoken: (question) =>
+              ref.read(assistantProvider.notifier).ask(question, byVoice: true),
           onFocused: _followLatest,
         );
 
@@ -125,6 +159,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }) => [
     for (final (index, (question, reply)) in state.exchanges.indexed)
       ..._exchange(
+        index,
         question,
         reply,
         canUndo: canUndo,
@@ -133,6 +168,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   ];
 
   List<Widget> _exchange(
+    int index,
     String question,
     AssistantReply reply, {
     required bool canUndo,
@@ -143,6 +179,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       CajuiChatBubble(question, fromUser: true),
       AssistantReplyView(
         reply: reply,
+        speaking: ref.watch(jujuTalkProvider).speaking == index,
+        onListen: _listen(index, reply),
         onRetry: assistant.retry,
         onUndo: assistant.undo,
         canUndo: canUndo,
@@ -153,14 +191,27 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           AnswerLink.debts =>
             context.coordinator(debtsCoordinatorProvider).openDebts(),
         },
-        // Só o celular tem conferência: a web é consulta (ADR-013).
-        onCapture: canUndo && SpokenExpense.looksLikeExpense(question)
-            ? () => ref
-                  .read(captureProvider.notifier)
-                  .startText(SpokenExpense.asReceipt(question))
-            : null,
+        onCapture: _capture(question, canUndo: canUndo),
       ),
     ];
+  }
+
+  /// "Lançar pela conferência" para o gasto dito. Só o celular tem
+  /// conferência: a web é consulta (ADR-013).
+  VoidCallback? _capture(String question, {required bool canUndo}) =>
+      canUndo && SpokenExpense.looksLikeExpense(question)
+      ? () => ref
+            .read(captureProvider.notifier)
+            .startText(SpokenExpense.asReceipt(question))
+      : null;
+
+  /// O alto-falante da resposta [index]: só com a voz no aparelho e só na
+  /// resposta que tem texto.
+  VoidCallback? _listen(int index, AssistantReply reply) {
+    if (reply is! AssistantAnswered || !ref.watch(jujuTalkProvider).ready) {
+      return null;
+    }
+    return () => ref.read(jujuTalkProvider.notifier).toggle(index, reply.text);
   }
 
   /// O mês de relance, com as palavras do Início: a sobra, ou quanto falta

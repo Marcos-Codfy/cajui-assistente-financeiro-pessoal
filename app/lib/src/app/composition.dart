@@ -163,7 +163,7 @@ abstract final class Composition {
       launchRequestsProvider.overrideWithValue(channel),
       noticeHealthProvider.overrideWithValue(channel),
       // A Juju fala as respostas, com a voz no aparelho (BL-135).
-      jujuVoiceProvider.overrideWithValue(const NativeJujuVoice()),
+      jujuVoiceProvider.overrideWithValue(NativeJujuVoice()),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
       // A saída do E-STORAGE-01: a tela de armazenamento do Android.
       storageSettingsProvider.overrideWithValue(const NativeStorageSettings()),

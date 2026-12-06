@@ -23,8 +23,13 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
     private val bundle = VoiceBundle(context.applicationContext)
     private val main = Handler(Looper.getMainLooper())
 
+    private val channel = MethodChannel(messenger, NAME)
+
     init {
-        MethodChannel(messenger, NAME).setMethodCallHandler(this)
+        channel.setMethodCallHandler(this)
+        // A fala sobrevive à atividade recriada: quem ouve "falando" é
+        // sempre o canal da tela de agora.
+        listener = { speaking -> channel.invokeMethod("speaking", speaking) }
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -33,6 +38,10 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
             "install" -> install(result)
             "remove" -> remove(result)
             "speak" -> speak(call, result)
+            "warm" -> {
+                if (bundle.isInstalled) speaker(bundle).warm()
+                result.success(null)
+            }
             "stop" -> {
                 speaker(bundle).stop()
                 result.success(null)
@@ -82,7 +91,8 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
 
     private fun speak(call: MethodCall, result: MethodChannel.Result) {
         val text = call.argument<String>("text").orEmpty()
-        if (bundle.isInstalled && text.isNotBlank()) speaker(bundle).speak(text)
+        val speed = (call.argument<Double>("speed") ?: 1.0).toFloat().coerceIn(0.8f, 1.4f)
+        if (bundle.isInstalled && text.isNotBlank()) speaker(bundle).speak(text, speed)
         result.success(null)
     }
 
@@ -97,8 +107,15 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
         @Volatile private var failed = false
         @Volatile private var progress = 0
         private var shared: JujuSpeaker? = null
+        @Volatile private var listener: ((Boolean) -> Unit)? = null
+
+        /** O app foi para o fundo: a voz carregada sai da memória. */
+        fun cool() {
+            shared?.cool()
+        }
 
         private fun speaker(bundle: VoiceBundle): JujuSpeaker =
-            shared ?: JujuSpeaker(bundle).also { shared = it }
+            shared ?: JujuSpeaker(bundle) { speaking -> listener?.invoke(speaking) }
+                .also { shared = it }
     }
 }
