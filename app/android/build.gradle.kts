@@ -2,6 +2,11 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // A voz da Juju (BL-135): o sherpa-onnx 1.13.8, a última versão que
+        // ainda traz o espeak-ng embutido, só é publicada pelo JitPack.
+        maven(url = "https://jitpack.io") {
+            content { includeGroup("com.github.k2-fsa.sherpa-onnx") }
+        }
     }
 }
 

@@ -10,3 +10,8 @@
 -keep class * implements com.google.firebase.components.ComponentRegistrar {
     <init>();
 }
+
+# A voz da Juju (BL-135): o lado nativo do sherpa-onnx lê os campos das
+# classes de configuração pelo nome, via JNI. Renomeadas pelo R8, a voz não
+# carrega — e só na versão de uso.
+-keep class com.k2fsa.sherpa.onnx.** { *; }

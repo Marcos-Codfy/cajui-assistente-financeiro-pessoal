@@ -2,9 +2,9 @@ import 'package:meta/meta.dart';
 
 /// O que a pessoa escolheu e espera encontrar do mesmo jeito amanhã.
 ///
-/// São seis chaves, e só elas: som, vibração, tema, o último mês que
-/// ganhou a festa de fechar no verde, os lembretes de vencimento e se o
-/// cartão "Primeiros passos" foi dispensado. Nada aqui é fato
+/// São sete chaves, e só elas: som, vibração, tema, o último mês que
+/// ganhou a festa de fechar no verde, os lembretes de vencimento, se o
+/// cartão "Primeiros passos" foi dispensado e se a Juju fala as respostas. Nada aqui é fato
 /// financeiro — é preferência —, mas mora no mesmo registro cifrado do
 /// resto, porque um segundo lugar para guardar coisa seria um segundo lugar
 /// para esquecer de cifrar.
@@ -20,6 +20,7 @@ final class Preferences {
     this.celebratedMonth,
     this.remindDueBills = true,
     this.setupDismissed = false,
+    this.jujuSpeaks = false,
   });
 
   /// Lê o que foi gravado. Campo que falta volta ao padrão: um registro
@@ -31,6 +32,7 @@ final class Preferences {
     celebratedMonth: json['celebratedMonth'] as String?,
     remindDueBills: json['remindDueBills'] as bool? ?? true,
     setupDismissed: json['setupDismissed'] as bool? ?? false,
+    jujuSpeaks: json['jujuSpeaks'] as bool? ?? false,
   );
 
   /// Se os sons tocam.
@@ -54,6 +56,10 @@ final class Preferences {
   /// falta continua em Ajustes, sem ocupar o Painel (27/11/2026).
   final bool setupDismissed;
 
+  /// Se a Juju lê as respostas em voz alta (BL-135). Nasce desligado, como
+  /// o som: voz inesperada em lugar público constrange.
+  final bool jujuSpeaks;
+
   /// As mesmas preferências com as partes dadas trocadas.
   Preferences copyWith({
     bool? soundEnabled,
@@ -62,6 +68,7 @@ final class Preferences {
     String? celebratedMonth,
     bool? remindDueBills,
     bool? setupDismissed,
+    bool? jujuSpeaks,
   }) => Preferences(
     soundEnabled: soundEnabled ?? this.soundEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -69,6 +76,7 @@ final class Preferences {
     celebratedMonth: celebratedMonth ?? this.celebratedMonth,
     remindDueBills: remindDueBills ?? this.remindDueBills,
     setupDismissed: setupDismissed ?? this.setupDismissed,
+    jujuSpeaks: jujuSpeaks ?? this.jujuSpeaks,
   );
 
   /// O que gravar.
@@ -79,6 +87,7 @@ final class Preferences {
     'celebratedMonth': ?celebratedMonth,
     'remindDueBills': remindDueBills,
     'setupDismissed': setupDismissed,
+    'jujuSpeaks': jujuSpeaks,
   };
 
   @override
@@ -89,7 +98,8 @@ final class Preferences {
       other.dark == dark &&
       other.celebratedMonth == celebratedMonth &&
       other.remindDueBills == remindDueBills &&
-      other.setupDismissed == setupDismissed;
+      other.setupDismissed == setupDismissed &&
+      other.jujuSpeaks == jujuSpeaks;
 
   @override
   int get hashCode => Object.hash(
@@ -99,5 +109,6 @@ final class Preferences {
     celebratedMonth,
     remindDueBills,
     setupDismissed,
+    jujuSpeaks,
   );
 }

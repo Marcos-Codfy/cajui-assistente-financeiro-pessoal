@@ -1,0 +1,100 @@
+package app.cajui.juju
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
+
+/**
+ * O canal `app.cajui/juju-voice` (BL-135): o Dart pergunta se a voz está
+ * no aparelho, pede para baixar, para falar e para calar.
+ *
+ * O download corre numa linha à parte e o andamento fica guardado aqui:
+ * o Dart pergunta de tempos em tempos enquanto a tela está aberta, e sair
+ * da tela não interrompe o download.
+ */
+class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
+    MethodChannel.MethodCallHandler {
+
+    private val bundle = VoiceBundle(context.applicationContext)
+    private val main = Handler(Looper.getMainLooper())
+
+    init {
+        MethodChannel(messenger, NAME).setMethodCallHandler(this)
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "status" -> result.success(status())
+            "install" -> install(result)
+            "remove" -> remove(result)
+            "speak" -> speak(call, result)
+            "stop" -> {
+                speaker(bundle).stop()
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun status(): Map<String, Any> = mapOf(
+        "state" to when {
+            installing -> "downloading"
+            bundle.isInstalled -> "ready"
+            failed -> "failed"
+            else -> "absent"
+        },
+        "progress" to progress,
+        "megabytes" to (VoiceBundle.EXPECTED_BYTES / 1_000_000L).toInt(),
+    )
+
+    private fun install(result: MethodChannel.Result) {
+        if (!installing && !bundle.isInstalled) {
+            installing = true
+            failed = false
+            progress = 0
+            downloads.execute {
+                val ok = runCatching { bundle.install { progress = it } }.isSuccess
+                if (!ok) bundle.remove()
+                main.post {
+                    installing = false
+                    failed = !ok
+                }
+            }
+        }
+        result.success(null)
+    }
+
+    private fun remove(result: MethodChannel.Result) {
+        if (!installing) {
+            speaker(bundle).stop()
+            bundle.remove()
+        }
+        result.success(null)
+    }
+
+    private fun speak(call: MethodCall, result: MethodChannel.Result) {
+        val text = call.argument<String>("text").orEmpty()
+        if (bundle.isInstalled && text.isNotBlank()) speaker(bundle).speak(text)
+        result.success(null)
+    }
+
+    companion object {
+        /** O nome do canal: o contrato com `native_juju_voice.dart`. */
+        const val NAME = "app.cajui/juju-voice"
+
+        // Um por processo: o app pode recriar a atividade, e o download e a
+        // voz carregada continuam.
+        private val downloads = Executors.newSingleThreadExecutor()
+        @Volatile private var installing = false
+        @Volatile private var failed = false
+        @Volatile private var progress = 0
+        private var shared: JujuSpeaker? = null
+
+        private fun speaker(bundle: VoiceBundle): JujuSpeaker =
+            shared ?: JujuSpeaker(bundle).also { shared = it }
+    }
+}

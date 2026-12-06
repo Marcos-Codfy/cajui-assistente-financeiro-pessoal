@@ -74,6 +74,8 @@ export 'src/ledger/reversal.dart';
 export 'src/ledger/unusual_amount.dart';
 export 'src/money/money.dart';
 export 'src/money/money_format.dart';
+export 'src/money/money_words.dart';
+export 'src/money/spoken_text.dart';
 export 'src/money/tender.dart';
 export 'src/money/tender_amounts.dart';
 export 'src/notifications/bank_app.dart';
