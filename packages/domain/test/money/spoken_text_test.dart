@@ -57,4 +57,27 @@ void main() {
       'Juros de sete vírgula zero cinco por cento.',
     );
   });
+
+  group('voz · a versão curta, para o ouvido', () {
+    test('resposta curta é falada inteira', () {
+      expect(
+        SpokenText.forEar(r'Sobram R$ 51,00. Faltam 3 contas.'),
+        'Sobram cinquenta e um reais. Faltam 3 contas.',
+      );
+    });
+
+    test('mais de duas frases: fala duas e manda ler o resto', () {
+      expect(
+        SpokenText.forEar('Primeira. Segunda. Terceira. Quarta.'),
+        'Primeira. Segunda. ${SpokenText.onScreen}',
+      );
+    });
+
+    test('a lista fica só na tela', () {
+      expect(
+        SpokenText.forEar('Faltam pagar:\n- Luz\n- Internet'),
+        'Faltam pagar: ${SpokenText.onScreen}',
+      );
+    });
+  });
 }
