@@ -627,6 +627,22 @@ Pedido: executar BL-134 (leitura de notificação falhando no Poco), BL-136 (bat
 - [x] **Auditoria** (2 revisores independentes, um no Kotlin e um no Dart, mais a minha leitura; PR abaixo). Corrigido: voz soltava o modelo só se a fala terminasse (agora também ao parar), faixa de som órfã ou sobrescrita (cada fala cria e solta a sua), download sem prazo (15 s/30 s e código 200), caminho do tar sem separador, voz escondida abaixo do Android 8 (commons-compress usa java.time); leitor: desligar e ligar o componente só se continuar parado 1 min depois (antes, a cada abertura e a cada job), linha de notificação agrupada sem a hora no id (evita lançar de novo), espaço que não quebra na peneira; voz: hífen do marcador lido como "menos", "R$ 1500,00" lido pela metade, "7,05%", "um milhão de reais", voz calada ao desligar e a cada pergunta nova; planilha: compra parcelada contava inteira no mês (agora `countedCash`, como `Entry.spentIn`), "menos de 1%" em total zero; notificações: falso "de novo" quando a carteira lança e o banco avisa a mesma compra (id do lançamento da carteira com `w-`), recusa da regra sumia com a compra (agora pede toque), "Lido, sem lançar" no diário; dia: despertador no máximo de 15 min (o relógio do Dart para com o celular dormindo); Religar espera o sistema 1,5 s. Testes: domínio 538, app 780, Kotlin ok. **Não feito:** nada pendente dos achados.
 - [x] **APK** `cajui-release-2026-12-06-0502.apk` em `DesktopRelatorio Cajuipk` (90 MB, com a chave de acesso), instalado no S22 a pedido do dono. **Achado no S22:** o app de uso ABORTAVA ao falar (o R8 sumia com `invoke([F)Integer` do lambda que o sherpa-onnx chama pelo JNI; na demo passou por acaso). Corrigido com `SampleSink.java` e uma regra de keep (PR abaixo); conferido no S22: falou cerca de 6,5 s e soltou a faixa. Leitura de notificações no S22 está desligada (não liguei: é permissão do dono). Poco: o APK é com o dono.
 
+
+### 06/12/2026 — conversa falada com a Juju (rodada de UX da voz)
+
+Pedido: itens 1, 2, 3, 4, 6, 7 e 8 da proposta. O 5 (oferecer a voz no primeiro uso do microfone) foi adiado para teste futuro (BL-137). Validar primeiro no Cajui real (S22), depois na demo.
+
+- [x] **1** pergunta falada (microfone) volta falada, sem ligar nada (`ask(byVoice:)`, `JujuTalkController.answered`).
+- [x] **2** alto-falante em cada resposta: fala a resposta inteira, e um segundo toque cala.
+- [x] **3** "Ouvindo" com os pontos que respiram no campo, "Falando · toque para parar" na resposta, som `open` ao ouvir e `notice` ao começar a falar. Nativo avisa `speaking` true/false pelo canal.
+- [x] **4** conversa contínua (opção): ao terminar a resposta de uma pergunta falada, o microfone reabre uma vez (calar cancela).
+- [x] **6** fala a versão curta (`SpokenText.forEar`: 2 frases, lista só na tela, "Os detalhes estão na tela.").
+- [x] **7** um toque na conversa cala a Juju (os botões ganham o toque antes).
+- [x] **8** "Voz um pouco mais rápida" (1,15).
+- Ajustes: "Juju fala sempre", "Conversa contínua", "Voz um pouco mais rápida", "Apagar a voz". Preferências `jujuFaster` e `jujuHandsFree`.
+- Testes: domínio 3 novos (versão curta), app 9 (conversa falada).
+- **Volume** (o dono achou baixo no S22): ganho por frase até 3,5x com pico de 95% e canal de mídia em vez de assistente (o botão de volume não chegava no de assistente). APK gerado; o S22 saiu do cabo antes de instalar.
+- **Validado no S22 (Cajui real):** pergunta digitada com "fala sempre" falou a versão curta; alto-falante começou em ~0,1 s e leu a resposta inteira; tocar na conversa calou na hora; tela "Leitura das notificações" com "Funcionando" e o diário. **Não validado:** pergunta pelo microfone e conversa contínua (não falo no celular), volume novo, demo.
 ## Feito
 
 | Data | Entrega | Referência |
