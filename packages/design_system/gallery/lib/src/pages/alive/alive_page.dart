@@ -6,6 +6,7 @@ import 'package:gallery/src/pages/alive/glow_section.dart';
 import 'package:gallery/src/pages/alive/numbers_section.dart';
 import 'package:gallery/src/pages/alive/seed_leaf_section.dart';
 import 'package:gallery/src/pages/alive/streaming_section.dart';
+import 'package:gallery/src/pages/alive/voice_orb_section.dart';
 import 'package:gallery/src/shell/gallery_page.dart';
 
 /// Os efeitos vivos: o que faz o app parecer de verdade sem atrapalhar o uso.
@@ -73,6 +74,7 @@ class _AlivePageState extends State<AlivePage> {
         const GlowSection(),
         const ChartSection(),
         const StreamingSection(),
+        const VoiceOrbSection(),
       ],
     );
   }

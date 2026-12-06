@@ -65,12 +65,6 @@ class JujuVoiceRow extends ConsumerWidget {
         onChanged: (on) => control.setAlways(enabled: on),
       ),
       _switch(
-        title: 'Conversa contínua',
-        subtitle: 'Depois de responder, o microfone abre de novo',
-        value: prefs.handsFree,
-        onChanged: (on) => control.setHandsFree(enabled: on),
-      ),
-      _switch(
         title: 'Voz um pouco mais rápida',
         subtitle: 'Para quem já conhece as respostas',
         value: prefs.faster,

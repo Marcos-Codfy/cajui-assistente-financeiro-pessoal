@@ -74,7 +74,7 @@ enum CajuiIconData {
   repeat(drawRepeat),
 
   /// Informação e aviso.
-  info(_info),
+  info(drawInfo),
 
   /// Sem rede.
   offline(drawOffline),
@@ -89,7 +89,10 @@ enum CajuiIconData {
   eye(drawEye),
 
   /// Olho riscado: os valores escondidos.
-  eyeOff(drawEyeOff);
+  eyeOff(drawEyeOff),
+
+  /// Onda sonora: a conversa por voz com a Juju.
+  voiceWave(drawVoiceWave);
 
   new(this.build);
 
@@ -291,10 +294,4 @@ void _microphone(Path p) {
     );
   _line(p, 12, 17, 12, 20.5);
   _line(p, 8.5, 20.5, 15.5, 20.5);
-}
-
-void _info(Path p) {
-  p.addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 9));
-  _line(p, 12, 11, 12, 16.5);
-  _line(p, 12, 7.6, 12, 7.7);
 }

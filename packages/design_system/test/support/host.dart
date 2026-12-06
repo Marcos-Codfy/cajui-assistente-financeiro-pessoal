@@ -70,4 +70,7 @@ class RecordingFeedback implements CajuiFeedback {
 
   @override
   void pageTurned() => calls.add('pageTurned');
+
+  @override
+  void voiceTurn() => calls.add('voiceTurn');
 }

@@ -8,9 +8,11 @@ import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
+import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/infrastructure/http_assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_juju_voice.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_speech_input.dart';
+import 'package:cajui/src/features/assistant/infrastructure/native_voice_listener.dart';
 import 'package:cajui/src/features/assistant/infrastructure/no_speech_input.dart';
 import 'package:cajui/src/features/auth/application/code_exchange.dart';
 import 'package:cajui/src/features/auth/application/household_key_store.dart';
@@ -164,6 +166,8 @@ abstract final class Composition {
       noticeHealthProvider.overrideWithValue(channel),
       // A Juju fala as respostas, com a voz no aparelho (BL-135).
       jujuVoiceProvider.overrideWithValue(NativeJujuVoice()),
+      // O ouvido da conversa por voz, sem a janela do ditado (06/12/2026).
+      voiceListenerProvider.overrideWithValue(NativeVoiceListener()),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
       // A saída do E-STORAGE-01: a tela de armazenamento do Android.
       storageSettingsProvider.overrideWithValue(const NativeStorageSettings()),

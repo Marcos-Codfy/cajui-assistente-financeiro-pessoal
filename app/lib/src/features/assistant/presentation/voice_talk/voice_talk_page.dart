@@ -1,0 +1,169 @@
+import 'dart:async';
+
+import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/core/errors/error_texts.g.dart';
+import 'package:cajui/src/core/navigation/coordinator_access.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_talk_caption.dart';
+import 'package:design_system/design_system.dart';
+import 'package:domain/domain.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// A conversa por voz com a Juju, em tela cheia (06/12/2026).
+///
+/// O orbe no meio mostra de quem é a vez: ouvindo, pulsa com a voz;
+/// pensando, os fios de capim dourado giram; falando, ondas saem da borda.
+/// Ninguém precisa tocar na tela: quando ela termina, o microfone abre de
+/// novo. Um toque no orbe interrompe a fala, e duas escutas sem ninguém
+/// falar encerram a conversa. Tudo o que foi dito fica na conversa
+/// escrita, com o "Desfazer" do que ela lançou.
+class VoiceTalkPage extends ConsumerStatefulWidget {
+  /// Cria a tela.
+  const new({super.key});
+
+  @override
+  ConsumerState<VoiceTalkPage> createState() => _VoiceTalkPageState();
+}
+
+class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
+  /// O app saiu da frente: a conversa pausa, e a voz não fala sozinha no
+  /// bolso.
+  late final AppLifecycleListener _lifecycle;
+
+  VoiceTalkViewModel get _talk => ref.read(voiceTalkProvider.notifier);
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: () => unawaited(_talk.pause()));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_talk.start());
+    });
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// A vez passou para a pessoa: o pop do card, o mesmo do saldo. O pop
+  /// de quando a Juju começa a falar sai da conversa escrita, por baixo.
+  void _onChange(VoiceTalkState? before, VoiceTalkState now) {
+    if (now is VoiceTalkListening && before is! VoiceTalkListening) {
+      CajuiFeedbackScope.of(context).voiceTurn();
+    }
+    if (now is VoiceTalkEnded) {
+      context.coordinator(assistantCoordinatorProvider).close();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(voiceTalkProvider, _onChange);
+    final state = ref.watch(voiceTalkProvider);
+    final motion = CajuiTheme.of(context).motionLevel;
+    return CajuiTheme(
+      data: CajuiThemeData.dark(motionLevel: motion),
+      child: ColoredBox(
+        color: CajuiDuskPalette.night,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(CajuiSpacing.lg),
+            child: Column(
+              children: [
+                _header(),
+                Expanded(child: Center(child: _orb(state))),
+                if (state is VoiceTalkDenied)
+                  _denied()
+                else
+                  VoiceTalkCaption(state: state),
+                const SizedBox(height: CajuiSpacing.xl),
+                _controls(state),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _header() => Builder(
+    builder: (context) {
+      final theme = CajuiTheme.of(context);
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Conversa com a ${AssistantIdentity.name}',
+              style: theme.typography.label.copyWith(
+                color: theme.colors.text.muted,
+              ),
+            ),
+          ),
+          CajuiIconButton(
+            icon: CajuiIconData.close,
+            semanticLabel: 'Sair da conversa por voz',
+            onPressed: () => unawaited(_talk.end()),
+          ),
+        ],
+      );
+    },
+  );
+
+  Widget _orb(VoiceTalkState state) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 380),
+    child: AspectRatio(
+      aspectRatio: 1,
+      child: CajuiVoiceOrb(
+        mood: state.mood,
+        level: state.level,
+        semanticLabel: '${AssistantIdentity.name}: ${state.label}',
+        onTap: () => unawaited(_talk.interrupt()),
+      ),
+    ),
+  );
+
+  Widget _denied() => Builder(
+    builder: (context) {
+      final theme = CajuiTheme.of(context);
+      return Text(
+        ErrorTexts.of(ErrorCode.voice01).message,
+        textAlign: TextAlign.center,
+        style: theme.typography.body.copyWith(color: theme.colors.text.primary),
+      );
+    },
+  );
+
+  Widget _controls(VoiceTalkState state) {
+    final (label, action) = switch (state) {
+      VoiceTalkDenied() => ('Permitir o microfone', _talk.start),
+      VoiceTalkPaused() => ('Continuar', () async => _talk.resume()),
+      _ => ('Pausar', _talk.pause),
+    };
+    return Row(
+      children: [
+        Expanded(
+          child: CajuiButton(
+            label: label,
+            variant: CajuiButtonVariant.ghost,
+            onPressed: state is VoiceTalkStarting
+                ? null
+                : () => unawaited(action()),
+          ),
+        ),
+        const SizedBox(width: CajuiSpacing.md),
+        Expanded(
+          child: CajuiButton(
+            label: 'Sair',
+            onPressed: () => unawaited(_talk.end()),
+          ),
+        ),
+      ],
+    );
+  }
+}

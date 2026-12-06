@@ -7,21 +7,20 @@ import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// A conversa falada: se a voz está no aparelho, qual resposta está sendo
-/// falada agora e quantas vezes o microfone já foi reaberto sozinho.
-typedef JujuTalk = ({bool ready, int? speaking, int listenAgain});
+/// A conversa falada: se a voz está no aparelho e qual resposta está sendo
+/// falada agora.
+typedef JujuTalk = ({bool ready, int? speaking});
 
 /// A Juju falando na conversa (BL-135, rodada de UX de 06/12/2026).
 ///
 /// Quem pergunta falando recebe a resposta falada, sem ligar nada; quem
 /// digita só ouve se ligou "Juju fala as respostas". A resposta automática
 /// é a versão curta, para o ouvido (`SpokenText.forEar`); o alto-falante da
-/// mensagem lê a resposta inteira. Na conversa contínua, quando a fala de
-/// uma pergunta falada termina, `listenAgain` anda, e o campo de
-/// pergunta abre o microfone de novo.
+/// mensagem lê a resposta inteira. A conversa contínua é a tela de
+/// conversa por voz (`VoiceTalkViewModel`), que reabre o microfone quando
+/// a fala termina.
 class JujuTalkController extends Notifier<JujuTalk> {
   StreamSubscription<bool>? _events;
-  bool _reopen = false;
 
   @override
   JujuTalk build() {
@@ -29,7 +28,7 @@ class JujuTalkController extends Notifier<JujuTalk> {
     _events = voice.speaking.listen(_onSpeaking);
     ref.onDispose(() => _events?.cancel());
     unawaited(refresh());
-    return (ready: false, speaking: null, listenAgain: 0);
+    return (ready: false, speaking: null);
   }
 
   /// Pergunta de novo se a voz está no aparelho. Quando ela acaba de ficar
@@ -59,7 +58,6 @@ class JujuTalkController extends Notifier<JujuTalk> {
     if (reply is! AssistantAnswered || !(byVoice || prefs.always)) return;
     await refresh();
     if (!ref.mounted || !state.ready) return;
-    _reopen = byVoice && prefs.handsFree;
     await _say(index, SpokenText.forEar(reply.text));
   }
 
@@ -70,13 +68,11 @@ class JujuTalkController extends Notifier<JujuTalk> {
       await stop();
       return;
     }
-    _reopen = false;
     await _say(index, SpokenText.of(text));
   }
 
-  /// Cala a Juju. Calada, a conversa contínua não reabre o microfone.
+  /// Cala a Juju.
   Future<void> stop() async {
-    _reopen = false;
     if (state.speaking == null) return;
     _set(speaking: null);
     await ref.read(jujuVoiceProvider).stop();
@@ -91,16 +87,13 @@ class JujuTalkController extends Notifier<JujuTalk> {
 
   void _onSpeaking(bool speaking) {
     if (speaking || !ref.mounted) return;
-    final again = _reopen;
-    _reopen = false;
-    _set(speaking: null, listenAgain: state.listenAgain + (again ? 1 : 0));
+    _set(speaking: null);
   }
 
-  void _set({bool? ready, Object? speaking = _keep, int? listenAgain}) {
+  void _set({bool? ready, Object? speaking = _keep}) {
     state = (
       ready: ready ?? state.ready,
       speaking: identical(speaking, _keep) ? state.speaking : speaking as int?,
-      listenAgain: listenAgain ?? state.listenAgain,
     );
   }
 

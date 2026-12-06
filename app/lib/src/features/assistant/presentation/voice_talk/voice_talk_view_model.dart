@@ -1,0 +1,198 @@
+import 'dart:async';
+
+import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/core/errors/error_texts.g.dart';
+import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/heard_event.dart';
+import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
+import 'package:cajui/src/features/assistant/application/voice_listener.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// A conversa por voz com a Juju (06/12/2026): ouvir, perguntar, ouvir a
+/// resposta e voltar a ouvir, sem tocar na tela.
+///
+/// Não tem conversa própria: a pergunta vai pelo mesmo assistente da tela
+/// escrita, e a resposta fica lá, com o "Desfazer" de quem lançou. Aqui só
+/// se decide de quem é a vez.
+class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
+  StreamSubscription<HeardEvent>? _ear;
+  int _silences = 0;
+
+  /// Guardado na criação: ao fechar a tela, o `ref` já não pode ler nada,
+  /// e é justo aí que o microfone precisa ser solto.
+  late VoiceListener _listener;
+
+  /// Quantas escutas seguidas sem ninguém falar encerram a conversa: o
+  /// microfone aberto à toa gasta bateria.
+  static const maxSilences = 2;
+
+  @override
+  VoiceTalkState build() {
+    _listener = ref.read(voiceListenerProvider);
+    ref
+      ..onDispose(_release)
+      ..listen<int?>(
+        jujuTalkProvider.select((talk) => talk.speaking),
+        _onSpeaking,
+      );
+    return const VoiceTalkStarting();
+  }
+
+  /// Abre a conversa: pede o microfone, deixa a tela acesa e começa a
+  /// ouvir.
+  Future<void> start() async {
+    state = const VoiceTalkStarting();
+    if (!await _listener.askPermission()) {
+      if (ref.mounted) state = const VoiceTalkDenied();
+      return;
+    }
+    if (!ref.mounted) return;
+    unawaited(_listener.keepAwake(on: true));
+    unawaited(ref.read(jujuTalkProvider.notifier).warm());
+    _listen();
+  }
+
+  /// O toque no orbe: falando, cala e passa a ouvir; parada, volta a
+  /// ouvir. Ouvindo ou pensando, não faz nada.
+  Future<void> interrupt() async {
+    switch (state) {
+      case VoiceTalkSpeaking():
+        await ref.read(jujuTalkProvider.notifier).stop();
+        _listen();
+      case VoiceTalkPaused():
+        _listen();
+      case _:
+        return;
+    }
+  }
+
+  /// Para tudo e espera a pessoa pedir para continuar.
+  Future<void> pause() async {
+    await _quiet();
+    if (!ref.mounted) return;
+    final current = state;
+    if (current is VoiceTalkEnded || current is VoiceTalkDenied) return;
+    state = VoiceTalkPaused(question: current.question, reply: current.reply);
+  }
+
+  /// Volta a ouvir depois da pausa.
+  void resume() {
+    _silences = 0;
+    _listen();
+  }
+
+  /// Encerra a conversa; a tela fecha.
+  Future<void> end({bool bySilence = false}) async {
+    await _quiet();
+    unawaited(_listener.keepAwake(on: false));
+    if (ref.mounted) state = VoiceTalkEnded(bySilence: bySilence);
+  }
+
+  void _listen() {
+    unawaited(_ear?.cancel());
+    final current = state;
+    state = VoiceTalkListening(
+      question: current.question,
+      reply: current.reply,
+    );
+    _ear = _listener.listen().listen(_onHeard);
+  }
+
+  void _onHeard(HeardEvent event) {
+    final current = state;
+    if (current is! VoiceTalkListening) return;
+    switch (event) {
+      case HeardLevel(:final level):
+        state = current.copyWith(level: level);
+      case HeardPartial(:final text):
+        state = current.copyWith(heard: text);
+      case HeardFinal(:final text):
+        _silences = 0;
+        unawaited(_ask(text));
+      case HeardNothing():
+        _heardNothing();
+      case HeardFailed():
+        state = VoiceTalkPaused(
+          problem: ErrorTexts.of(ErrorCode.voice02).message,
+          question: current.question,
+          reply: current.reply,
+        );
+    }
+  }
+
+  void _heardNothing() {
+    _silences++;
+    if (_silences >= maxSilences) {
+      unawaited(end(bySilence: true));
+      return;
+    }
+    _listen();
+  }
+
+  Future<void> _ask(String question) async {
+    state = VoiceTalkThinking(question: question);
+    await ref.read(assistantProvider.notifier).ask(question, byVoice: true);
+    if (!ref.mounted || state is! VoiceTalkThinking) return;
+    final reply = _lastReply();
+    switch (reply) {
+      case AssistantAnswered(:final text) when ref.read(jujuTalkProvider).ready:
+        state = VoiceTalkSpeaking(question: question, reply: text);
+      case AssistantAnswered(:final text):
+        // Sem a voz no aparelho, a resposta fica escrita e a vez volta.
+        state = VoiceTalkThinking(question: question);
+        _listenAfter(text);
+      case AssistantFailed(:final code, :final retryAfterSeconds):
+        state = VoiceTalkPaused(
+          problem: AssistantReplyView.textOf(
+            code,
+            retryAfterSeconds: retryAfterSeconds,
+          ).message,
+          question: question,
+        );
+      case null:
+        state = VoiceTalkPaused(question: question);
+    }
+  }
+
+  void _listenAfter(String reply) {
+    state = VoiceTalkListening(question: state.question, reply: reply);
+    _ear = _listener.listen().listen(_onHeard);
+  }
+
+  /// A resposta mais recente da conversa escrita.
+  AssistantReply? _lastReply() {
+    final talk = ref.read(assistantProvider);
+    if (talk is! AssistantTalking || talk.exchanges.isEmpty) return null;
+    return talk.exchanges.last.$2;
+  }
+
+  /// A Juju terminou de falar (ou foi calada): a vez volta para a pessoa.
+  void _onSpeaking(int? before, int? now) {
+    if (before == null || now != null) return;
+    if (state is VoiceTalkSpeaking) _listen();
+  }
+
+  Future<void> _quiet() async {
+    await _ear?.cancel();
+    _ear = null;
+    await _listener.stop();
+    if (!ref.mounted) return;
+    await ref.read(jujuTalkProvider.notifier).stop();
+  }
+
+  void _release() {
+    unawaited(_ear?.cancel());
+    unawaited(_listener.stop());
+    unawaited(_listener.keepAwake(on: false));
+  }
+}
+
+/// A conversa por voz. Nasce a cada vez que a tela abre.
+final NotifierProvider<VoiceTalkViewModel, VoiceTalkState> voiceTalkProvider =
+    NotifierProvider.autoDispose<VoiceTalkViewModel, VoiceTalkState>(
+      VoiceTalkViewModel.new,
+    );

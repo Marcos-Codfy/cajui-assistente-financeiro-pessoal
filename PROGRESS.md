@@ -644,6 +644,20 @@ Pedido: itens 1, 2, 3, 4, 6, 7 e 8 da proposta. O 5 (oferecer a voz no primeiro 
 - **Volume** (o dono achou baixo no S22): ganho por frase até 3,5x com pico de 95% e canal de mídia em vez de assistente (o botão de volume não chegava no de assistente). APK gerado; o S22 saiu do cabo antes de instalar.
 - **Pré-carregar, qualidade e volume (2º pedido):** o modelo carrega quando a voz fica pronta e quando o app volta para a frente (`warm`), fica até 5 min sem falar e sai da memória quando o app vai para o fundo (`onStop` → `cool`). O ganho frase a frase virou um limitador suave (tanh, ~2,6x): volume constante entre as frases e sem estourar.
 - **Validado no S22 (Cajui real):** pergunta digitada com "fala sempre" falou a versão curta; alto-falante começou em ~0,1 s e leu a resposta inteira; tocar na conversa calou na hora; tela "Leitura das notificações" com "Funcionando" e o diário. **Não validado:** pergunta pelo microfone e conversa contínua (não falo no celular), volume novo, demo.
+- Mergeado como #30.
+
+### 06/12/2026 — tela de conversa por voz, orbe do cerrado, áudio sem zumbido
+
+Pedido: sub-tela de conversa por voz com um orbe bonito e fluido "com pegada de cerrado"; áudio quase instantâneo, sem o zumbido, mais alto; sons de abrir o microfone iguais ao do card do saldo; a "Conversa contínua" sai de Ajustes. Dono aprovou o orbe pela prévia (artefato "Orbe da Juju") e depois achou as animações bruscas: suavizadas.
+
+- [x] **Zumbido**: medido no PC — o int8 do Kokoro sai com deslocamento contínuo (0,025) e ronco abaixo de 20 Hz, e o tanh de 2,6x saturava a voz inteira. `VoiceFilter.kt`: passa-altas de 80 Hz, ganho fixo 3x, joelho só no pico (0,05% das amostras), rampa de 8 ms. Mais o `LoudnessEnhancer` do Android (+4 dB).
+- [x] **Atraso**: a mesma linha gerava e tocava, então cada frase esperava a anterior tocar inteira. `VoicePlayback.kt`: fila + linha própria de saída. `SpokenPieces.kt`: a primeira frase longa corta na primeira vírgula/dois-pontos. Medido no S22: o Kokoro int8 leva ~4,4 s para uma frase de ~4,5 s; o fp32 (330 MB) leva ~3,6 s — **descartado** (18% não paga o download).
+- [x] **Orbe** `CajuiVoiceOrb` no design system: shader `voice_orb.frag` (ruído em camadas, fios de capim dourado, halo, ondas), `CajuiDuskPalette`, 4 estados com troca exponencial em segundos, voz que sobe rápido e desce devagar, segue o dedo, 1/3 da velocidade fora do movimento completo. Seção na gallery (Microinterações). Ícone `voiceWave`.
+- [x] **Ouvido sem janela**: `LiveVoiceChannel.kt` (SpeechRecognizer dentro do app, volume e texto parcial, tela acesa). Pede `RECORD_AUDIO` só ao abrir a conversa por voz. Erros novos no catálogo: `E-VOICE-01` (sem microfone) e `E-VOICE-02` (reconhecedor falhou).
+- [x] **Tela** `VoiceTalkPage` + `VoiceTalkViewModel` (estado selado): abre ouvindo; pergunta vai pelo mesmo assistente da conversa escrita; ao terminar de falar, ouve de novo; toque no orbe interrompe; 2 escutas sem ninguém falar encerram; app para o fundo pausa. Botão de onda sonora no campo de pergunta (só com a voz baixada).
+- [x] **Sons**: `voiceTurn()` = o pop do card do carrossel do saldo, no lugar do `open` e do `notice`.
+- [x] "Conversa contínua" removida de Ajustes e das preferências.
+- Achado no S22: pedir silêncio curto ao reconhecedor do Google fazia ele fechar a escuta em 0,7 s — removido. Halo cortado num quadrado — some antes da borda.
 ## Feito
 
 | Data | Entrega | Referência |

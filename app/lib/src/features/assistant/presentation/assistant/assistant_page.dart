@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/application/answer_link.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
@@ -7,6 +9,7 @@ import 'package:cajui/src/features/assistant/presentation/assistant/assistant_st
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_composer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
 import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
@@ -104,9 +107,12 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     );
   }
 
-  /// O som suave de quando a Juju começa a falar: avisa antes da voz.
+  /// O pop do card quando a Juju começa a falar: avisa antes da voz, com
+  /// o mesmo som do saldo que assenta no carrossel (06/12/2026).
   void _onSpeaking(int? before, int? now) {
-    if (before == null && now != null) CajuiFeedbackScope.of(context).notice();
+    if (before == null && now != null) {
+      CajuiFeedbackScope.of(context).voiceTurn();
+    }
   }
 
   Widget _talking(WidgetRef ref, AssistantTalking state) {
@@ -149,6 +155,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           onSpoken: (question) =>
               ref.read(assistantProvider.notifier).ask(question, byVoice: true),
           onFocused: _followLatest,
+          onTalk: () => unawaited(
+            context.coordinator(assistantCoordinatorProvider).openVoiceTalk(),
+          ),
         );
 
   /// As trocas da conversa; só a última, já respondida, ganha "Pode/Não".
