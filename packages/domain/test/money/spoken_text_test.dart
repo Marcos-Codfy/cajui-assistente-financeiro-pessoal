@@ -32,4 +32,29 @@ void main() {
   test('BL-135 · emoji sai, e linha vazia não vira pausa a mais', () {
     expect(SpokenText.of('Pronto 🎉\n\nLancei.'), 'Pronto. Lancei.');
   });
+
+  test('auditoria · o hífen do marcador e do travessão não vira "menos"', () {
+    expect(
+      SpokenText.of(r'- R$ 120,00 no mercado'),
+      'cento e vinte reais no mercado.',
+    );
+    expect(
+      SpokenText.of(r'Mercado - R$ 120,00'),
+      'Mercado - cento e vinte reais.',
+    );
+  });
+
+  test('auditoria · valor sem separador de milhar é lido inteiro', () {
+    expect(
+      SpokenText.of(r'Gastou R$ 1500,00.'),
+      'Gastou mil e quinhentos reais.',
+    );
+  });
+
+  test('auditoria · percentual com zero depois da vírgula', () {
+    expect(
+      SpokenText.of('Juros de 7,05%'),
+      'Juros de sete vírgula zero cinco por cento.',
+    );
+  });
 }

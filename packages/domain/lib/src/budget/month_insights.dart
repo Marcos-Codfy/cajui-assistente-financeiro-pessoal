@@ -33,7 +33,9 @@ typedef WeekTotal = ({String label, Money cash});
 /// gastou, como se pagou e como o gasto andou semana a semana.
 ///
 /// Tudo sai do mesmo mês das telas (`MonthBudget`) e das linhas da
-/// planilha (`ExportRow`): quem monta o arquivo só arruma, não calcula.
+/// planilha (`ExportRow`), pelo que conta no mês: a compra parcelada entra
+/// parcela a parcela, nas dívidas, como nas telas. Quem monta o arquivo só
+/// arruma, não calcula.
 @immutable
 final class MonthInsights {
   const new _({
@@ -106,12 +108,12 @@ final class MonthInsights {
       byName[row.category] = (
         name: row.category,
         group: row.group,
-        cash: (before?.cash ?? Money.zero) + row.cash,
-        voucher: (before?.voucher ?? Money.zero) + row.voucher,
+        cash: (before?.cash ?? Money.zero) + row.countedCash,
+        voucher: (before?.voucher ?? Money.zero) + row.countedVoucher,
         share: null,
       );
     }
-    final total = rows.fold(Money.zero, (sum, row) => sum + row.cash);
+    final total = rows.fold(Money.zero, (sum, row) => sum + row.countedCash);
     final list = [
       for (final c in byName.values)
         if (c.cash.isPositive || c.voucher.isPositive)
@@ -145,14 +147,14 @@ final class MonthInsights {
 
   static List<PlaceTotal> _places(List<ExportRow> rows) {
     final byName = <String, PlaceTotal>{};
-    for (final row in rows.where((row) => !row.isReversal)) {
+    for (final row in rows.where((row) => !row.isReversal && _counts(row))) {
       final key = row.description.trim();
       final before = byName[key];
       byName[key] = (
         name: key,
         times: (before?.times ?? 0) + 1,
-        cash: (before?.cash ?? Money.zero) + row.cash,
-        voucher: (before?.voucher ?? Money.zero) + row.voucher,
+        cash: (before?.cash ?? Money.zero) + row.countedCash,
+        voucher: (before?.voucher ?? Money.zero) + row.countedVoucher,
       );
     }
     final list = byName.values.toList()
@@ -162,12 +164,12 @@ final class MonthInsights {
 
   static List<MethodTotal> _methods(List<ExportRow> rows) {
     final byName = <String, MethodTotal>{};
-    for (final row in rows) {
+    for (final row in rows.where(_counts)) {
       final before = byName[row.method];
       byName[row.method] = (
         name: row.method,
-        cash: (before?.cash ?? Money.zero) + row.cash,
-        voucher: (before?.voucher ?? Money.zero) + row.voucher,
+        cash: (before?.cash ?? Money.zero) + row.countedCash,
+        voucher: (before?.voucher ?? Money.zero) + row.countedVoucher,
       );
     }
     return byName.values.toList()
@@ -185,10 +187,15 @@ final class MonthInsights {
               '${_two(start)} a ${_two(start + 6 > last ? last : start + 6)}',
           cash: rows
               .where((row) => row.on.day >= start && row.on.day < start + 7)
-              .fold(Money.zero, (sum, row) => sum + row.cash),
+              .fold(Money.zero, (sum, row) => sum + row.countedCash),
         ),
     ];
   }
+
+  /// Se a linha tem algum valor que conta no mês: a compra parcelada não
+  /// tem, e não aparece como lugar nem como forma de pagamento.
+  static bool _counts(ExportRow row) =>
+      !row.countedCash.isZero || !row.countedVoucher.isZero;
 
   static String _two(int day) => '$day'.padLeft(2, '0');
 

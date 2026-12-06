@@ -8,9 +8,11 @@ import 'package:domain/src/money/money_words.dart';
 /// valor vira reais por extenso, o percentual vira "por cento", e a
 /// marcação some.
 abstract final class SpokenText {
-  /// "R$ 1.240,50", "R$45", "-R$ 8,90".
+  /// "R$ 1.240,50", "R$ 1500,00", "R$45", "-R$ 8,90". O sinal só conta
+  /// colado no "R$": o hífen do marcador de lista ("- R$ 120") e o do
+  /// travessão ("Mercado - R$ 120") não são "menos" (auditoria de 06/12).
   static final _money = RegExp(
-    r'(-\s?)?R\$\s?(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?',
+    r'(?<![\w-])(-)?R\$\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?',
   );
 
   /// "72%", "7,5%".
@@ -30,12 +32,11 @@ abstract final class SpokenText {
 
   /// [text] pronto para a voz.
   static String of(String text) {
-    var spoken = text.replaceAllMapped(_money, _moneyWords);
+    // O marcador sai antes do valor: o hífen dele não é sinal de menos.
+    var spoken = text.replaceAll(_bullet, '');
+    spoken = spoken.replaceAllMapped(_money, _moneyWords);
     spoken = spoken.replaceAllMapped(_percent, _percentWords);
-    spoken = spoken
-        .replaceAll(_bullet, '')
-        .replaceAll(_markup, '')
-        .replaceAll(_emoji, '');
+    spoken = spoken.replaceAll(_markup, '').replaceAll(_emoji, '');
     // Cada linha é uma frase: a voz faz a pausa no ponto.
     return spoken
         .split('\n')
@@ -57,6 +58,10 @@ abstract final class SpokenText {
     final whole = MoneyWords.number(int.parse(match.group(1)!));
     final part = match.group(2);
     if (part == null) return '$whole por cento';
-    return '$whole vírgula ${MoneyWords.number(int.parse(part))} por cento';
+    // "7,05%": o zero da frente conta, então os dígitos vão um a um.
+    final decimals = part.startsWith('0')
+        ? part.split('').map((d) => MoneyWords.number(int.parse(d))).join(' ')
+        : MoneyWords.number(int.parse(part));
+    return '$whole vírgula $decimals por cento';
   }
 }
