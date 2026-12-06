@@ -658,6 +658,8 @@ Pedido: sub-tela de conversa por voz com um orbe bonito e fluido "com pegada de 
 - [x] **Sons**: `voiceTurn()` = o pop do card do carrossel do saldo, no lugar do `open` e do `notice`.
 - [x] "Conversa contínua" removida de Ajustes e das preferências.
 - Achado no S22: pedir silêncio curto ao reconhecedor do Google fazia ele fechar a escuta em 0,7 s — removido. Halo cortado num quadrado — some antes da borda.
+- Mergeado como #31 (áudio) e #32 (tela, orbe, ouvido). APK `cajui-release-2026-12-06-1941` no S22 e em `Desktop\Relatorio Cajuipk`. Demo: release `demo-2026-11-29` com o APK novo (voz e conversa por voz), testada no S22 — primeiro som em 1,5 s (antes 4,4 s).
+- **Não validado:** conversa com fala de verdade (o som do PC não chega ao microfone do S22), volume e zumbido de ouvido, Poco.
 ## Feito
 
 | Data | Entrega | Referência |
