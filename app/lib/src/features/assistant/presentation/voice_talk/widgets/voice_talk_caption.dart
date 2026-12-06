@@ -36,7 +36,12 @@ class VoiceTalkCaption extends StatelessWidget {
           const SizedBox(height: CajuiSpacing.sm),
           _fade(
             state.answer,
-            _line(state.answer, answerLines, type.body, theme.colors.text.muted),
+            _line(
+              state.answer,
+              answerLines,
+              type.body,
+              theme.colors.text.muted,
+            ),
           ),
           const SizedBox(height: CajuiSpacing.sm),
           _fade(
