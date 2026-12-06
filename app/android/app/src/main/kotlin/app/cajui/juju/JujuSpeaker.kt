@@ -59,12 +59,13 @@ class JujuSpeaker(private val bundle: VoiceBundle) {
         var written = 0
         try {
             out.play()
-            engine.generateWithCallback(text, sid = DORA, speed = SPEED) { samples ->
-                if (turn.get() != mine) return@generateWithCallback 0
+            val sink = SampleSink { samples ->
+                if (turn.get() != mine) return@SampleSink false
                 out.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
                 written += samples.size
-                1
+                true
             }
+            engine.generateWithCallback(text, sid = DORA, speed = SPEED, callback = sink)
             drain(out, written, mine)
         } finally {
             if (playing === out) playing = null

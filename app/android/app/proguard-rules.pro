@@ -15,3 +15,11 @@
 # classes de configuração pelo nome, via JNI. Renomeadas pelo R8, a voz não
 # carrega — e só na versão de uso.
 -keep class com.k2fsa.sherpa.onnx.** { *; }
+
+# A fala sai frase a frase pelo `SampleSink`, que o sherpa-onnx chama de
+# volta pelo nome e pela assinatura exata: `invoke(float[]): Integer`. Com um
+# lambda do Kotlin, o R8 sumia com esse método e o app abortava ao falar, só
+# na versão de uso (visto no S22 em 06/12/2026).
+-keep class app.cajui.juju.SampleSink {
+    public java.lang.Integer invoke(float[]);
+}
