@@ -81,3 +81,24 @@ void _drawEyeLids(Path p) {
     ..cubicTo(8, 19, 4.5, 17, 2, 12)
     ..close();
 }
+
+/// Conversa por voz: cinco barras de onda sonora, a do meio mais alta.
+void drawVoiceWave(Path p) {
+  const heights = [4.0, 10.0, 16.0, 10.0, 4.0];
+  for (final (index, height) in heights.indexed) {
+    final x = 4.0 + index * 4;
+    p
+      ..moveTo(x, 12 - height / 2)
+      ..lineTo(x, 12 + height / 2);
+  }
+}
+
+/// Informação: o "i" num círculo.
+void drawInfo(Path p) {
+  p
+    ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 9))
+    ..moveTo(12, 11)
+    ..lineTo(12, 16.5)
+    ..moveTo(12, 7.6)
+    ..lineTo(12, 7.7);
+}

@@ -118,4 +118,12 @@ class SoundAndHapticFeedback implements CajuiFeedback {
     _sound(CajuiSound.card);
     _haptic(HapticFeedback.lightImpact);
   }
+
+  /// Igual ao carrossel: o pop do card e o pulso leve. A voz da Juju vem
+  /// logo depois, e um som maior por cima dela atrapalharia.
+  @override
+  void voiceTurn() {
+    _sound(CajuiSound.card);
+    _haptic(HapticFeedback.lightImpact);
+  }
 }
