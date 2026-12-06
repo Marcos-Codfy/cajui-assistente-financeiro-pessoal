@@ -4,6 +4,7 @@ import 'package:archive/archive.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_cell.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_parts.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_sheet.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_style.dart';
 import 'package:domain/domain.dart';
 
 /// Escreve as abas num arquivo `.xlsx`, que o Excel, o Google Planilhas e o
@@ -36,62 +37,101 @@ abstract final class XlsxWriter {
   static ArchiveFile _part(String path, String xml) =>
       ArchiveFile.string(path, xml);
 
-  /// O XML da aba [sheet].
+  /// O XML da aba [sheet], na ordem que o formato exige: vista, colunas,
+  /// dados, filtro, mesclagem e formatação condicional.
   static String worksheet(XlsxSheet sheet) {
     final out = StringBuffer()
       ..writeln(XlsxParts.declaration)
       ..write('<worksheet xmlns="${XlsxParts.mainNs}">')
-      ..write(_frozen(sheet.frozenRows))
-      ..write('<cols>');
-    for (final (i, width) in sheet.widths.indexed) {
-      out.write(
-        '<col min="${i + 1}" max="${i + 1}" width="$width" customWidth="1"/>',
-      );
-    }
-    out.write('</cols><sheetData>');
+      ..write(_view(sheet))
+      ..write(_columns(sheet.widths))
+      ..write('<sheetData>');
     for (final (i, row) in sheet.rows.indexed) {
-      out.write('<row r="${i + 1}">');
-      for (final (j, cell) in row.indexed) {
-        out.write(_cell('${column(j)}${i + 1}', cell));
-      }
-      out.write('</row>');
+      out.write(_row(i + 1, row, sheet.heights[i + 1]));
     }
-    return (out..write('</sheetData></worksheet>')).toString();
+    out.write('</sheetData>');
+    if (sheet.autoFilter case final range?) {
+      out.write('<autoFilter ref="$range"/>');
+    }
+    out
+      ..write(_merges(sheet.merges))
+      ..write(_bars(sheet.dataBars))
+      ..write('</worksheet>');
+    return out.toString();
   }
 
-  /// As primeiras [rows] linhas paradas ao rolar.
-  static String _frozen(int rows) => rows == 0
-      ? ''
-      : '<sheetViews><sheetView workbookViewId="0"><pane ySplit="$rows" '
-            'topLeftCell="A${rows + 1}" activePane="bottomLeft" '
-            'state="frozen"/></sheetView></sheetViews>';
+  static String _columns(List<double> widths) {
+    final cols = [
+      for (final (i, width) in widths.indexed)
+        '<col min="${i + 1}" max="${i + 1}" width="$width" customWidth="1"/>',
+    ];
+    return '<cols>${cols.join()}</cols>';
+  }
 
-  static String _cell(String ref, XlsxCell cell) => switch (cell) {
-    XlsxText(:final text, :final bold) => _text(ref, text, bold: bold),
-    XlsxMoney(:final amount, :final bold) => _number(
-      ref,
-      decimal(amount),
-      bold ? XlsxParts.boldMoneyStyle : XlsxParts.moneyStyle,
-    ),
-    XlsxDate(:final date) => _number(
-      ref,
-      '${serial(date)}',
-      XlsxParts.dateStyle,
-    ),
-    XlsxCount(:final value) => _number(ref, '$value', XlsxParts.countStyle),
-    XlsxPercent(:final percent) => _number(
-      ref,
-      '${percent / 100}',
-      XlsxParts.percentStyle,
-    ),
-    XlsxEmpty() => '',
+  static String _row(int number, List<XlsxCell> cells, double? height) {
+    final tall = height == null ? '' : ' ht="$height" customHeight="1"';
+    final out = StringBuffer('<row r="$number"$tall>');
+    for (final (j, cell) in cells.indexed) {
+      out.write(_cell('${column(j)}$number', cell));
+    }
+    return (out..write('</row>')).toString();
+  }
+
+  /// As primeiras linhas paradas ao rolar e as linhas de grade.
+  static String _view(XlsxSheet sheet) {
+    final rows = sheet.frozenRows;
+    final grid = sheet.gridLines ? '' : ' showGridLines="0"';
+    final pane = rows == 0
+        ? ''
+        : '<pane ySplit="$rows" topLeftCell="A${rows + 1}" '
+              'activePane="bottomLeft" state="frozen"/>';
+    return '<sheetViews><sheetView$grid workbookViewId="0">$pane'
+        '</sheetView></sheetViews>';
+  }
+
+  static String _merges(List<String> ranges) => ranges.isEmpty
+      ? ''
+      : '<mergeCells count="${ranges.length}">'
+            '${ranges.map((r) => '<mergeCell ref="$r"/>').join()}</mergeCells>';
+
+  /// Barras de proporção na cor da marca, de zero ao maior da faixa.
+  static String _bars(List<String> ranges) =>
+      [for (final (i, range) in ranges.indexed) _bar(range, i + 1)].join();
+
+  static String _bar(String range, int priority) => [
+    '<conditionalFormatting sqref="$range">',
+    '<cfRule type="dataBar" priority="$priority">',
+    '<dataBar><cfvo type="num" val="0"/><cfvo type="max"/>',
+    '<color rgb="FFE0A089"/></dataBar>',
+    '</cfRule></conditionalFormatting>',
+  ].join();
+
+  static String _cell(String ref, XlsxCell cell) {
+    final style = (cell.style ?? _defaultStyle(cell)).index;
+    return switch (cell) {
+      XlsxText(:final text) => _text(ref, text, style),
+      XlsxMoney(:final amount) => _number(ref, decimal(amount), style),
+      XlsxDate(:final date) => _number(ref, '${serial(date)}', style),
+      XlsxCount(:final value) => _number(ref, '$value', style),
+      XlsxPercent(:final percent) => _number(ref, '${percent / 100}', style),
+      XlsxEmpty() => cell.style == null ? '' : '<c r="$ref" s="$style"/>',
+    };
+  }
+
+  static XlsxStyle _defaultStyle(XlsxCell cell) => switch (cell) {
+    XlsxText(:final bold) => bold ? XlsxStyle.bold : XlsxStyle.text,
+    XlsxMoney(:final bold) => bold ? XlsxStyle.boldMoney : XlsxStyle.money,
+    XlsxDate() => XlsxStyle.date,
+    XlsxCount() => XlsxStyle.count,
+    XlsxPercent() => XlsxStyle.percent,
+    XlsxEmpty() => XlsxStyle.text,
   };
 
-  static String _text(String ref, String text, {required bool bold}) {
-    final style = bold ? ' s="${XlsxParts.boldStyle}"' : '';
+  static String _text(String ref, String text, int style) {
+    final styled = style == 0 ? '' : ' s="$style"';
     final inline =
         '<is><t xml:space="preserve">${XlsxParts.escape(text)}</t></is>';
-    return '<c r="$ref" t="inlineStr"$style>$inline</c>';
+    return '<c r="$ref" t="inlineStr"$styled>$inline</c>';
   }
 
   static String _number(String ref, String value, int style) =>

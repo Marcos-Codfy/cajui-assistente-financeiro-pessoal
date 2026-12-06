@@ -1,5 +1,6 @@
 import 'package:cajui/src/features/export/infrastructure/month_workbook.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_cell.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_style.dart';
 import 'package:cajui/src/features/ledger/application/default_catalog.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -101,8 +102,54 @@ void main() {
     );
 
     final summary = MonthWorkbook.of(export).first.rows;
+    final spent = summary.firstWhere(
+      (row) => switch (row.first) {
+        XlsxText(text: 'Da renda, já está gasto') => true,
+        _ => false,
+      },
+    );
 
-    expect(summary.last.first, isA<XlsxText>());
-    expect(summary.last.last, isA<XlsxPercent>());
+    expect(spent.last, isA<XlsxPercent>());
+  });
+
+  test('o Resumo explica o mês: seções na ordem, com barra de proporção '
+      'no ranking e na semana a semana', () {
+    final sheet = MonthWorkbook.of(
+      _export([
+        _entry('mercado', 3, [_line('pix', PaymentMethodKind.pix, 5600)]),
+        _entry('padaria', 12, [_line('pix', PaymentMethodKind.pix, 5000)]),
+      ]),
+    ).first;
+    final sections = [
+      for (final row in sheet.rows)
+        if (row.first case XlsxText(:final text, style: XlsxStyle.section))
+          text,
+    ];
+
+    expect(sections, [
+      'O mês em números',
+      'Para onde foi o dinheiro',
+      'Contas fixas e assinaturas',
+      'Onde mais gastou',
+      'Como pagou',
+      'Semana a semana',
+      'A conta do mês',
+    ]);
+    expect(sheet.gridLines, isFalse);
+    expect(sheet.dataBars, hasLength(3), reason: 'ranking, lugares, semanas');
+    expect(sheet.merges.first, 'A1:D1', reason: 'o título ocupa a largura');
+  });
+
+  test('os Lançamentos têm filtro em todas as colunas e linhas listradas', () {
+    final sheet = MonthWorkbook.of(
+      _export([
+        _entry('a', 3, [_line('pix', PaymentMethodKind.pix, 100)]),
+        _entry('b', 4, [_line('pix', PaymentMethodKind.pix, 200)]),
+      ]),
+    ).last;
+
+    expect(sheet.autoFilter, 'A1:H3');
+    expect(sheet.rows[1][1].style, XlsxStyle.text);
+    expect(sheet.rows[2][1].style, XlsxStyle.zebraText);
   });
 }

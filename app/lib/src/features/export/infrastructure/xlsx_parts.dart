@@ -5,27 +5,6 @@
 /// biblioteca de planilha, custa cem linhas e dá controle do que importa: o
 /// formato de real, a data brasileira e o negrito dos títulos.
 abstract final class XlsxParts {
-  /// Texto comum.
-  static const textStyle = 0;
-
-  /// Texto em negrito.
-  static const boldStyle = 1;
-
-  /// Dinheiro: "R$ 1.234,56".
-  static const moneyStyle = 2;
-
-  /// Dinheiro em negrito, para os totais.
-  static const boldMoneyStyle = 3;
-
-  /// Data: "03/10/2026".
-  static const dateStyle = 4;
-
-  /// Número inteiro.
-  static const countStyle = 5;
-
-  /// Percentual: "72%".
-  static const percentStyle = 6;
-
   /// A primeira linha de todo XML do arquivo.
   static const declaration =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -85,10 +64,12 @@ ${links.join('\n')}
 </Relationships>''';
   }
 
-  /// Os estilos. A ordem de `cellXfs` é a das constantes acima: o formato
-  /// 164 é o real, com o sinal antes do "R$"; o 165, a data brasileira. O
-  /// estilo "Normal" no fim é o que todo leitor espera achar; sem ele, há
-  /// leitor que avisa e aplica um padrão próprio.
+  /// Os estilos. A ordem de `cellXfs` é a do enum `XlsxStyle`: o formato
+  /// 164 é o real, com o sinal antes do "R$"; o 165, a data brasileira. As
+  /// cores são as da marca: terracota nos títulos, areia nos cabeçalhos,
+  /// verde na sobra e barro na falta. O estilo "Normal" no fim é o que todo
+  /// leitor espera achar; sem ele, há leitor que avisa e aplica um padrão
+  /// próprio.
   static const String styles =
       '''
 $declaration
@@ -97,17 +78,31 @@ $declaration
 <numFmt numFmtId="164" formatCode="&quot;R\$&quot;\\ #,##0.00;\\-&quot;R\$&quot;\\ #,##0.00"/>
 <numFmt numFmtId="165" formatCode="dd/mm/yyyy"/>
 </numFmts>
-<fonts count="2">
+<fonts count="9">
 <font><sz val="11"/><name val="Calibri"/></font>
 <font><b/><sz val="11"/><name val="Calibri"/></font>
+<font><b/><sz val="20"/><color rgb="FFB5401F"/><name val="Calibri"/></font>
+<font><sz val="10"/><color rgb="FF6B625C"/><name val="Calibri"/></font>
+<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="16"/><color rgb="FF2B2522"/><name val="Calibri"/></font>
+<font><b/><sz val="16"/><color rgb="FF2E6B57"/><name val="Calibri"/></font>
+<font><b/><sz val="16"/><color rgb="FFB5401F"/><name val="Calibri"/></font>
+<font><i/><sz val="10"/><color rgb="FF6B625C"/><name val="Calibri"/></font>
 </fonts>
-<fills count="2">
+<fills count="5">
 <fill><patternFill patternType="none"/></fill>
 <fill><patternFill patternType="gray125"/></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFB5401F"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF4ECE1"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFBF7F2"/><bgColor indexed="64"/></patternFill></fill>
 </fills>
-<borders count="1"><border/></borders>
+<borders count="3">
+<border><left/><right/><top/><bottom/><diagonal/></border>
+<border><left/><right/><top/><bottom style="thin"><color rgb="FFD9CBBB"/></bottom><diagonal/></border>
+<border><left/><right/><top style="thin"><color rgb="FF2B2522"/></top><bottom/><diagonal/></border>
+</borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
-<cellXfs count="7">
+<cellXfs count="23">
 <xf/>
 <xf fontId="1" applyFont="1"/>
 <xf numFmtId="164" applyNumberFormat="1"/>
@@ -115,9 +110,28 @@ $declaration
 <xf numFmtId="165" applyNumberFormat="1"/>
 <xf numFmtId="1" applyNumberFormat="1"/>
 <xf numFmtId="9" applyNumberFormat="1"/>
+<xf fontId="2" applyFont="1"/>
+<xf fontId="3" applyFont="1"/>
+<xf fontId="4" fillId="2" applyFont="1" applyFill="1"><alignment vertical="center"/></xf>
+<xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf fontId="3" applyFont="1"><alignment vertical="center"/></xf>
+<xf numFmtId="164" fontId="5" applyNumberFormat="1" applyFont="1"/>
+<xf numFmtId="9" fontId="5" applyNumberFormat="1" applyFont="1"/>
+<xf fillId="4" applyFill="1"/>
+<xf numFmtId="164" fillId="4" applyNumberFormat="1" applyFill="1"/>
+<xf numFmtId="165" fillId="4" applyNumberFormat="1" applyFill="1"/>
+<xf numFmtId="164" fontId="6" applyNumberFormat="1" applyFont="1"/>
+<xf numFmtId="164" fontId="7" applyNumberFormat="1" applyFont="1"/>
+<xf fontId="1" borderId="2" applyFont="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="1" borderId="2" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="9" fontId="1" borderId="2" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf fontId="8" applyFont="1"><alignment wrapText="1" vertical="top"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>''';
+
+  /// Quantos estilos `styles` define: o teste confere com `XlsxStyle`.
+  static const styleCount = 23;
 
   /// O espaço de nomes das planilhas.
   static const String mainNs = _mainNs;

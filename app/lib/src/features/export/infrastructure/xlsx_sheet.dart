@@ -12,6 +12,11 @@ final class XlsxSheet {
     required this.widths,
     required this.rows,
     this.frozenRows = 0,
+    this.merges = const [],
+    this.autoFilter,
+    this.dataBars = const [],
+    this.heights = const {},
+    this.gridLines = true,
   });
 
   /// O nome que aparece na aba. O Excel aceita até 31 caracteres.
@@ -25,4 +30,20 @@ final class XlsxSheet {
 
   /// Quantas linhas do alto ficam paradas.
   final int frozenRows;
+
+  /// As faixas de células mescladas: "A1:D1".
+  final List<String> merges;
+
+  /// A faixa com o filtro do cabeçalho: "A1:H40".
+  final String? autoFilter;
+
+  /// As faixas com barra de proporção dentro da célula: "C6:C14". É o
+  /// gráfico que toda planilha abre — Excel, Google Planilhas e LibreOffice.
+  final List<String> dataBars;
+
+  /// A altura de algumas linhas, em pontos, pelo número da linha (de 1).
+  final Map<int, double> heights;
+
+  /// Se mostra as linhas de grade. O resumo fica sem elas: parece relatório.
+  final bool gridLines;
 }
