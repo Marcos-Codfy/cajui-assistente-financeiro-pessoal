@@ -1,16 +1,14 @@
 package app.cajui.juju
 
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import java.util.concurrent.Executors
-import kotlin.math.tanh
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -37,7 +35,7 @@ class JujuSpeaker(
     private val release = Runnable { worker.execute(::unload) }
 
     @Volatile
-    private var playing: AudioTrack? = null
+    private var playing: VoicePlayback? = null
     private var tts: OfflineTts? = null
 
     /** Fala [text] na velocidade [speed]; a fala anterior, se ainda soava, para. */
@@ -74,26 +72,33 @@ class JujuSpeaker(
     }
 
     private fun play(text: String, mine: Int, speed: Float) {
+        val asked = SystemClock.elapsedRealtime()
         val engine = tts ?: load().also { tts = it }
         if (turn.get() != mine) return scheduleRelease()
-        val out = newTrack(engine.sampleRate())
-        playing = out
-        var written = 0
+        val playback = VoicePlayback(engine.sampleRate()) { turn.get() == mine }
+        playing = playback
         main.post { onSpeaking(true) }
         try {
-            out.play()
+            playback.start()
+            var first = true
             val sink = SampleSink { samples ->
                 if (turn.get() != mine) return@SampleSink false
-                louder(samples)
-                out.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
-                written += samples.size
+                if (first) {
+                    first = false
+                    Log.i(TAG, "primeiro som em ${SystemClock.elapsedRealtime() - asked} ms")
+                }
+                playback.offer(samples)
                 true
             }
-            engine.generateWithCallback(text, sid = DORA, speed = speed, callback = sink)
-            drain(out, written, mine)
+            for (piece in SpokenPieces.of(text)) {
+                if (turn.get() != mine) break
+                engine.generateWithCallback(piece, sid = DORA, speed = speed, callback = sink)
+            }
+            playback.finish()
+            playback.awaitEnd()
         } finally {
-            if (playing === out) playing = null
-            runCatching { out.release() }
+            if (playing === playback) playing = null
+            playback.release()
             if (turn.get() == mine) {
                 scheduleRelease()
                 // Terminou ou foi cortada por um "parar": a tela tira o
@@ -103,34 +108,9 @@ class JujuSpeaker(
         }
     }
 
-    /**
-     * Espera tocar o que já foi escrito — [written] amostras — antes de
-     * soltar a faixa, sem prender a linha para sempre nem segurar uma fala
-     * que já perdeu a vez.
-     */
-    private fun drain(out: AudioTrack, written: Int, mine: Int) {
-        var waited = 0L
-        while (turn.get() == mine && waited < MAX_DRAIN_MS &&
-            out.playbackHeadPosition < written
-        ) {
-            Thread.sleep(DRAIN_STEP_MS)
-            waited += DRAIN_STEP_MS
-        }
-    }
-
-    /**
-     * Sobe o volume com um limitador suave (tangente hiperbólica): a fala
-     * baixa ganha cerca de [DRIVE] vezes, e o pico encosta no máximo sem
-     * estourar. Antes o ganho era calculado frase a frase, e uma frase saía
-     * mais alta que a outra (06/12/2026).
-     */
-    private fun louder(samples: FloatArray) {
-        for (i in samples.indices) samples[i] = tanh(samples[i] * DRIVE)
-    }
-
     /** Corta a fala que está tocando; quem a criou solta a faixa. */
     private fun silence() {
-        runCatching { playing?.pause() }
+        playing?.pause()
     }
 
     private fun load(): OfflineTts {
@@ -150,26 +130,6 @@ class JujuSpeaker(
         tts = null
     }
 
-    private fun newTrack(rate: Int): AudioTrack {
-        val format = AudioFormat.Builder()
-            .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
-            .setSampleRate(rate)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .build()
-        val attributes = AudioAttributes.Builder()
-            // Mídia, e não assistente: no S22 o canal de assistente tem
-            // volume próprio, e o botão de volume não chegava nele (06/12).
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
-        val buffer = AudioTrack.getMinBufferSize(
-            rate,
-            AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_FLOAT,
-        )
-        return AudioTrack(attributes, format, buffer * 4, AudioTrack.MODE_STREAM, 0)
-    }
-
     /** Solta o modelo um minuto depois; uma fala nova cancela. */
     private fun scheduleRelease() {
         main.removeCallbacks(release)
@@ -183,8 +143,6 @@ class JujuSpeaker(
         const val THREADS = 4
         /** Quanto o modelo fica carregado sem falar, com o app na frente. */
         const val IDLE_MS = 5 * 60_000L
-        const val MAX_DRAIN_MS = 5_000L
-        const val DRIVE = 2.6f
-        const val DRAIN_STEP_MS = 50L
+        const val TAG = "JujuVoz"
     }
 }
