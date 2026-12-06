@@ -34,27 +34,25 @@ class VoiceTalkCaption extends StatelessWidget {
             _line(state.spoken, 3, type.title, theme.colors.text.primary),
           ),
           const SizedBox(height: CajuiSpacing.sm),
-          _fade(
-            state.answer,
-            _line(
-              state.answer,
-              answerLines,
-              type.body,
-              theme.colors.text.muted,
-            ),
-          ),
+          _fade(state.answer, _answer(theme)),
           const SizedBox(height: CajuiSpacing.sm),
-          _fade(
-            state.hint,
-            Text(
-              state.hint,
-              style: type.caption.copyWith(color: theme.colors.text.muted),
-            ),
-          ),
+          _fade(state.hint, _hint(theme)),
         ],
       ),
     );
   }
+
+  Widget _answer(CajuiThemeData theme) => _line(
+    state.answer,
+    answerLines,
+    theme.typography.body,
+    theme.colors.text.muted,
+  );
+
+  Widget _hint(CajuiThemeData theme) => Text(
+    state.hint,
+    style: theme.typography.caption.copyWith(color: theme.colors.text.muted),
+  );
 
   /// Enquanto a pessoa fala, o texto cresce palavra a palavra no mesmo
   /// lugar; fora disso, cada frase nova entra num esmaecer.
