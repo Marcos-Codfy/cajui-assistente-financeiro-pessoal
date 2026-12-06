@@ -1,4 +1,5 @@
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_voice_row.dart';
 import 'package:cajui/src/features/home_widget/presentation/home_widget_row.dart';
 import 'package:cajui/src/features/notifications/presentation/bank_notifications_row.dart';
 import 'package:cajui/src/features/reminders/presentation/due_reminders_row.dart';
@@ -48,6 +49,7 @@ class SettingsPage extends ConsumerWidget {
     ),
     _access(context, ref, state),
     const BankNotificationsRow(),
+    const JujuVoiceRow(),
     // Na web a linha sai, mas o lugar fica: a entrada encenada conta os
     // blocos pela posição.
     if (state.isPhone)

@@ -6,8 +6,10 @@ import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/settings/no_preferences_store.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/assistant/infrastructure/http_assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/infrastructure/native_juju_voice.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_speech_input.dart';
 import 'package:cajui/src/features/assistant/infrastructure/no_speech_input.dart';
 import 'package:cajui/src/features/auth/application/code_exchange.dart';
@@ -160,6 +162,8 @@ abstract final class Composition {
       notificationAccessProvider.overrideWithValue(channel),
       launchRequestsProvider.overrideWithValue(channel),
       noticeHealthProvider.overrideWithValue(channel),
+      // A Juju fala as respostas, com a voz no aparelho (BL-135).
+      jujuVoiceProvider.overrideWithValue(const NativeJujuVoice()),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
       // A saída do E-STORAGE-01: a tela de armazenamento do Android.
       storageSettingsProvider.overrideWithValue(const NativeStorageSettings()),

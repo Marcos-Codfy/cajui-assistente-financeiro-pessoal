@@ -1,0 +1,57 @@
+import 'package:cajui/src/features/assistant/application/juju_voice.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
+import 'package:flutter/services.dart';
+
+/// A voz da Juju no Android, pelo canal `app.cajui/juju-voice` (BL-135).
+final class NativeJujuVoice implements JujuVoice {
+  /// Cria a porta. O canal entra por parâmetro para o teste simular o lado
+  /// nativo.
+  const new({this._channel = const MethodChannel('app.cajui/juju-voice')});
+
+  final MethodChannel _channel;
+
+  @override
+  Future<JujuVoiceStatus> status() async {
+    final raw = await _ask<Map<Object?, Object?>>('status');
+    if (raw == null) return JujuVoiceStatus.unsupported;
+    final progress = raw['progress'];
+    final megabytes = raw['megabytes'];
+    return JujuVoiceStatus(
+      state: _state(raw['state']),
+      progress: progress is int ? progress : 0,
+      megabytes: megabytes is int ? megabytes : 0,
+    );
+  }
+
+  static JujuVoiceState _state(Object? raw) => switch (raw) {
+    'ready' => JujuVoiceState.ready,
+    'downloading' => JujuVoiceState.downloading,
+    'failed' => JujuVoiceState.failed,
+    'absent' => JujuVoiceState.absent,
+    _ => JujuVoiceState.unsupported,
+  };
+
+  @override
+  Future<void> install() => _ask<void>('install');
+
+  @override
+  Future<void> remove() => _ask<void>('remove');
+
+  @override
+  Future<void> speak(String text) => _ask<void>('speak', {'text': text});
+
+  @override
+  Future<void> stop() => _ask<void>('stop');
+
+  /// Voz que falha vira silêncio: a resposta continua na tela.
+  Future<T?> _ask<T>(String method, [Object? arguments]) async {
+    try {
+      return await _channel.invokeMethod<T>(method, arguments);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+}
