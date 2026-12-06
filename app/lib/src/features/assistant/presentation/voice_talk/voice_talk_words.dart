@@ -1,0 +1,55 @@
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
+import 'package:design_system/design_system.dart';
+
+/// O que a tela de conversa por voz diz de cada estado: o nome do estado,
+/// a dica do que fazer e o jeito do orbe.
+extension VoiceTalkWords on VoiceTalkState {
+  /// O estado em uma palavra, ao lado dos pontos que respiram.
+  String get label => switch (this) {
+    VoiceTalkStarting() => 'Abrindo',
+    VoiceTalkListening() => 'Ouvindo',
+    VoiceTalkThinking() => 'Pensando',
+    VoiceTalkSpeaking() => 'Falando',
+    VoiceTalkPaused() || VoiceTalkDenied() || VoiceTalkEnded() => 'Pausada',
+  };
+
+  /// A dica embaixo da legenda.
+  String get hint => switch (this) {
+    VoiceTalkListening() => 'Pode falar',
+    VoiceTalkThinking() => 'Um instante',
+    VoiceTalkSpeaking() => 'Toque no orbe para interromper',
+    VoiceTalkPaused() => 'Toque no orbe para continuar',
+    _ => '',
+  };
+
+  /// O jeito do orbe.
+  CajuiVoiceMood get mood => switch (this) {
+    VoiceTalkListening() => CajuiVoiceMood.listening,
+    VoiceTalkThinking() => CajuiVoiceMood.thinking,
+    VoiceTalkSpeaking() => CajuiVoiceMood.speaking,
+    _ => CajuiVoiceMood.idle,
+  };
+
+  /// O volume que o orbe acompanha: a voz de quem fala, só ouvindo. A voz
+  /// dela o orbe imita sozinho.
+  double get level => switch (this) {
+    VoiceTalkListening(:final level) => level,
+    _ => 0,
+  };
+
+  /// O que a legenda mostra em letra grande: o que está sendo ouvido, ou a
+  /// última pergunta.
+  String get spoken => switch (this) {
+    VoiceTalkListening(:final heard) when heard.isNotEmpty => heard,
+    VoiceTalkListening() => '',
+    _ => question ?? '',
+  };
+
+  /// O que vai embaixo, menor: o problema, ou a resposta sem a marcação de
+  /// negrito.
+  String get answer => switch (this) {
+    VoiceTalkPaused(:final problem?) => problem,
+    VoiceTalkListening(:final heard) when heard.isNotEmpty => '',
+    _ => (reply ?? '').replaceAll('*', ''),
+  };
+}

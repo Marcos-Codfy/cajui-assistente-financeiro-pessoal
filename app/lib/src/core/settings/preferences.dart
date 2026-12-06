@@ -23,7 +23,6 @@ final class Preferences {
     this.setupDismissed = false,
     this.jujuSpeaks = false,
     this.jujuFaster = false,
-    this.jujuHandsFree = false,
   });
 
   /// Lê o que foi gravado. Campo que falta volta ao padrão: um registro
@@ -37,7 +36,6 @@ final class Preferences {
     setupDismissed: json['setupDismissed'] as bool? ?? false,
     jujuSpeaks: json['jujuSpeaks'] as bool? ?? false,
     jujuFaster: json['jujuFaster'] as bool? ?? false,
-    jujuHandsFree: json['jujuHandsFree'] as bool? ?? false,
   );
 
   /// Se os sons tocam.
@@ -68,10 +66,6 @@ final class Preferences {
   /// Se a voz da Juju fala um pouco mais rápido.
   final bool jujuFaster;
 
-  /// Se, na conversa por voz, o microfone abre sozinho depois de a Juju
-  /// falar: pergunta e resposta sem tocar na tela.
-  final bool jujuHandsFree;
-
   /// As mesmas preferências com as partes dadas trocadas.
   Preferences copyWith({
     bool? soundEnabled,
@@ -82,7 +76,6 @@ final class Preferences {
     bool? setupDismissed,
     bool? jujuSpeaks,
     bool? jujuFaster,
-    bool? jujuHandsFree,
   }) => Preferences(
     soundEnabled: soundEnabled ?? this.soundEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -92,7 +85,6 @@ final class Preferences {
     setupDismissed: setupDismissed ?? this.setupDismissed,
     jujuSpeaks: jujuSpeaks ?? this.jujuSpeaks,
     jujuFaster: jujuFaster ?? this.jujuFaster,
-    jujuHandsFree: jujuHandsFree ?? this.jujuHandsFree,
   );
 
   /// O que gravar.
@@ -105,7 +97,6 @@ final class Preferences {
     'setupDismissed': setupDismissed,
     'jujuSpeaks': jujuSpeaks,
     'jujuFaster': jujuFaster,
-    'jujuHandsFree': jujuHandsFree,
   };
 
   @override
@@ -118,8 +109,7 @@ final class Preferences {
       other.remindDueBills == remindDueBills &&
       other.setupDismissed == setupDismissed &&
       other.jujuSpeaks == jujuSpeaks &&
-      other.jujuFaster == jujuFaster &&
-      other.jujuHandsFree == jujuHandsFree;
+      other.jujuFaster == jujuFaster;
 
   @override
   int get hashCode => Object.hash(
@@ -131,6 +121,5 @@ final class Preferences {
     setupDismissed,
     jujuSpeaks,
     jujuFaster,
-    jujuHandsFree,
   );
 }

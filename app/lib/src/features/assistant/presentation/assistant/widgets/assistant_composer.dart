@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
+import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
@@ -18,6 +19,7 @@ class AssistantComposer extends ConsumerStatefulWidget {
     this.onSpoken,
     this.enabled = true,
     this.onFocused,
+    this.onTalk,
     super.key,
   });
 
@@ -35,6 +37,10 @@ class AssistantComposer extends ConsumerStatefulWidget {
   /// conversa encolhe. Quem está escrevendo quer ver o fim dela.
   final VoidCallback? onFocused;
 
+  /// Abre a conversa por voz. O botão só aparece com a voz da Juju no
+  /// aparelho e um reconhecedor para ouvir (06/12/2026).
+  final VoidCallback? onTalk;
+
   /// O teto da pergunta, o mesmo do servidor (RN-952).
   static const maxLength = 1000;
 
@@ -46,6 +52,7 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   bool _canDictate = false;
+  bool _canTalk = false;
   bool _listening = false;
 
   @override
@@ -57,7 +64,13 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
 
   Future<void> _askIfCanDictate() async {
     final can = await ref.read(speechInputProvider).isAvailable();
-    if (mounted) setState(() => _canDictate = can);
+    final talk = await ref.read(voiceListenerProvider).isAvailable();
+    if (mounted) {
+      setState(() {
+        _canDictate = can;
+        _canTalk = talk;
+      });
+    }
   }
 
   /// Ouve e **manda**: "segurar o microfone, dizer e pronto", como o dono
@@ -67,7 +80,7 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   /// da frase ouvida para o lançamento feito.
   Future<void> _dictate() async {
     if (_listening || !widget.enabled) return;
-    CajuiFeedbackScope.of(context).open();
+    CajuiFeedbackScope.of(context).voiceTurn();
     setState(() => _listening = true);
     final heard = (await ref.read(speechInputProvider).listen())?.trim();
     if (!mounted) return;
@@ -108,11 +121,6 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
 
   @override
   Widget build(BuildContext context) {
-    // Conversa contínua: a Juju terminou de responder uma pergunta falada,
-    // e o microfone abre de novo, sem tocar na tela (BL-135).
-    ref.listen(jujuTalkProvider.select((talk) => talk.listenAgain), (_, _) {
-      if (_canDictate) unawaited(_dictate());
-    });
     final canSend = widget.enabled && _text.text.trim().isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -144,6 +152,10 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(child: _field()),
+        if (_showTalk) ...[
+          const SizedBox(width: CajuiSpacing.sm),
+          _talkButton(),
+        ],
         if (_canDictate) ...[
           const SizedBox(width: CajuiSpacing.sm),
           CajuiIconButton(
@@ -162,6 +174,15 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
       ],
     );
   }
+
+  Widget _talkButton() => CajuiIconButton(
+    icon: CajuiIconData.voiceWave,
+    semanticLabel: 'Conversar por voz',
+    onPressed: widget.enabled ? widget.onTalk : null,
+  );
+
+  bool get _showTalk =>
+      widget.onTalk != null && _canTalk && ref.watch(jujuTalkProvider).ready;
 
   Widget _field() => CajuiTextField(
     label: 'Sua pergunta',

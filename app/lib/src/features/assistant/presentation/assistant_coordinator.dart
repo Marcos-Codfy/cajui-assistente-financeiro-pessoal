@@ -1,0 +1,23 @@
+import 'package:cajui/src/core/navigation/navigation_providers.dart';
+import 'package:cajui/src/core/navigation/scene_navigator.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_page.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Para onde levam as telas da Juju (ADR-031).
+final class AssistantCoordinator {
+  /// Cria o coordinator sobre o navegador de cenas.
+  const new(this._navigator);
+
+  final SceneNavigator _navigator;
+
+  /// A conversa por voz, em tela cheia (06/12/2026).
+  Future<void> openVoiceTalk() => _navigator.push<void>(const VoiceTalkPage());
+
+  /// Fecha a tela atual.
+  void close() => _navigator.pop();
+}
+
+/// O coordinator da Juju.
+final assistantCoordinatorProvider = Provider<AssistantCoordinator>(
+  (ref) => AssistantCoordinator(ref.watch(sceneNavigatorProvider)),
+);

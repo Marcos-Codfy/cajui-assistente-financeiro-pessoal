@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A conversa falada com a Juju (BL-135 e a rodada de UX de 06/12/2026):
 /// quem pergunta falando ouve a resposta; o alto-falante fala ou cala; a
-/// conversa contínua reabre o microfone; a voz pode ser mais rápida.
+/// voz pode ser mais rápida.
 void main() {
   late _FakeVoice voice;
   late _MemoryPreferences preferences;
@@ -99,31 +99,6 @@ void main() {
     },
   );
 
-  test('conversa contínua: ao terminar a resposta de uma pergunta falada, '
-      'o microfone reabre uma vez', () async {
-    voice.state = JujuVoiceState.ready;
-    prefs().setHandsFree(enabled: true);
-
-    await talk().answered(0, const AssistantAnswered('Oi.'), byVoice: true);
-    voice.finish();
-    await pumpEventQueue();
-
-    expect(container.read(jujuTalkProvider).listenAgain, 1);
-    expect(container.read(jujuTalkProvider).speaking, isNull);
-  });
-
-  test('calada no meio, a conversa contínua não reabre o microfone', () async {
-    voice.state = JujuVoiceState.ready;
-    prefs().setHandsFree(enabled: true);
-
-    await talk().answered(0, const AssistantAnswered('Oi.'), byVoice: true);
-    await talk().stop();
-    voice.finish();
-    await pumpEventQueue();
-
-    expect(container.read(jujuTalkProvider).listenAgain, 0);
-  });
-
   test('pré-carrega: quando a voz fica pronta, o modelo já carrega, e de '
       'novo quando o app volta', () async {
     voice.state = JujuVoiceState.ready;
@@ -151,7 +126,6 @@ void main() {
       'guardadas', () async {
     prefs()
       ..setAlways(enabled: true)
-      ..setHandsFree(enabled: true)
       ..setFaster(enabled: true)
       ..setAlways(enabled: false);
     await pumpEventQueue();
@@ -159,7 +133,6 @@ void main() {
     expect(voice.stops, 1);
     final saved = Preferences.fromJson(preferences.current.toJson());
     expect(saved.jujuSpeaks, isFalse);
-    expect(saved.jujuHandsFree, isTrue);
     expect(saved.jujuFaster, isTrue);
   });
 
@@ -194,9 +167,6 @@ final class _FakeVoice implements JujuVoice {
   int stops = 0;
   int warms = 0;
   final _events = StreamController<bool>.broadcast();
-
-  /// A fala acabou, como o lado nativo avisa.
-  void finish() => _events.add(false);
 
   @override
   Future<JujuVoiceStatus> status() async =>
