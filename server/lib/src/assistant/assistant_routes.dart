@@ -4,6 +4,7 @@ import 'package:persistence/persistence.dart';
 import 'package:server/src/assistant/assistant_context.dart';
 import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_service.dart';
+import 'package:server/src/assistant/assistant_stream.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/payment_choice.dart';
 import 'package:server/src/assistant/server_finances.dart';
@@ -133,27 +134,32 @@ final class AssistantRoutes {
         if (assistant == null) return Responses.error(request, ErrorCode.ai01);
         final session = Authenticate.sessionOf(request);
         final readOnly = session.scope == SessionScope.webReadOnly;
-        final outcome = await assistant.ask(
-          sessionId: session.deviceId,
-          message: question.message,
-          context: _contextWith(question.month),
-          catalog: {
-            ..._catalog,
-            if (readOnly) 'acesso': _consultOnly,
-            if (question.voice) 'modo': _voiceMode,
-          },
-          tools: _tools(readOnly: readOnly),
-          householdNames: HouseholdFacts.namesIn(state),
-        );
-        return _reply(request, outcome);
+        Future<AssistantOutcome> run([void Function(String)? onPiece]) =>
+            assistant.ask(
+              sessionId: session.deviceId,
+              message: question.message,
+              context: _contextWith(question.month),
+              catalog: {
+                ..._catalog,
+                if (readOnly) 'acesso': _consultOnly,
+                if (question.voice) 'modo': _voiceMode,
+              },
+              tools: _tools(readOnly: readOnly),
+              householdNames: HouseholdFacts.namesIn(state),
+              onPiece: onPiece,
+            );
+        if (question.stream) return AssistantStream.respond(request, run);
+        return _reply(request, await run());
       });
 
-  /// A pergunta, os números do mês que a tela mostra, já conferidos, e se
-  /// ela veio da conversa por voz.
-  static ({String message, MonthFigures? month, bool voice}) _questionOf(
-    Object? raw,
-  ) {
-    final body = JsonReader(raw, allowed: const {'message', 'month', 'voice'});
+  /// A pergunta, os números do mês que a tela mostra, já conferidos, se
+  /// ela veio da conversa por voz e se a resposta vai aos pedaços (BL-138).
+  static ({String message, MonthFigures? month, bool voice, bool stream})
+  _questionOf(Object? raw) {
+    final body = JsonReader(
+      raw,
+      allowed: const {'message', 'month', 'voice', 'stream'},
+    );
     return (
       message: body.string(
         'message',
@@ -161,6 +167,7 @@ final class AssistantRoutes {
       ),
       month: MonthFigures.fromJson(raw is Map ? raw['month'] : null),
       voice: body.boolean('voice', orElse: false),
+      stream: body.boolean('stream', orElse: false),
     );
   }
 

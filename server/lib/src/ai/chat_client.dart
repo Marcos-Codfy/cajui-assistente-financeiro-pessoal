@@ -43,4 +43,23 @@ abstract class ChatClient {
     ].join('\n');
     return complete(system: system, user: talk, maxTokens: maxTokens);
   }
+
+  /// Como [converse], mas o texto sai em [onText] enquanto o modelo escreve
+  /// (BL-138): a Juju começa a falar antes de a resposta acabar. Quem não
+  /// sabe mandar aos pedaços entrega o texto inteiro de uma vez, no fim; os
+  /// pedidos de ferramenta nunca passam por [onText].
+  Future<ChatReply> converseStreaming({
+    required List<ChatMessage> messages,
+    required int maxTokens,
+    required void Function(String text) onText,
+    List<ChatTool> tools = const [],
+  }) async {
+    final reply = await converse(
+      messages: messages,
+      maxTokens: maxTokens,
+      tools: tools,
+    );
+    if (reply.content.isNotEmpty) onText(reply.content);
+    return reply;
+  }
 }
