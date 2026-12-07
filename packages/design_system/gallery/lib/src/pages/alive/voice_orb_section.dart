@@ -4,8 +4,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/shell/gallery_section.dart';
 
-/// O orbe da conversa por voz, nos quatro estados, com uma voz de mentira
-/// para ver a borda e as ondas reagirem.
+/// O orbe da conversa por voz nos cinco desenhos e nos quatro estados, com
+/// uma voz de mentira para ver cada um reagir.
 class VoiceOrbSection extends StatefulWidget {
   /// Cria a seção.
   const new({super.key});
@@ -17,6 +17,7 @@ class VoiceOrbSection extends StatefulWidget {
 class _VoiceOrbSectionState extends State<VoiceOrbSection>
     with SingleTickerProviderStateMixin {
   CajuiVoiceMood _mood = CajuiVoiceMood.listening;
+  CajuiVoiceOrbStyle _style = CajuiVoiceOrbStyle.standard;
 
   /// A voz de mentira: duas ondas que se cruzam, como sílabas.
   late final AnimationController _voice = AnimationController(
@@ -29,6 +30,14 @@ class _VoiceOrbSectionState extends State<VoiceOrbSection>
     CajuiVoiceMood.listening: 'Ouvindo',
     CajuiVoiceMood.thinking: 'Pensando',
     CajuiVoiceMood.speaking: 'Falando',
+  };
+
+  static const Map<CajuiVoiceOrbStyle, String> _styles = {
+    CajuiVoiceOrbStyle.ribbons: 'Fitas de luz',
+    CajuiVoiceOrbStyle.glass: 'Esfera de vidro',
+    CajuiVoiceOrbStyle.mist: 'Névoa de luz',
+    CajuiVoiceOrbStyle.pollen: 'Globo de pólen',
+    CajuiVoiceOrbStyle.everlasting: 'Sempre-viva',
   };
 
   @override
@@ -51,15 +60,18 @@ class _VoiceOrbSectionState extends State<VoiceOrbSection>
     return GallerySection(
       title: 'Orbe da conversa por voz',
       description:
-          'O sol baixo do cerrado atravessando o capim dourado do Jalapão. '
-          'Ouvindo, a borda pulsa com a voz; pensando, os fios dourados giram; '
-          'falando, ondas saem da borda. Passe o dedo ou o mouse por cima: '
-          'ele segue o toque. Roda na GPU; fora do movimento completo, anda '
-          'a um terço da velocidade.',
+          'Cinco desenhos com a mesma paleta, o pôr do sol no Jalapão; a '
+          'pessoa escolhe o dela em Ajustes, e as Fitas de luz são o padrão. '
+          'Todos crescem com a voz de quem fala, mudam de ritmo quando a Juju '
+          'pensa e pulsam quando ela fala. Alguns seguem o dedo ou o mouse. '
+          'Roda na GPU; fora do movimento completo, anda a um terço da '
+          'velocidade.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _chips(),
+          _row(_styles, _style, (style) => _style = style),
+          const SizedBox(height: CajuiSpacing.sm),
+          _row(_labels, _mood, (mood) => _mood = mood),
           const SizedBox(height: CajuiSpacing.lg),
           _stage(),
         ],
@@ -67,15 +79,16 @@ class _VoiceOrbSectionState extends State<VoiceOrbSection>
     );
   }
 
-  Widget _chips() => Wrap(
+  /// Uma fileira de chips: os desenhos ou os estados.
+  Widget _row<T>(Map<T, String> labels, T current, ValueSetter<T> pick) => Wrap(
     spacing: CajuiSpacing.sm,
     runSpacing: CajuiSpacing.sm,
     children: [
-      for (final MapEntry(key: mood, value: label) in _labels.entries)
+      for (final MapEntry(key: value, value: label) in labels.entries)
         CajuiChip(
           label: label,
-          selected: _mood == mood,
-          onSelected: (_) => setState(() => _mood = mood),
+          selected: current == value,
+          onSelected: (_) => setState(() => pick(value)),
         ),
     ],
   );
@@ -92,6 +105,7 @@ class _VoiceOrbSectionState extends State<VoiceOrbSection>
         animation: _voice,
         builder: (context, _) => CajuiVoiceOrb(
           mood: _mood,
+          style: _style,
           level: _level(),
           semanticLabel: 'Orbe da Juju: ${_labels[_mood]}',
         ),

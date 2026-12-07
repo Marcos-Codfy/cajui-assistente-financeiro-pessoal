@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:design_system/src/components/voice_orb/cajui_voice_mood.dart';
+import 'package:design_system/src/components/voice_orb/cajui_voice_orb_style.dart';
 import 'package:design_system/src/components/voice_orb/voice_orb_motion.dart';
 import 'package:design_system/src/components/voice_orb/voice_orb_painter.dart';
 import 'package:design_system/src/motion/motion_level.dart';
@@ -9,14 +10,14 @@ import 'package:design_system/src/theme/cajui_theme.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
-/// O orbe da conversa por voz com a Juju: o sol baixo do cerrado
-/// atravessando o capim dourado do Jalapão (06/12/2026).
+/// O orbe da conversa por voz com a Juju (06/12/2026), em um dos cinco
+/// desenhos de [CajuiVoiceOrbStyle] (07/12/2026).
 ///
 /// Mostra em que pé a conversa está ([mood]) e reage à voz ([level], de 0 a
 /// 1): a de quem fala, enquanto ouve, e a dela, enquanto fala. O dedo que
 /// passa por cima puxa a borda, e o toque chama [onTap].
 ///
-/// Roda na GPU, com o shader `voice_orb.frag`. Fora do nível completo de
+/// Roda na GPU, com o shader do desenho. Fora do nível completo de
 /// movimento, tudo anda a um terço da velocidade e o dedo não puxa nada.
 /// O estado precisa estar dito em texto ao lado: o orbe é enfeite para o
 /// leitor de tela, que lê só [semanticLabel].
@@ -26,6 +27,7 @@ class CajuiVoiceOrb extends StatefulWidget {
     required this.mood,
     required this.semanticLabel,
     this.level = 0,
+    this.style = CajuiVoiceOrbStyle.standard,
     this.onTap,
     super.key,
   });
@@ -40,26 +42,30 @@ class CajuiVoiceOrb extends StatefulWidget {
   /// O que o leitor de tela diz do orbe, junto com o toque.
   final String semanticLabel;
 
+  /// O desenho.
+  final CajuiVoiceOrbStyle style;
+
   /// O toque no orbe. Sem ele, o orbe não é botão.
   final VoidCallback? onTap;
 
-  /// Onde o shader mora dentro do pacote.
-  static const shaderAsset = 'packages/design_system/shaders/voice_orb.frag';
+  /// Cada shader é compilado uma vez por app, só quando o desenho aparece
+  /// pela primeira vez; sem ele, o orbe simples.
+  static final _programs = <CajuiVoiceOrbStyle, Future<ui.FragmentProgram?>>{};
 
-  /// O shader é compilado uma vez por app; sem ele, o orbe simples.
-  static Future<ui.FragmentProgram?> _program = _load();
+  static Future<ui.FragmentProgram?> _program(CajuiVoiceOrbStyle style) =>
+      _programs.putIfAbsent(style, () => _load(style));
 
-  static Future<ui.FragmentProgram?> _load() async {
+  static Future<ui.FragmentProgram?> _load(CajuiVoiceOrbStyle style) async {
     try {
-      return await ui.FragmentProgram.fromAsset(shaderAsset);
+      return await ui.FragmentProgram.fromAsset(style.asset);
     } on Object {
       return null;
     }
   }
 
-  /// Volta a tentar carregar o shader: só os testes precisam.
+  /// Volta a tentar carregar os shaders: só os testes precisam.
   @visibleForTesting
-  static void reloadShader() => _program = _load();
+  static void reloadShader() => _programs.clear();
 
   @override
   State<CajuiVoiceOrb> createState() => _CajuiVoiceOrbState();
@@ -84,10 +90,21 @@ class _CajuiVoiceOrbState extends State<CajuiVoiceOrb>
     _ticker.start();
   }
 
+  @override
+  void didUpdateWidget(CajuiVoiceOrb oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.style != widget.style) unawaited(_attachShader());
+  }
+
+  /// Troca o shader pelo do desenho atual. Se o desenho mudou de novo
+  /// enquanto carregava, o carregamento velho é descartado.
   Future<void> _attachShader() async {
-    final program = await CajuiVoiceOrb._program;
-    if (!mounted || program == null) return;
-    setState(() => _shader = program.fragmentShader());
+    final style = widget.style;
+    final program = await CajuiVoiceOrb._program(style);
+    if (!mounted || style != widget.style) return;
+    final old = _shader;
+    setState(() => _shader = program?.fragmentShader());
+    old?.dispose();
   }
 
   bool get _full => CajuiTheme.of(context).motionLevel == MotionLevel.full;

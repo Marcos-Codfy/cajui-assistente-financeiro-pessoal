@@ -80,6 +80,7 @@ export 'src/components/timeline/cajui_timeline_item.dart';
 export 'src/components/timeline/cajui_timeline_mark.dart';
 export 'src/components/voice_orb/cajui_voice_mood.dart';
 export 'src/components/voice_orb/cajui_voice_orb.dart';
+export 'src/components/voice_orb/cajui_voice_orb_style.dart';
 export 'src/components/wallet/cajui_wallet_stack.dart';
 export 'src/feedback/cajui_feedback.dart';
 export 'src/feedback/cajui_feedback_scope.dart';

@@ -33,7 +33,11 @@ flutter:
 
   # O orbe da conversa por voz roda na GPU (CajuiVoiceOrb).
   shaders:
-    - shaders/voice_orb.frag
+    - shaders/voice_orb_glass.frag
+    - shaders/voice_orb_mist.frag
+    - shaders/voice_orb_ribbons.frag
+    - shaders/voice_orb_pollen.frag
+    - shaders/voice_orb_everlasting.frag
 
   # Fontes empacotadas: o app nunca busca fonte na rede em uso (RNF-PRIV-05).
   # As duas são variáveis; peso e eixos são escolhidos por FontVariation.

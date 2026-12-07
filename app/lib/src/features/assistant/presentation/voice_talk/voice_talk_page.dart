@@ -4,6 +4,7 @@ import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
@@ -122,6 +123,7 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
       child: CajuiVoiceOrb(
         mood: state.mood,
         level: state.level,
+        style: ref.watch(voiceOrbStyleProvider),
         semanticLabel: '${AssistantIdentity.name}: ${state.label}',
         onTap: () => unawaited(_talk.interrupt()),
       ),
