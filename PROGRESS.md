@@ -661,6 +661,21 @@ Pedido: sub-tela de conversa por voz com um orbe bonito e fluido "com pegada de 
 - Mergeado como #31 (áudio) e #32 (tela, orbe, ouvido). APK `cajui-release-2026-12-06-1941` no S22 e em `Desktop\Relatorio Cajui\apk`. Demo: release `demo-2026-11-29` com o APK novo (voz e conversa por voz), testada no S22 — primeiro som em 1,5 s (antes 4,4 s).
 - **Não validado:** conversa com fala de verdade (o som do PC não chega ao microfone do S22), volume e zumbido de ouvido, Poco.
 - [x] **Zumbido agudo (06/12, noite)**: o dono achou a resposta mais rápida, mas ainda ouvia um apito agudo em toda fala. Espectro da fala do int8: dois tons fixos em **4800 e 9600 Hz**, ~21–23 dB acima da voz em volta (o fp32 tem 7–9 dB). `Biquad.kt` (passa-altas e rejeita-faixa) e dois rejeita-faixa com Q 30 no `VoiceFilter`: os tons caem para ~−10 dB, o resto não muda. Teste novo. #35. APK `cajui-release-2026-12-06-2349` no S22; demo atualizada. **Não validado de ouvido.**
+
+### 07/12/2026 — orbe com 5 desenhos e voz "como o Gemini Live"
+
+Pedido: trocar o desenho do orbe (a paleta fica), mostrar variações antes, aplicar os 5 escolhidos com opção em Ajustes e as Fitas de luz como padrão; aplicar os itens 1 a 6 da voz (BL-138..BL-143); tirar a seta do campo da Juju, pôr o microfone dentro do campo e centralizar o texto; gallery sempre atualizada, inclusive o modo de voz; revisar tudo no fim. Persona da voz (BL-144) anotada, esperando o áudio do dono.
+
+- [x] **Orbe** (#39): 6 variações num artefato; o dono escolheu 5 (a Gota de ouro saiu). `CajuiVoiceOrbStyle` + 5 shaders `voice_orb_*.frag` (compilam no `impellerc`), Ajustes → Voz da Juju → "Visual do orbe" com prévia viva. Conferido no S22: os 5 rodam e trocam na hora.
+- [x] **Item 2, resposta curta** (BL-139, #40): `"voice": true` leva o aviso no cadastro.
+- [x] **Itens 1 e 3** (BL-138/BL-140, #41): resposta em NDJSON frase a frase, DeepSeek em streaming, `SpokenGate` confere RN-943 por frase; a fala abre na primeira frase (`speak(open)`/`append`/`close`); pop de "entendi" e voz carregando ao abrir a tela.
+- [x] **Itens 4, 5 e 6** (BL-141/142/143, #43): volume real e frase da vez (`LevelMeter`, marcas), fim da fala após 1 s (`SpeechEnd`), interromper falando (Silero `silero_vad.onnx` + eco cancelado, `VoiceRun`), chave **desligada por padrão**. Bug achado: tocar no orbe abria o microfone 2x, corrigido.
+- [x] **Campo da Juju e gallery** (#42): `CajuiTextField` com o texto no meio (margem igual, 48 dp mantidos) e `trailing`; mic dentro do campo, sem seta (envio pela tecla do teclado); gallery com Voz · ouvindo/pensando/falando e Visual do orbe, conferida no navegador.
+- [x] **Revisão do servidor** (#44): negrito e "123 reais" passam pela conferência, quebra depois de "R$" não separa o valor, `restForEar` sem erro com "1.500", recomeço depois de rodada com ferramenta.
+- [x] **Revisão do app e Android** (dentro do #43): calar a Juju agora cala de verdade (a "vez" da voz, `epoch`: frase ou resposta de uma vez vencida não fala); pergunta feita logo depois de interromper espera a anterior e não se perde; a tela ignora resposta de pergunta antiga; legenda pela lista do que de fato foi para a voz; fala aberta espera 60 s (passa do prazo de 45 s do servidor); escuta por cima da fala liga no primeiro som dela e cada execução tem a sua vez. Mantido por decisão do dono: sem seta de enviar.
+- [ ] **Servidor na VM**: o deploy (`servidor-atualizar.ps1 -Run 47945746872`, conferência verde da main com #40/#41/#44) precisa do OK do dono — bloqueado pela checagem de permissão. **Sem ele, o APK real dá erro 400 na conversa por voz.**
+- **Ordem do deploy:** o servidor da VM tem de subir antes do APK (o antigo recusa `voice`/`stream` com 400).
+- **Não validado:** conversa falada de verdade (o som do PC não chega ao microfone do S22), interromper falando com voz real, fim da fala com voz real, Poco.
 ## Feito
 
 | Data | Entrega | Referência |
