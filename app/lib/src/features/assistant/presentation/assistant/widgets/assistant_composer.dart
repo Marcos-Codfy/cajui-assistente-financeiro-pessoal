@@ -121,11 +121,10 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
 
   @override
   Widget build(BuildContext context) {
-    final canSend = widget.enabled && _text.text.trim().isNotEmpty;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [if (_listening) _listeningLine(context), _row(canSend)],
+      children: [if (_listening) _listeningLine(context), _row()],
     );
   }
 
@@ -147,7 +146,10 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     );
   }
 
-  Widget _row(bool canSend) {
+  /// O campo, com o microfone dentro, e a conversa por voz ao lado. Sem a
+  /// seta de enviar (dono, 07/12/2026): a pergunta digitada vai pela tecla
+  /// "enviar" do teclado, e a falada vai sozinha.
+  Widget _row() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -156,24 +158,17 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
           const SizedBox(width: CajuiSpacing.sm),
           _talkButton(),
         ],
-        if (_canDictate) ...[
-          const SizedBox(width: CajuiSpacing.sm),
-          CajuiIconButton(
-            icon: CajuiIconData.microphone,
-            semanticLabel: _listening ? 'Ouvindo' : 'Ditar a pergunta',
-            onPressed: widget.enabled && !_listening ? _dictate : null,
-          ),
-        ],
-        const SizedBox(width: CajuiSpacing.sm),
-        CajuiIconButton(
-          icon: CajuiIconData.chevronRight,
-          semanticLabel: 'Enviar pergunta',
-          variant: CajuiButtonVariant.primary,
-          onPressed: canSend ? _send : null,
-        ),
       ],
     );
   }
+
+  Widget? get _mic => !_canDictate
+      ? null
+      : CajuiIconButton(
+          icon: CajuiIconData.microphone,
+          semanticLabel: _listening ? 'Ouvindo' : 'Ditar a pergunta',
+          onPressed: widget.enabled && !_listening ? _dictate : null,
+        );
 
   Widget _talkButton() => CajuiIconButton(
     icon: CajuiIconData.voiceWave,
@@ -194,5 +189,6 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     // Mandar pela tecla do teclado, sem procurar o botão.
     textInputAction: TextInputAction.send,
     onSubmitted: (_) => _send(),
+    trailing: _mic,
   );
 }
