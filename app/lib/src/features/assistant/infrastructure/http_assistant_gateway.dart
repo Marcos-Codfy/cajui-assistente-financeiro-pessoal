@@ -26,6 +26,11 @@ final class HttpAssistantGateway implements AssistantGateway {
       'month': ?month?.toJson(),
       if (voice) 'voice': true,
     };
+    return await _whole(body);
+  }
+
+  /// A resposta inteira de uma vez, o caminho de sempre.
+  Future<AssistantReply> _whole(Map<String, Object?> body) async {
     final outcome = await _api.authenticated(
       // A conversa pode levar várias chamadas à IA, e o servidor tem um
       // prazo de 45 s para ela inteira: o app espera mais que isso, para a
