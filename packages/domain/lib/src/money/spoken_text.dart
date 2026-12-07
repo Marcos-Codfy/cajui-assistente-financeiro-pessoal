@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:domain/src/money/money.dart';
 import 'package:domain/src/money/money_words.dart';
 
@@ -91,8 +93,11 @@ abstract final class SpokenText {
     final heard = of(said.join('\n'));
     if (!_flat(spoken).startsWith(_flat(heard))) return null;
     final sentences = _sentencesOf(spoken);
-    final done = _sentencesOf(heard).length;
-    final missing = sentences.skip(done).take(earSentences - done);
+    // Conta pelos pedaços ditos, e não pelos pontos: "1.500 lançamentos."
+    // é uma frase só, e contar pontos passava de [earSentences] e quebrava
+    // a conta (revisão de 07/12/2026).
+    final done = said.length;
+    final missing = sentences.skip(done).take(max(0, earSentences - done));
     final cut = sentences.length > earSentences || head.length < lines.length;
     return [...missing, if (cut) onScreen].join(' ');
   }
@@ -109,8 +114,10 @@ abstract final class SpokenText {
   static String _flat(String text) =>
       text.replaceAll(RegExp(r'\s+'), ' ').trim();
 
-  /// Uma frase: até o ponto, a exclamação ou a interrogação.
-  static final _sentence = RegExp('[^.!?]+[.!?]+');
+  /// Uma frase: até o ponto, a exclamação ou a interrogação seguidos de
+  /// espaço ou do fim — "1.500 lançamentos." é uma frase só, como a porta
+  /// do servidor corta (revisão de 07/12/2026).
+  static final _sentence = RegExp(r'\S.*?[.!?]+(?=\s|$)');
 
   static String _moneyWords(Match match) {
     final reais = int.parse(match.group(2)!.replaceAll('.', ''));
