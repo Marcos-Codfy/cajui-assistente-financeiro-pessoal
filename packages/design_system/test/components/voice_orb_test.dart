@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:design_system/design_system.dart';
 import 'package:design_system/src/components/voice_orb/voice_orb_motion.dart';
 import 'package:flutter/widgets.dart';
@@ -156,6 +158,47 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
     }
+  });
+
+  group('desenhos (07/12/2026)', () {
+    test('quem não escolheu vê as Fitas de luz', () {
+      expect(CajuiVoiceOrbStyle.standard, CajuiVoiceOrbStyle.ribbons);
+    });
+
+    test('todo desenho tem o shader declarado no pubspec, um para cada', () {
+      final pubspec = File('pubspec.yaml').readAsStringSync();
+      final assets = CajuiVoiceOrbStyle.values.map((style) => style.asset);
+      expect(assets.toSet(), hasLength(CajuiVoiceOrbStyle.values.length));
+      for (final asset in assets) {
+        final local = asset.replaceFirst('packages/design_system/', '');
+        expect(pubspec, contains('- $local'), reason: asset);
+        expect(File(local).existsSync(), isTrue, reason: asset);
+      }
+    });
+
+    testWidgets('trocar de desenho com o orbe na tela não quebra nada', (
+      tester,
+    ) async {
+      for (final style in [
+        ...CajuiVoiceOrbStyle.values,
+        CajuiVoiceOrbStyle.standard,
+      ]) {
+        await tester.pumpWidget(
+          host(
+            SizedBox.square(
+              dimension: 200,
+              child: CajuiVoiceOrb(
+                mood: CajuiVoiceMood.speaking,
+                style: style,
+                semanticLabel: 'Falando',
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.takeException(), isNull, reason: style.name);
+      }
+    });
   });
 
   testWidgets('a vez na conversa toca o pop do card', (tester) async {

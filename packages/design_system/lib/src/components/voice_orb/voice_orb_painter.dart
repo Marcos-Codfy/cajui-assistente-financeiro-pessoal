@@ -4,7 +4,7 @@ import 'package:design_system/src/components/voice_orb/voice_orb_motion.dart';
 import 'package:design_system/src/tokens/primitives/cajui_dusk_palette.dart';
 import 'package:flutter/widgets.dart';
 
-/// Pinta o orbe com o shader `voice_orb.frag` ou, sem ele, um círculo com
+/// Pinta o orbe com o shader do desenho escolhido ou, sem ele, um círculo com
 /// gradiente que pulsa com a voz.
 ///
 /// Sem shader é o caso dos testes e de aparelho sem suporte: o orbe perde a
@@ -27,7 +27,8 @@ final class VoiceOrbPainter extends CustomPainter {
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
-  /// A ordem é o contrato com os uniforms do `voice_orb.frag`.
+  /// A ordem é o contrato com os uniforms dos shaders `voice_orb_*.frag`:
+  /// é a mesma nos cinco desenhos.
   void _uniforms(ui.FragmentShader shader, Size size) {
     final pointer = motion.pointer ?? const Offset(-9, -9);
     final values = <double>[
