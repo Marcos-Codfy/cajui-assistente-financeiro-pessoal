@@ -21,13 +21,14 @@ final class HttpAssistantGateway implements AssistantGateway {
     MonthFigures? month,
     bool voice = false,
     void Function(String piece)? onPiece,
+    void Function()? onReset,
   }) async {
     final body = {
       'message': message,
       'month': ?month?.toJson(),
       if (voice) 'voice': true,
     };
-    if (onPiece != null) return await _streamed(body, onPiece);
+    if (onPiece != null) return await _streamed(body, onPiece, onReset);
     return await _whole(body);
   }
 
@@ -61,6 +62,7 @@ final class HttpAssistantGateway implements AssistantGateway {
   Future<AssistantReply> _streamed(
     Map<String, Object?> body,
     void Function(String piece) onPiece,
+    void Function()? onReset,
   ) async {
     final outcome = await _api.authenticated(
       (token) => _api.postLines(
@@ -70,6 +72,7 @@ final class HttpAssistantGateway implements AssistantGateway {
         waitFor: CajuiApi.readingTimeout,
         onLine: (line) {
           if (line['piece'] case final String piece) onPiece(piece);
+          if (line['reset'] == true) onReset?.call();
         },
       ),
     );

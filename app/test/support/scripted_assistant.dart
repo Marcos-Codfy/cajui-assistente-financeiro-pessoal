@@ -9,10 +9,14 @@ import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 class ScriptedAssistant implements AssistantGateway {
   /// Cria o assistente com as respostas [replies]. As frases de [pieces]
   /// saem aos pedaços, antes da resposta, a quem pediu (BL-138).
-  new(this.replies, {this.pieces = const []});
+  new(this.replies, {this.pieces = const [], this.resetAfter});
 
   /// As frases que saem aos pedaços em cada pergunta que as pede.
   final List<String> pieces;
+
+  /// Depois de quantas frases vem o aviso de recomeço: as de antes eram da
+  /// rodada em que a IA foi consultar os lançamentos.
+  final int? resetAfter;
 
   /// As respostas, na ordem em que saem; a última se repete.
   final List<AssistantReply> replies;
@@ -40,11 +44,17 @@ class ScriptedAssistant implements AssistantGateway {
     MonthFigures? month,
     bool voice = false,
     void Function(String piece)? onPiece,
+    void Function()? onReset,
   }) async {
     asked.add(message);
     months.add(month);
     voices.add(voice);
-    if (onPiece != null) pieces.forEach(onPiece);
+    if (onPiece != null) {
+      for (final (i, piece) in pieces.indexed) {
+        if (i == resetAfter) onReset?.call();
+        onPiece(piece);
+      }
+    }
     await _gate?.future;
     _gate = null;
     return replies[asked.length <= replies.length

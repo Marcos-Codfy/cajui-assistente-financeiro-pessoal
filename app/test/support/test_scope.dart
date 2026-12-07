@@ -235,5 +235,6 @@ final class _SilentGateway implements AssistantGateway {
     MonthFigures? month,
     bool voice = false,
     void Function(String piece)? onPiece,
+    void Function()? onReset,
   }) async => const AssistantFailed(ErrorCode.net01);
 }
