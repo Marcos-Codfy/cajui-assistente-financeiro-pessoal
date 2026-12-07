@@ -46,13 +46,15 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   /// ouvir.
   Future<void> start() async {
     state = const VoiceTalkStarting();
+    // A voz começa a carregar já, enquanto a pessoa responde ao pedido do
+    // microfone: a primeira resposta sai sem a espera de carregar (BL-140).
+    unawaited(ref.read(jujuTalkProvider.notifier).warm());
     if (!await _listener.askPermission()) {
       if (ref.mounted) state = const VoiceTalkDenied();
       return;
     }
     if (!ref.mounted) return;
     unawaited(_listener.keepAwake(on: true));
-    unawaited(ref.read(jujuTalkProvider.notifier).warm());
     _listen();
   }
 
@@ -135,12 +137,25 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
 
   Future<void> _ask(String question) async {
     state = VoiceTalkThinking(question: question);
+    final heard = <String>[];
     await ref
         .read(assistantProvider.notifier)
-        .ask(question, byVoice: true, voiceTalk: true);
-    if (!ref.mounted || state is! VoiceTalkThinking) return;
-    final reply = _lastReply();
-    switch (reply) {
+        .ask(
+          question,
+          byVoice: true,
+          voiceTalk: true,
+          onPiece: (piece) => _onPiece(question, heard..add(piece)),
+        );
+    // Falando aos pedaços, a resposta inteira ainda chega com ela falando.
+    final waiting = state is VoiceTalkThinking || state is VoiceTalkSpeaking;
+    if (!ref.mounted || !waiting) return;
+    _onReply(question);
+  }
+
+  /// A resposta inteira chegou: a vez fica com ela, volta para a pessoa, ou
+  /// a conversa pausa no problema.
+  void _onReply(String question) {
+    switch (_lastReply()) {
       case AssistantAnswered(:final text) when ref.read(jujuTalkProvider).ready:
         state = VoiceTalkSpeaking(question: question, reply: text);
       case AssistantAnswered(:final text):
@@ -158,6 +173,14 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
       case null:
         state = VoiceTalkPaused(question: question);
     }
+  }
+
+  /// Chegou mais uma frase da resposta (BL-138): com a voz no aparelho, a
+  /// Juju já está falando, e a legenda mostra o que chegou até agora.
+  void _onPiece(String question, List<String> heard) {
+    if (!ref.mounted || !ref.read(jujuTalkProvider).ready) return;
+    if (state is! VoiceTalkThinking && state is! VoiceTalkSpeaking) return;
+    state = VoiceTalkSpeaking(question: question, reply: heard.join(' '));
   }
 
   void _listenAfter(String reply) {

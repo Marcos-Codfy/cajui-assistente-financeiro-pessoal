@@ -182,11 +182,17 @@ final class _FakeVoice implements JujuVoice {
   Future<void> remove() async => state = JujuVoiceState.absent;
 
   @override
-  Future<void> speak(String text, {double speed = 1}) async {
+  Future<void> speak(String text, {double speed = 1, bool open = false}) async {
     spoken.add(text);
     speeds.add(speed);
     _events.add(true);
   }
+
+  @override
+  Future<void> append(String text) async => spoken.add(text);
+
+  @override
+  Future<void> close() async {}
 
   @override
   Future<void> warm() async => warms++;

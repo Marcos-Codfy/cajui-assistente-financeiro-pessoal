@@ -72,6 +72,43 @@ abstract final class SpokenText {
     return cut ? '$kept $onScreen' : kept;
   }
 
+  /// Se [piece] é linha de lista ("- Luz R$ 120"): na fala aos pedaços,
+  /// a lista encerra a parte falada, como em [forEar].
+  static bool startsList(String piece) => _bullet.hasMatch(piece);
+
+  /// O que ainda falta dizer de [text] para o ouvido, depois que as frases
+  /// [said] já foram ditas aos pedaços, enquanto a resposta chegava (BL-138,
+  /// 07/12/2026): as frases que faltam até [earSentences] e o aviso de que o
+  /// resto está na tela. Vazio quando não falta nada.
+  ///
+  /// `null` quando [said] não é o começo de [text]: a resposta foi refeita
+  /// no caminho, e o que já se ouviu fica como está — emendar a resposta
+  /// nova na velha diria coisa sem sentido.
+  static String? restForEar(String text, List<String> said) {
+    final lines = text.split('\n');
+    final head = lines.takeWhile((line) => !_bullet.hasMatch(line)).toList();
+    final spoken = of(head.join('\n'));
+    final heard = of(said.join('\n'));
+    if (!_flat(spoken).startsWith(_flat(heard))) return null;
+    final sentences = _sentencesOf(spoken);
+    final done = _sentencesOf(heard).length;
+    final missing = sentences.skip(done).take(earSentences - done);
+    final cut = sentences.length > earSentences || head.length < lines.length;
+    return [...missing, if (cut) onScreen].join(' ');
+  }
+
+  static List<String> _sentencesOf(String spoken) {
+    final found = [
+      for (final match in _sentence.allMatches(spoken)) match[0]!.trim(),
+    ];
+    return found.isEmpty && spoken.isNotEmpty ? [spoken] : found;
+  }
+
+  /// Sem espaços repetidos: a mesma frase chega com espaçamento diferente
+  /// aos pedaços e inteira.
+  static String _flat(String text) =>
+      text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
   /// Uma frase: até o ponto, a exclamação ou a interrogação.
   static final _sentence = RegExp('[^.!?]+[.!?]+');
 

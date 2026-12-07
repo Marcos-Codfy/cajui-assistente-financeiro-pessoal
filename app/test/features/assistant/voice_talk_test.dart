@@ -1,13 +1,9 @@
-import 'dart:async';
-
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
-import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
-import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_voice_listener.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
@@ -19,6 +15,8 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_ear.dart';
+import '../../support/fake_voice.dart';
 import '../../support/memory_ledger_journal.dart';
 import '../../support/scripted_assistant.dart';
 import '../../support/test_scope.dart';
@@ -27,14 +25,14 @@ import '../../support/test_scope.dart';
 /// microfone que reabre sozinho, o toque que interrompe, o silêncio que
 /// encerra e o que acontece sem microfone ou com falha.
 void main() {
-  late _Ear ear;
-  late _Voice voice;
+  late FakeEar ear;
+  late FakeVoice voice;
   late ScriptedAssistant assistant;
   late ProviderContainer container;
 
   setUp(() {
-    ear = _Ear();
-    voice = _Voice();
+    ear = FakeEar();
+    voice = FakeVoice();
     assistant = ScriptedAssistant([
       const AssistantAnswered(r'Sobram R$ 10,00.'),
     ]);
@@ -217,72 +215,4 @@ void main() {
     expect(NativeVoiceListener.decode({'type': 'level', 'value': 'x'}), isNull);
     expect(NativeVoiceListener.decode('lixo'), isNull);
   });
-}
-
-final class _Ear implements VoiceListener {
-  bool permission = true;
-  bool awake = false;
-  int listens = 0;
-  int stops = 0;
-  StreamController<HeardEvent>? _current;
-
-  void say(HeardEvent event) => _current?.add(event);
-
-  @override
-  Future<bool> isAvailable() async => true;
-
-  @override
-  Future<bool> askPermission() async => permission;
-
-  @override
-  Stream<HeardEvent> listen() {
-    listens++;
-    _current = StreamController<HeardEvent>();
-    return _current!.stream;
-  }
-
-  @override
-  Future<void> stop() async => stops++;
-
-  @override
-  Future<void> keepAwake({required bool on}) async => awake = on;
-}
-
-final class _Voice implements JujuVoice {
-  final spoken = <String>[];
-  int stops = 0;
-  final _events = StreamController<bool>.broadcast();
-
-  void finish() => _events.add(false);
-
-  @override
-  Future<JujuVoiceStatus> status() async => const JujuVoiceStatus(
-    state: JujuVoiceState.ready,
-    progress: 100,
-    megabytes: 132,
-  );
-
-  @override
-  Future<void> install() async {}
-
-  @override
-  Future<void> remove() async {}
-
-  @override
-  Future<void> speak(String text, {double speed = 1}) async {
-    spoken.add(text);
-    _events.add(true);
-  }
-
-  @override
-  Future<void> warm() async {}
-
-  @override
-  Future<void> stop() async {
-    stops++;
-    _events.add(false);
-  }
-
-  @override
-  Stream<bool> get speaking => _events.stream;
 }

@@ -40,8 +40,8 @@ abstract interface class CajuiFeedback {
   /// Um carrossel encaixou numa página nova: o pop do card.
   void pageTurned();
 
-  /// A vez mudou na conversa por voz: o microfone abriu, ou a Juju começou
-  /// a falar. É o mesmo pop do card que assenta no carrossel (pedido do
+  /// A vez mudou na conversa por voz: o microfone abriu, a pergunta foi
+  /// ouvida, ou a Juju começou a falar. É o mesmo pop do card que assenta no carrossel (pedido do
   /// dono, 06/12/2026): o som que a pessoa já conhece do saldo.
   void voiceTurn();
 }

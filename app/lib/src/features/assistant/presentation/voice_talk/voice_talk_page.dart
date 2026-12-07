@@ -52,12 +52,15 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     super.dispose();
   }
 
-  /// A vez passou para a pessoa: o pop do card, o mesmo do saldo. O pop
-  /// de quando a Juju começa a falar sai da conversa escrita, por baixo.
+  /// Dois pops do card por vez, o mesmo som do saldo: quando o microfone
+  /// abre e quando ele entendeu a pergunta (BL-140, 07/12/2026). O segundo
+  /// diz que a pergunta chegou: sem ele, o silêncio enquanto a Juju pensa
+  /// parecia travamento. Quando ela começa a falar não há pop, porque a
+  /// voz já diz isso sozinha.
   void _onChange(VoiceTalkState? before, VoiceTalkState now) {
-    if (now is VoiceTalkListening && before is! VoiceTalkListening) {
-      CajuiFeedbackScope.of(context).voiceTurn();
-    }
+    final opened = now is VoiceTalkListening && before is! VoiceTalkListening;
+    final heard = now is VoiceTalkThinking && before is VoiceTalkListening;
+    if (opened || heard) CajuiFeedbackScope.of(context).voiceTurn();
     if (now is VoiceTalkEnded) {
       context.coordinator(assistantCoordinatorProvider).close();
     }

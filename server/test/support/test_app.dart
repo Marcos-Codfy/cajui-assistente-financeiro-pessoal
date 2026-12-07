@@ -117,4 +117,30 @@ final class TestApp {
     final json = text.isEmpty ? <String, Object?>{} : jsonDecode(text);
     return (response.statusCode, json as Map<String, Object?>);
   }
+
+  /// Um POST cuja resposta vem em linhas de JSON (BL-138): o status, o tipo
+  /// de conteúdo e cada linha já decodificada, na ordem.
+  Future<(int, String, List<Map<String, Object?>>)> callLines(
+    String path, {
+    required Object body,
+    required String token,
+  }) async {
+    final response = await app.handler(
+      Request(
+        'POST',
+        Uri.parse('http://localhost$path'),
+        body: jsonEncode(body),
+        headers: {'authorization': 'Bearer $token'},
+      ),
+    );
+    final text = await response.readAsString();
+    return (
+      response.statusCode,
+      response.headers['content-type'] ?? '',
+      [
+        for (final line in const LineSplitter().convert(text))
+          if (line.isNotEmpty) jsonDecode(line) as Map<String, Object?>,
+      ],
+    );
+  }
 }

@@ -13,11 +13,14 @@ abstract interface class AssistantGateway {
   /// Pergunta [message] e espera a resposta inteira. [month] são os números
   /// do mês como a tela mostra; nulo enquanto o registro não abriu. Com
   /// [voice], a pergunta veio da conversa por voz, e a resposta vem curta,
-  /// para ser ouvida (BL-139).
+  /// para ser ouvida (BL-139). Com [onPiece], cada frase já conferida pelo
+  /// servidor chega enquanto a IA escreve, para a voz começar antes
+  /// (BL-138); a resposta inteira continua sendo o que esta função devolve.
   Future<AssistantReply> ask(
     String message, {
     MonthFigures? month,
     bool voice = false,
+    void Function(String piece)? onPiece,
   });
 }
 

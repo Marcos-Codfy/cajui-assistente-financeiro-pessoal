@@ -2,14 +2,19 @@ import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/ai/chat_tool.dart';
+import 'package:server/src/ai/chat_unavailable.dart';
 
 /// Um "modelo" que sabe pedir ferramentas: devolve as respostas de [replies]
 /// na ordem, uma por chamada — a última se repete —, e guarda cada conversa
 /// e cada lista de ferramentas oferecida, para o teste conferir o que o
 /// servidor mandou e o que ele fez com o resultado.
 final class ToolChatClient extends ChatClient {
-  /// Cria o cliente com as respostas [replies].
-  new(this.replies);
+  /// Cria o cliente com as respostas [replies]. Com [failWith], toda
+  /// chamada falha como a IA fora do ar.
+  new(this.replies, {this.failWith = false});
+
+  /// Se toda chamada falha.
+  final bool failWith;
 
   /// As respostas, na ordem em que saem.
   final List<ChatReply> replies;
@@ -43,6 +48,7 @@ final class ToolChatClient extends ChatClient {
     conversations.add(List.of(messages));
     offered.add(tools);
     jsonModes.add(json);
+    if (failWith) throw const ChatUnavailable();
     final index = conversations.length - 1;
     return index < replies.length ? replies[index] : replies.last;
   }

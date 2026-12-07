@@ -5,6 +5,7 @@ import 'package:meta/meta.dart';
 import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_reply.dart';
+import 'package:server/src/ai/chat_stream_reader.dart';
 import 'package:server/src/ai/chat_tool.dart';
 import 'package:server/src/ai/chat_unavailable.dart';
 import 'package:server/src/ai/tool_call.dart';
@@ -81,7 +82,47 @@ final class DeepSeekChatClient extends ChatClient {
     'max_tokens': maxTokens,
   });
 
-  Future<ChatReply> _send(Map<String, Object?> body) async {
+  /// A mesma conversa de [converse], aos pedaços (BL-138): o provedor
+  /// manda eventos `data:` linha a linha, e cada pedaço de texto sai em
+  /// [onText] assim que chega.
+  @override
+  Future<ChatReply> converseStreaming({
+    required List<ChatMessage> messages,
+    required int maxTokens,
+    required void Function(String text) onText,
+    List<ChatTool> tools = const [],
+  }) async {
+    final response = await _open({
+      'model': converseModel,
+      'messages': [for (final message in messages) message.toJson()],
+      if (tools.isNotEmpty) 'tools': [for (final tool in tools) tool.toJson()],
+      'thinking': {'type': 'disabled'},
+      'temperature': 0.3,
+      'max_tokens': maxTokens,
+      'stream': true,
+      'stream_options': {'include_usage': true},
+    });
+    final reader = ChatStreamReader(onText);
+    try {
+      await response
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .forEach(reader.line);
+    } on ChatUnavailable {
+      rethrow;
+    } on Object {
+      // Conexão caída no meio, pedaço que não se lê: a resposta não veio.
+      throw const ChatUnavailable();
+    }
+    return reader.reply();
+  }
+
+  Future<ChatReply> _send(Map<String, Object?> body) async =>
+      replyOf(await (await _open(body)).transform(utf8.decoder).join());
+
+  /// Abre o pedido e devolve a resposta já conferida: qualquer coisa que não
+  /// seja 200 vira [ChatUnavailable], com a espera que o provedor pediu.
+  Future<HttpClientResponse> _open(Map<String, Object?> body) async {
     final HttpClientResponse response;
     try {
       final request = await _http.postUrl(_endpoint);
@@ -107,7 +148,7 @@ final class DeepSeekChatClient extends ChatClient {
         status: response.statusCode,
       );
     }
-    return replyOf(await response.transform(utf8.decoder).join());
+    return response;
   }
 
   /// A resposta do provedor em [body]. Com ferramentas pedidas o texto
