@@ -1,8 +1,10 @@
 import 'package:design_system/src/components/field/cajui_field_frame.dart';
 import 'package:design_system/src/feedback/cajui_feedback_scope.dart';
 import 'package:design_system/src/theme/cajui_theme.dart';
+import 'package:design_system/src/tokens/primitives/cajui_spacing.dart';
+import 'package:design_system/src/tokens/semantic/cajui_colors.dart';
 import 'package:flutter/material.dart'
-    show InputDecoration, Material, MaterialType, TextField;
+    show InputBorder, InputDecoration, Material, MaterialType, TextField;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -32,6 +34,7 @@ class CajuiTextField extends StatefulWidget {
     this.maxLength,
     this.style,
     this.textAlign = TextAlign.start,
+    this.trailing,
     super.key,
   });
 
@@ -82,6 +85,10 @@ class CajuiTextField extends StatefulWidget {
   /// O alinhamento do texto digitado.
   final TextAlign textAlign;
 
+  /// Um botão dentro do campo, à direita do texto: o microfone da conversa
+  /// com a Juju (07/12/2026). Fica dentro da moldura, centrado com o texto.
+  final Widget? trailing;
+
   @override
   State<CajuiTextField> createState() => _CajuiTextFieldState();
 }
@@ -120,8 +127,21 @@ class _CajuiTextFieldState extends State<CajuiTextField> {
         focused: _focus.hasFocus,
         hovered: _hovered,
         enabled: widget.enabled,
-        child: Semantics(label: widget.label, child: _input(context)),
+        child: _withTrailing(
+          Semantics(label: widget.label, child: _input(context)),
+        ),
       ),
+    );
+  }
+
+  Widget _withTrailing(Widget input) {
+    final trailing = widget.trailing;
+    if (trailing == null) return input;
+    return Row(
+      children: [
+        Expanded(child: input),
+        trailing,
+      ],
     );
   }
 
@@ -137,39 +157,41 @@ class _CajuiTextFieldState extends State<CajuiTextField> {
     final colors = theme.colors;
     final base = widget.style ?? theme.typography.body;
     final ink = widget.enabled ? colors.text.primary : colors.text.disabled;
+    // O texto fica no meio da caixa: a mesma margem em cima e embaixo, e a
+    // moldura centra o campo. Antes, a altura mínima esticava o campo para
+    // baixo da linha, e o texto ficava colado no topo (dono, 07/12/2026).
+    // Com a linha do corpo, a margem leva o campo aos 48 dp do alvo de
+    // toque; com a fonte maior, passa disso.
     return Material(
       type: MaterialType.transparency,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: _touch),
-        child: TextField(
-          textAlignVertical: TextAlignVertical.center,
-          controller: widget.controller,
-          focusNode: _focus,
-          enabled: widget.enabled,
-          onChanged: _changed,
-          onSubmitted: widget.onSubmitted,
-          textInputAction: widget.textInputAction,
-          keyboardType: widget.keyboardType,
-          inputFormatters: _formatters,
-          textAlign: widget.textAlign,
-          style: base.copyWith(color: ink),
-          cursorColor: colors.action.primary,
-          decoration: InputDecoration.collapsed(
-            hintText: widget.hint,
-            hintStyle: base.copyWith(color: colors.text.faint),
-          ),
-        ),
-      ),
+      child: _textField(base, ink, colors),
     );
   }
+
+  Widget _textField(TextStyle base, Color ink, CajuiColors colors) => TextField(
+    textAlignVertical: TextAlignVertical.center,
+    controller: widget.controller,
+    focusNode: _focus,
+    enabled: widget.enabled,
+    onChanged: _changed,
+    onSubmitted: widget.onSubmitted,
+    textInputAction: widget.textInputAction,
+    keyboardType: widget.keyboardType,
+    inputFormatters: _formatters,
+    textAlign: widget.textAlign,
+    style: base.copyWith(color: ink),
+    cursorColor: colors.action.primary,
+    decoration: InputDecoration(
+      isDense: true,
+      border: InputBorder.none,
+      contentPadding: const EdgeInsets.symmetric(vertical: CajuiSpacing.md),
+      hintText: widget.hint,
+      hintStyle: base.copyWith(color: colors.text.faint),
+    ),
+  );
 
   List<TextInputFormatter> get _formatters => [
     ...?widget.inputFormatters,
     if (widget.maxLength case final max?) LengthLimitingTextInputFormatter(max),
   ];
-
-  /// O alvo mínimo de toque: o campo ocupa a altura da moldura. Sem isso o
-  /// toque valia só na linha do texto (31 dp com a fonte em 130%) — a
-  /// moldura já tem 52 dp, e nada muda à vista (17/10/2026).
-  static const double _touch = 48;
 }

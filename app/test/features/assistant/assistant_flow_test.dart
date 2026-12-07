@@ -45,11 +45,12 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 700));
 }
 
-/// Digita a pergunta e manda, como quem usa o app.
+/// Digita a pergunta e manda pela tecla "enviar" do teclado, como quem usa
+/// o app: a seta de enviar saiu (07/12/2026).
 Future<void> _ask(WidgetTester tester, String question) async {
   await tester.enterText(find.byType(EditableText), question);
   await tester.pump();
-  await tester.tap(find.bySemanticsLabel('Enviar pergunta'));
+  await tester.testTextInput.receiveAction(TextInputAction.send);
 }
 
 /// A padaria de R$ 50,00 que o assistente lançou no servidor, já descida

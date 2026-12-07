@@ -7,6 +7,7 @@ import 'package:gallery/src/pages/screens/assistant/juju_composer.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_failure.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
 import 'package:gallery/src/pages/screens/assistant/statement_variants.dart';
+import 'package:gallery/src/pages/screens/assistant/voice_talk_variants.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
 import 'package:gallery/src/pages/screens/shared/app_tabs.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
@@ -54,7 +55,13 @@ class AssistantPage extends StatelessWidget {
 
   /// Os estados, na ordem do seletor. Ficam fora do `build` para que a
   /// vitrine de estados mostre exatamente os mesmos, lado a lado.
-  static List<ScreenVariant> variants() => AppTabs.wrap([
+  static List<ScreenVariant> variants() => [
+    ..._chat(),
+    // A conversa por voz é tela cheia, sem as abas.
+    ...VoiceTalkVariants.all(),
+  ];
+
+  static List<ScreenVariant> _chat() => AppTabs.wrap([
     _conversation(),
     _askingBack(),
     _firstTalk(),

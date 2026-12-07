@@ -1,0 +1,71 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/assistant/voice_orb_look_replica.dart';
+import 'package:gallery/src/pages/screens/assistant/voice_talk_replica.dart';
+import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
+
+/// A conversa por voz e o visual do orbe, na vitrine da Juju (07/12/2026).
+///
+/// A gallery acompanha cada mudança do app: a tela de voz em cada vez da
+/// conversa, e a escolha do desenho do orbe que fica em Ajustes.
+abstract final class VoiceTalkVariants {
+  static const _question = 'Quanto sobra neste mês?';
+
+  /// Os estados, na ordem do seletor.
+  static List<ScreenVariant> all() => [
+    _listening(),
+    _thinking(),
+    _speaking(),
+    _look(),
+  ];
+
+  static ScreenVariant _listening() => _talk(
+    'Voz · ouvindo',
+    'Abre ouvindo, sem a janela do Google: o orbe pulsa com a voz de quem '
+        'fala, e o texto aparece enquanto a pessoa ainda fala.',
+    const VoiceTalkReplica(
+      mood: CajuiVoiceMood.listening,
+      status: 'Ouvindo',
+      hint: 'Pode falar',
+      spoken: 'Quanto sobra',
+    ),
+  );
+
+  static ScreenVariant _thinking() => _talk(
+    'Voz · pensando',
+    'A pergunta foi ouvida: um pop do card avisa, e os fios mudam de ritmo '
+        'enquanto ela pensa.',
+    const VoiceTalkReplica(
+      mood: CajuiVoiceMood.thinking,
+      status: 'Pensando',
+      hint: 'Um instante',
+      spoken: _question,
+    ),
+  );
+
+  static ScreenVariant _speaking() => _talk(
+    'Voz · falando',
+    'Ela começa a falar na primeira frase, enquanto o resto ainda chega. A '
+        'legenda mostra a frase que está tocando, e o orbe pulsa com a voz '
+        'dela. Tocar no orbe, ou falar por cima, interrompe.',
+    const VoiceTalkReplica(
+      mood: CajuiVoiceMood.speaking,
+      status: 'Falando',
+      hint: 'Toque no orbe para interromper',
+      spoken: _question,
+      answer: 'Sobram mil e duzentos reais neste mês.',
+    ),
+  );
+
+  static ScreenVariant _look() => ScreenVariant(
+    label: 'Visual do orbe',
+    note:
+        'Em Ajustes, na voz da Juju: cinco desenhos com a mesma paleta. '
+        'Tocar já troca, e a prévia mostra na hora. As Fitas de luz são o '
+        'padrão.',
+    builder: (_) => const VoiceOrbLookReplica(),
+  );
+
+  static ScreenVariant _talk(String label, String note, Widget screen) =>
+      ScreenVariant(label: label, note: note, builder: (_) => screen);
+}
