@@ -46,13 +46,15 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   /// ouvir.
   Future<void> start() async {
     state = const VoiceTalkStarting();
+    // A voz começa a carregar já, enquanto a pessoa responde ao pedido do
+    // microfone: a primeira resposta sai sem a espera de carregar (BL-140).
+    unawaited(ref.read(jujuTalkProvider.notifier).warm());
     if (!await _listener.askPermission()) {
       if (ref.mounted) state = const VoiceTalkDenied();
       return;
     }
     if (!ref.mounted) return;
     unawaited(_listener.keepAwake(on: true));
-    unawaited(ref.read(jujuTalkProvider.notifier).warm());
     _listen();
   }
 

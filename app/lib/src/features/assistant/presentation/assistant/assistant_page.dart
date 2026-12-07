@@ -10,6 +10,7 @@ import 'package:cajui/src/features/assistant/presentation/assistant/assistant_vi
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_composer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
 import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
@@ -110,6 +111,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   /// O pop do card quando a Juju começa a falar: avisa antes da voz, com
   /// o mesmo som do saldo que assenta no carrossel (06/12/2026).
   void _onSpeaking(int? before, int? now) {
+    // Com a conversa por voz aberta por cima, quem toca os sons é ela.
+    if (ref.exists(voiceTalkProvider)) return;
     if (before == null && now != null) {
       CajuiFeedbackScope.of(context).voiceTurn();
     }

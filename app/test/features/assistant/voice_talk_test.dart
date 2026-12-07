@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
+import 'package:cajui/src/app/cajui_app.dart';
+import 'package:cajui/src/core/settings/event_store_preferences.dart';
+import 'package:cajui/src/core/storage/memory_event_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
@@ -16,10 +19,13 @@ import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:design_system/design_system.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/home_navigation.dart';
 import '../../support/memory_ledger_journal.dart';
+import '../../support/mute_player.dart';
 import '../../support/scripted_assistant.dart';
 import '../../support/test_scope.dart';
 
@@ -197,6 +203,61 @@ void main() {
     expect(const VoiceTalkSpeaking(question: 'a', reply: '**b**').answer, 'b');
     expect(const VoiceTalkPaused().mood, CajuiVoiceMood.idle);
     expect(const VoiceTalkPaused().label, 'Pausada');
+  });
+
+  testWidgets('BL-140 · dois pops por vez: quando o microfone abre e quando '
+      'a pergunta é ouvida; quando ela começa a falar, nenhum', (tester) async {
+    final player = MutePlayer();
+    final preferences = EventStorePreferences(MemoryEventStore());
+    await preferences.update((saved) => saved.copyWith(soundEnabled: true));
+    tester.view.physicalSize = const Size(390, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...testOverrides(
+            assistant: assistant,
+            player: player,
+            preferences: preferences,
+          ),
+          voiceListenerProvider.overrideWithValue(ear),
+          jujuVoiceProvider.overrideWithValue(voice),
+        ],
+        child: const CajuiApp(),
+      ),
+    );
+    await settleAfterTap(tester);
+    player.played.clear();
+
+    // O toque no botão tem o som dele; aqui contam só os pops da conversa.
+    List<CajuiSound> pops() => [
+      for (final sound in player.played)
+        if (sound == CajuiSound.card) sound,
+    ];
+    await tester.tap(find.bySemanticsLabel('Conversar por voz'));
+    await settleAfterTap(tester);
+    expect(pops(), hasLength(1), reason: 'microfone abriu');
+
+    // A resposta fica presa: o pop de "entendi" tem de vir antes dela.
+    assistant.hold();
+    ear.say(const HeardFinal('Quanto sobra?'));
+    await settleAfterTap(tester);
+    expect(voice.spoken, isEmpty);
+    expect(pops(), hasLength(2), reason: 'ouviu a pergunta');
+
+    assistant.release();
+    await settleAfterTap(tester);
+    expect(voice.spoken, isNotEmpty, reason: 'ela falou a resposta');
+    expect(
+      pops(),
+      hasLength(2),
+      reason: 'ouviu a pergunta; começar a falar não toca nada',
+    );
+
+    voice.finish();
+    await settleAfterTap(tester);
+    expect(pops(), hasLength(3), reason: 'o microfone abriu de novo');
   });
 
   test('o canal nativo vira acontecimento, e o lixo é ignorado', () {
