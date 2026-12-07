@@ -38,6 +38,20 @@ class VoiceFilterTest {
     }
 
     @Test
+    fun `o apito de 4800 e 9600 Hz some, e a voz em 3000 e 6000 Hz passa`() {
+        fun tone(hz: Double) = FloatArray(rate) { (0.05 * sin(2 * PI * hz * it / rate)).toFloat() }
+        val input = 0.05 / sqrt(2.0) * VoiceFilter.GAIN
+        for (hz in VoiceFilter.WHINE_HZ) {
+            val out = tone(hz).also { VoiceFilter(rate).process(it) }
+            assertTrue("apito $hz: ${rms(out, rate / 2)}", rms(out, rate / 2) < input * 0.05)
+        }
+        for (hz in listOf(3_000.0, 6_000.0)) {
+            val out = tone(hz).also { VoiceFilter(rate).process(it) }
+            assertEquals("voz $hz", input, rms(out, rate / 2), input * 0.05)
+        }
+    }
+
+    @Test
     fun `abaixo do joelho o som passa igual, acima nunca passa de 1`() {
         assertEquals(0.5f, VoiceFilter.limit(0.5f), 0f)
         assertEquals(-0.79f, VoiceFilter.limit(-0.79f), 0f)
