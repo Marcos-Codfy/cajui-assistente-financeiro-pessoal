@@ -38,6 +38,15 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
             "install" -> install(result)
             "remove" -> remove(result)
             "speak" -> speak(call, result)
+            "append" -> {
+                call.argument<String>("text")?.takeIf { it.isNotBlank() }
+                    ?.let { speaker(bundle).append(it) }
+                result.success(null)
+            }
+            "close" -> {
+                speaker(bundle).close()
+                result.success(null)
+            }
             "warm" -> {
                 if (bundle.isInstalled) speaker(bundle).warm()
                 result.success(null)
@@ -92,7 +101,8 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
     private fun speak(call: MethodCall, result: MethodChannel.Result) {
         val text = call.argument<String>("text").orEmpty()
         val speed = (call.argument<Double>("speed") ?: 1.0).toFloat().coerceIn(0.8f, 1.4f)
-        if (bundle.isInstalled && text.isNotBlank()) speaker(bundle).speak(text, speed)
+        val open = call.argument<Boolean>("open") ?: false
+        if (bundle.isInstalled && text.isNotBlank()) speaker(bundle).speak(text, speed, open)
         result.success(null)
     }
 
