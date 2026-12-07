@@ -1,0 +1,148 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/widgets.dart';
+
+/// A conversa por voz com a Juju, como no app (06/12/2026): o orbe no meio,
+/// a legenda embaixo e os botões de pausar e sair. Tela cheia, no escuro da
+/// noite do cerrado, sem as abas.
+class VoiceTalkReplica extends StatelessWidget {
+  /// Cria a tela no estado [status], com o orbe em [mood].
+  const new({
+    required this.mood,
+    required this.status,
+    required this.hint,
+    this.spoken = '',
+    this.answer = '',
+    this.style = CajuiVoiceOrbStyle.standard,
+    super.key,
+  });
+
+  /// O jeito do orbe.
+  final CajuiVoiceMood mood;
+
+  /// O estado em uma palavra: Ouvindo, Pensando, Falando.
+  final String status;
+
+  /// A dica do que fazer.
+  final String hint;
+
+  /// O que foi ouvido, em letra grande.
+  final String spoken;
+
+  /// A frase que ela está dizendo, menor.
+  final String answer;
+
+  /// O desenho do orbe.
+  final CajuiVoiceOrbStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = CajuiTheme.of(context).motionLevel;
+    return CajuiTheme(
+      data: CajuiThemeData.dark(motionLevel: motion),
+      child: ColoredBox(
+        color: CajuiDuskPalette.night,
+        child: Padding(
+          padding: const EdgeInsets.all(CajuiSpacing.lg),
+          child: Builder(builder: _body),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final theme = CajuiTheme.of(context);
+    return Column(
+      children: [
+        _header(theme),
+        Expanded(
+          child: Center(
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: CajuiVoiceOrb(
+                mood: mood,
+                style: style,
+                semanticLabel: 'Juju: $status',
+              ),
+            ),
+          ),
+        ),
+        _caption(theme),
+        const SizedBox(height: CajuiSpacing.xl),
+        _controls(),
+      ],
+    );
+  }
+
+  Widget _header(CajuiThemeData theme) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          'Conversa com a Juju',
+          style: theme.typography.label.copyWith(
+            color: theme.colors.text.muted,
+          ),
+        ),
+      ),
+      CajuiIconButton(
+        icon: CajuiIconData.close,
+        semanticLabel: 'Sair da conversa por voz',
+        onPressed: () {},
+      ),
+    ],
+  );
+
+  Widget _status(CajuiThemeData theme) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      const CajuiLoadingDots(color: CajuiDuskPalette.gold, semanticLabel: ''),
+      const SizedBox(width: CajuiSpacing.sm),
+      Text(
+        status,
+        style: theme.typography.label.copyWith(color: CajuiDuskPalette.gold),
+      ),
+    ],
+  );
+
+  Widget _caption(CajuiThemeData theme) => Column(
+    children: [
+      _status(theme),
+      const SizedBox(height: CajuiSpacing.md),
+      Text(
+        spoken,
+        textAlign: TextAlign.center,
+        style: theme.typography.title.copyWith(
+          color: theme.colors.text.primary,
+        ),
+      ),
+      const SizedBox(height: CajuiSpacing.sm),
+      Text(
+        answer,
+        textAlign: TextAlign.center,
+        style: theme.typography.body.copyWith(color: theme.colors.text.muted),
+      ),
+      const SizedBox(height: CajuiSpacing.sm),
+      Text(
+        hint,
+        style: theme.typography.caption.copyWith(
+          color: theme.colors.text.muted,
+        ),
+      ),
+    ],
+  );
+
+  Widget _controls() => Row(
+    children: [
+      Expanded(
+        child: CajuiButton(
+          label: 'Pausar',
+          variant: CajuiButtonVariant.ghost,
+          onPressed: () {},
+        ),
+      ),
+      const SizedBox(width: CajuiSpacing.md),
+      Expanded(
+        child: CajuiButton(label: 'Sair', onPressed: () {}),
+      ),
+    ],
+  );
+}
