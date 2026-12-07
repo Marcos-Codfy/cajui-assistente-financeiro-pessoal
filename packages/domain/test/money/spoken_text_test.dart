@@ -80,4 +80,51 @@ void main() {
       );
     });
   });
+  group('BL-138 · o que falta dizer depois dos pedaços', () {
+    test('com uma frase já dita, falta a segunda e o aviso da tela', () {
+      expect(
+        SpokenText.restForEar('Primeira. Segunda. Terceira.', ['Primeira.']),
+        'Segunda. ${SpokenText.onScreen}',
+      );
+    });
+
+    test('com as duas já ditas e nada a mais, não falta nada', () {
+      expect(
+        SpokenText.restForEar('Primeira. Segunda.', ['Primeira.', 'Segunda.']),
+        isEmpty,
+      );
+    });
+
+    test('lista depois do texto: só o aviso, a lista não é falada', () {
+      expect(
+        SpokenText.restForEar('Faltam pagar.\n- Luz\n- Internet', [
+          'Faltam pagar.',
+        ]),
+        SpokenText.onScreen,
+      );
+    });
+
+    test('o valor dito aos pedaços bate com o da resposta inteira', () {
+      expect(
+        SpokenText.restForEar(r'Sobram R$ 51,00. Faltam 3 contas.', [
+          r'Sobram R$ 51,00.',
+        ]),
+        'Faltam 3 contas.',
+      );
+    });
+
+    test('resposta refeita no caminho: o que já se ouviu fica, e nada se '
+        'emenda', () {
+      expect(
+        SpokenText.restForEar('Tudo certo com o mês.', ['Sobram mil reais.']),
+        isNull,
+      );
+    });
+
+    test('linha de lista é reconhecida, frase comum não', () {
+      expect(SpokenText.startsList(r'- Luz R$ 120'), isTrue);
+      expect(SpokenText.startsList('1. Luz'), isTrue);
+      expect(SpokenText.startsList(r'Mercado - R$ 120'), isFalse);
+    });
+  });
 }
