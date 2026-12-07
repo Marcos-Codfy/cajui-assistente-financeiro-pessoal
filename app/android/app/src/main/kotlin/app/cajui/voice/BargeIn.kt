@@ -14,6 +14,7 @@ import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Interromper a Juju falando por cima (BL-141, 07/12/2026).
@@ -32,34 +33,44 @@ class BargeIn(private val context: Context, private val onVoice: () -> Unit) {
 
     private val main = Handler(Looper.getMainLooper())
 
-    @Volatile
-    private var running = false
+    /**
+     * Cada escuta tem a sua vez: parar troca a vez, e a linha antiga, se
+     * ainda estava carregando o detector, sai sozinha em vez de voltar a
+     * escutar junto com a nova (revisão de 07/12/2026).
+     */
+    private val turn = AtomicInteger()
     private var worker: Thread? = null
+    private var workerTurn = 0
 
     /** Começa a escutar por cima da fala; já escutando, não faz nada. */
     fun start() {
-        if (running || !AcousticEchoCanceler.isAvailable()) return
-        running = true
-        worker = Thread(::run, "juju-fala-por-cima").also { it.start() }
+        val listening = worker?.isAlive == true && workerTurn == turn.get()
+        if (listening || !AcousticEchoCanceler.isAvailable()) return
+        val mine = turn.incrementAndGet()
+        workerTurn = mine
+        worker = Thread({ run(mine) }, "juju-fala-por-cima").also { it.start() }
     }
 
     /** Para de escutar e solta o microfone. */
     fun stop() {
-        running = false
+        turn.incrementAndGet()
         runCatching { worker?.join(JOIN_MS) }
         worker = null
     }
 
-    private fun run() {
+    private fun run(mine: Int) {
+        val running = { turn.get() == mine }
         val vad = runCatching { Vad(context.assets, config()) }.getOrNull() ?: return
-        val record = open()
+        // Carregar o detector leva um tempo; se a vez passou, nem abre o
+        // microfone.
+        val record = if (running()) open() else null
         if (record == null) {
             vad.release()
             return
         }
         val effects = effects(record.audioSessionId)
         try {
-            if (listen(record, vad)) main.post(onVoice)
+            if (listen(record, vad, running)) main.post(onVoice)
         } finally {
             runCatching { record.stop() }
             record.release()
@@ -69,13 +80,13 @@ class BargeIn(private val context: Context, private val onVoice: () -> Unit) {
     }
 
     /** Lê janelas até achar fala seguida ou mandarem parar. */
-    private fun listen(record: AudioRecord, vad: Vad): Boolean {
+    private fun listen(record: AudioRecord, vad: Vad, running: () -> Boolean): Boolean {
         record.startRecording()
         val pcm = ShortArray(WINDOW)
         val window = FloatArray(WINDOW)
         val run = VoiceRun()
         val started = SystemClock.elapsedRealtime()
-        while (running) {
+        while (running()) {
             val read = record.read(pcm, 0, WINDOW)
             if (read < WINDOW) return false
             for (i in 0 until WINDOW) window[i] = pcm[i] / PCM_SCALE
@@ -83,10 +94,7 @@ class BargeIn(private val context: Context, private val onVoice: () -> Unit) {
             // O começo da fala dela é o eco mais forte, antes de o
             // cancelamento se acertar: ali ninguém interrompe.
             if (SystemClock.elapsedRealtime() - started < WARMUP_MS) continue
-            if (run.add(probability)) {
-                running = false
-                return true
-            }
+            if (run.add(probability)) return running()
         }
         return false
     }

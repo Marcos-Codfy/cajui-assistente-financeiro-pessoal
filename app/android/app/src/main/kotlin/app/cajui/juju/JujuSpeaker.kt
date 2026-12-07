@@ -203,7 +203,12 @@ class JujuSpeaker(
          */
         val END = String(charArrayOf('.'))
 
-        /** Quanto a fala aberta espera a frase seguinte chegar. */
-        const val WAIT_MS = 20_000L
+        /**
+         * Quanto a fala aberta espera a frase seguinte chegar. Passa do prazo
+         * do servidor (45 s): depois de "Vou conferir.", a IA pode levar o
+         * prazo inteiro consultando, e a resposta não pode chegar a uma fala
+         * que já desistiu (revisão de 07/12/2026).
+         */
+        const val WAIT_MS = 60_000L
     }
 }
