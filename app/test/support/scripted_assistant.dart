@@ -19,6 +19,9 @@ class ScriptedAssistant implements AssistantGateway {
   /// Os números do mês que vieram com cada pergunta.
   final List<MonthFigures?> months = [];
 
+  /// Se cada pergunta veio da conversa por voz.
+  final List<bool> voices = [];
+
   Completer<void>? _gate;
 
   /// Faz a próxima resposta esperar até [release] ser chamado.
@@ -28,9 +31,14 @@ class ScriptedAssistant implements AssistantGateway {
   void release() => _gate?.complete();
 
   @override
-  Future<AssistantReply> ask(String message, {MonthFigures? month}) async {
+  Future<AssistantReply> ask(
+    String message, {
+    MonthFigures? month,
+    bool voice = false,
+  }) async {
     asked.add(message);
     months.add(month);
+    voices.add(voice);
     await _gate?.future;
     _gate = null;
     return replies[asked.length <= replies.length

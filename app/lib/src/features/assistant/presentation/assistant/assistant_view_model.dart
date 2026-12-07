@@ -27,8 +27,15 @@ class AssistantViewModel extends Notifier<AssistantState> {
 
   /// Pergunta [message]. Enquanto a resposta não chega, a tela espera: uma
   /// segunda pergunta só depois da primeira resposta. Com [byVoice], a
-  /// pergunta foi falada, e a resposta volta falada (BL-135).
-  Future<void> ask(String message, {bool byVoice = false}) async {
+  /// pergunta foi falada, e a resposta volta falada (BL-135). Com
+  /// [voiceTalk], veio da tela de conversa por voz, e a resposta vem curta,
+  /// para o ouvido (BL-139); o ditado no campo continua com a resposta
+  /// inteira, porque ali a pessoa está lendo.
+  Future<void> ask(
+    String message, {
+    bool byVoice = false,
+    bool voiceTalk = false,
+  }) async {
     final current = state;
     final question = message.trim();
     if (current is! AssistantTalking || current.isWaiting) return;
@@ -39,7 +46,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
     await _syncLedger();
     final reply = await ref
         .read(assistantGatewayProvider)
-        .ask(question, month: _month());
+        .ask(question, month: _month(), voice: voiceTalk);
     if (reply is AssistantAnswered && reply.actions.isNotEmpty) {
       await _refreshLedger();
     }

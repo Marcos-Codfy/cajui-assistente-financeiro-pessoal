@@ -135,7 +135,9 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
 
   Future<void> _ask(String question) async {
     state = VoiceTalkThinking(question: question);
-    await ref.read(assistantProvider.notifier).ask(question, byVoice: true);
+    await ref
+        .read(assistantProvider.notifier)
+        .ask(question, byVoice: true, voiceTalk: true);
     if (!ref.mounted || state is! VoiceTalkThinking) return;
     final reply = _lastReply();
     switch (reply) {

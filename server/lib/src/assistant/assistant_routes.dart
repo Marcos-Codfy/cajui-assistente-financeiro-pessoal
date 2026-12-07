@@ -115,6 +115,15 @@ final class AssistantRoutes {
       'não cancela, não registra renda e não muda categoria daqui; se a '
       'pessoa pedir, diga numa frase que isso se faz no celular.';
 
+  /// O aviso que vai no cadastro quando a pergunta vem da conversa por
+  /// voz (BL-139, 07/12/2026): a resposta é ouvida, e ouvir cansa mais que
+  /// ler. Vai no cadastro, e não nas instruções fixas, pelo mesmo motivo do
+  /// aviso da consulta: o começo das instruções fica em cache (RN-916).
+  static const _voiceMode =
+      'a pessoa está conversando por voz e vai ouvir a resposta. Responda em '
+      'uma ou duas frases curtas, como quem fala: sem lista, sem tabela e só '
+      'com os valores que respondem a pergunta. O detalhe ela lê na tela.';
+
   /// O roteador, montado em `/v1/assistant`.
   Router get router => Router()..post('/ask', _ask);
 
@@ -128,22 +137,30 @@ final class AssistantRoutes {
           sessionId: session.deviceId,
           message: question.message,
           context: _contextWith(question.month),
-          catalog: {..._catalog, if (readOnly) 'acesso': _consultOnly},
+          catalog: {
+            ..._catalog,
+            if (readOnly) 'acesso': _consultOnly,
+            if (question.voice) 'modo': _voiceMode,
+          },
           tools: _tools(readOnly: readOnly),
           householdNames: HouseholdFacts.namesIn(state),
         );
         return _reply(request, outcome);
       });
 
-  /// A pergunta e os números do mês que a tela mostra, já conferidos.
-  static ({String message, MonthFigures? month}) _questionOf(Object? raw) {
-    final body = JsonReader(raw, allowed: const {'message', 'month'});
+  /// A pergunta, os números do mês que a tela mostra, já conferidos, e se
+  /// ela veio da conversa por voz.
+  static ({String message, MonthFigures? month, bool voice}) _questionOf(
+    Object? raw,
+  ) {
+    final body = JsonReader(raw, allowed: const {'message', 'month', 'voice'});
     return (
       message: body.string(
         'message',
         maxLength: AssistantPrompt.maxMessageLength,
       ),
       month: MonthFigures.fromJson(raw is Map ? raw['month'] : null),
+      voice: body.boolean('voice', orElse: false),
     );
   }
 

@@ -78,6 +78,8 @@ void main() {
     await pumpEventQueue();
 
     expect(assistant.asked, ['Quanto sobra?']);
+    // BL-139: da tela de voz, a pergunta pede a resposta curta.
+    expect(assistant.voices, [isTrue]);
     final talking = container.read(assistantProvider) as AssistantTalking;
     expect(talking.exchanges.single.$1, 'Quanto sobra?');
     expect(state(), isA<VoiceTalkSpeaking>());
