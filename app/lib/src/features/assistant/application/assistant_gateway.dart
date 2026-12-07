@@ -11,8 +11,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// sincronizou, e a Juju dizia uma sobra diferente da tela (15/10/2026).
 abstract interface class AssistantGateway {
   /// Pergunta [message] e espera a resposta inteira. [month] são os números
-  /// do mês como a tela mostra; nulo enquanto o registro não abriu.
-  Future<AssistantReply> ask(String message, {MonthFigures? month});
+  /// do mês como a tela mostra; nulo enquanto o registro não abriu. Com
+  /// [voice], a pergunta veio da conversa por voz, e a resposta vem curta,
+  /// para ser ouvida (BL-139).
+  Future<AssistantReply> ask(
+    String message, {
+    MonthFigures? month,
+    bool voice = false,
+  });
 }
 
 /// O caminho até o assistente. A raiz do app decide qual.

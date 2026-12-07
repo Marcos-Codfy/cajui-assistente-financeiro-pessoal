@@ -62,6 +62,8 @@ void main() {
     await _talk(tester, said: 'gastei 40 no mercado no Pix', juju: juju);
 
     expect(juju.asked, ['gastei 40 no mercado no Pix']);
+    // O ditado no campo continua com a resposta inteira: ali se lê.
+    expect(juju.voices, [isFalse]);
   });
 
   testWidgets('RN-1091 · sem rede, o gasto dito abre a conferência pelo '

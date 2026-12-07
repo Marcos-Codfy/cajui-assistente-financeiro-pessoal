@@ -81,6 +81,7 @@ void main() {
     await _settle(tester);
 
     expect(assistant.asked, ['Quanto sobra neste mês?']);
+    expect(assistant.voices, [isFalse]);
     expect(find.text(r'Sobram R$ 920,00 neste mês.'), findsOneWidget);
   });
 
