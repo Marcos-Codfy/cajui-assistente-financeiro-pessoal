@@ -73,7 +73,8 @@ final class AssistantService {
   /// [householdNames] são mascarados na pergunta antes de ela sair (RN-732):
   /// "mandei 500 para o Marcos" vai sem o Marcos. Com [onPiece], cada frase
   /// já conferida da resposta sai enquanto a IA escreve (BL-138); a resposta
-  /// inteira continua vindo no fim.
+  /// inteira continua vindo no fim. [onReset] avisa que as frases já
+  /// soltas eram de uma rodada que pediu ferramentas.
   Future<AssistantOutcome> ask({
     required String sessionId,
     required String message,
@@ -82,6 +83,7 @@ final class AssistantService {
     required AssistantTools tools,
     List<String> householdNames = const [],
     void Function(String piece)? onPiece,
+    void Function()? onReset,
   }) async {
     // O limite é conferido antes de qualquer chamada sair (RN-962).
     if (!budget.hasRoomIn(context.month)) return _failed(ErrorCode.ai03);
@@ -94,9 +96,7 @@ final class AssistantService {
       message: question,
     );
     final known = _known(context, catalog, question);
-    final gate = onPiece == null
-        ? null
-        : SpokenGate(known: known, onPiece: onPiece);
+    final gate = _gate(known, onPiece, onReset);
     return await _answer(sessionId, question, messages, (
       context: context,
       tools: tools,
@@ -198,7 +198,7 @@ final class AssistantService {
         await _runTools(reply, messages, turn.tools, actions, turn.known);
         continue;
       }
-      final unknown = AmountCheck.unknownIn(reply.content, turn.known);
+      final unknown = _unknown(reply.content, turn.known);
       if (unknown.isEmpty) {
         return AssistantAnswer.fromText(reply.content, actions: actions) ??
             AssistantAnswer.fallback(actions: actions);
@@ -212,6 +212,20 @@ final class AssistantService {
     }
     return AssistantAnswer.fallback(actions: actions);
   }
+
+  /// Os valores sem origem de [content], conferido como a tela vai mostrar:
+  /// sem a marcação, que escondia "R$ **123,45**" da conferência.
+  static List<int> _unknown(String content, Set<int> known) =>
+      AmountCheck.unknownIn(AssistantAnswer.plain(content), known);
+
+  /// A porta das frases, quando a resposta vai aos pedaços.
+  static SpokenGate? _gate(
+    Set<int> known,
+    void Function(String piece)? onPiece,
+    void Function()? onReset,
+  ) => onPiece == null
+      ? null
+      : SpokenGate(known: known, onPiece: onPiece, onReset: onReset);
 
   /// Atende os pedidos de ferramenta de [reply], devolve os resultados ao
   /// modelo em [messages] e anota em [known] os valores que eles trouxeram.

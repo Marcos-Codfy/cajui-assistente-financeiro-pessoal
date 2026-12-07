@@ -12,20 +12,25 @@ import 'package:server/src/assistant/assistant_answer.dart';
 /// já falou nunca tem número errado.
 final class SpokenGate {
   /// Cria a porta. [known] é o conjunto vivo dos valores conhecidos: as
-  /// ferramentas acrescentam nele, e a porta vê na hora.
-  new({required this.known, required this._onPiece});
+  /// ferramentas acrescentam nele, e a porta vê na hora. [_onReset] avisa
+  /// que as frases já soltas eram de uma rodada que pediu ferramentas.
+  new({required this.known, required this._onPiece, this._onReset});
 
   /// Os valores que a resposta pode citar.
   final Set<int> known;
 
   final void Function(String piece) _onPiece;
+  final void Function()? _onReset;
   final _pending = StringBuffer();
   bool _closed = false;
+  int _sentThisRound = 0;
 
   /// O fim de uma frase: ponto, exclamação ou interrogação seguidos de
   /// espaço, ou a quebra de linha. "R$ 1.240,50" não termina frase: depois
-  /// do ponto vem dígito.
-  static final _end = RegExp(r'[.!?]+\s+|\n+');
+  /// do ponto vem dígito; a quebra logo depois de "R$" também não: o
+  /// valor ficaria sozinho no pedaço seguinte, sem o "R$" que a conferência
+  /// procura (revisão de 07/12/2026).
+  static final _end = RegExp(r'(?<!R\$[\s*_~`]*)(?:[.!?]+\s+|\n+)');
 
   /// Se a porta fechou por um valor sem origem.
   bool get isClosed => _closed;
@@ -47,10 +52,16 @@ final class SpokenGate {
   /// A rodada acabou. Se ela foi a resposta, o resto sem ponto final também
   /// é frase; se ela pediu ferramentas, o resto fica de fora — a resposta
   /// de verdade vem na rodada seguinte.
+  ///
+  /// Frase que já saiu numa rodada que pediu ferramentas ("Vou conferir.")
+  /// não é começo da resposta: [_onReset] avisa, e quem fala conta a
+  /// resposta de verdade do zero (revisão de 07/12/2026).
   void endRound({required bool answered}) {
     final rest = _pending.toString();
     _pending.clear();
     if (answered && !_closed) _offer(rest);
+    if (!answered && _sentThisRound > 0) _onReset?.call();
+    _sentThisRound = 0;
   }
 
   /// Fecha a porta: a resposta vai ser refeita, e o que vier não sai mais
@@ -64,6 +75,7 @@ final class SpokenGate {
       _closed = true;
       return;
     }
+    _sentThisRound++;
     _onPiece(plain);
   }
 }
