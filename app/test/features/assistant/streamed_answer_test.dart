@@ -111,6 +111,34 @@ void main() {
     },
   );
 
+  test('o aviso de recomeço chega entre as frases, na ordem', () async {
+    before = [
+      {'piece': 'Vou conferir.'},
+      {'reset': true},
+      {'piece': 'Tudo certo.'},
+    ];
+    after = [
+      {
+        'answer': {
+          'text': 'Tudo certo.',
+          'fallback': false,
+          'actions': <Object?>[],
+        },
+      },
+    ];
+    gate.complete();
+    final seen = <String>[];
+
+    await gateway.ask(
+      'oi',
+      voice: true,
+      onPiece: seen.add,
+      onReset: () => seen.add('<recomeço>'),
+    );
+
+    expect(seen, ['Vou conferir.', '<recomeço>', 'Tudo certo.']);
+  });
+
   test('resposta cortada no meio, sem a última linha, é falha de rede: a '
       'frase dita fica, mas nada se inventa', () async {
     before = [

@@ -27,10 +27,16 @@ void main() {
     voice = FakeVoice();
   });
 
-  ProviderContainer streaming(List<String> pieces, String text) {
-    final scripted = ScriptedAssistant([
-      AssistantAnswered(text),
-    ], pieces: pieces);
+  ProviderContainer streaming(
+    List<String> pieces,
+    String text, {
+    int? resetAfter,
+  }) {
+    final scripted = ScriptedAssistant(
+      [AssistantAnswered(text)],
+      pieces: pieces,
+      resetAfter: resetAfter,
+    );
     final container = ProviderContainer(
       overrides: [
         ...testOverrides(assistant: scripted, journal: MemoryLedgerJournal()),
@@ -107,5 +113,26 @@ void main() {
 
     expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
     expect(ear.listens, before + 1);
+  });
+  test('revisão de 07/12 · frase da rodada em que ela consultou os '
+      'lançamentos não come a resposta: a de verdade ganha as suas duas '
+      'frases, na mesma fala', () async {
+    final container = streaming(
+      ['Vou conferir.', 'Tudo certo com o mês.', 'Nada vence hoje.'],
+      'Tudo certo com o mês. Nada vence hoje. A luz vence amanhã.',
+      resetAfter: 1,
+    );
+    await open(container);
+
+    ear.say(const HeardFinal('Como está o mês?'));
+    await pumpEventQueue();
+
+    expect(voice.spoken, ['Vou conferir.'], reason: 'uma fala só');
+    expect(voice.appended, [
+      'Tudo certo com o mês.',
+      'Nada vence hoje.',
+      SpokenText.onScreen,
+    ]);
+    expect(voice.closes, 1);
   });
 }

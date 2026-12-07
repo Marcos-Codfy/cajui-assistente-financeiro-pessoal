@@ -7,14 +7,24 @@
 /// resumo, respondeu "sobram R$ 123,45" (22/10/2026). Número errado dito com
 /// segurança é pior que "não sei".
 abstract final class AmountCheck {
+  /// "R$ 1.206,40", também com marcação no meio ("R$ **123,45**"): a tela
+  /// tira a marcação e mostraria o valor que a conferência não viu
+  /// (revisão de 07/12/2026).
   static final _written = RegExp(
-    r'R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?',
+    r'R\$[\s*_~`]*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?',
+  );
+
+  /// "123 reais", "1.200,50 reais": o valor escrito sem o "R$", como quem
+  /// fala — o modo de voz empurra para isso (revisão de 07/12/2026).
+  static final _spoken = RegExp(
+    r'(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*reais\b',
   );
   static final _typed = RegExp(r'(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?');
 
   /// Os valores em reais escritos em [text] (`R$ 1.206,40`), em centavos.
   static List<int> writtenIn(String text) => [
     for (final match in _written.allMatches(text)) _cents(match[1]!, match[2]),
+    for (final match in _spoken.allMatches(text)) _cents(match[1]!, match[2]),
   ];
 
   /// Os números que a pessoa digitou em [message], lidos como reais: "gastei

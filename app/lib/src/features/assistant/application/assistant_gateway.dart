@@ -16,11 +16,14 @@ abstract interface class AssistantGateway {
   /// para ser ouvida (BL-139). Com [onPiece], cada frase já conferida pelo
   /// servidor chega enquanto a IA escreve, para a voz começar antes
   /// (BL-138); a resposta inteira continua sendo o que esta função devolve.
+  /// [onReset] avisa que as frases já chegadas eram de uma rodada em que a
+  /// IA foi consultar os lançamentos, e não o começo da resposta.
   Future<AssistantReply> ask(
     String message, {
     MonthFigures? month,
     bool voice = false,
     void Function(String piece)? onPiece,
+    void Function()? onReset,
   });
 }
 

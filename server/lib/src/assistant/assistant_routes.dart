@@ -123,7 +123,9 @@ final class AssistantRoutes {
   static const _voiceMode =
       'a pessoa está conversando por voz e vai ouvir a resposta. Responda em '
       'uma ou duas frases curtas, como quem fala: sem lista, sem tabela e só '
-      'com os valores que respondem a pergunta. O detalhe ela lê na tela.';
+      'com os valores que respondem a pergunta. Escreva os valores como '
+      r'sempre, em R$ 0,00, e nunca por extenso: quem lê em voz alta é o '
+      'app. O detalhe ela lê na tela.';
 
   /// O roteador, montado em `/v1/assistant`.
   Router get router => Router()..post('/ask', _ask);
@@ -134,20 +136,23 @@ final class AssistantRoutes {
         if (assistant == null) return Responses.error(request, ErrorCode.ai01);
         final session = Authenticate.sessionOf(request);
         final readOnly = session.scope == SessionScope.webReadOnly;
-        Future<AssistantOutcome> run([void Function(String)? onPiece]) =>
-            assistant.ask(
-              sessionId: session.deviceId,
-              message: question.message,
-              context: _contextWith(question.month),
-              catalog: {
-                ..._catalog,
-                if (readOnly) 'acesso': _consultOnly,
-                if (question.voice) 'modo': _voiceMode,
-              },
-              tools: _tools(readOnly: readOnly),
-              householdNames: HouseholdFacts.namesIn(state),
-              onPiece: onPiece,
-            );
+        Future<AssistantOutcome> run([
+          void Function(String)? onPiece,
+          void Function()? onReset,
+        ]) => assistant.ask(
+          sessionId: session.deviceId,
+          message: question.message,
+          context: _contextWith(question.month),
+          catalog: {
+            ..._catalog,
+            if (readOnly) 'acesso': _consultOnly,
+            if (question.voice) 'modo': _voiceMode,
+          },
+          tools: _tools(readOnly: readOnly),
+          householdNames: HouseholdFacts.namesIn(state),
+          onPiece: onPiece,
+          onReset: onReset,
+        );
         if (question.stream) return AssistantStream.respond(request, run);
         return _reply(request, await run());
       });

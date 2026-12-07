@@ -41,19 +41,22 @@ class AssistantViewModel extends Notifier<AssistantState> {
   }) async {
     final current = state;
     final question = message.trim();
-    if (current is! AssistantTalking || current.isWaiting) return;
-    if (question.isEmpty) return;
-    // A pergunta nova cala a resposta anterior que ainda estava sendo lida.
-    unawaited(ref.read(jujuTalkProvider.notifier).stop());
-    state = current.asking(question);
-    await _syncLedger();
-    final pieces = voiceTalk
-        ? _pieces(current.exchanges.length, byVoice, onPiece)
+    final idle = current is AssistantTalking && !current.isWaiting;
+    if (!idle || question.isEmpty) return;
+    await _begin(current, question);
+    final stream = voiceTalk
+        ? _stream(current.exchanges.length, byVoice, onPiece)
         : null;
     final reply = await ref
         .read(assistantGatewayProvider)
-        .ask(question, month: _month(), voice: voiceTalk, onPiece: pieces);
-    if (reply is AssistantAnswered && reply.actions.isNotEmpty) {
+        .ask(
+          question,
+          month: _month(),
+          voice: voiceTalk,
+          onPiece: stream?.piece,
+          onReset: stream?.reset,
+        );
+    if (reply case AssistantAnswered(:final actions) when actions.isNotEmpty) {
       await _refreshLedger();
     }
     _show(current.answered(question, reply), reply, byVoice: byVoice);
@@ -74,18 +77,30 @@ class AssistantViewModel extends Notifier<AssistantState> {
     );
   }
 
-  /// Cada frase da resposta [index] que chega aos pedaços: para a voz e
-  /// para quem perguntou.
-  void Function(String piece) _pieces(
+  /// A pergunta sai: a nova cala a resposta anterior que ainda estava sendo
+  /// lida, a tela passa a esperar, e o livro sobe o que falta.
+  Future<void> _begin(AssistantTalking current, String question) async {
+    unawaited(ref.read(jujuTalkProvider.notifier).stop());
+    state = current.asking(question);
+    await _syncLedger();
+  }
+
+  /// A resposta [index] aos pedaços: cada frase vai para a voz e para quem
+  /// perguntou; o aviso de recomeço, para a voz contar do zero.
+  ({void Function(String) piece, void Function() reset}) _stream(
     int index,
     bool byVoice,
     void Function(String piece)? also,
-  ) => (piece) {
-    unawaited(
-      ref.read(jujuTalkProvider.notifier).piece(index, piece, byVoice: byVoice),
+  ) {
+    final talk = ref.read(jujuTalkProvider.notifier);
+    return (
+      piece: (piece) {
+        unawaited(talk.piece(index, piece, byVoice: byVoice));
+        also?.call(piece);
+      },
+      reset: () => talk.forget(index),
     );
-    also?.call(piece);
-  };
+  }
 
   /// O que o assistente gravou no servidor chega aqui: no celular, pela
   /// descida; na consulta pela web, relendo o livro, que é o do servidor —

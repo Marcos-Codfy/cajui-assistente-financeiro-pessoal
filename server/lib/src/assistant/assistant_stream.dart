@@ -10,7 +10,8 @@ import 'package:shelf/shelf.dart';
 /// 07/12/2026).
 ///
 /// Uma linha de JSON por acontecimento (`application/x-ndjson`):
-/// `{"piece": "..."}` para cada frase já conferida, e por último
+/// `{"piece": "..."}` para cada frase já conferida, `{"reset": true}` quando
+/// as frases soltas eram de uma rodada que pediu ferramentas, e por último
 /// `{"answer": {...}}`, a mesma resposta da rota de sempre, ou
 /// `{"error": {...}}`, o mesmo `ApiError`. O tipo de conteúdo é de
 /// propósito fora da lista que o proxy comprime: compressão junta os
@@ -23,7 +24,11 @@ abstract final class AssistantStream {
   /// trabalha. [run] recebe quem manda cada frase.
   static Response respond(
     Request request,
-    Future<AssistantOutcome> Function(void Function(String piece) onPiece) run,
+    Future<AssistantOutcome> Function(
+      void Function(String piece) onPiece,
+      void Function() onReset,
+    )
+    run,
   ) {
     final lines = StreamController<List<int>>();
     void send(Map<String, Object?> event) =>
@@ -39,12 +44,19 @@ abstract final class AssistantStream {
 
   static Future<void> _write(
     Request request,
-    Future<AssistantOutcome> Function(void Function(String piece) onPiece) run,
+    Future<AssistantOutcome> Function(
+      void Function(String piece) onPiece,
+      void Function() onReset,
+    )
+    run,
     void Function(Map<String, Object?> event) send,
     StreamController<List<int>> lines,
   ) async {
     try {
-      final outcome = await run((piece) => send({'piece': piece}));
+      final outcome = await run(
+        (piece) => send({'piece': piece}),
+        () => send({'reset': true}),
+      );
       send(_last(request, outcome));
     } on Object {
       // O corpo já está aberto: a falha só pode ir como a última linha.

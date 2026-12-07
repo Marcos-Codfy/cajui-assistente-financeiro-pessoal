@@ -127,4 +127,29 @@ void main() {
       expect(SpokenText.startsList(r'Mercado - R$ 120'), isFalse);
     });
   });
+  group('revisão de 07/12 · o que falta dizer', () {
+    test('número com ponto de milhar não conta como duas frases', () {
+      expect(
+        SpokenText.restForEar(
+          'Você fez 1.500 lançamentos. Sobrou pouco. Mais uma.',
+          ['Você fez 1.500 lançamentos.', 'Sobrou pouco.'],
+        ),
+        SpokenText.onScreen,
+      );
+    });
+
+    test('mais pedaços ditos que o limite não quebra a conta', () {
+      expect(
+        SpokenText.restForEar('Um. Dois. Três.', ['Um.', 'Dois.', 'Três.']),
+        SpokenText.onScreen,
+      );
+    });
+
+    test('a versão curta não corta no ponto de milhar', () {
+      expect(
+        SpokenText.forEar('Você fez 1.500 lançamentos. Sobrou pouco.'),
+        'Você fez 1.500 lançamentos. Sobrou pouco.',
+      );
+    });
+  });
 }

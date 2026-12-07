@@ -28,6 +28,10 @@ class JujuTalkController extends Notifier<JujuTalk> {
   final _said = <String>[];
   bool _listed = false;
 
+  /// Se a fala aos pedaços já foi aberta: depois de [forget] as frases
+  /// contam do zero, mas entram no fim da mesma fala.
+  bool _open = false;
+
   @override
   JujuTalk build() {
     final voice = ref.watch(jujuVoiceProvider);
@@ -70,19 +74,31 @@ class JujuTalkController extends Notifier<JujuTalk> {
     if (spoken.isEmpty) return;
     _said.add(text);
     final voice = ref.read(jujuVoiceProvider);
-    if (_said.length > 1) {
+    if (_open) {
       await voice.append(spoken);
       return;
     }
+    _open = true;
     _set(speaking: index);
     final speed = ref.read(jujuVoicePrefsProvider.notifier).speed;
     await voice.speak(spoken, speed: speed, open: true);
+  }
+
+  /// As frases já ditas da resposta [index] eram de uma rodada em que a IA
+  /// foi consultar os lançamentos ("Vou conferir."): a fala continua aberta,
+  /// e a resposta de verdade conta do zero — ganha as suas duas frases e o
+  /// resto da versão curta no fim (revisão de 07/12/2026).
+  void forget(int index) {
+    if (_streaming != index) return;
+    _said.clear();
+    _listed = false;
   }
 
   void _restart(int index) {
     _streaming = index;
     _said.clear();
     _listed = false;
+    _open = false;
   }
 
   bool _speaks({required bool byVoice}) =>
