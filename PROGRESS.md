@@ -660,6 +660,7 @@ Pedido: sub-tela de conversa por voz com um orbe bonito e fluido "com pegada de 
 - Achado no S22: pedir silêncio curto ao reconhecedor do Google fazia ele fechar a escuta em 0,7 s — removido. Halo cortado num quadrado — some antes da borda.
 - Mergeado como #31 (áudio) e #32 (tela, orbe, ouvido). APK `cajui-release-2026-12-06-1941` no S22 e em `Desktop\Relatorio Cajui\apk`. Demo: release `demo-2026-11-29` com o APK novo (voz e conversa por voz), testada no S22 — primeiro som em 1,5 s (antes 4,4 s).
 - **Não validado:** conversa com fala de verdade (o som do PC não chega ao microfone do S22), volume e zumbido de ouvido, Poco.
+- [x] **Zumbido agudo (06/12, noite)**: o dono achou a resposta mais rápida, mas ainda ouvia um apito agudo em toda fala. Espectro da fala do int8: dois tons fixos em **4800 e 9600 Hz**, ~21–23 dB acima da voz em volta (o fp32 tem 7–9 dB). `Biquad.kt` (passa-altas e rejeita-faixa) e dois rejeita-faixa com Q 30 no `VoiceFilter`: os tons caem para ~−10 dB, o resto não muda. Teste novo. #35. APK `cajui-release-2026-12-06-2349` no S22; demo atualizada. **Não validado de ouvido.**
 ## Feito
 
 | Data | Entrega | Referência |
