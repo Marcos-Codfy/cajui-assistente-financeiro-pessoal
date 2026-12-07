@@ -1,0 +1,44 @@
+package app.cajui.voice
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Quando a pessoa terminou de falar (BL-142, 07/12/2026). */
+class SpeechEndTest {
+
+    @Test
+    fun `sem nenhuma palavra, nunca fecha, quem decide e o reconhecedor`() {
+        val end = SpeechEnd()
+        end.level(0.1f, 0)
+        assertFalse(end.done(10_000))
+    }
+
+    @Test
+    fun `um segundo de silencio depois da ultima palavra fecha`() {
+        val end = SpeechEnd()
+        end.partial("quanto sobra", 1_000)
+        end.level(0.7f, 1_200)
+        assertFalse(end.done(2_100))
+        assertTrue(end.done(2_200))
+    }
+
+    @Test
+    fun `voz alta ou texto novo adiam o fim, barulho baixo nao`() {
+        val end = SpeechEnd()
+        end.partial("quanto", 0)
+        end.level(0.2f, 900)
+        assertTrue("barulho baixo não conta como voz", end.done(1_000))
+        end.partial("quanto sobra neste", 1_000)
+        end.level(0.6f, 1_500)
+        assertFalse(end.done(2_400))
+        assertTrue(end.done(2_500))
+    }
+
+    @Test
+    fun `texto parcial vazio nao conta como palavra`() {
+        val end = SpeechEnd()
+        end.partial("  ", 0)
+        assertFalse(end.done(5_000))
+    }
+}
