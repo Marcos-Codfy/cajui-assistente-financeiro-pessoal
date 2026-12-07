@@ -15,16 +15,29 @@ final class NativeJujuVoice implements JujuVoice {
 
   final MethodChannel _channel;
   final _speaking = StreamController<bool>.broadcast();
+  final _level = StreamController<double>.broadcast();
+  final _sentence = StreamController<int>.broadcast();
 
   Future<Object?> _onCall(MethodCall call) async {
-    if (call.method == 'speaking' && call.arguments is bool) {
-      _speaking.add(call.arguments as bool);
+    switch ((call.method, call.arguments)) {
+      case ('speaking', final bool on):
+        _speaking.add(on);
+      case ('level', final num level):
+        _level.add(level.toDouble());
+      case ('sentence', final int index):
+        _sentence.add(index);
     }
     return null;
   }
 
   @override
   Stream<bool> get speaking => _speaking.stream;
+
+  @override
+  Stream<double> get level => _level.stream;
+
+  @override
+  Stream<int> get sentence => _sentence.stream;
 
   @override
   Future<JujuVoiceStatus> status() async {

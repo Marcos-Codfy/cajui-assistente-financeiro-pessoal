@@ -205,6 +205,12 @@ final class _FakeVoice implements JujuVoice {
 
   @override
   Stream<bool> get speaking => _events.stream;
+
+  @override
+  Stream<double> get level => const Stream.empty();
+
+  @override
+  Stream<int> get sentence => const Stream.empty();
 }
 
 final class _MemoryPreferences implements PreferencesStore {

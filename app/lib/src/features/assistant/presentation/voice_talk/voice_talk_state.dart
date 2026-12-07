@@ -48,7 +48,28 @@ final class VoiceTalkThinking extends VoiceTalkState {
 /// A Juju está falando a resposta.
 final class VoiceTalkSpeaking extends VoiceTalkState {
   /// Cria a fala.
-  const new({required String super.question, required String super.reply});
+  const new({
+    required String super.question,
+    required String super.reply,
+    this.level = 0,
+    this.saying,
+  });
+
+  /// O volume da voz dela agora, de 0 a 1 (BL-143). Zero enquanto o
+  /// aparelho não mede: o orbe imita uma voz sozinho.
+  final double level;
+
+  /// A frase que ela está dizendo agora, quando se sabe qual (BL-143).
+  final String? saying;
+
+  /// A mesma fala com as partes dadas trocadas.
+  VoiceTalkSpeaking copyWith({String? reply, double? level, String? saying}) =>
+      VoiceTalkSpeaking(
+        question: question!,
+        reply: reply ?? this.reply!,
+        level: level ?? this.level,
+        saying: saying ?? this.saying,
+      );
 }
 
 /// Parada: pela pessoa, ou porque o reconhecedor ou a resposta falharam.

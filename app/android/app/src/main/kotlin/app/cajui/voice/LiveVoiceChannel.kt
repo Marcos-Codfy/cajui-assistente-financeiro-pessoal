@@ -5,6 +5,9 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -28,6 +31,13 @@ import io.flutter.plugin.common.MethodChannel
  * conversa por voz. O Cajui continua sem gravar nem guardar áudio: quem
  * ouve é o reconhecedor do sistema, e o que chega aqui é texto e volume.
  *
+ * O fim da fala também é decidido aqui, mais cedo que o reconhecedor
+ * decidiria sozinho, quando já houve palavras e veio um segundo de
+ * silêncio ([SpeechEnd], BL-142).
+ *
+ * Enquanto a Juju fala, `guard` liga a escuta por cima da fala ([BargeIn],
+ * BL-141): alguém falando de verdade vira o método `barge`.
+ *
  * Os acontecimentos vão para o Dart pelo método `heard`, com `type`:
  * `level` (0 a 1), `partial` e `final` (texto), `nothing` (ninguém falou)
  * e `failed`.
@@ -40,6 +50,19 @@ class LiveVoiceChannel(
     private val channel = MethodChannel(messenger, NAME)
     private var recognizer: SpeechRecognizer? = null
     private var asking: MethodChannel.Result? = null
+    private val main = Handler(Looper.getMainLooper())
+    private val barge = BargeIn(activity) { channel.invokeMethod("barge", null) }
+    private var end = SpeechEnd()
+    private val watch = object : Runnable {
+        override fun run() {
+            val ear = recognizer ?: return
+            if (end.done(SystemClock.elapsedRealtime())) {
+                runCatching { ear.stopListening() }
+                return
+            }
+            main.postDelayed(this, WATCH_MS)
+        }
+    }
 
     init {
         channel.setMethodCallHandler(this)
@@ -55,7 +78,12 @@ class LiveVoiceChannel(
                 result.success(null)
             }
             "stop" -> {
+                barge.stop()
                 release()
+                result.success(null)
+            }
+            "guard" -> {
+                if (call.argument<Boolean>("on") == true) barge.start() else barge.stop()
                 result.success(null)
             }
             "keepAwake" -> {
@@ -87,14 +115,19 @@ class LiveVoiceChannel(
 
     /** Começa a ouvir uma frase; a escuta anterior, se havia, encerra. */
     private fun listen() {
+        // O microfone é um só: a escuta por cima da fala solta ele antes.
+        barge.stop()
         release()
         val ear = SpeechRecognizer.createSpeechRecognizer(activity)
         recognizer = ear
         ear.setRecognitionListener(Ear())
         ear.startListening(intent())
+        end = SpeechEnd()
+        main.postDelayed(watch, WATCH_MS)
     }
 
     private fun release() {
+        main.removeCallbacks(watch)
         recognizer?.let {
             runCatching { it.cancel() }
             runCatching { it.destroy() }
@@ -129,11 +162,16 @@ class LiveVoiceChannel(
         override fun onRmsChanged(rmsdB: Float) {
             // O reconhecedor manda de uns -2 dB (silêncio) a uns 10 (voz
             // alta); o orbe quer de 0 a 1.
-            send("level", ((rmsdB - RMS_FLOOR) / RMS_RANGE).coerceIn(0f, 1f).toDouble())
+            val level = ((rmsdB - RMS_FLOOR) / RMS_RANGE).coerceIn(0f, 1f)
+            end.level(level, SystemClock.elapsedRealtime())
+            send("level", level.toDouble())
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
-            text(partialResults)?.let { send("partial", it) }
+            text(partialResults)?.let {
+                end.partial(it, SystemClock.elapsedRealtime())
+                send("partial", it)
+            }
         }
 
         override fun onResults(results: Bundle?) {
@@ -164,5 +202,8 @@ class LiveVoiceChannel(
         const val REQUEST = 7302
         const val RMS_FLOOR = -2f
         const val RMS_RANGE = 12f
+
+        /** De quanto em quanto tempo confere se a fala acabou. */
+        const val WATCH_MS = 150L
     }
 }

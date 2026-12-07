@@ -31,4 +31,17 @@ final class FakeEar implements VoiceListener {
 
   @override
   Future<void> keepAwake({required bool on}) async => awake = on;
+
+  /// Se a escuta por cima da fala está ligada.
+  bool guarding = false;
+  final _barged = StreamController<void>.broadcast();
+
+  /// Alguém "fala por cima" da Juju.
+  void barge() => _barged.add(null);
+
+  @override
+  Future<void> guard({required bool on}) async => guarding = on;
+
+  @override
+  Stream<void> get barged => _barged.stream;
 }

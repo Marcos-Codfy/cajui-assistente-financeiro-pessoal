@@ -36,6 +36,14 @@ abstract interface class JujuVoice {
   /// `true` quando a Juju começa a falar e `false` quando termina ou é
   /// calada: é o que acende o "falando" na tela.
   Stream<bool> get speaking;
+
+  /// O volume da voz dela saindo agora, de 0 a 1: o orbe pulsa com ele
+  /// (BL-143).
+  Stream<double> get level;
+
+  /// Começou a tocar o texto de número tal da fala, contando do zero: na
+  /// fala aos pedaços, cada frase é um texto, e a legenda acompanha.
+  Stream<int> get sentence;
 }
 
 /// A voz. A raiz do app liga a do Android; sem ligação, a Juju não fala.
@@ -74,4 +82,10 @@ final class _Mute implements JujuVoice {
 
   @override
   Stream<bool> get speaking => const Stream.empty();
+
+  @override
+  Stream<double> get level => const Stream.empty();
+
+  @override
+  Stream<int> get sentence => const Stream.empty();
 }

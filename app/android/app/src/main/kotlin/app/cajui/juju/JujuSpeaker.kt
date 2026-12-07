@@ -33,6 +33,10 @@ import java.util.concurrent.atomic.AtomicInteger
 class JujuSpeaker(
     private val bundle: VoiceBundle,
     private val onSpeaking: (Boolean) -> Unit,
+    /** O volume da voz que está saindo, de 0 a 1 (BL-143). */
+    private val onLevel: (Float) -> Unit = {},
+    /** Começou a tocar o texto de número tal da fala, contando do zero. */
+    private val onSentence: (Int) -> Unit = {},
 ) {
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -107,7 +111,12 @@ class JujuSpeaker(
         val asked = SystemClock.elapsedRealtime()
         val engine = tts ?: load().also { tts = it }
         if (turn.get() != mine) return scheduleRelease()
-        val playback = VoicePlayback(engine.sampleRate()) { turn.get() == mine }
+        val playback = VoicePlayback(
+            engine.sampleRate(),
+            stillMine = { turn.get() == mine },
+            onLevel = { level -> main.post { onLevel(level) } },
+            onMark = { index -> main.post { onSentence(index) } },
+        )
         playing = playback
         main.post { onSpeaking(true) }
         try {
@@ -122,7 +131,7 @@ class JujuSpeaker(
                 playback.offer(samples)
                 true
             }
-            var firstText = true
+            var texts = 0
             while (turn.get() == mine) {
                 // A frase seguinte ainda pode estar a caminho do servidor; se
                 // nada chega no prazo, a fala termina no que já tem.
@@ -130,8 +139,8 @@ class JujuSpeaker(
                 if (text == null || text === END) break
                 // Só a primeira frase é cortada na vírgula: das outras, o
                 // primeiro som já saiu.
-                val pieces = if (firstText) SpokenPieces.of(text) else listOf(text)
-                firstText = false
+                val pieces = if (texts == 0) SpokenPieces.of(text) else listOf(text)
+                playback.mark(texts++)
                 for (piece in pieces) {
                     if (turn.get() != mine) break
                     engine.generateWithCallback(piece, sid = DORA, speed = speed, callback = sink)
@@ -194,7 +203,12 @@ class JujuSpeaker(
          */
         val END = String(charArrayOf('.'))
 
-        /** Quanto a fala aberta espera a frase seguinte chegar. */
-        const val WAIT_MS = 20_000L
+        /**
+         * Quanto a fala aberta espera a frase seguinte chegar. Passa do prazo
+         * do servidor (45 s): depois de "Vou conferir.", a IA pode levar o
+         * prazo inteiro consultando, e a resposta não pode chegar a uma fala
+         * que já desistiu (revisão de 07/12/2026).
+         */
+        const val WAIT_MS = 60_000L
     }
 }
