@@ -1,14 +1,9 @@
 import 'package:api_contract/api_contract.dart';
-import 'package:cajui/src/app/cajui_app.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
-import 'package:cajui/src/core/settings/event_store_preferences.dart';
-import 'package:cajui/src/core/storage/memory_event_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
-import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
-import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_voice_listener.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
@@ -17,16 +12,12 @@ import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:design_system/design_system.dart';
-import 'package:domain/domain.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fake_ear.dart';
 import '../../support/fake_voice.dart';
-import '../../support/home_navigation.dart';
 import '../../support/memory_ledger_journal.dart';
-import '../../support/mute_player.dart';
 import '../../support/scripted_assistant.dart';
 import '../../support/test_scope.dart';
 
