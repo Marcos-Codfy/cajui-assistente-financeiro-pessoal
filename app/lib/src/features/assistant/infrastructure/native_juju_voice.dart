@@ -54,8 +54,14 @@ final class NativeJujuVoice implements JujuVoice {
   Future<void> remove() => _ask<void>('remove');
 
   @override
-  Future<void> speak(String text, {double speed = 1}) =>
-      _ask<void>('speak', {'text': text, 'speed': speed});
+  Future<void> speak(String text, {double speed = 1, bool open = false}) =>
+      _ask<void>('speak', {'text': text, 'speed': speed, 'open': open});
+
+  @override
+  Future<void> append(String text) => _ask<void>('append', {'text': text});
+
+  @override
+  Future<void> close() => _ask<void>('close');
 
   @override
   Future<void> warm() => _ask<void>('warm');

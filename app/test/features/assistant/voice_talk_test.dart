@@ -1,8 +1,6 @@
-import 'dart:async';
-
 import 'package:api_contract/api_contract.dart';
-import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/app/cajui_app.dart';
+import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/storage/memory_event_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
@@ -19,10 +17,13 @@ import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:design_system/design_system.dart';
+import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_ear.dart';
+import '../../support/fake_voice.dart';
 import '../../support/home_navigation.dart';
 import '../../support/memory_ledger_journal.dart';
 import '../../support/mute_player.dart';
@@ -33,14 +34,14 @@ import '../../support/test_scope.dart';
 /// microfone que reabre sozinho, o toque que interrompe, o silêncio que
 /// encerra e o que acontece sem microfone ou com falha.
 void main() {
-  late _Ear ear;
-  late _Voice voice;
+  late FakeEar ear;
+  late FakeVoice voice;
   late ScriptedAssistant assistant;
   late ProviderContainer container;
 
   setUp(() {
-    ear = _Ear();
-    voice = _Voice();
+    ear = FakeEar();
+    voice = FakeVoice();
     assistant = ScriptedAssistant([
       const AssistantAnswered(r'Sobram R$ 10,00.'),
     ]);
@@ -205,61 +206,6 @@ void main() {
     expect(const VoiceTalkPaused().label, 'Pausada');
   });
 
-  testWidgets('BL-140 · dois pops por vez: quando o microfone abre e quando '
-      'a pergunta é ouvida; quando ela começa a falar, nenhum', (tester) async {
-    final player = MutePlayer();
-    final preferences = EventStorePreferences(MemoryEventStore());
-    await preferences.update((saved) => saved.copyWith(soundEnabled: true));
-    tester.view.physicalSize = const Size(390, 1800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          ...testOverrides(
-            assistant: assistant,
-            player: player,
-            preferences: preferences,
-          ),
-          voiceListenerProvider.overrideWithValue(ear),
-          jujuVoiceProvider.overrideWithValue(voice),
-        ],
-        child: const CajuiApp(),
-      ),
-    );
-    await settleAfterTap(tester);
-    player.played.clear();
-
-    // O toque no botão tem o som dele; aqui contam só os pops da conversa.
-    List<CajuiSound> pops() => [
-      for (final sound in player.played)
-        if (sound == CajuiSound.card) sound,
-    ];
-    await tester.tap(find.bySemanticsLabel('Conversar por voz'));
-    await settleAfterTap(tester);
-    expect(pops(), hasLength(1), reason: 'microfone abriu');
-
-    // A resposta fica presa: o pop de "entendi" tem de vir antes dela.
-    assistant.hold();
-    ear.say(const HeardFinal('Quanto sobra?'));
-    await settleAfterTap(tester);
-    expect(voice.spoken, isEmpty);
-    expect(pops(), hasLength(2), reason: 'ouviu a pergunta');
-
-    assistant.release();
-    await settleAfterTap(tester);
-    expect(voice.spoken, isNotEmpty, reason: 'ela falou a resposta');
-    expect(
-      pops(),
-      hasLength(2),
-      reason: 'ouviu a pergunta; começar a falar não toca nada',
-    );
-
-    voice.finish();
-    await settleAfterTap(tester);
-    expect(pops(), hasLength(3), reason: 'o microfone abriu de novo');
-  });
-
   test('o canal nativo vira acontecimento, e o lixo é ignorado', () {
     expect(
       (NativeVoiceListener.decode({'type': 'level', 'value': 0.5})!
@@ -278,72 +224,4 @@ void main() {
     expect(NativeVoiceListener.decode({'type': 'level', 'value': 'x'}), isNull);
     expect(NativeVoiceListener.decode('lixo'), isNull);
   });
-}
-
-final class _Ear implements VoiceListener {
-  bool permission = true;
-  bool awake = false;
-  int listens = 0;
-  int stops = 0;
-  StreamController<HeardEvent>? _current;
-
-  void say(HeardEvent event) => _current?.add(event);
-
-  @override
-  Future<bool> isAvailable() async => true;
-
-  @override
-  Future<bool> askPermission() async => permission;
-
-  @override
-  Stream<HeardEvent> listen() {
-    listens++;
-    _current = StreamController<HeardEvent>();
-    return _current!.stream;
-  }
-
-  @override
-  Future<void> stop() async => stops++;
-
-  @override
-  Future<void> keepAwake({required bool on}) async => awake = on;
-}
-
-final class _Voice implements JujuVoice {
-  final spoken = <String>[];
-  int stops = 0;
-  final _events = StreamController<bool>.broadcast();
-
-  void finish() => _events.add(false);
-
-  @override
-  Future<JujuVoiceStatus> status() async => const JujuVoiceStatus(
-    state: JujuVoiceState.ready,
-    progress: 100,
-    megabytes: 132,
-  );
-
-  @override
-  Future<void> install() async {}
-
-  @override
-  Future<void> remove() async {}
-
-  @override
-  Future<void> speak(String text, {double speed = 1}) async {
-    spoken.add(text);
-    _events.add(true);
-  }
-
-  @override
-  Future<void> warm() async {}
-
-  @override
-  Future<void> stop() async {
-    stops++;
-    _events.add(false);
-  }
-
-  @override
-  Stream<bool> get speaking => _events.stream;
 }

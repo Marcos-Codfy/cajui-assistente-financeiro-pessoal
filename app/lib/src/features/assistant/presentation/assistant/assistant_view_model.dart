@@ -30,11 +30,14 @@ class AssistantViewModel extends Notifier<AssistantState> {
   /// pergunta foi falada, e a resposta volta falada (BL-135). Com
   /// [voiceTalk], veio da tela de conversa por voz, e a resposta vem curta,
   /// para o ouvido (BL-139); o ditado no campo continua com a resposta
-  /// inteira, porque ali a pessoa está lendo.
+  /// inteira, porque ali a pessoa está lendo. Na conversa por voz a
+  /// resposta também vem aos pedaços (BL-138): cada frase vai para a voz e
+  /// para [onPiece] assim que chega.
   Future<void> ask(
     String message, {
     bool byVoice = false,
     bool voiceTalk = false,
+    void Function(String piece)? onPiece,
   }) async {
     final current = state;
     final question = message.trim();
@@ -44,21 +47,45 @@ class AssistantViewModel extends Notifier<AssistantState> {
     unawaited(ref.read(jujuTalkProvider.notifier).stop());
     state = current.asking(question);
     await _syncLedger();
+    final pieces = voiceTalk
+        ? _pieces(current.exchanges.length, byVoice, onPiece)
+        : null;
     final reply = await ref
         .read(assistantGatewayProvider)
-        .ask(question, month: _month(), voice: voiceTalk);
+        .ask(question, month: _month(), voice: voiceTalk, onPiece: pieces);
     if (reply is AssistantAnswered && reply.actions.isNotEmpty) {
       await _refreshLedger();
     }
-    final answered = current.answered(question, reply);
+    _show(current.answered(question, reply), reply, byVoice: byVoice);
+  }
+
+  /// A resposta vai para a tela e, se for o caso, para a voz. A voz não
+  /// segura a conversa: a resposta já está na tela.
+  void _show(
+    AssistantTalking answered,
+    AssistantReply reply, {
+    required bool byVoice,
+  }) {
     state = answered;
-    // A voz não segura a conversa: a resposta já está na tela.
     unawaited(
       ref
           .read(jujuTalkProvider.notifier)
           .answered(answered.exchanges.length - 1, reply, byVoice: byVoice),
     );
   }
+
+  /// Cada frase da resposta [index] que chega aos pedaços: para a voz e
+  /// para quem perguntou.
+  void Function(String piece) _pieces(
+    int index,
+    bool byVoice,
+    void Function(String piece)? also,
+  ) => (piece) {
+    unawaited(
+      ref.read(jujuTalkProvider.notifier).piece(index, piece, byVoice: byVoice),
+    );
+    also?.call(piece);
+  };
 
   /// O que o assistente gravou no servidor chega aqui: no celular, pela
   /// descida; na consulta pela web, relendo o livro, que é o do servidor —

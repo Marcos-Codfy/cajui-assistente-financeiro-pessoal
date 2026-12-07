@@ -22,6 +22,12 @@ typedef JujuTalk = ({bool ready, int? speaking});
 class JujuTalkController extends Notifier<JujuTalk> {
   StreamSubscription<bool>? _events;
 
+  /// A resposta que está sendo falada aos pedaços, e as frases dela que já
+  /// foram para a voz (BL-138).
+  int? _streaming;
+  final _said = <String>[];
+  bool _listed = false;
+
   @override
   JujuTalk build() {
     final voice = ref.watch(jujuVoiceProvider);
@@ -48,17 +54,71 @@ class JujuTalkController extends Notifier<JujuTalk> {
     if (state.ready) await ref.read(jujuVoiceProvider).warm();
   }
 
-  /// A resposta [index] chegou: fala a versão curta, se for o caso.
+  /// Uma frase da resposta [index] chegou antes dela inteira (BL-138): a
+  /// primeira abre a fala, as seguintes entram no fim dela. Como na versão
+  /// curta, só as primeiras [SpokenText.earSentences] frases são faladas, e
+  /// a lista encerra a parte falada.
+  Future<void> piece(int index, String text, {required bool byVoice}) async {
+    if (!_speaks(byVoice: byVoice) || !state.ready) return;
+    if (_streaming != index) _restart(index);
+    if (_listed || _said.length >= SpokenText.earSentences) return;
+    if (SpokenText.startsList(text)) {
+      _listed = true;
+      return;
+    }
+    final spoken = SpokenText.of(text);
+    if (spoken.isEmpty) return;
+    _said.add(text);
+    final voice = ref.read(jujuVoiceProvider);
+    if (_said.length > 1) {
+      await voice.append(spoken);
+      return;
+    }
+    _set(speaking: index);
+    final speed = ref.read(jujuVoicePrefsProvider.notifier).speed;
+    await voice.speak(spoken, speed: speed, open: true);
+  }
+
+  void _restart(int index) {
+    _streaming = index;
+    _said.clear();
+    _listed = false;
+  }
+
+  bool _speaks({required bool byVoice}) =>
+      byVoice || ref.read(jujuVoicePrefsProvider).always;
+
+  /// A resposta [index] chegou: fala a versão curta, se for o caso. Se ela
+  /// já começou a ser falada aos pedaços, só completa o que falta e fecha a
+  /// fala.
   Future<void> answered(
     int index,
     AssistantReply reply, {
     required bool byVoice,
   }) async {
-    final prefs = ref.read(jujuVoicePrefsProvider);
-    if (reply is! AssistantAnswered || !(byVoice || prefs.always)) return;
+    if (_streaming == index && _said.isNotEmpty) {
+      await _finish(reply);
+      return;
+    }
+    if (reply is! AssistantAnswered || !_speaks(byVoice: byVoice)) return;
     await refresh();
     if (!ref.mounted || !state.ready) return;
     await _say(index, SpokenText.forEar(reply.text));
+  }
+
+  /// O fim da fala aos pedaços: o que falta da versão curta entra no fim, e
+  /// a fala fecha. Resposta que mudou no caminho, ou que falhou, só fecha:
+  /// o que já se ouviu fica.
+  Future<void> _finish(AssistantReply reply) async {
+    final said = List.of(_said);
+    _streaming = null;
+    _said.clear();
+    final voice = ref.read(jujuVoiceProvider);
+    final rest = reply is AssistantAnswered
+        ? SpokenText.restForEar(reply.text, said)
+        : null;
+    if (rest != null && rest.isNotEmpty) await voice.append(rest);
+    await voice.close();
   }
 
   /// O alto-falante da resposta [index]: fala ela inteira, ou cala se ela
@@ -73,6 +133,8 @@ class JujuTalkController extends Notifier<JujuTalk> {
 
   /// Cala a Juju.
   Future<void> stop() async {
+    _streaming = null;
+    _said.clear();
     if (state.speaking == null) return;
     _set(speaking: null);
     await ref.read(jujuVoiceProvider).stop();

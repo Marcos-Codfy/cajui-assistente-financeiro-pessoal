@@ -179,7 +179,9 @@ final class AssistantService {
   ///
   /// A resposta com valor sem origem (RN-943) volta ao modelo **uma vez**, com
   /// os valores apontados; se insistir, sai a resposta de formato fixo
-  /// (RN-945), que é melhor que um número errado dito com segurança.
+  /// (RN-945), que é melhor que um número errado dito com segurança. Na
+  /// resposta refeita, a porta das frases fecha: o que vier não sai mais
+  /// aos pedaços.
   Future<AssistantAnswer> _converse(
     List<ChatMessage> messages,
     _Turn turn,
@@ -201,7 +203,6 @@ final class AssistantService {
         return AssistantAnswer.fromText(reply.content, actions: actions) ??
             AssistantAnswer.fallback(actions: actions);
       }
-      // A resposta vai ser refeita: o que vier não sai mais aos pedaços.
       turn.gate?.close();
       if (corrected) break;
       corrected = true;

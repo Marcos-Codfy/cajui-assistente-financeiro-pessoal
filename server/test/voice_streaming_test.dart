@@ -106,7 +106,7 @@ void main() {
       final out = <String>[];
       SpokenGate(known: {124050}, onPiece: out.add)
         ..add(r'Sobram R$ 1.2')
-        ..add(r'40,50 neste mês. Os ');
+        ..add('40,50 neste mês. Os ');
 
       expect(out, [r'Sobram R$ 1.240,50 neste mês.']);
     });
@@ -126,7 +126,7 @@ void main() {
       expect(tools, isEmpty);
     });
 
-    test(r'RN-943 · a frase com valor sem origem não sai, e fecha a porta '
+    test('RN-943 · a frase com valor sem origem não sai, e fecha a porta '
         'para o resto', () {
       final out = <String>[];
       final gate = SpokenGate(known: {120000}, onPiece: out.add)
@@ -187,7 +187,7 @@ void main() {
       },
     );
 
-    test(r'RN-943 · o valor sem origem não sai aos pedaços; a resposta '
+    test('RN-943 · o valor sem origem não sai aos pedaços; a resposta '
         'corrigida vem inteira no fim', () async {
       final lines = await streamed(
         ToolChatClient([

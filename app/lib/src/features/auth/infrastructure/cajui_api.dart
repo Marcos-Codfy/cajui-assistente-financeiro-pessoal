@@ -113,11 +113,7 @@ final class CajuiApi {
     Duration waitFor = timeout,
   }) async {
     try {
-      final request = Request(method, _baseUrl.resolve(path))
-        ..headers['content-type'] = 'application/json; charset=utf-8'
-        ..headers[deviceHeader] = await _deviceId;
-      if (token != null) request.headers['authorization'] = 'Bearer $token';
-      if (body != null) request.body = jsonEncode(body);
+      final request = await _request(method, path, token: token, body: body);
       final response = await Response.fromStream(
         await _client.send(request).timeout(waitFor),
       );
@@ -126,6 +122,69 @@ final class CajuiApi {
     } on Object {
       return (body: null, failure: _local(ErrorCode.net01));
     }
+  }
+
+  /// Um POST cuja resposta chega em linhas de JSON (BL-138, 07/12/2026):
+  /// cada linha vai para [onLine] assim que chega, e o resultado é a última,
+  /// que fecha a resposta. [waitFor] vale para cada linha, e não para a
+  /// resposta inteira: ela pode levar mais que isso, desde que não pare.
+  Future<ApiOutcome> postLines(
+    String path,
+    Map<String, Object?> body, {
+    required String token,
+    required void Function(Map<String, Object?> line) onLine,
+    Duration waitFor = timeout,
+  }) async {
+    try {
+      final request = await _request('POST', path, token: token, body: body);
+      final response = await _client.send(request).timeout(waitFor);
+      if (response.statusCode != 200) {
+        final whole = await Response.fromStream(response);
+        if (whole.statusCode == 401) await _rejected(token);
+        return _read(whole.statusCode, utf8.decode(whole.bodyBytes));
+      }
+      final last = await _lines(response, onLine, waitFor);
+      return (
+        body: last,
+        failure: last == null ? _local(ErrorCode.net01) : null,
+      );
+    } on Object {
+      return (body: null, failure: _local(ErrorCode.net01));
+    }
+  }
+
+  /// Lê as linhas de [response], uma a uma, e devolve a última.
+  static Future<Map<String, Object?>?> _lines(
+    StreamedResponse response,
+    void Function(Map<String, Object?> line) onLine,
+    Duration waitFor,
+  ) async {
+    Map<String, Object?>? last;
+    final lines = response.stream
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .timeout(waitFor);
+    await for (final line in lines) {
+      if (line.trim().isEmpty) continue;
+      if (jsonDecode(line) case final Map<String, Object?> json) {
+        onLine(last = json);
+      }
+    }
+    return last;
+  }
+
+  Future<Request> _request(
+    String method,
+    String path, {
+    String? token,
+    Map<String, Object?>? body,
+  }) async {
+    final request = Request(method, _baseUrl.resolve(path))
+      ..headers['content-type'] = 'application/json; charset=utf-8'
+      ..headers[deviceHeader] = await _deviceId;
+    if (token != null) request.headers['authorization'] = 'Bearer $token';
+    if (body != null) request.body = jsonEncode(body);
+    return request;
   }
 
   /// O servidor recusou [token]: se é o que está guardado, ele é

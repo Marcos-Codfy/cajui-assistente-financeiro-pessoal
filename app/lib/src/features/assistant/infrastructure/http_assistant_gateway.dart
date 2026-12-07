@@ -20,12 +20,14 @@ final class HttpAssistantGateway implements AssistantGateway {
     String message, {
     MonthFigures? month,
     bool voice = false,
+    void Function(String piece)? onPiece,
   }) async {
     final body = {
       'message': message,
       'month': ?month?.toJson(),
       if (voice) 'voice': true,
     };
+    if (onPiece != null) return await _streamed(body, onPiece);
     return await _whole(body);
   }
 
@@ -50,6 +52,36 @@ final class HttpAssistantGateway implements AssistantGateway {
     final failure = outcome.failure;
     return AssistantFailed(
       failure?.code ?? ErrorCode.app01,
+      retryAfterSeconds: failure?.retryAfterSeconds,
+    );
+  }
+
+  /// A resposta aos pedaços (BL-138): linhas `piece` vão para [onPiece], e
+  /// a última linha é a resposta inteira (`answer`) ou o erro (`error`).
+  Future<AssistantReply> _streamed(
+    Map<String, Object?> body,
+    void Function(String piece) onPiece,
+  ) async {
+    final outcome = await _api.authenticated(
+      (token) => _api.postLines(
+        '/v1/assistant/ask',
+        {...body, 'stream': true},
+        token: token,
+        waitFor: CajuiApi.readingTimeout,
+        onLine: (line) {
+          if (line['piece'] case final String piece) onPiece(piece);
+        },
+      ),
+    );
+    final last = outcome.body;
+    if (last?['answer'] case final Map<String, Object?> answer) {
+      return _answer(answer);
+    }
+    final failure = last != null && last.containsKey('error')
+        ? ApiError.fromJson(last)
+        : outcome.failure;
+    return AssistantFailed(
+      failure?.code ?? ErrorCode.net01,
       retryAfterSeconds: failure?.retryAfterSeconds,
     );
   }
