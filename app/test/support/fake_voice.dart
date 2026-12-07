@@ -58,4 +58,14 @@ final class FakeVoice implements JujuVoice {
 
   @override
   Stream<bool> get speaking => _events.stream;
+
+  /// O volume da voz e a frase da vez, que o teste manda.
+  final levels = StreamController<double>.broadcast();
+  final sentences = StreamController<int>.broadcast();
+
+  @override
+  Stream<double> get level => levels.stream;
+
+  @override
+  Stream<int> get sentence => sentences.stream;
 }

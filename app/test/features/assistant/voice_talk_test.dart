@@ -95,10 +95,14 @@ void main() {
     ear.say(const HeardFinal('Quanto sobra?'));
     await pumpEventQueue();
 
+    final listens = ear.listens;
     await talk().interrupt();
+    await pumpEventQueue();
 
     expect(voice.stops, greaterThanOrEqualTo(1));
     expect(state(), isA<VoiceTalkListening>());
+    // Uma escuta só: calar a voz não pode abrir o microfone de novo.
+    expect(ear.listens, listens + 1);
   });
 
   test('duas escutas seguidas sem ninguém falar encerram a conversa', () async {

@@ -67,7 +67,7 @@ class JujuVoiceRow extends ConsumerWidget {
         context.coordinator(assistantCoordinatorProvider).openVoiceOrbLook(),
   );
 
-  /// Falar sempre e voz mais rápida.
+  /// Falar sempre, interromper falando e voz mais rápida.
   List<Widget> _choices(WidgetRef ref) {
     final prefs = ref.watch(jujuVoicePrefsProvider);
     final control = ref.read(jujuVoicePrefsProvider.notifier);
@@ -79,6 +79,14 @@ class JujuVoiceRow extends ConsumerWidget {
             'o que você digita.',
         value: prefs.always,
         onChanged: (on) => control.setAlways(enabled: on),
+      ),
+      _switch(
+        title: 'Interromper falando',
+        subtitle:
+            'Na conversa por voz, fale por cima e ela para. Se ela se '
+            'interromper sozinha, desligue.',
+        value: prefs.bargeIn,
+        onChanged: (on) => control.setBargeIn(enabled: on),
       ),
       _switch(
         title: 'Voz um pouco mais rápida',

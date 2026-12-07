@@ -14,8 +14,10 @@ final class NativeVoiceListener implements VoiceListener {
 
   final MethodChannel _channel;
   StreamController<HeardEvent>? _current;
+  final _barged = StreamController<void>.broadcast();
 
   Future<void> _onCall(MethodCall call) async {
+    if (call.method == 'barge') return _barged.add(null);
     if (call.method != 'heard') return;
     final event = decode(call.arguments);
     final sink = _current;
@@ -69,6 +71,12 @@ final class NativeVoiceListener implements VoiceListener {
   @override
   Future<void> keepAwake({required bool on}) =>
       _ask<void>('keepAwake', {'on': on});
+
+  @override
+  Future<void> guard({required bool on}) => _ask<void>('guard', {'on': on});
+
+  @override
+  Stream<void> get barged => _barged.stream;
 
   /// Falha do lado nativo vira "não deu": a conversa segue na tela.
   Future<T?> _ask<T>(String method, [Object? arguments]) async {

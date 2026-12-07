@@ -30,10 +30,11 @@ extension VoiceTalkWords on VoiceTalkState {
     _ => CajuiVoiceMood.idle,
   };
 
-  /// O volume que o orbe acompanha: a voz de quem fala, só ouvindo. A voz
-  /// dela o orbe imita sozinho.
+  /// O volume que o orbe acompanha: a voz de quem fala, ouvindo; a dela,
+  /// falando (BL-143). Sem a medida, o orbe imita uma voz sozinho.
   double get level => switch (this) {
     VoiceTalkListening(:final level) => level,
+    VoiceTalkSpeaking(:final level) => level,
     _ => 0,
   };
 
@@ -45,10 +46,11 @@ extension VoiceTalkWords on VoiceTalkState {
     _ => question ?? '',
   };
 
-  /// O que vai embaixo, menor: o problema, ou a resposta sem a marcação de
-  /// negrito.
+  /// O que vai embaixo, menor: o problema, a frase que ela está dizendo
+  /// agora (BL-143), ou a resposta sem a marcação de negrito.
   String get answer => switch (this) {
     VoiceTalkPaused(:final problem?) => problem,
+    VoiceTalkSpeaking(:final saying?) => saying,
     VoiceTalkListening(:final heard) when heard.isNotEmpty => '',
     _ => (reply ?? '').replaceAll('*', ''),
   };

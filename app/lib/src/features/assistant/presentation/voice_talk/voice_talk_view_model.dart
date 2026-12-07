@@ -5,6 +5,8 @@ import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
@@ -22,6 +24,10 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   StreamSubscription<HeardEvent>? _ear;
   int _silences = 0;
 
+  /// As frases da resposta da vez que chegaram aos pedaços (BL-138): a
+  /// frase de número tal que começa a tocar é esta (BL-143).
+  final _heard = <String>[];
+
   /// Guardado na criação: ao fechar a tela, o `ref` já não pode ler nada,
   /// e é justo aí que o microfone precisa ser solto.
   late VoiceListener _listener;
@@ -33,7 +39,15 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   @override
   VoiceTalkState build() {
     _listener = ref.read(voiceListenerProvider);
+    final voice = ref.read(jujuVoiceProvider);
+    final level = voice.level.listen(_onVoiceLevel);
+    final sentence = voice.sentence.listen(_onSentence);
+    final barged = _listener.barged.listen((_) => unawaited(interrupt()));
+    listenSelf(_guard);
     ref
+      ..onDispose(level.cancel)
+      ..onDispose(sentence.cancel)
+      ..onDispose(barged.cancel)
       ..onDispose(_release)
       ..listen<int?>(
         jujuTalkProvider.select((talk) => talk.speaking),
@@ -63,8 +77,10 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   Future<void> interrupt() async {
     switch (state) {
       case VoiceTalkSpeaking():
-        await ref.read(jujuTalkProvider.notifier).stop();
+        // A vez passa antes de calar: calar avisa "terminou de falar", e
+        // com a fala ainda na vez o microfone abria duas vezes.
         _listen();
+        await ref.read(jujuTalkProvider.notifier).stop();
       case VoiceTalkPaused():
         _listen();
       case _:
@@ -137,14 +153,14 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
 
   Future<void> _ask(String question) async {
     state = VoiceTalkThinking(question: question);
-    final heard = <String>[];
+    _heard.clear();
     await ref
         .read(assistantProvider.notifier)
         .ask(
           question,
           byVoice: true,
           voiceTalk: true,
-          onPiece: (piece) => _onPiece(question, heard..add(piece)),
+          onPiece: (piece) => _onPiece(question, _heard..add(piece)),
         );
     // Falando aos pedaços, a resposta inteira ainda chega com ela falando.
     final waiting = state is VoiceTalkThinking || state is VoiceTalkSpeaking;
@@ -157,7 +173,10 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   void _onReply(String question) {
     switch (_lastReply()) {
       case AssistantAnswered(:final text) when ref.read(jujuTalkProvider).ready:
-        state = VoiceTalkSpeaking(question: question, reply: text);
+        state = switch (state) {
+          final VoiceTalkSpeaking speaking => speaking.copyWith(reply: text),
+          _ => VoiceTalkSpeaking(question: question, reply: text),
+        };
       case AssistantAnswered(:final text):
         // Sem a voz no aparelho, a resposta fica escrita e a vez volta.
         state = VoiceTalkThinking(question: question);
@@ -179,8 +198,41 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   /// Juju já está falando, e a legenda mostra o que chegou até agora.
   void _onPiece(String question, List<String> heard) {
     if (!ref.mounted || !ref.read(jujuTalkProvider).ready) return;
-    if (state is! VoiceTalkThinking && state is! VoiceTalkSpeaking) return;
-    state = VoiceTalkSpeaking(question: question, reply: heard.join(' '));
+    final reply = heard.join(' ');
+    state = switch (state) {
+      final VoiceTalkSpeaking speaking => speaking.copyWith(reply: reply),
+      VoiceTalkThinking() => VoiceTalkSpeaking(
+        question: question,
+        reply: reply,
+      ),
+      final other => other,
+    };
+  }
+
+  /// A escuta por cima da fala fica ligada só enquanto ela fala, e só com
+  /// a escolha ligada em Ajustes (BL-141).
+  void _guard(VoiceTalkState? before, VoiceTalkState now) {
+    final was = before is VoiceTalkSpeaking;
+    final speaking = now is VoiceTalkSpeaking;
+    if (was == speaking) return;
+    final on = speaking && ref.read(jujuVoicePrefsProvider).bargeIn;
+    if (speaking && !on) return;
+    unawaited(_listener.guard(on: on));
+  }
+
+  /// O volume da voz dela, para o orbe (BL-143).
+  void _onVoiceLevel(double level) {
+    if (state case final VoiceTalkSpeaking speaking) {
+      state = speaking.copyWith(level: level);
+    }
+  }
+
+  /// Começou a tocar a frase [index]: a legenda mostra ela (BL-143).
+  void _onSentence(int index) {
+    if (state case final VoiceTalkSpeaking speaking
+        when index < _heard.length) {
+      state = speaking.copyWith(saying: _heard[index]);
+    }
   }
 
   void _listenAfter(String reply) {
@@ -210,6 +262,7 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   }
 
   void _release() {
+    unawaited(_listener.guard(on: false));
     unawaited(_ear?.cancel());
     unawaited(_listener.stop());
     unawaited(_listener.keepAwake(on: false));

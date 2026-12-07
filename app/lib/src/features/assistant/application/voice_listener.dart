@@ -24,6 +24,13 @@ abstract interface class VoiceListener {
 
   /// Mantém a tela acesa enquanto [on].
   Future<void> keepAwake({required bool on});
+
+  /// Liga ou desliga a escuta por cima da fala da Juju (BL-141): com ela
+  /// ligada, alguém falando de verdade sai em [barged].
+  Future<void> guard({required bool on});
+
+  /// Alguém começou a falar por cima da Juju.
+  Stream<void> get barged;
 }
 
 /// Onde não há ouvido: a web e os testes que não o trocam.
@@ -44,6 +51,12 @@ final class _Deaf implements VoiceListener {
 
   @override
   Future<void> keepAwake({required bool on}) async {}
+
+  @override
+  Future<void> guard({required bool on}) async {}
+
+  @override
+  Stream<void> get barged => const Stream.empty();
 }
 
 /// O ouvido da conversa por voz. A raiz do app põe o do Android.

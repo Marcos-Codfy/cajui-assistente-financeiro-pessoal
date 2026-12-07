@@ -2,9 +2,11 @@ import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +116,7 @@ void main() {
     expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
     expect(ear.listens, before + 1);
   });
+
   test('revisão de 07/12 · frase da rodada em que ela consultou os '
       'lançamentos não come a resposta: a de verdade ganha as suas duas '
       'frases, na mesma fala', () async {
@@ -134,5 +137,76 @@ void main() {
       SpokenText.onScreen,
     ]);
     expect(voice.closes, 1);
+  });
+
+  test('BL-143 · o orbe pulsa com o volume da voz dela, e a legenda mostra '
+      'a frase que está tocando', () async {
+    final container = streaming([
+      'Sobram dez reais.',
+      'A luz vence amanhã.',
+    ], 'Sobram dez reais. A luz vence amanhã.');
+    await open(container);
+    assistant.hold();
+    ear.say(const HeardFinal('Quanto sobra?'));
+    await pumpEventQueue();
+
+    voice.levels.add(0.7);
+    voice.sentences.add(1);
+    await pumpEventQueue();
+
+    final speaking = container.read(voiceTalkProvider);
+    expect(speaking.level, 0.7);
+    expect(speaking.answer, 'A luz vence amanhã.');
+
+    // Volume e frase fora da fala não mexem em nada.
+    assistant.release();
+    voice.finish();
+    await pumpEventQueue();
+    voice.levels.add(0.9);
+    await pumpEventQueue();
+    expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
+    expect(container.read(voiceTalkProvider).level, 0);
+  });
+  group('BL-141 · interromper falando', () {
+    test('desligado em Ajustes, a escuta por cima da fala nem liga', () async {
+      final container = streaming(['Tudo certo.'], 'Tudo certo.');
+      await open(container);
+      ear.say(const HeardFinal('Como está o mês?'));
+      await pumpEventQueue();
+
+      expect(container.read(voiceTalkProvider), isA<VoiceTalkSpeaking>());
+      expect(ear.guarding, isFalse);
+    });
+
+    test('ligado, a escuta liga com a fala; quem fala por cima cala a Juju, '
+        'e o microfone abre', () async {
+      final container = streaming(['Tudo certo.'], 'Tudo certo.');
+      container.read(jujuVoicePrefsProvider.notifier).setBargeIn(enabled: true);
+      await open(container);
+      ear.say(const HeardFinal('Como está o mês?'));
+      await pumpEventQueue();
+      expect(ear.guarding, isTrue);
+      final listens = ear.listens;
+
+      ear.barge();
+      await pumpEventQueue();
+
+      expect(voice.stops, greaterThan(0));
+      expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
+      expect(ear.listens, listens + 1);
+      expect(ear.guarding, isFalse, reason: 'o microfone é um só');
+    });
+
+    test('falar por cima fora da fala não faz nada', () async {
+      final container = streaming(['Tudo certo.'], 'Tudo certo.');
+      await open(container);
+      final listens = ear.listens;
+
+      ear.barge();
+      await pumpEventQueue();
+
+      expect(ear.listens, listens);
+      expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
+    });
   });
 }
