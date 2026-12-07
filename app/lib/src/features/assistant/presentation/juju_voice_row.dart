@@ -1,14 +1,18 @@
+import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status_controller.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_view_model.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_words.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A linha de Ajustes da voz da Juju (BL-135): baixar a voz uma vez, ligar
-/// a leitura das respostas em voz alta e apagar a voz quando não quiser
-/// mais. Fica num arquivo só dela, como a das notificações.
+/// a leitura das respostas em voz alta, escolher o visual do orbe da
+/// conversa por voz e apagar a voz quando não quiser mais. Fica num arquivo só dela, como a das notificações.
 class JujuVoiceRow extends ConsumerWidget {
   /// Cria a linha.
   const new({super.key});
@@ -29,7 +33,7 @@ class JujuVoiceRow extends ConsumerWidget {
         title: 'Voz da Juju',
         subtitle: 'Baixando a voz: ${status.progress}%',
       ),
-      JujuVoiceState.ready => _ready(ref, status),
+      JujuVoiceState.ready => _ready(context, ref, status),
     };
   }
 
@@ -39,19 +43,31 @@ class JujuVoiceRow extends ConsumerWidget {
       : 'A Juju lê as respostas em voz alta, sem internet. Baixa uma vez, '
             '${status.megabytes} MB.';
 
-  Widget _ready(WidgetRef ref, JujuVoiceStatus status) => Column(
-    children: [
-      ..._choices(ref),
-      CajuiListRow(
-        title: 'Apagar a voz',
-        subtitle: 'Libera ${status.megabytes} MB; dá para baixar de novo',
-        semanticLabel: 'Apagar a voz da Juju',
-        onPressed: ref.read(jujuVoiceStatusProvider.notifier).remove,
-      ),
-    ],
+  Widget _ready(BuildContext context, WidgetRef ref, JujuVoiceStatus status) =>
+      Column(
+        children: [
+          ..._choices(ref),
+          _look(context, ref),
+          CajuiListRow(
+            title: 'Apagar a voz',
+            subtitle: 'Libera ${status.megabytes} MB; dá para baixar de novo',
+            semanticLabel: 'Apagar a voz da Juju',
+            onPressed: ref.read(jujuVoiceStatusProvider.notifier).remove,
+          ),
+        ],
+      );
+
+  /// O orbe só aparece com a voz baixada, então a escolha mora aqui.
+  static Widget _look(BuildContext context, WidgetRef ref) => CajuiListRow(
+    title: 'Visual do orbe',
+    subtitle: 'Na conversa por voz: ${ref.watch(voiceOrbStyleProvider).label}',
+    trailing: const CajuiIcon(CajuiIconData.chevronRight),
+    semanticLabel: 'Visual do orbe, abrir',
+    onPressed: () =>
+        context.coordinator(assistantCoordinatorProvider).openVoiceOrbLook(),
   );
 
-  /// Falar sempre, conversa contínua e voz mais rápida.
+  /// Falar sempre e voz mais rápida.
   List<Widget> _choices(WidgetRef ref) {
     final prefs = ref.watch(jujuVoicePrefsProvider);
     final control = ref.read(jujuVoicePrefsProvider.notifier);

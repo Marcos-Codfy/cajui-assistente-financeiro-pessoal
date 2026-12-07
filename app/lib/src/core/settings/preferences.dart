@@ -2,10 +2,10 @@ import 'package:meta/meta.dart';
 
 /// O que a pessoa escolheu e espera encontrar do mesmo jeito amanhã.
 ///
-/// São nove chaves, e só elas: som, vibração, tema, o último mês que
+/// São estas chaves, e só elas: som, vibração, tema, o último mês que
 /// ganhou a festa de fechar no verde, os lembretes de vencimento, se o
-/// cartão "Primeiros passos" foi dispensado se a Juju fala as respostas, se fala mais rápido e se a conversa
-/// por voz continua sozinha. Nada aqui é fato
+/// cartão "Primeiros passos" foi dispensado, se a Juju fala as respostas,
+/// se fala mais rápido e o desenho do orbe da conversa por voz. Nada aqui é fato
 /// financeiro — é preferência —, mas mora no mesmo registro cifrado do
 /// resto, porque um segundo lugar para guardar coisa seria um segundo lugar
 /// para esquecer de cifrar.
@@ -23,6 +23,7 @@ final class Preferences {
     this.setupDismissed = false,
     this.jujuSpeaks = false,
     this.jujuFaster = false,
+    this.voiceOrbLook,
   });
 
   /// Lê o que foi gravado. Campo que falta volta ao padrão: um registro
@@ -36,6 +37,7 @@ final class Preferences {
     setupDismissed: json['setupDismissed'] as bool? ?? false,
     jujuSpeaks: json['jujuSpeaks'] as bool? ?? false,
     jujuFaster: json['jujuFaster'] as bool? ?? false,
+    voiceOrbLook: json['voiceOrbLook'] as String?,
   );
 
   /// Se os sons tocam.
@@ -66,6 +68,10 @@ final class Preferences {
   /// Se a voz da Juju fala um pouco mais rápido.
   final bool jujuFaster;
 
+  /// O desenho do orbe da conversa por voz, pelo nome (07/12/2026). `null`
+  /// é quem nunca escolheu: vê o padrão do design system.
+  final String? voiceOrbLook;
+
   /// As mesmas preferências com as partes dadas trocadas.
   Preferences copyWith({
     bool? soundEnabled,
@@ -76,6 +82,7 @@ final class Preferences {
     bool? setupDismissed,
     bool? jujuSpeaks,
     bool? jujuFaster,
+    String? voiceOrbLook,
   }) => Preferences(
     soundEnabled: soundEnabled ?? this.soundEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -85,6 +92,7 @@ final class Preferences {
     setupDismissed: setupDismissed ?? this.setupDismissed,
     jujuSpeaks: jujuSpeaks ?? this.jujuSpeaks,
     jujuFaster: jujuFaster ?? this.jujuFaster,
+    voiceOrbLook: voiceOrbLook ?? this.voiceOrbLook,
   );
 
   /// O que gravar.
@@ -97,6 +105,7 @@ final class Preferences {
     'setupDismissed': setupDismissed,
     'jujuSpeaks': jujuSpeaks,
     'jujuFaster': jujuFaster,
+    'voiceOrbLook': ?voiceOrbLook,
   };
 
   @override
@@ -109,7 +118,8 @@ final class Preferences {
       other.remindDueBills == remindDueBills &&
       other.setupDismissed == setupDismissed &&
       other.jujuSpeaks == jujuSpeaks &&
-      other.jujuFaster == jujuFaster;
+      other.jujuFaster == jujuFaster &&
+      other.voiceOrbLook == voiceOrbLook;
 
   @override
   int get hashCode => Object.hash(
@@ -121,5 +131,6 @@ final class Preferences {
     setupDismissed,
     jujuSpeaks,
     jujuFaster,
+    voiceOrbLook,
   );
 }
