@@ -178,14 +178,18 @@ void main() {
       expect(ear.guarding, isFalse);
     });
 
-    test('ligado, a escuta liga com a fala; quem fala por cima cala a Juju, '
+    test('ligado, a escuta liga no primeiro som dela; quem fala por cima cala a Juju, '
         'e o microfone abre', () async {
       final container = streaming(['Tudo certo.'], 'Tudo certo.');
       container.read(jujuVoicePrefsProvider.notifier).setBargeIn(enabled: true);
       await open(container);
       ear.say(const HeardFinal('Como está o mês?'));
       await pumpEventQueue();
-      expect(ear.guarding, isTrue);
+      expect(ear.guarding, isFalse, reason: 'ainda sem som saindo');
+
+      voice.levels.add(0.4);
+      await pumpEventQueue();
+      expect(ear.guarding, isTrue, reason: 'liga no primeiro som dela');
       final listens = ear.listens;
 
       ear.barge();

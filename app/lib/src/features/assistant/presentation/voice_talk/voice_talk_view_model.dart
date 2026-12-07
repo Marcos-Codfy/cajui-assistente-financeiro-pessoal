@@ -28,6 +28,12 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   /// frase de número tal que começa a tocar é esta (BL-143).
   final _heard = <String>[];
 
+  /// Se a escuta por cima da fala está ligada (BL-141).
+  bool _guarding = false;
+
+  /// Quantas perguntas saíram: resposta antiga não mexe na tela da nova.
+  int _asks = 0;
+
   /// Guardado na criação: ao fechar a tela, o `ref` já não pode ler nada,
   /// e é justo aí que o microfone precisa ser solto.
   late VoiceListener _listener;
@@ -152,19 +158,29 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   }
 
   Future<void> _ask(String question) async {
+    final mine = ++_asks;
     state = VoiceTalkThinking(question: question);
     _heard.clear();
+    // A resposta interrompida pode estar a caminho: a pergunta nova espera
+    // ela chegar, calada, em vez de se perder (revisão de 07/12/2026).
+    await ref.read(assistantProvider.notifier).idle();
+    if (!ref.mounted || mine != _asks) return;
     await ref
         .read(assistantProvider.notifier)
         .ask(
           question,
           byVoice: true,
           voiceTalk: true,
-          onPiece: (piece) => _onPiece(question, _heard..add(piece)),
+          onPiece: (piece) {
+            if (mine == _asks) _onPiece(question, _heard..add(piece));
+          },
         );
     // Falando aos pedaços, a resposta inteira ainda chega com ela falando.
+    // Uma pergunta mais nova tomou a vez: esta resposta fica só na conversa
+    // escrita.
+    if (!ref.mounted || mine != _asks) return;
     final waiting = state is VoiceTalkThinking || state is VoiceTalkSpeaking;
-    if (!ref.mounted || !waiting) return;
+    if (!waiting) return;
     _onReply(question);
   }
 
@@ -211,27 +227,34 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
 
   /// A escuta por cima da fala fica ligada só enquanto ela fala, e só com
   /// a escolha ligada em Ajustes (BL-141).
+  /// Liga quando sai o primeiro som dela, e não quando a resposta chega: o
+  /// eco mais forte é o começo da fala, e o aquecimento do lado nativo tem
+  /// de cair nele (revisão de 07/12/2026).
   void _guard(VoiceTalkState? before, VoiceTalkState now) {
-    final was = before is VoiceTalkSpeaking;
-    final speaking = now is VoiceTalkSpeaking;
-    if (was == speaking) return;
-    final on = speaking && ref.read(jujuVoicePrefsProvider).bargeIn;
-    if (speaking && !on) return;
-    unawaited(_listener.guard(on: on));
+    if (now is VoiceTalkSpeaking || !_guarding) return;
+    _guarding = false;
+    unawaited(_listener.guard(on: false));
   }
 
-  /// O volume da voz dela, para o orbe (BL-143).
+  /// O volume da voz dela, para o orbe (BL-143); o primeiro som liga a
+  /// escuta por cima da fala, se ela está ligada em Ajustes.
   void _onVoiceLevel(double level) {
     if (state case final VoiceTalkSpeaking speaking) {
       state = speaking.copyWith(level: level);
+      if (level > 0 && !_guarding && ref.read(jujuVoicePrefsProvider).bargeIn) {
+        _guarding = true;
+        unawaited(_listener.guard(on: true));
+      }
     }
   }
 
   /// Começou a tocar a frase [index]: a legenda mostra ela (BL-143).
   void _onSentence(int index) {
-    if (state case final VoiceTalkSpeaking speaking
-        when index < _heard.length) {
-      state = speaking.copyWith(saying: _heard[index]);
+    // A frase vem do que foi de fato para a voz: as que chegaram e não
+    // foram faladas não contam (revisão de 07/12/2026).
+    final text = ref.read(jujuTalkProvider.notifier).voiced(index);
+    if (state case final VoiceTalkSpeaking speaking when text != null) {
+      state = speaking.copyWith(saying: text);
     }
   }
 
@@ -262,6 +285,7 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   }
 
   void _release() {
+    _guarding = false;
     unawaited(_listener.guard(on: false));
     unawaited(_ear?.cancel());
     unawaited(_listener.stop());

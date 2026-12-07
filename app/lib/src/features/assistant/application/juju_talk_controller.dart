@@ -28,6 +28,23 @@ class JujuTalkController extends Notifier<JujuTalk> {
   final _said = <String>[];
   bool _listed = false;
 
+  /// Quantas vezes a Juju foi calada. A resposta que estava a caminho
+  /// quando ela foi calada vem de uma vez vencida, e não fala mais: sem
+  /// isso, calar no meio da resposta aos pedaços não calava — a frase
+  /// seguinte abria outra fala (revisão de 07/12/2026).
+  int _epoch = 0;
+
+  /// O que foi para a voz na fala de agora, na ordem: a legenda mostra o
+  /// texto de número tal que começa a tocar (BL-143).
+  final _voiced = <String>[];
+
+  /// A vez de agora: quem pergunta guarda e devolve em [piece], [forget] e
+  /// [answered].
+  int get epoch => _epoch;
+
+  /// O texto de número [index] da fala de agora, ou `null`.
+  String? voiced(int index) => index < _voiced.length ? _voiced[index] : null;
+
   /// Se a fala aos pedaços já foi aberta: depois de [forget] as frases
   /// contam do zero, mas entram no fim da mesma fala.
   bool _open = false;
@@ -62,8 +79,13 @@ class JujuTalkController extends Notifier<JujuTalk> {
   /// primeira abre a fala, as seguintes entram no fim dela. Como na versão
   /// curta, só as primeiras [SpokenText.earSentences] frases são faladas, e
   /// a lista encerra a parte falada.
-  Future<void> piece(int index, String text, {required bool byVoice}) async {
-    if (!_speaks(byVoice: byVoice) || !state.ready) return;
+  Future<void> piece(
+    int index,
+    String text, {
+    required bool byVoice,
+    int? epoch,
+  }) async {
+    if (_stale(epoch) || !_speaks(byVoice: byVoice) || !state.ready) return;
     if (_streaming != index) _restart(index);
     if (_listed || _said.length >= SpokenText.earSentences) return;
     if (SpokenText.startsList(text)) {
@@ -73,6 +95,7 @@ class JujuTalkController extends Notifier<JujuTalk> {
     final spoken = SpokenText.of(text);
     if (spoken.isEmpty) return;
     _said.add(text);
+    _voiced.add(text);
     final voice = ref.read(jujuVoiceProvider);
     if (_open) {
       await voice.append(spoken);
@@ -88,14 +111,17 @@ class JujuTalkController extends Notifier<JujuTalk> {
   /// foi consultar os lançamentos ("Vou conferir."): a fala continua aberta,
   /// e a resposta de verdade conta do zero — ganha as suas duas frases e o
   /// resto da versão curta no fim (revisão de 07/12/2026).
-  void forget(int index) {
-    if (_streaming != index) return;
+  void forget(int index, {int? epoch}) {
+    if (_stale(epoch) || _streaming != index) return;
     _said.clear();
     _listed = false;
   }
 
+  bool _stale(int? epoch) => epoch != null && epoch != _epoch;
+
   void _restart(int index) {
     _streaming = index;
+    _voiced.clear();
     _said.clear();
     _listed = false;
     _open = false;
@@ -111,7 +137,9 @@ class JujuTalkController extends Notifier<JujuTalk> {
     int index,
     AssistantReply reply, {
     required bool byVoice,
+    int? epoch,
   }) async {
+    if (_stale(epoch)) return;
     if (_streaming == index && _said.isNotEmpty) {
       await _finish(reply);
       return;
@@ -133,7 +161,10 @@ class JujuTalkController extends Notifier<JujuTalk> {
     final rest = reply is AssistantAnswered
         ? SpokenText.restForEar(reply.text, said)
         : null;
-    if (rest != null && rest.isNotEmpty) await voice.append(rest);
+    if (rest != null && rest.isNotEmpty) {
+      _voiced.add(rest);
+      await voice.append(rest);
+    }
     await voice.close();
   }
 
@@ -149,6 +180,7 @@ class JujuTalkController extends Notifier<JujuTalk> {
 
   /// Cala a Juju.
   Future<void> stop() async {
+    _epoch++;
     _streaming = null;
     _said.clear();
     if (state.speaking == null) return;
@@ -158,6 +190,9 @@ class JujuTalkController extends Notifier<JujuTalk> {
 
   Future<void> _say(int index, String text) async {
     if (text.isEmpty) return;
+    _voiced
+      ..clear()
+      ..add(text);
     _set(speaking: index);
     final speed = ref.read(jujuVoicePrefsProvider.notifier).speed;
     await ref.read(jujuVoiceProvider).speak(text, speed: speed);

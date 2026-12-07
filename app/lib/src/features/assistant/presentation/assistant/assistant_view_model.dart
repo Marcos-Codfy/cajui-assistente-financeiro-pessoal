@@ -44,8 +44,9 @@ class AssistantViewModel extends Notifier<AssistantState> {
     final idle = current is AssistantTalking && !current.isWaiting;
     if (!idle || question.isEmpty) return;
     await _begin(current, question);
+    final epoch = ref.read(jujuTalkProvider.notifier).epoch;
     final stream = voiceTalk
-        ? _stream(current.exchanges.length, byVoice, onPiece)
+        ? _stream((current.exchanges.length, epoch), byVoice, onPiece)
         : null;
     final reply = await ref
         .read(assistantGatewayProvider)
@@ -59,22 +60,43 @@ class AssistantViewModel extends Notifier<AssistantState> {
     if (reply case AssistantAnswered(:final actions) when actions.isNotEmpty) {
       await _refreshLedger();
     }
-    _show(current.answered(question, reply), reply, byVoice: byVoice);
+    _show(current.answered(question, reply), reply, (byVoice, epoch));
   }
 
   /// A resposta vai para a tela e, se for o caso, para a voz. A voz não
   /// segura a conversa: a resposta já está na tela.
   void _show(
     AssistantTalking answered,
-    AssistantReply reply, {
-    required bool byVoice,
-  }) {
+    AssistantReply reply,
+    (bool, int) voice,
+  ) {
     state = answered;
+    final (byVoice, epoch) = voice;
     unawaited(
       ref
           .read(jujuTalkProvider.notifier)
-          .answered(answered.exchanges.length - 1, reply, byVoice: byVoice),
+          .answered(
+            answered.exchanges.length - 1,
+            reply,
+            byVoice: byVoice,
+            epoch: epoch,
+          ),
     );
+  }
+
+  /// Espera a pergunta que está a caminho terminar; sem nenhuma, volta na
+  /// hora.
+  Future<void> idle() async {
+    bool busy() => switch (state) {
+      AssistantTalking(:final isWaiting) => isWaiting,
+    };
+    if (!busy()) return;
+    final done = Completer<void>();
+    final stopWatching = listenSelf((_, _) {
+      if (!busy() && !done.isCompleted) done.complete();
+    });
+    await done.future;
+    stopWatching();
   }
 
   /// A pergunta sai: a nova cala a resposta anterior que ainda estava sendo
@@ -85,20 +107,24 @@ class AssistantViewModel extends Notifier<AssistantState> {
     await _syncLedger();
   }
 
-  /// A resposta [index] aos pedaços: cada frase vai para a voz e para quem
+  /// A resposta aos pedaços: cada frase vai para a voz e para quem
   /// perguntou; o aviso de recomeço, para a voz contar do zero.
+  ///
+  /// [at] é a resposta e a vez da voz quando a pergunta saiu: se a Juju for
+  /// calada no caminho, o que chegar depois não fala mais.
   ({void Function(String) piece, void Function() reset}) _stream(
-    int index,
+    (int, int) at,
     bool byVoice,
     void Function(String piece)? also,
   ) {
+    final (index, epoch) = at;
     final talk = ref.read(jujuTalkProvider.notifier);
     return (
       piece: (piece) {
-        unawaited(talk.piece(index, piece, byVoice: byVoice));
+        unawaited(talk.piece(index, piece, byVoice: byVoice, epoch: epoch));
         also?.call(piece);
       },
-      reset: () => talk.forget(index),
+      reset: () => talk.forget(index, epoch: epoch),
     );
   }
 
