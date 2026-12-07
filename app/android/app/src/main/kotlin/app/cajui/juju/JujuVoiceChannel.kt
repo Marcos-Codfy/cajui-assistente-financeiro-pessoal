@@ -29,7 +29,7 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
         channel.setMethodCallHandler(this)
         // A fala sobrevive à atividade recriada: quem ouve "falando" é
         // sempre o canal da tela de agora.
-        listener = { speaking -> channel.invokeMethod("speaking", speaking) }
+        events = { method, value -> channel.invokeMethod(method, value) }
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -117,7 +117,8 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
         @Volatile private var failed = false
         @Volatile private var progress = 0
         private var shared: JujuSpeaker? = null
-        @Volatile private var listener: ((Boolean) -> Unit)? = null
+        /** Quem avisa a tela: "speaking", "level" (BL-143) e "sentence". */
+        @Volatile private var events: ((String, Any) -> Unit)? = null
 
         /** O app foi para o fundo: a voz carregada sai da memória. */
         fun cool() {
@@ -125,7 +126,12 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
         }
 
         private fun speaker(bundle: VoiceBundle): JujuSpeaker =
-            shared ?: JujuSpeaker(bundle) { speaking -> listener?.invoke(speaking) }
+            shared ?: JujuSpeaker(
+                bundle,
+                onSpeaking = { speaking -> events?.invoke("speaking", speaking) },
+                onLevel = { level -> events?.invoke("level", level.toDouble()) },
+                onSentence = { index -> events?.invoke("sentence", index) },
+            )
                 .also { shared = it }
     }
 }

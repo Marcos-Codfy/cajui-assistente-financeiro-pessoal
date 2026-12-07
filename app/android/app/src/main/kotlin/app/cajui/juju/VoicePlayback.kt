@@ -20,13 +20,26 @@ import java.util.concurrent.TimeUnit
  *
  * [stillMine] diz se a fala ainda tem a vez: perdida a vez, a linha para
  * no próximo pedaço.
+ *
+ * Enquanto toca, a linha mede o volume do que sai ([onLevel], de 0 a 1,
+ * umas quinze vezes por segundo) e avisa quando chega a vez de cada texto
+ * marcado com [mark] ([onMark]): é o que faz o orbe pulsar com a voz de
+ * verdade e a legenda mostrar a frase que está sendo dita (BL-143,
+ * 07/12/2026).
  */
-class VoicePlayback(rate: Int, private val stillMine: () -> Boolean) {
+class VoicePlayback(
+    rate: Int,
+    private val stillMine: () -> Boolean,
+    private val onLevel: (Float) -> Unit = {},
+    private val onMark: (Int) -> Unit = {},
+) {
 
     private val track = newTrack(rate)
     private val booster = boost(track)
     private val filter = VoiceFilter(rate)
-    private val queue = LinkedBlockingQueue<FloatArray>()
+    private val queue = LinkedBlockingQueue<Any>()
+    private val frame = rate / FRAMES_PER_SECOND
+    private val meter = LevelMeter(frame)
     private val finished = CountDownLatch(1)
     private val player = Thread(::run, "juju-voz-saida")
 
@@ -45,6 +58,9 @@ class VoicePlayback(rate: Int, private val stillMine: () -> Boolean) {
         filter.process(copy)
         queue.put(copy)
     }
+
+    /** O texto [index] começa aqui: quando o som chegar neste ponto, [onMark]. */
+    fun mark(index: Int) = queue.put(index)
 
     /** O modelo terminou: depois do que está na fila, a fala acaba. */
     fun finish() = queue.put(END)
@@ -75,17 +91,34 @@ class VoicePlayback(rate: Int, private val stillMine: () -> Boolean) {
     private fun run() {
         try {
             while (true) {
-                val chunk = queue.take()
-                if (chunk === END || !stillMine()) break
-                if (track.write(chunk, 0, chunk.size, AudioTrack.WRITE_BLOCKING) < 0) break
-                written += chunk.size
+                val item = queue.take()
+                if (item === END || !stillMine()) break
+                if (item is Int) onMark(item)
+                if (item is FloatArray && !write(item)) break
             }
             drain()
+            onLevel(0f)
         } catch (_: InterruptedException) {
             Thread.currentThread().interrupt()
         } finally {
             finished.countDown()
         }
+    }
+
+    /**
+     * Escreve [chunk] em quadros de 20 ms, medindo o volume de cada um. A
+     * escrita bloqueia no ritmo do som, então a medida sai no tempo da fala.
+     */
+    private fun write(chunk: FloatArray): Boolean {
+        var at = 0
+        while (at < chunk.size && stillMine()) {
+            val size = minOf(frame, chunk.size - at)
+            if (track.write(chunk, at, size, AudioTrack.WRITE_BLOCKING) < 0) return false
+            meter.add(chunk, at, size)?.let(onLevel)
+            at += size
+            written += size
+        }
+        return true
     }
 
     /** Espera o alto-falante tocar o que já foi escrito. */
@@ -101,6 +134,9 @@ class VoicePlayback(rate: Int, private val stillMine: () -> Boolean) {
 
     private companion object {
         val END = FloatArray(0)
+
+        /** Quadros de 20 ms. */
+        const val FRAMES_PER_SECOND = 50
         const val STEP_MS = 50L
         const val MAX_DRAIN_MS = 5_000L
 
