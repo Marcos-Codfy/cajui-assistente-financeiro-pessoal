@@ -673,9 +673,18 @@ Pedido: trocar o desenho do orbe (a paleta fica), mostrar variações antes, apl
 - [x] **Campo da Juju e gallery** (#42): `CajuiTextField` com o texto no meio (margem igual, 48 dp mantidos) e `trailing`; mic dentro do campo, sem seta (envio pela tecla do teclado); gallery com Voz · ouvindo/pensando/falando e Visual do orbe, conferida no navegador.
 - [x] **Revisão do servidor** (#44): negrito e "123 reais" passam pela conferência, quebra depois de "R$" não separa o valor, `restForEar` sem erro com "1.500", recomeço depois de rodada com ferramenta.
 - [x] **Revisão do app e Android** (dentro do #43): calar a Juju agora cala de verdade (a "vez" da voz, `epoch`: frase ou resposta de uma vez vencida não fala); pergunta feita logo depois de interromper espera a anterior e não se perde; a tela ignora resposta de pergunta antiga; legenda pela lista do que de fato foi para a voz; fala aberta espera 60 s (passa do prazo de 45 s do servidor); escuta por cima da fala liga no primeiro som dela e cada execução tem a sua vez. Mantido por decisão do dono: sem seta de enviar.
-- [ ] **Servidor na VM**: o deploy (`servidor-atualizar.ps1 -Run 47945746872`, conferência verde da main com #40/#41/#44) precisa do OK do dono — bloqueado pela checagem de permissão. **Sem ele, o APK real dá erro 400 na conversa por voz.**
+- [x] **Servidor na VM** (08/12, OK do dono): `servidor-atualizar.ps1 -Run 47945746872`; APK real 2026-12-08-0051 instalado no S22.
 - **Ordem do deploy:** o servidor da VM tem de subir antes do APK (o antigo recusa `voice`/`stream` com 400).
 - **Não validado:** conversa falada de verdade (o som do PC não chega ao microfone do S22), interromper falando com voz real, fim da fala com voz real, Poco.
+### 08/12/2026 — voz da Cla (BL-144, PR #46)
+Pedido: clonar a voz da Cla (colega que autorizou) e pôr como voz escolhível da Juju, com a maior qualidade possível; percentual por e-mail ao dono; trabalho autônomo de madrugada.
+- [x] Áudios da Cla (4, ~40 s) convertidos e transcritos, **fora do repositório** (Documentos\Cajuioz-cla).
+- [x] 1.656 frases (Common Voice CC0 filtrado para pt-BR + falas da Juju com valores por extenso).
+- [x] Notebook do Colab (Brave, conta do dono, GPU T4): Qwen3-TTS gera 3 rodadas (sementes 7/21/42, alternando as 4 referências) → filtro (Whisper CER ≤ 8%, semelhança resemblyzer, até 2 tomadas por frase) → treino Piper a partir do Faber pt_BR medium. O mount do Drive não deu (janela de autorização fora do alcance): tudo em /content/work.
+- [x] Código (#46): rota `/v1/voices/<nome>` com chave, `VOICES_DIR`, Android multi-voz (`VoiceSource`, `VoicePackage`, `PiperVoice`), escolha Dora/Cla em Ajustes, gallery. Testes: servidor 373, app 821, DS 270, gallery 122.
+- [x] `empacotar.py` (fora do repo): metadados do sherpa-onnx + tokens + espeak-ng-data; conferido com o Faber oficial.
+- [ ] Rodadas 1–3, filtro, treino, export, amostras para aprovação.
+- [ ] Pacote `cla.tar.bz2` em `/opt/cajui/voices` na VM, deploy do servidor do #46, APK, teste no S22.
 ## Feito
 
 | Data | Entrega | Referência |
