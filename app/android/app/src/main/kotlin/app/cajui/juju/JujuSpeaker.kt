@@ -5,16 +5,14 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import com.k2fsa.sherpa.onnx.OfflineTts
-import com.k2fsa.sherpa.onnx.OfflineTtsConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
-import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * A Juju falando (BL-135): o Kokoro, com a voz `pf_dora`, gera a fala no
+ * A Juju falando (BL-135): a voz escolhida — a Dora, do Kokoro, ou uma voz
+ * extra do Piper (BL-144) — gera a fala no
  * próprio aparelho, sem internet, e o som sai frase a frase — a primeira
  * começa a tocar enquanto as outras ainda estão sendo geradas.
  *
@@ -31,7 +29,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * mesma fala ([append]) até [close] (BL-138, 07/12/2026).
  */
 class JujuSpeaker(
-    private val bundle: VoiceBundle,
+    /** A voz escolhida agora: a Dora ou uma voz extra (BL-144). */
+    private val voice: () -> VoiceSource,
     private val onSpeaking: (Boolean) -> Unit,
     /** O volume da voz que está saindo, de 0 a 1 (BL-143). */
     private val onLevel: (Float) -> Unit = {},
@@ -51,6 +50,9 @@ class JujuSpeaker(
     @Volatile
     private var texts = LinkedBlockingQueue<String>()
     private var tts: OfflineTts? = null
+
+    /** De que voz é o modelo carregado: trocar a voz troca o modelo. */
+    private var loaded: VoiceSource? = null
 
     /**
      * Fala [text] na velocidade [speed]; a fala anterior, se ainda soava,
@@ -87,7 +89,7 @@ class JujuSpeaker(
      */
     fun warm() {
         main.removeCallbacks(release)
-        worker.execute { runCatching { if (tts == null) tts = load() } }
+        worker.execute { runCatching { engineFor(voice()) } }
         scheduleRelease()
     }
 
@@ -109,7 +111,8 @@ class JujuSpeaker(
 
     private fun play(queue: LinkedBlockingQueue<String>, mine: Int, speed: Float) {
         val asked = SystemClock.elapsedRealtime()
-        val engine = tts ?: load().also { tts = it }
+        val source = voice()
+        val engine = engineFor(source)
         if (turn.get() != mine) return scheduleRelease()
         val playback = VoicePlayback(
             engine.sampleRate(),
@@ -143,7 +146,7 @@ class JujuSpeaker(
                 playback.mark(texts++)
                 for (piece in pieces) {
                     if (turn.get() != mine) break
-                    engine.generateWithCallback(piece, sid = DORA, speed = speed, callback = sink)
+                    engine.generateWithCallback(piece, sid = source.speaker, speed = speed, callback = sink)
                 }
             }
             playback.finish()
@@ -165,21 +168,21 @@ class JujuSpeaker(
         playing?.pause()
     }
 
-    private fun load(): OfflineTts {
-        val kokoro = OfflineTtsKokoroModelConfig(
-            model = bundle.model,
-            voices = bundle.voices,
-            tokens = bundle.tokens,
-            dataDir = bundle.espeak,
-            lang = "pt-br",
-        )
-        val model = OfflineTtsModelConfig(kokoro = kokoro, numThreads = THREADS)
-        return OfflineTts(config = OfflineTtsConfig(model = model, maxNumSentences = 1))
+    /** O modelo de [source], carregando-o se ainda não é o da memória. */
+    private fun engineFor(source: VoiceSource): OfflineTts {
+        val current = tts
+        if (current != null && loaded?.id == source.id) return current
+        unload()
+        return source.open(THREADS).also {
+            tts = it
+            loaded = source
+        }
     }
 
     private fun unload() {
         tts?.release()
         tts = null
+        loaded = null
     }
 
     /** Solta o modelo um minuto depois; uma fala nova cancela. */
@@ -189,8 +192,6 @@ class JujuSpeaker(
     }
 
     private companion object {
-        /** A `pf_dora` na tabela de vozes do Kokoro v1.0 do sherpa-onnx. */
-        const val DORA = 42
         const val SPEED = 1.0f
         const val THREADS = 4
         /** Quanto o modelo fica carregado sem falar, com o app na frente. */
