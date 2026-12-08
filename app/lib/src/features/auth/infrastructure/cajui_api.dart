@@ -88,6 +88,20 @@ final class CajuiApi {
     return await send(key);
   }
 
+  /// O endereço de [path] e os cabeçalhos com a chave, para um download
+  /// que o lado nativo faz sozinho — a voz extra da Juju (BL-144), grande
+  /// demais para passar pelo Dart. `null` sem chave.
+  Future<({String url, Map<String, String> headers})?> download(
+    String path,
+  ) async {
+    final key = _keys.read();
+    if (key == null) return null;
+    return (
+      url: _baseUrl.resolve(path).toString(),
+      headers: {deviceHeader: await _deviceId, 'authorization': 'Bearer $key'},
+    );
+  }
+
   /// Um POST com corpo em JSON. Falha de rede vira `E-NET-01`: para quem
   /// usa, "sem servidor agora" é a mesma coisa, venha de onde vier.
   Future<ApiOutcome> post(

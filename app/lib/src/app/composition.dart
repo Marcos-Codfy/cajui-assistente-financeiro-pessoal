@@ -6,6 +6,7 @@ import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/settings/no_preferences_store.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/application/juju_persona.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
@@ -134,7 +135,7 @@ abstract final class Composition {
       _preferences(store, local: nativeCapture),
       ..._server(api, local: nativeCapture),
       ..._capture(inbox, api),
-      ..._device(store, native: nativeCapture),
+      ..._device(store, api, native: nativeCapture),
       _exporter(native: nativeCapture),
     ];
   }
@@ -152,7 +153,11 @@ abstract final class Composition {
   /// semana (ADR-025). Um canal só atende as três portas das notificações:
   /// o lado nativo fala com um tratador por canal. Na web, só o registro do
   /// que foi revisto — inerte lá, onde nada chega para revisar.
-  static List<Override> _device(EventStore store, {required bool native}) {
+  static List<Override> _device(
+    EventStore store,
+    CajuiApi api, {
+    required bool native,
+  }) {
     final review = reviewLogProvider.overrideWithValue(
       EventStoreReviewLog(store),
     );
@@ -165,7 +170,16 @@ abstract final class Composition {
       launchRequestsProvider.overrideWithValue(channel),
       noticeHealthProvider.overrideWithValue(channel),
       // A Juju fala as respostas, com a voz no aparelho (BL-135).
-      jujuVoiceProvider.overrideWithValue(NativeJujuVoice()),
+      // A voz é a escolhida nos Ajustes; as vozes treinadas descem do
+      // servidor com a chave (BL-144).
+      jujuVoiceProvider.overrideWith(
+        (ref) => NativeJujuVoice(
+          downloads: api.download,
+          persona: JujuPersona.of(
+            ref.read(preferencesStoreProvider).read().jujuPersona,
+          ),
+        ),
+      ),
       // O ouvido da conversa por voz, sem a janela do ditado (06/12/2026).
       voiceListenerProvider.overrideWithValue(NativeVoiceListener()),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),

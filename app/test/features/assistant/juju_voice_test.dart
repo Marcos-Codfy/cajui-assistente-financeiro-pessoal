@@ -4,6 +4,7 @@ import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/settings/preferences.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/juju_persona.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
@@ -167,6 +168,10 @@ final class _FakeVoice implements JujuVoice {
   int stops = 0;
   int warms = 0;
   final _events = StreamController<bool>.broadcast();
+  final chosen = <JujuPersona>[];
+
+  @override
+  void choose(JujuPersona persona) => chosen.add(persona);
 
   @override
   Future<JujuVoiceStatus> status() async =>

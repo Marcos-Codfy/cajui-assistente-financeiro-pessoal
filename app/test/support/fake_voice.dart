@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cajui/src/features/assistant/application/juju_persona.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
@@ -20,6 +21,12 @@ final class FakeVoice implements JujuVoice {
   final _events = StreamController<bool>.broadcast();
 
   void finish() => _events.add(false);
+
+  /// A voz escolhida por último (BL-144).
+  JujuPersona persona = JujuPersona.standard;
+
+  @override
+  void choose(JujuPersona persona) => this.persona = persona;
 
   @override
   Future<JujuVoiceStatus> status() async => const JujuVoiceStatus(
