@@ -678,7 +678,7 @@ Pedido: trocar o desenho do orbe (a paleta fica), mostrar variações antes, apl
 - **Não validado:** conversa falada de verdade (o som do PC não chega ao microfone do S22), interromper falando com voz real, fim da fala com voz real, Poco.
 ### 08/12/2026 — voz da Cla (BL-144, PR #46)
 Pedido: clonar a voz da Cla (colega que autorizou) e pôr como voz escolhível da Juju, com a maior qualidade possível; percentual por e-mail ao dono; trabalho autônomo de madrugada.
-- [x] Áudios da Cla (4, ~40 s) convertidos e transcritos, **fora do repositório** (Documentos\Cajuioz-cla).
+- [x] Áudios da Cla (4, ~40 s) convertidos e transcritos, **fora do repositório** (pasta Documentos/Cajui/voz-cla).
 - [x] 1.656 frases (Common Voice CC0 filtrado para pt-BR + falas da Juju com valores por extenso).
 - [x] Notebook do Colab (Brave, conta do dono, GPU T4): Qwen3-TTS gera 3 rodadas (sementes 7/21/42, alternando as 4 referências) → filtro (Whisper CER ≤ 8%, semelhança resemblyzer, até 2 tomadas por frase) → treino Piper a partir do Faber pt_BR medium. O mount do Drive não deu (janela de autorização fora do alcance): tudo em /content/work.
 - [x] Código (#46): rota `/v1/voices/<nome>` com chave, `VOICES_DIR`, Android multi-voz (`VoiceSource`, `VoicePackage`, `PiperVoice`), escolha Dora/Cla em Ajustes, gallery. Testes: servidor 373, app 821, DS 270, gallery 122.
