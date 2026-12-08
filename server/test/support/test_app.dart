@@ -46,6 +46,7 @@ final class TestApp {
     bool keyless = false,
     Totp? totp,
     Future<void> Function(FileEventStore store)? seed,
+    Directory? voices,
   }) async {
     final data = Directory.systemTemp.createTempSync('cajui-server-');
     addTearDown(() => data.deleteSync(recursive: true));
@@ -64,6 +65,7 @@ final class TestApp {
       assistant: assistant?.call(store),
       householdKey: keyless ? null : householdKey ?? HouseholdKey(key),
       totp: totp,
+      voices: voices,
     );
     return TestApp._(app, store, data, logs);
   }
