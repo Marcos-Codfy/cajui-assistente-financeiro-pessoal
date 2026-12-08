@@ -29,6 +29,11 @@ RestartSec=5s
 Environment=HOST=127.0.0.1
 Environment=PORT=8080
 
+# As vozes extras da Juju (BL-144): pacotes feitos da gravação de uma pessoa
+# que autorizou o uso só neste app. Ficam fora do repositório, nesta pasta,
+# e só descem para quem entrou com a chave. Pasta vazia ou ausente: nenhuma.
+Environment=VOICES_DIR=/opt/cajui/voices
+
 # Duas credenciais, ambas cifradas em disco e presas a esta máquina:
 #  - a chave que cifra o registro de eventos (ADR-005). **Sem ela o servidor
 #    não sobe**: é ela que abre os dados.
