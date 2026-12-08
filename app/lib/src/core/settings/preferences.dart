@@ -26,6 +26,7 @@ final class Preferences {
     this.jujuFaster = false,
     this.voiceOrbLook,
     this.jujuBargeIn = false,
+    this.jujuPersona,
   });
 
   /// Lê o que foi gravado. Campo que falta volta ao padrão: um registro
@@ -41,6 +42,7 @@ final class Preferences {
     jujuFaster: json['jujuFaster'] as bool? ?? false,
     voiceOrbLook: json['voiceOrbLook'] as String?,
     jujuBargeIn: json['jujuBargeIn'] as bool? ?? false,
+    jujuPersona: json['jujuPersona'] as String?,
   );
 
   /// Se os sons tocam.
@@ -80,6 +82,10 @@ final class Preferences {
   /// dela, ela se interromperia sozinha.
   final bool jujuBargeIn;
 
+  /// De quem é a voz da Juju (BL-144): o nome da voz, ou `null` para a
+  /// padrão.
+  final String? jujuPersona;
+
   /// As mesmas preferências com as partes dadas trocadas.
   Preferences copyWith({
     bool? soundEnabled,
@@ -92,6 +98,7 @@ final class Preferences {
     bool? jujuFaster,
     String? voiceOrbLook,
     bool? jujuBargeIn,
+    String? jujuPersona,
   }) => Preferences(
     soundEnabled: soundEnabled ?? this.soundEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -103,6 +110,7 @@ final class Preferences {
     jujuFaster: jujuFaster ?? this.jujuFaster,
     voiceOrbLook: voiceOrbLook ?? this.voiceOrbLook,
     jujuBargeIn: jujuBargeIn ?? this.jujuBargeIn,
+    jujuPersona: jujuPersona ?? this.jujuPersona,
   );
 
   /// O que gravar.
@@ -116,6 +124,7 @@ final class Preferences {
     'jujuSpeaks': jujuSpeaks,
     'jujuFaster': jujuFaster,
     'voiceOrbLook': ?voiceOrbLook,
+    'jujuPersona': ?jujuPersona,
     'jujuBargeIn': jujuBargeIn,
   };
 

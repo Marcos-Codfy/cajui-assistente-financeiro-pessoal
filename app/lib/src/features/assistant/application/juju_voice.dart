@@ -1,3 +1,4 @@
+import 'package:cajui/src/features/assistant/application/juju_persona.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Android, sem internet, depois de baixado uma vez. Na web e nos testes,
 /// a Juju não fala.
 abstract interface class JujuVoice {
-  /// Em que pé está a voz.
+  /// Troca de quem é a voz (BL-144). Vale para tudo daqui em diante:
+  /// [status], [install], [remove] e as falas passam a ser dessa voz.
+  void choose(JujuPersona persona);
+
+  /// Em que pé está a voz escolhida.
   Future<JujuVoiceStatus> status();
 
   /// Começa a baixar a voz; o andamento sai em [status].
@@ -51,6 +56,9 @@ final jujuVoiceProvider = Provider<JujuVoice>((ref) => const _Mute());
 
 final class _Mute implements JujuVoice {
   const new();
+
+  @override
+  void choose(JujuPersona persona) {}
 
   @override
   Future<JujuVoiceStatus> status() async => JujuVoiceStatus.unsupported;

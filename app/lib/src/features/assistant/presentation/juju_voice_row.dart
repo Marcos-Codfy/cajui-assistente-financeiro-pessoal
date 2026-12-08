@@ -4,6 +4,7 @@ import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_persona_rows.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_words.dart';
 import 'package:design_system/design_system.dart';
@@ -12,7 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A linha de Ajustes da voz da Juju (BL-135): baixar a voz uma vez, ligar
 /// a leitura das respostas em voz alta, escolher o visual do orbe da
-/// conversa por voz e apagar a voz quando não quiser mais. Fica num arquivo só dela, como a das notificações.
+/// conversa por voz, escolher de quem é a voz (BL-144) e apagar a voz
+/// quando não quiser mais. Fica num arquivo só dela, como a das notificações.
 class JujuVoiceRow extends ConsumerWidget {
   /// Cria a linha.
   const new({super.key});
@@ -20,6 +22,15 @@ class JujuVoiceRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(jujuVoiceStatusProvider);
+    if (status.state == JujuVoiceState.unsupported) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      children: [const JujuPersonaRows(), _state(context, ref, status)],
+    );
+  }
+
+  Widget _state(BuildContext context, WidgetRef ref, JujuVoiceStatus status) {
     final control = ref.read(jujuVoiceStatusProvider.notifier);
     return switch (status.state) {
       JujuVoiceState.unsupported => const SizedBox.shrink(),

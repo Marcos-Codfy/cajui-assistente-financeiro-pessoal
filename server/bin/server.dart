@@ -167,7 +167,15 @@ App _app(EventStore store, {String? accessKeyFile}) {
     totp: totp,
     // Um ensaio em outra Vercel troca a origem sem recompilar.
     webOrigin: Platform.environment['WEB_ORIGIN'] ?? App.defaultWebOrigin,
+    voices: _voices(Platform.environment['VOICES_DIR']),
   );
+}
+
+/// A pasta das vozes extras (BL-144), se o deploy a configurou e ela existe.
+Directory? _voices(String? path) {
+  if (path == null) return null;
+  final dir = Directory(path);
+  return dir.existsSync() ? dir : null;
 }
 
 Future<void> _serve(

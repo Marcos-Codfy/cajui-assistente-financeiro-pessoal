@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
 import 'package:server/src/ai/ai_statement_reader.dart';
@@ -19,6 +21,7 @@ import 'package:server/src/ledger/head_routes.dart';
 import 'package:server/src/ledger/income_routes.dart';
 import 'package:server/src/ledger/ledger_routes.dart';
 import 'package:server/src/ledger/ledger_state.dart';
+import 'package:server/src/voice/voice_routes.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
 
@@ -45,6 +48,7 @@ final class App {
     this.householdKey,
     this.totp,
     this.webOrigin = defaultWebOrigin,
+    this.voices,
   }) : _clock = clock,
        _limiter = rateLimiter ?? RateLimiter(perOrigin: 120, global: 600),
        _ledger = LedgerRoutes(
@@ -82,6 +86,9 @@ final class App {
   /// consulta. Vem da composição para o teste e um ambiente de ensaio
   /// poderem apontar para outra.
   final String webOrigin;
+
+  /// A pasta das vozes extras da Juju (BL-144); `null` sem nenhuma.
+  final Directory? voices;
 
   /// Onde a web de consulta mora (ADR-011, desvio 2 do plano).
   static const defaultWebOrigin = 'https://cajui-teal.vercel.app';
@@ -131,6 +138,8 @@ final class App {
     clock: _clock,
   );
 
+  late final VoiceRoutes _voices = VoiceRoutes(directory: voices);
+
   late final AssistantRoutes _assistant = AssistantRoutes(
     state: _ledger.state,
     store: _ledger.store,
@@ -169,6 +178,7 @@ final class App {
       ..mount('/v1', _catalog.router.call)
       ..mount('/v1', _income.router.call)
       ..mount('/v1', _facts.router.call)
+      ..mount('/v1', _voices.router.call)
       ..mount('/v1', _ledger.router.call);
     return const Pipeline()
         .addMiddleware(Middlewares.requestRef())

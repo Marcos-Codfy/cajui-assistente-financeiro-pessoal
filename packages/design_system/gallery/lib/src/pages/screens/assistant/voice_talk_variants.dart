@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_voice_rows_replica.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_orb_look_replica.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_talk_replica.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
@@ -17,6 +18,7 @@ abstract final class VoiceTalkVariants {
     _thinking(),
     _speaking(),
     _look(),
+    _persona(),
   ];
 
   static ScreenVariant _listening() => _talk(
@@ -64,6 +66,15 @@ abstract final class VoiceTalkVariants {
         'Tocar já troca, e a prévia mostra na hora. As Fitas de luz são o '
         'padrão.',
     builder: (_) => const VoiceOrbLookReplica(),
+  );
+
+  static ScreenVariant _persona() => ScreenVariant(
+    label: 'Voz da Juju',
+    note:
+        'Em Ajustes: de quem é a voz. A Dora é a padrão; a Cla foi treinada '
+        'com a gravação dela, que autorizou o uso, e desce só do servidor da '
+        'casa, com a chave de acesso.',
+    builder: (_) => const JujuVoiceRowsReplica(),
   );
 
   static ScreenVariant _talk(String label, String note, Widget screen) =>
