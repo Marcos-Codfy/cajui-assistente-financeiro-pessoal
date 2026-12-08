@@ -153,6 +153,17 @@ abstract final class Composition {
   /// semana (ADR-025). Um canal só atende as três portas das notificações:
   /// o lado nativo fala com um tratador por canal. Na web, só o registro do
   /// que foi revisto — inerte lá, onde nada chega para revisar.
+  /// A voz é a escolhida nos Ajustes; as vozes treinadas descem do
+  /// servidor com a chave (BL-144).
+  static Override _voice(CajuiApi api) => jujuVoiceProvider.overrideWith(
+    (ref) => NativeJujuVoice(
+      downloads: api.download,
+      persona: JujuPersona.of(
+        ref.read(preferencesStoreProvider).read().jujuPersona,
+      ),
+    ),
+  );
+
   static List<Override> _device(
     EventStore store,
     CajuiApi api, {
@@ -169,17 +180,7 @@ abstract final class Composition {
       notificationAccessProvider.overrideWithValue(channel),
       launchRequestsProvider.overrideWithValue(channel),
       noticeHealthProvider.overrideWithValue(channel),
-      // A Juju fala as respostas, com a voz no aparelho (BL-135).
-      // A voz é a escolhida nos Ajustes; as vozes treinadas descem do
-      // servidor com a chave (BL-144).
-      jujuVoiceProvider.overrideWith(
-        (ref) => NativeJujuVoice(
-          downloads: api.download,
-          persona: JujuPersona.of(
-            ref.read(preferencesStoreProvider).read().jujuPersona,
-          ),
-        ),
-      ),
+      _voice(api), // a Juju fala com a voz no aparelho (BL-135)
       // O ouvido da conversa por voz, sem a janela do ditado (06/12/2026).
       voiceListenerProvider.overrideWithValue(NativeVoiceListener()),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
