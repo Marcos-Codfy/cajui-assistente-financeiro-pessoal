@@ -87,6 +87,22 @@ final class DeepSeekChatClient extends ChatClient {
     'max_tokens': maxTokens,
   });
 
+  static Map<String, Object?> _streamBody(
+    List<ChatMessage> messages,
+    List<ChatTool> tools,
+    int maxTokens, {
+    required bool quick,
+  }) => {
+    'model': quick ? spokenModel : converseModel,
+    'messages': [for (final message in messages) message.toJson()],
+    if (tools.isNotEmpty) 'tools': [for (final tool in tools) tool.toJson()],
+    'thinking': {'type': 'disabled'},
+    'temperature': 0.3,
+    'max_tokens': maxTokens,
+    'stream': true,
+    'stream_options': {'include_usage': true},
+  };
+
   /// A mesma conversa de [converse], aos pedaços (BL-138): o provedor
   /// manda eventos `data:` linha a linha, e cada pedaço de texto sai em
   /// [onText] assim que chega.
@@ -98,16 +114,9 @@ final class DeepSeekChatClient extends ChatClient {
     List<ChatTool> tools = const [],
     bool quick = false,
   }) async {
-    final response = await _open({
-      'model': quick ? spokenModel : converseModel,
-      'messages': [for (final message in messages) message.toJson()],
-      if (tools.isNotEmpty) 'tools': [for (final tool in tools) tool.toJson()],
-      'thinking': {'type': 'disabled'},
-      'temperature': 0.3,
-      'max_tokens': maxTokens,
-      'stream': true,
-      'stream_options': {'include_usage': true},
-    });
+    final response = await _open(
+      _streamBody(messages, tools, maxTokens, quick: quick),
+    );
     final reader = ChatStreamReader(onText);
     try {
       await response
