@@ -4,6 +4,9 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.audiofx.LoudnessEnhancer
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -29,14 +32,21 @@ import java.util.concurrent.TimeUnit
  */
 class VoicePlayback(
     rate: Int,
+    /** Como a voz da vez é tratada (09/12/2026). */
+    tuning: VoiceTuning,
     private val stillMine: () -> Boolean,
     private val onLevel: (Float) -> Unit = {},
     private val onMark: (Int) -> Unit = {},
+    /**
+     * Só na versão de depuração: guarda a fala exatamente como vai para o
+     * alto-falante, para conferir no PC que ela bate com a gerada lá.
+     */
+    private val dump: File? = null,
 ) {
 
     private val track = newTrack(rate)
-    private val booster = boost(track)
-    private val filter = VoiceFilter(rate)
+    private val booster = if (tuning.boostMb > 0) boost(track, tuning.boostMb) else null
+    private val filter = VoiceFilter(rate, tuning)
     private val queue = LinkedBlockingQueue<Any>()
     private val frame = rate / FRAMES_PER_SECOND
     private val meter = LevelMeter(frame)
@@ -45,6 +55,16 @@ class VoicePlayback(
 
     @Volatile
     private var written = 0
+
+    init {
+        dump?.writeBytes(ByteArray(0))
+    }
+
+    private fun save(file: File, samples: FloatArray) {
+        val bytes = ByteBuffer.allocate(samples.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+        samples.forEach { bytes.putFloat(it) }
+        file.appendBytes(bytes.array())
+    }
 
     /** Começa a tocar o que chegar. */
     fun start() {
@@ -56,6 +76,7 @@ class VoicePlayback(
     fun offer(samples: FloatArray) {
         val copy = samples.copyOf()
         filter.process(copy)
+        dump?.let { save(it, copy) }
         queue.put(copy)
     }
 
@@ -143,17 +164,14 @@ class VoicePlayback(
         /** Nenhuma resposta falada passa disto; é só a trava de segurança. */
         const val MAX_SPEECH_MS = 180_000L
 
-        /** Quanto o realce do Android sobe, em milésimos de decibel. */
-        const val BOOST_MB = 400
-
         /**
          * O realce de volume do próprio Android, preso à faixa da fala: sobe
          * o volume percebido com o compressor dele, sem distorcer. Aparelho
          * que não o tem fala só com o ganho do [VoiceFilter].
          */
-        fun boost(out: AudioTrack): LoudnessEnhancer? = runCatching {
+        fun boost(out: AudioTrack, millibels: Int): LoudnessEnhancer? = runCatching {
             LoudnessEnhancer(out.audioSessionId).apply {
-                setTargetGain(BOOST_MB)
+                setTargetGain(millibels)
                 enabled = true
             }
         }.getOrNull()

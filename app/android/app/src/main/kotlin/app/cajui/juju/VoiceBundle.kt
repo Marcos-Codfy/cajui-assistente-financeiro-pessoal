@@ -31,6 +31,8 @@ class VoiceBundle(context: Context) : VoiceSource {
 
     override val speaker = DORA
 
+    override val tuning = VoiceTuning.KOKORO
+
     override fun install(progress: (Int) -> Unit) {
         VoicePackage(SOURCE, EXPECTED_BYTES).installInto(dir, ::keeps, progress)
         ready.writeText(SOURCE)

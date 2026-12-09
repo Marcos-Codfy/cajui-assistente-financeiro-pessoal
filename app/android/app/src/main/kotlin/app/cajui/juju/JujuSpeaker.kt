@@ -36,6 +36,8 @@ class JujuSpeaker(
     private val onLevel: (Float) -> Unit = {},
     /** Começou a tocar o texto de número tal da fala, contando do zero. */
     private val onSentence: (Int) -> Unit = {},
+    /** Só na versão de depuração: onde guardar a última fala tocada. */
+    private val dumpTo: java.io.File? = null,
 ) {
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -116,9 +118,11 @@ class JujuSpeaker(
         if (turn.get() != mine) return scheduleRelease()
         val playback = VoicePlayback(
             engine.sampleRate(),
+            source.tuning,
             stillMine = { turn.get() == mine },
             onLevel = { level -> main.post { onLevel(level) } },
             onMark = { index -> main.post { onSentence(index) } },
+            dump = dumpTo,
         )
         playing = playback
         main.post { onSpeaking(true) }

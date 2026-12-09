@@ -21,6 +21,9 @@ interface VoiceSource {
     /** Quem fala dentro do modelo: no Kokoro, a posição na tabela de vozes. */
     val speaker: Int
 
+    /** Como a fala desta voz é tratada antes do alto-falante. */
+    val tuning: VoiceTuning
+
     /** Baixa e guarda a voz, avisando o andamento de 0 a 100. */
     fun install(progress: (Int) -> Unit)
 
