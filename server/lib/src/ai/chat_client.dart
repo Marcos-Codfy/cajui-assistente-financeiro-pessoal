@@ -47,12 +47,14 @@ abstract class ChatClient {
   /// Como [converse], mas o texto sai em [onText] enquanto o modelo escreve
   /// (BL-138): a Juju começa a falar antes de a resposta acabar. Quem não
   /// sabe mandar aos pedaços entrega o texto inteiro de uma vez, no fim; os
-  /// pedidos de ferramenta nunca passam por [onText].
+  /// pedidos de ferramenta nunca passam por [onText]. Com [quick], quem tem
+  /// um modelo mais rápido usa ele: é a resposta que vai ser falada.
   Future<ChatReply> converseStreaming({
     required List<ChatMessage> messages,
     required int maxTokens,
     required void Function(String text) onText,
     List<ChatTool> tools = const [],
+    bool quick = false,
   }) async {
     final reply = await converse(
       messages: messages,
