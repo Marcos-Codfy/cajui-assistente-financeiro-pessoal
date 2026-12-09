@@ -93,13 +93,14 @@ class JujuVoicePrefsController extends Notifier<JujuVoicePrefs> {
   /// próxima resposta já sai na nova.
   /// Com [quiet], é a escolha automática do primeiro uso: não cala nada.
   void setPersona(JujuPersona persona, {bool quiet = false}) {
+    // O aparelho troca antes de a tela saber: quem ouve a troca pergunta a
+    // situação da voz logo em seguida, e tem de ouvir a voz nova (09/12/2026).
+    final voice = ref.read(jujuVoiceProvider)..choose(persona);
     state = _with(persona: persona);
-    final voice = ref.read(jujuVoiceProvider);
     if (!quiet) {
       _chosen = true;
       unawaited(voice.stop());
     }
-    voice.choose(persona);
     _save((p) => p.copyWith(jujuPersona: persona.id));
   }
 
