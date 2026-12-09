@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:cajui/src/core/settings/preferences.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/features/assistant/application/juju_persona.dart';
+import 'package:cajui/src/features/assistant/application/juju_personas.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// As escolhas da voz da Juju (BL-135): falar sempre (e não só quando a
@@ -23,15 +25,45 @@ class JujuVoicePrefsController extends Notifier<JujuVoicePrefs> {
   /// A velocidade de "um pouco mais rápido".
   static const fasterSpeed = 1.15;
 
+  /// Se a pessoa já escolheu a voz nesta abertura do app.
+  bool _chosen = false;
+
   @override
   JujuVoicePrefs build() {
     final saved = ref.read(preferencesStoreProvider).read();
+    final offered = ref.read(jujuPersonasProvider);
+    if (saved.jujuPersona == null) unawaited(Future.microtask(_adopt));
     return (
       always: saved.jujuSpeaks,
       faster: saved.jujuFaster,
       bargeIn: saved.jujuBargeIn,
-      persona: JujuPersona.of(saved.jujuPersona),
+      persona: _offered(
+        JujuPersona.of(saved.jujuPersona, fallback: offered.first),
+      ),
     );
+  }
+
+  /// Quem nunca escolheu fica com a padrão, a não ser que já tenha a Dora
+  /// baixada: aí continua com ela, para não ficar sem voz até baixar a
+  /// outra. A decisão é gravada e não se repete (09/12/2026).
+  Future<void> _adopt() async {
+    final offered = ref.read(jujuPersonasProvider);
+    final voice = ref.read(jujuVoiceProvider)..choose(JujuPersona.dora);
+    final dora = await voice.status();
+    // A pessoa pode ter escolhido enquanto o aparelho respondia: a escolha
+    // dela vence a automática.
+    if (!ref.mounted) return;
+    if (_chosen) return voice.choose(state.persona);
+    final keepDora =
+        dora.state == JujuVoiceState.ready &&
+        offered.contains(JujuPersona.dora);
+    setPersona(keepDora ? JujuPersona.dora : offered.first, quiet: true);
+  }
+
+  /// Uma voz que este app não oferece (a Cla na demonstração) vira a padrão.
+  JujuPersona _offered(JujuPersona persona) {
+    final offered = ref.read(jujuPersonasProvider);
+    return offered.contains(persona) ? persona : offered.first;
   }
 
   /// A velocidade da fala, pela escolha.
@@ -59,10 +91,14 @@ class JujuVoicePrefsController extends Notifier<JujuVoicePrefs> {
 
   /// Troca de quem é a voz. A fala que tocava na voz antiga para: a
   /// próxima resposta já sai na nova.
-  void setPersona(JujuPersona persona) {
+  /// Com [quiet], é a escolha automática do primeiro uso: não cala nada.
+  void setPersona(JujuPersona persona, {bool quiet = false}) {
     state = _with(persona: persona);
     final voice = ref.read(jujuVoiceProvider);
-    unawaited(voice.stop());
+    if (!quiet) {
+      _chosen = true;
+      unawaited(voice.stop());
+    }
     voice.choose(persona);
     _save((p) => p.copyWith(jujuPersona: persona.id));
   }

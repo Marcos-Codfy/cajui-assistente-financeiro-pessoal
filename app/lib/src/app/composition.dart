@@ -7,6 +7,7 @@ import 'package:cajui/src/core/settings/no_preferences_store.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/application/juju_persona.dart';
+import 'package:cajui/src/features/assistant/application/juju_personas.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
@@ -111,7 +112,11 @@ abstract final class Composition {
       identity: const NativeDeviceKeyStore(),
       client: InProcessClient(DemoServer.handler(serverStore)),
     );
-    return _wired(store, keys, api, NativeReceiptInbox(), nativeCapture: true);
+    return [
+      ..._wired(store, keys, api, NativeReceiptInbox(), nativeCapture: true),
+      // A demonstração não tem servidor de verdade: só a Dora (BL-144).
+      jujuPersonasProvider.overrideWithValue(const [JujuPersona.dora]),
+    ];
   }
 
   static List<Override> _wired(
@@ -160,6 +165,7 @@ abstract final class Composition {
       downloads: api.download,
       persona: JujuPersona.of(
         ref.read(preferencesStoreProvider).read().jujuPersona,
+        fallback: ref.read(jujuPersonasProvider).first,
       ),
     ),
   );
