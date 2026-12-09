@@ -683,8 +683,12 @@ Pedido: clonar a voz da Cla (colega que autorizou) e pôr como voz escolhível d
 - [x] Notebook do Colab (Brave, conta do dono, GPU T4): Qwen3-TTS gera 3 rodadas (sementes 7/21/42, alternando as 4 referências) → filtro (Whisper CER ≤ 8%, semelhança resemblyzer, até 2 tomadas por frase) → treino Piper a partir do Faber pt_BR medium. O mount do Drive não deu (janela de autorização fora do alcance): tudo em /content/work.
 - [x] Código (#46): rota `/v1/voices/<nome>` com chave, `VOICES_DIR`, Android multi-voz (`VoiceSource`, `VoicePackage`, `PiperVoice`), escolha Dora/Cla em Ajustes, gallery. Testes: servidor 373, app 821, DS 270, gallery 122.
 - [x] `empacotar.py` (fora do repo): metadados do sherpa-onnx + tokens + espeak-ng-data; conferido com o Faber oficial.
-- [ ] Rodadas 1–3, filtro, treino, export, amostras para aprovação.
-- [ ] Pacote `cla.tar.bz2` em `/opt/cajui/voices` na VM, deploy do servidor do #46, APK, teste no S22.
+- [x] Rodadas 1–3 (4.968 falas), filtro (1.261 falas, 67 min) e treino (800 épocas na L4) no **Modal**, depois de o Colab cair e perder tudo e de o Kaggle ficar horas na fila. Custo: US$ 6,61 dos créditos grátis, nada no cartão. Backup no PC conferido arquivo por arquivo.
+- [x] Pacote `cla.tar.bz2` em `/opt/cajui/voices` na VM (o arquivo baixado com a chave é idêntico ao do PC), servidor do #46 no ar.
+- [x] Cla como voz padrão e Dora como segunda opção (#47); a demonstração fica só com a Dora; quem já tinha a Dora baixada continua com ela.
+- [x] Dois defeitos achados no S22 e corrigidos com teste que falha sem a correção: a linha da situação não seguia a voz escolhida (#48), e a voz do aparelho trocava depois de a tela perguntar (#49).
+- [x] No S22: voz da Cla baixada da VM em ~20 s; primeiro som em 260 ms.
+- **Não validado:** a semelhança com a voz real da Cla (precisa ouvir com ela); interjeições ("Ufa", "Hum") saem emboladas nas amostras; Poco.
 ## Feito
 
 | Data | Entrega | Referência |
