@@ -38,9 +38,7 @@ class VoiceFilter(sampleRate: Int, private val tuning: VoiceTuning = VoiceTuning
         for (i in samples.indices) {
             var y = samples[i]
             for (stage in stages) y = stage.step(y)
-            // Voz limpa não passa pelo limitador: só um teto de segurança.
-            val out = if (tuning.cleanup) limit(y * gain) else (y * gain).coerceIn(-1f, 1f)
-            samples[i] = out * fade()
+            samples[i] = limit(y * gain, tuning.knee) * fade()
         }
     }
 
@@ -73,11 +71,11 @@ class VoiceFilter(sampleRate: Int, private val tuning: VoiceTuning = VoiceTuning
          * Até [KNEE] o som passa igual; acima, a curva encosta em 1 sem
          * nunca passar dele.
          */
-        fun limit(x: Float): Float {
+        fun limit(x: Float, knee: Float = KNEE): Float {
             val size = abs(x)
-            if (size <= KNEE) return x
-            val room = 1f - KNEE
-            return sign(x) * (KNEE + room * tanh((size - KNEE) / room))
+            if (size <= knee) return x
+            val room = 1f - knee
+            return sign(x) * (knee + room * tanh((size - knee) / room))
         }
     }
 }
