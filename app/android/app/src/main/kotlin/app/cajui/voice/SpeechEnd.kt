@@ -36,8 +36,13 @@ class SpeechEnd(
     fun done(now: Long): Boolean = words && now - lastSound >= quietMs
 
     companion object {
-        /** Um segundo sem voz depois da última palavra. */
-        const val QUIET_MS = 1_000L
+        /**
+         * Sem voz e sem texto novo por este tempo depois da última palavra.
+         * Era 1 s; 0,65 s fica perto do que os assistentes de voz usam e
+         * ainda deixa respirar entre palavras, porque cada texto parcial
+         * novo zera a conta (09/12/2026).
+         */
+        const val QUIET_MS = 650L
 
         /** Daqui para cima é voz, e não o barulho do lugar. */
         const val LOUD = 0.4f
