@@ -1,9 +1,6 @@
-import 'dart:async';
-
 import 'package:cajui/src/features/assistant/application/juju_persona.dart';
 import 'package:cajui/src/features/assistant/application/juju_personas.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
-import 'package:cajui/src/features/assistant/application/juju_voice_status_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_persona_words.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
@@ -37,8 +34,7 @@ class JujuPersonaRows extends ConsumerWidget {
     );
   }
 
-  static void _choose(WidgetRef ref, JujuPersona persona) {
-    ref.read(jujuVoicePrefsProvider.notifier).setPersona(persona);
-    unawaited(ref.read(jujuVoiceStatusProvider.notifier).refresh());
-  }
+  // A linha da situação da voz se atualiza sozinha quando a voz muda.
+  static void _choose(WidgetRef ref, JujuPersona persona) =>
+      ref.read(jujuVoicePrefsProvider.notifier).setPersona(persona);
 }
