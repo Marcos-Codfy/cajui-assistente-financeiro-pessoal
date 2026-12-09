@@ -267,6 +267,7 @@ final class AssistantService {
             tools: tools,
             maxTokens: 600,
             onText: gate.add,
+            quick: true,
           );
     final reply = await call.timeout(left < timeout ? left : timeout);
     breaker.recordSuccess();

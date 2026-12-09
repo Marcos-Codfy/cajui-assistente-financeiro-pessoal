@@ -15,24 +15,24 @@ class SpeechEndTest {
     }
 
     @Test
-    fun `um segundo de silencio depois da ultima palavra fecha`() {
+    fun `0,65 s de silencio depois da ultima palavra fecha`() {
         val end = SpeechEnd()
         end.partial("quanto sobra", 1_000)
         end.level(0.7f, 1_200)
-        assertFalse(end.done(2_100))
-        assertTrue(end.done(2_200))
+        assertFalse(end.done(1_849))
+        assertTrue(end.done(1_850))
     }
 
     @Test
     fun `voz alta ou texto novo adiam o fim, barulho baixo nao`() {
         val end = SpeechEnd()
         end.partial("quanto", 0)
-        end.level(0.2f, 900)
-        assertTrue("barulho baixo não conta como voz", end.done(1_000))
-        end.partial("quanto sobra neste", 1_000)
-        end.level(0.6f, 1_500)
-        assertFalse(end.done(2_400))
-        assertTrue(end.done(2_500))
+        end.level(0.2f, 600)
+        assertTrue("barulho baixo não conta como voz", end.done(650))
+        end.partial("quanto sobra neste", 650)
+        end.level(0.6f, 1_000)
+        assertFalse("voz alta adia", end.done(1_600))
+        assertTrue(end.done(1_650))
     }
 
     @Test

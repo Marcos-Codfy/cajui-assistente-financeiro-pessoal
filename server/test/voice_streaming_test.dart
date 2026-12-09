@@ -187,6 +187,29 @@ void main() {
       },
     );
 
+    test('a resposta falada pede o modelo rápido; a escrita, não', () async {
+      final client = ToolChatClient([jujuText('Tudo certo com o mês.')]);
+      await streamed(client);
+      expect(client.quickModes, [true]);
+
+      final written = ToolChatClient([jujuText('Tudo certo com o mês.')]);
+      final server = await TestApp.start(
+        assistant: (store) => AssistantService(
+          client: written,
+          budget: TokenBudget(store, monthlyLimit: 1000000),
+          breaker: CircuitBreaker(),
+        ),
+      );
+      await server.call(
+        'POST',
+        '/v1/assistant/ask',
+        body: {'message': 'quanto sobra?'},
+        token: server.token(),
+      );
+      expect(written.quickModes, isEmpty);
+      expect(written.conversations, hasLength(1));
+    });
+
     test('RN-943 · o valor sem origem não sai aos pedaços; a resposta '
         'corrigida vem inteira no fim', () async {
       final lines = await streamed(

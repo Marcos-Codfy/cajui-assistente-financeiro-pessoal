@@ -24,10 +24,12 @@ import kotlin.math.tanh
  *    limpo, sem distorção;
  * 5. os primeiros milissegundos entram em rampa, sem o estalo do começo.
  */
-class VoiceFilter(sampleRate: Int, private val gain: Float = GAIN) {
+class VoiceFilter(sampleRate: Int, private val tuning: VoiceTuning = VoiceTuning.KOKORO) {
 
-    private val stages = listOf(Biquad.highPass(CUTOFF_HZ, sampleRate)) +
-        WHINE_HZ.filter { it < sampleRate / 2.0 }.map { Biquad.notch(it, sampleRate) }
+    private val gain = tuning.gain
+    private val stages = if (!tuning.cleanup) emptyList() else
+        listOf(Biquad.highPass(CUTOFF_HZ, sampleRate)) +
+            WHINE_HZ.filter { it < sampleRate / 2.0 }.map { Biquad.notch(it, sampleRate) }
     private var faded = 0
     private val fadeLength = sampleRate * FADE_MS / 1000
 
@@ -36,7 +38,9 @@ class VoiceFilter(sampleRate: Int, private val gain: Float = GAIN) {
         for (i in samples.indices) {
             var y = samples[i]
             for (stage in stages) y = stage.step(y)
-            samples[i] = limit(y * gain) * fade()
+            // Voz limpa não passa pelo limitador: só um teto de segurança.
+            val out = if (tuning.cleanup) limit(y * gain) else (y * gain).coerceIn(-1f, 1f)
+            samples[i] = out * fade()
         }
     }
 

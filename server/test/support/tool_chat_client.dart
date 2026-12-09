@@ -28,6 +28,26 @@ final class ToolChatClient extends ChatClient {
   /// Se cada chamada pediu a resposta em JSON.
   final List<bool> jsonModes = [];
 
+  /// Se cada chamada aos pedaços pediu o modelo rápido da resposta falada.
+  final List<bool> quickModes = [];
+
+  @override
+  Future<ChatReply> converseStreaming({
+    required List<ChatMessage> messages,
+    required int maxTokens,
+    required void Function(String text) onText,
+    List<ChatTool> tools = const [],
+    bool quick = false,
+  }) {
+    quickModes.add(quick);
+    return super.converseStreaming(
+      messages: messages,
+      maxTokens: maxTokens,
+      onText: onText,
+      tools: tools,
+    );
+  }
+
   @override
   Future<ChatReply> complete({
     required String system,

@@ -159,12 +159,20 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
             shared?.cool()
         }
 
+        /** Na versão de depuração, a última fala fica num arquivo para conferir. */
+        private fun debugDump(context: Context): java.io.File? {
+            val debuggable = context.applicationInfo.flags and
+                android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+            return if (debuggable) java.io.File(context.getExternalFilesDir(null), "juju-ultima-fala.f32") else null
+        }
+
         private fun speaker(context: Context): JujuSpeaker =
             shared ?: JujuSpeaker(
                 voice = { selected(context) },
                 onSpeaking = { speaking -> events?.invoke("speaking", speaking) },
                 onLevel = { level -> events?.invoke("level", level.toDouble()) },
                 onSentence = { index -> events?.invoke("sentence", index) },
+                dumpTo = debugDump(context),
             )
                 .also { shared = it }
     }

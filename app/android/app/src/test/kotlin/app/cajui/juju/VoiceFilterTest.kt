@@ -68,4 +68,22 @@ class VoiceFilterTest {
         VoiceFilter(rate).process(samples)
         assertTrue(abs(samples[0]) < 0.01f)
     }
+
+    @Test
+    fun `voz limpa (Piper) sai igual ao modelo, sem ganho nem limitador`() {
+        // A fala da Cla chega com pico perto de 0,9: nada pode amassar.
+        val input = FloatArray(rate) { (0.9 * sin(2 * PI * 300.0 * it / rate)).toFloat() }
+        val out = input.copyOf().also { VoiceFilter(rate, VoiceTuning.CLEAN).process(it) }
+        val fade = rate * VoiceFilter.FADE_MS / 1000
+        for (i in fade until rate) assertEquals("amostra $i", input[i], out[i], 0f)
+    }
+
+    @Test
+    fun `com o tratamento da Dora, a fala alta da Cla seria amassada`() {
+        // É o defeito de 09/12/2026: o ganho de 3 levava o pico a 2,7.
+        val input = FloatArray(rate) { (0.9 * sin(2 * PI * 300.0 * it / rate)).toFloat() }
+        val out = input.copyOf().also { VoiceFilter(rate, VoiceTuning.KOKORO).process(it) }
+        val squashed = (rate / 2 until rate).count { abs(out[it] / VoiceFilter.GAIN - input[it]) > 0.01f }
+        assertTrue("amassadas: $squashed", squashed > rate / 10)
+    }
 }

@@ -32,6 +32,8 @@ class PiperVoice(
 
     override val speaker = 0
 
+    override val tuning = VoiceTuning.CLEAN
+
     override fun install(progress: (Int) -> Unit) {
         val (url, headers) = checkNotNull(download) { "voz sem endereço" }
         VoicePackage(url, EXPECTED_BYTES, headers).installInto(dir, ::keeps, progress)
