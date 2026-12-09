@@ -5,6 +5,7 @@ import 'package:cajui/src/features/assistant/application/juju_personas.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_status_controller.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_juju_voice.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -121,6 +122,29 @@ void main() {
       addTearDown(container.dispose);
       expect(container.read(jujuVoicePrefsProvider).persona, JujuPersona.dora);
     });
+
+    test(
+      'a linha de Ajustes segue a voz escolhida, sem precisar tocar',
+      () async {
+        final (voice, _, container) = await open();
+        final sub = container.listen(jujuVoiceStatusProvider, (_, _) {});
+        addTearDown(sub.close);
+        await pumpEventQueue();
+        expect(
+          container.read(jujuVoiceStatusProvider).state,
+          JujuVoiceState.absent,
+        );
+        voice.state = JujuVoiceState.ready;
+        container
+            .read(jujuVoicePrefsProvider.notifier)
+            .setPersona(JujuPersona.dora);
+        await pumpEventQueue();
+        expect(
+          container.read(jujuVoiceStatusProvider).state,
+          JujuVoiceState.ready,
+        );
+      },
+    );
 
     test('no app de uso, a Cla vem primeiro e a Dora em segundo', () {
       final container = ProviderContainer();

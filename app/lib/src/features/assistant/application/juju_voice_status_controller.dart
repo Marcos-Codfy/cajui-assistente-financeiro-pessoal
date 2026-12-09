@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
+import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,13 @@ class JujuVoiceStatusController extends Notifier<JujuVoiceStatus> {
   @override
   JujuVoiceStatus build() {
     ref.onDispose(() => _timer?.cancel());
+    // A voz pode mudar sem a pessoa tocar em nada: no primeiro uso, a
+    // escolha automática termina depois de a tela abrir. A linha segue a
+    // voz da vez, senão mostra a situação da outra (09/12/2026).
+    ref.listen(
+      jujuVoicePrefsProvider.select((prefs) => prefs.persona),
+      (_, _) => unawaited(refresh()),
+    );
     unawaited(refresh());
     return JujuVoiceStatus.unsupported;
   }
