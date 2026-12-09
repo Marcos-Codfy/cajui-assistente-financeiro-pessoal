@@ -29,11 +29,11 @@ final class FakeVoice implements JujuVoice {
   void choose(JujuPersona persona) => this.persona = persona;
 
   @override
-  Future<JujuVoiceStatus> status() async => const JujuVoiceStatus(
-    state: JujuVoiceState.ready,
-    progress: 100,
-    megabytes: 132,
-  );
+  Future<JujuVoiceStatus> status() async =>
+      JujuVoiceStatus(state: state, progress: 100, megabytes: 132);
+
+  /// Em que pé está a voz no aparelho de mentira.
+  JujuVoiceState state = JujuVoiceState.ready;
 
   @override
   Future<void> install() async {}

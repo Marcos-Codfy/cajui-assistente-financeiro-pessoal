@@ -16,14 +16,14 @@ enum JujuPersona {
   /// O nome que o lado nativo e o servidor entendem.
   final String id;
 
-  /// A voz de quem ainda não escolheu.
-  static const JujuPersona standard = dora;
+  /// A voz de quem ainda não escolheu, no app de uso: a Cla (09/12/2026).
+  static const JujuPersona standard = cla;
 
   /// Se a voz desce do servidor da casa, e não do pacote público.
   bool get fromServer => this != dora;
 
   /// A voz gravada com o nome [id]; nome desconhecido volta ao padrão, como
   /// uma preferência gravada por uma versão que tinha outra voz.
-  static JujuPersona of(String? id) =>
-      values.firstWhere((persona) => persona.id == id, orElse: () => standard);
+  static JujuPersona of(String? id, {JujuPersona fallback = standard}) =>
+      values.firstWhere((persona) => persona.id == id, orElse: () => fallback);
 }

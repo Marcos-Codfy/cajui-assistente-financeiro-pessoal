@@ -71,9 +71,9 @@ abstract final class VoiceTalkVariants {
   static ScreenVariant _persona() => ScreenVariant(
     label: 'Voz da Juju',
     note:
-        'Em Ajustes: de quem é a voz. A Dora é a padrão; a Cla foi treinada '
-        'com a gravação dela, que autorizou o uso, e desce só do servidor da '
-        'casa, com a chave de acesso.',
+        'Em Ajustes: de quem é a voz. A Cla é a padrão, treinada com a '
+        'gravação dela, que autorizou o uso, e desce só do servidor da casa, '
+        'com a chave de acesso; a Dora fica como segunda opção.',
     builder: (_) => const JujuVoiceRowsReplica(),
   );
 

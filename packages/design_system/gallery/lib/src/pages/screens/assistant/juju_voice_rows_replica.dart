@@ -1,10 +1,10 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 
-/// A voz da Juju em Ajustes, como no app (08/12/2026): de quem é a voz —
-/// a Dora, padrão, ou a Cla, treinada com a gravação dela — e, embaixo, a
-/// situação da voz escolhida. Aqui tocar também troca, e a Cla aparece
-/// ainda por baixar, como fica para quem acabou de escolhê-la.
+/// A voz da Juju em Ajustes, como no app (09/12/2026): de quem é a voz —
+/// a Cla, padrão, treinada com a gravação dela, ou a Dora como segunda
+/// opção — e, embaixo, a situação da voz escolhida. A Cla aparece ainda por
+/// baixar, como fica no primeiro uso; tocar na Dora troca.
 class JujuVoiceRowsReplica extends StatefulWidget {
   /// Cria a tela.
   const new({super.key});
@@ -14,19 +14,14 @@ class JujuVoiceRowsReplica extends StatefulWidget {
 }
 
 class _JujuVoiceRowsReplicaState extends State<JujuVoiceRowsReplica> {
-  bool _cla = false;
+  bool _cla = true;
 
   @override
   Widget build(BuildContext context) => CajuiScreen(
     title: 'Ajustes',
     onBack: () {},
     children: [
-      _persona('Dora', 'A voz padrão, que vem com o app', chosen: !_cla),
-      _persona(
-        'Cla',
-        'Treinada com a voz da Cla, que autorizou o uso. Baixa do seu servidor',
-        chosen: _cla,
-      ),
+      ..._personas(),
       if (_cla)
         const CajuiListRow(
           title: 'Voz da Juju',
@@ -44,6 +39,20 @@ class _JujuVoiceRowsReplicaState extends State<JujuVoiceRowsReplica> {
         ),
     ],
   );
+
+  List<Widget> _personas() => [
+    _persona(
+      'Cla',
+      'A voz padrão, treinada com a voz da Cla, que autorizou o uso. '
+          'Baixa do seu servidor',
+      chosen: _cla,
+    ),
+    _persona(
+      'Dora',
+      'A outra opção, que baixa sem precisar do servidor',
+      chosen: !_cla,
+    ),
+  ];
 
   Widget _persona(String name, String about, {required bool chosen}) =>
       CajuiListRow(

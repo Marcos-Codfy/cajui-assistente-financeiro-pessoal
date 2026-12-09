@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cajui/src/features/assistant/application/juju_persona.dart';
+import 'package:cajui/src/features/assistant/application/juju_personas.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_persona_words.dart';
@@ -20,7 +21,7 @@ class JujuPersonaRows extends ConsumerWidget {
     final current = ref.watch(jujuVoicePrefsProvider).persona;
     return Column(
       children: [
-        for (final persona in JujuPersona.values)
+        for (final persona in ref.watch(jujuPersonasProvider))
           CajuiListRow(
             title: 'Voz: ${persona.label}',
             subtitle: persona.about,

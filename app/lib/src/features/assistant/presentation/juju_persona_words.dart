@@ -10,8 +10,9 @@ extension JujuPersonaWords on JujuPersona {
 
   /// De onde vem a voz, numa frase.
   String get about => switch (this) {
-    JujuPersona.dora => 'A voz padrão, que vem com o app',
     JujuPersona.cla =>
-      'Treinada com a voz da Cla, que autorizou o uso. Baixa do seu servidor',
+      'A voz padrão, treinada com a voz da Cla, que autorizou o uso. '
+          'Baixa do seu servidor',
+    JujuPersona.dora => 'A outra opção, que baixa sem precisar do servidor',
   };
 }
