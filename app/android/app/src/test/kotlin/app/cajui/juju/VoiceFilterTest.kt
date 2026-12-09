@@ -70,12 +70,17 @@ class VoiceFilterTest {
     }
 
     @Test
-    fun `voz limpa (Piper) sai igual ao modelo, sem ganho nem limitador`() {
-        // A fala da Cla chega com pico perto de 0,9: nada pode amassar.
+    fun `voz limpa (Piper) sai 10 por cento mais alta e so o pico raro e arredondado`() {
+        // A fala da Cla chega com pico perto de 0,9: com +10%, só o que passa
+        // de 0,95 é tocado; todo o resto sai igual ao modelo, 1,1 vez mais alto.
         val input = FloatArray(rate) { (0.9 * sin(2 * PI * 300.0 * it / rate)).toFloat() }
         val out = input.copyOf().also { VoiceFilter(rate, VoiceTuning.CLEAN).process(it) }
         val fade = rate * VoiceFilter.FADE_MS / 1000
-        for (i in fade until rate) assertEquals("amostra $i", input[i], out[i], 0f)
+        for (i in fade until rate) {
+            val raised = input[i] * 1.1f
+            if (abs(raised) <= 0.95f) assertEquals("amostra $i", raised, out[i], 1e-6f)
+            else assertTrue("pico $i passou do teto: ${out[i]}", abs(out[i]) < 1f)
+        }
     }
 
     @Test

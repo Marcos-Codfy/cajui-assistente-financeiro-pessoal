@@ -16,12 +16,20 @@ data class VoiceTuning(
     val cleanup: Boolean,
     /** O realce de volume do Android, em milésimos de decibel; 0 desliga. */
     val boostMb: Int,
+    /** Daqui para cima, o pico é arredondado em vez de passar do teto. */
+    val knee: Float = VoiceFilter.KNEE,
 ) {
     companion object {
         /** A Dora: o tratamento calibrado para o Kokoro em int8. */
         val KOKORO = VoiceTuning(gain = VoiceFilter.GAIN, cleanup = true, boostMb = 400)
 
-        /** A Cla: a fala sai como o modelo gera, só com a rampa de entrada. */
-        val CLEAN = VoiceTuning(gain = 1f, cleanup = false, boostMb = 0)
+        /**
+         * A Cla: a fala sai como o modelo gera, só com a rampa de entrada. O
+         * volume sobe 10%, o que o dono escolheu de ouvido depois de testar
+         * +20% (09/12/2026). O ganho fica aqui no app, para a cópia de
+         * depuração mostrar o som exato que sai; a fala dela chega com pico
+         * perto de 0,93, e só os picos raros acima de 0,95 são arredondados.
+         */
+        val CLEAN = VoiceTuning(gain = 1.1f, cleanup = false, boostMb = 0, knee = 0.95f)
     }
 }
