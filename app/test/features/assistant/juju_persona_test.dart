@@ -127,22 +127,24 @@ void main() {
       'a linha de Ajustes segue a voz escolhida, sem precisar tocar',
       () async {
         final (voice, _, container) = await open();
+        // Cada voz responde a sua situação, como no aparelho: a troca só
+        // aparece certa se o aparelho trocar antes de a tela perguntar.
+        voice.states
+          ..[JujuPersona.cla] = JujuVoiceState.absent
+          ..[JujuPersona.dora] = JujuVoiceState.ready;
         final sub = container.listen(jujuVoiceStatusProvider, (_, _) {});
         addTearDown(sub.close);
+        final prefs = container.read(jujuVoicePrefsProvider.notifier);
+        JujuVoiceState shown() => container.read(jujuVoiceStatusProvider).state;
         await pumpEventQueue();
-        expect(
-          container.read(jujuVoiceStatusProvider).state,
-          JujuVoiceState.absent,
-        );
-        voice.state = JujuVoiceState.ready;
-        container
-            .read(jujuVoicePrefsProvider.notifier)
-            .setPersona(JujuPersona.dora);
+        expect(shown(), JujuVoiceState.absent);
+        prefs.setPersona(JujuPersona.dora);
         await pumpEventQueue();
-        expect(
-          container.read(jujuVoiceStatusProvider).state,
-          JujuVoiceState.ready,
-        );
+        expect(shown(), JujuVoiceState.ready);
+        // De volta à Cla, ainda por baixar (visto no S22 em 09/12/2026).
+        prefs.setPersona(JujuPersona.cla);
+        await pumpEventQueue();
+        expect(shown(), JujuVoiceState.absent);
       },
     );
 
