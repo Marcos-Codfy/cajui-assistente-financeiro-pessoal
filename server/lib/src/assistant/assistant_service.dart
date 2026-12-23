@@ -74,7 +74,8 @@ final class AssistantService {
   /// inteira continua vindo no fim. [onReset] avisa que as frases já
   /// soltas eram de uma rodada que pediu ferramentas. [quick] pede o modelo
   /// rápido, o da resposta falada; [cancellation] interrompe, e [trace]
-  /// recebe as medidas de tempo.
+  /// recebe as medidas de tempo. O limite de tokens é conferido antes de
+  /// qualquer chamada sair (RN-962).
   Future<AssistantOutcome> ask({
     required String sessionId,
     required String message,
@@ -88,14 +89,13 @@ final class AssistantService {
     AskCancellation? cancellation,
     AskTrace? trace,
   }) async {
-    // O limite é conferido antes de qualquer chamada sair (RN-962).
     if (!budget.hasRoomIn(context.month)) return _failed(ErrorCode.ai03);
     if (!breaker.allowsCall) return _failed(ErrorCode.ai01);
     final question = _masked(message, householdNames);
-    final messages = _messages(sessionId, question, context, catalog);
-    final known = _known(context, catalog, question);
+    final known = _known(sessionId, context, catalog, question);
+    final talk = _messages(sessionId, question, context, catalog);
     final measure = trace ?? AskTrace(voice: quick, stream: onPiece != null);
-    return await _answer(sessionId, question, messages, (
+    return await _answer(sessionId, question, talk, (
       context: context,
       tools: tools,
       known: known,
@@ -103,6 +103,7 @@ final class AssistantService {
       quick: quick,
       cancellation: cancellation ?? AskCancellation(),
       trace: measure,
+      written: <ChatMessage>[],
     ));
   }
 
@@ -128,17 +129,17 @@ final class AssistantService {
     final actions = <AssistantAction>[];
     try {
       final answer = await _loop.run(messages, turn, actions);
-      window.add(sessionId, question, answer.text);
+      window.add(sessionId, question, answer.text, written: turn.written);
       return (answer: answer, error: null, retryAfterSeconds: null);
     } on AskCancelled {
       // A chamada que ficou no ar não solta mais frase nenhuma.
       turn.gate?.close();
-      return _done(sessionId, question, actions) ?? _stopped;
+      return _done(sessionId, question, actions, turn) ?? _stopped;
     } on ChatUnavailable catch (unavailable) {
-      return _recover(sessionId, question, actions) ??
+      return _recover(sessionId, question, actions, turn) ??
           _down(unavailable.retryAfterSeconds);
     } on TimeoutException {
-      return _recover(sessionId, question, actions) ?? _down(null);
+      return _recover(sessionId, question, actions, turn) ?? _down(null);
     }
   }
 
@@ -150,8 +151,9 @@ final class AssistantService {
     String sessionId,
     String question,
     List<AssistantAction> actions,
+    AskTurn turn,
   ) {
-    final done = _done(sessionId, question, actions);
+    final done = _done(sessionId, question, actions, turn);
     if (done != null) breaker.recordFailure();
     return done;
   }
@@ -169,16 +171,18 @@ final class AssistantService {
     String sessionId,
     String question,
     List<AssistantAction> actions,
+    AskTurn turn,
   ) {
     if (actions.isEmpty) return null;
     final answer = AssistantAnswer.fallback(actions: actions);
-    window.add(sessionId, question, answer.text);
+    window.add(sessionId, question, answer.text, written: turn.written);
     return (answer: answer, error: null, retryAfterSeconds: null);
   }
 
   /// Os valores que a resposta pode citar (RN-943): os do resumo, os do
   /// cadastro e os que a pessoa digitou. Os das ferramentas entram no laço.
-  static Set<int> _known(
+  Set<int> _known(
+    String sessionId,
     AssistantContext context,
     Map<String, Object?> catalog,
     String question,
@@ -187,6 +191,19 @@ final class AssistantService {
     ...AmountCheck.intsIn(catalog),
     ...AmountCheck.typedIn(question),
     ...CoachContext.amountsIn(catalog),
+    ..._saidBefore(sessionId),
+  };
+
+  /// Os valores das falas anteriores: os que a pessoa digitou e os que foram
+  /// gravados. "Você lançou a farmácia?" se responde com o valor dela. Os
+  /// das respostas ficam de fora: um saldo de antes já pode ter mudado.
+  Set<int> _saidBefore(String sessionId) => {
+    for (final turn in window.of(sessionId)) ...[
+      ...AmountCheck.typedIn(turn.question),
+      for (final message in turn.written)
+        for (final call in message.toolCalls)
+          ...AmountCheck.intsIn(call.arguments),
+    ],
   };
 
   /// A pergunta mascarada antes de ser guardada ou enviada (RN-952), sem os

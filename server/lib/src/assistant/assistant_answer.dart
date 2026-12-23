@@ -28,6 +28,15 @@ final class AssistantAnswer {
                   'Confira em Lançamentos.',
       );
 
+  /// A resposta de quando a IA insistiu em dizer que gravou, e nada foi
+  /// gravado (RN-1156): a verdade, e o que fazer.
+  static const notSaved = AssistantAnswer(
+    isFallback: true,
+    text:
+        'Não consegui gravar isso, e nada mudou no app. Diga de novo, ou use '
+        'os botões do Painel.',
+  );
+
   /// O teto do texto. Resposta de conversa é curta; o que passa disto é
   /// cortado, e não recusado.
   static const maxLength = 1200;

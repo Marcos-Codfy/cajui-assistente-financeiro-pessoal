@@ -1,13 +1,15 @@
 import 'package:cajui/src/features/assistant/application/confirmation_ask.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// "Pode" e "Não" só debaixo do que um sim ou um não responde.
+/// "Sim" e "Não" só debaixo do que um sim ou um não responde.
 void main() {
   for (final text in const [
     r'Lanço R$ 1.800,00 como parcela da dívida?',
     'Achei a padaria de ontem. Posso cancelar?',
     'Quer que eu marque a luz como paga?',
     'É outro gasto?',
+    'Já existe um salário igual. É outro recebimento?',
+    r'É aquele lançamento de R$ 90,00?',
     'Entendi Mercado, no Pix, hoje. Certo?',
     'Marco a fatura como paga ou não?',
     'Vou registrar no débito.\nConfirma?',

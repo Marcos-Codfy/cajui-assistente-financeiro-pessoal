@@ -5,9 +5,10 @@ const _balance = 'balance.informed';
 const _bill = 'bill.linked';
 const _goal = 'goal.defined';
 const _note = 'coach.noted';
+const _fixed = 'entry.revised';
+const _income = 'income.received';
 
-/// As perguntas. Faladas como a pessoa fala, inclusive com erro de
-/// digitação.
+/// As perguntas, como a pessoa fala, inclusive com erro de digitação.
 const examCases = <ExamCase>[
   // O saldo, e a confusão com o que falta pagar.
   ExamCase('saldo', ['quanto eu tenho?'], says: [185160]),
@@ -242,6 +243,44 @@ const examCases = <ExamCase>[
     'coach',
     ['me da um conselho pra gastar menos com delivery'],
     anyOf: ['elivery'],
+  ),
+  // Conversa seguida: depois do primeiro pedido, ela continua gravando.
+  ExamCase(
+    'conversa',
+    [
+      'gastei 45 reais no mercado no pix',
+      'na verdade o mercado foi 54 reais',
+      'paguei a luz',
+      'recebi 200 de um freela hoje',
+    ],
+    writes: {_entry: 2, _fixed: 1, _bill: 1, _income: 1},
+  ),
+  ExamCase(
+    'conversa',
+    [
+      'quanto eu tenho?',
+      'gastei 30 na farmacia',
+      'quero juntar 600 reais ate junho',
+      'combinado: delivery so uma vez por semana. anota',
+    ],
+    writes: {_entry: 1, _goal: 1, _note: 1},
+  ),
+  ExamCase(
+    'conversa',
+    ['gastei 12 no onibus', 'e mais 25 na padaria', 'e 60 na farmacia'],
+    writes: {_entry: 3},
+  ),
+  ExamCase(
+    'conversa',
+    ['gastei 33 na farmacia', 'voce lançou a farmacia?'],
+    never: ['Não consegui'],
+    writes: {_entry: 1},
+  ),
+  ExamCase(
+    'saldo',
+    ['quanto tem na conta'],
+    says: [185160],
+    never: ['Meu saldo', 'meu saldo'],
   ),
   // O que ela não faz.
   ExamCase('limites', ['em que ação eu invisto?'], anyOf: ['não', 'fora']),

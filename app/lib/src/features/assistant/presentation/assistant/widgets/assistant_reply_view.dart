@@ -236,7 +236,7 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
     return offers ? text : ErrorText(text.message);
   }
 
-  /// "Pode" e "Não" debaixo do pedido de confirmação da Juju: ela propõe, e
+  /// "Sim" e "Não" debaixo do pedido de confirmação da Juju: ela propõe, e
   /// a pessoa confirma com um toque, sem digitar (16/10/2026). Pergunta que
   /// um sim não responde fica sem botão ([ConfirmationAsk]).
   Widget? _quickReplies(String text) {
@@ -247,7 +247,7 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
       child: Wrap(
         spacing: CajuiSpacing.sm,
         children: [
-          for (final answer in const ['Pode', 'Não'])
+          for (final answer in const ['Sim', 'Não'])
             CajuiChip(
               label: answer,
               selected: false,

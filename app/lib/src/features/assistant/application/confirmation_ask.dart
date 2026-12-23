@@ -1,9 +1,9 @@
 /// Se a resposta da Juju termina pedindo um sim ou um não.
 ///
-/// "Pode" e "Não" apareciam em qualquer resposta terminada em interrogação,
+/// "Sim" e "Não" apareciam em qualquer resposta terminada em interrogação,
 /// inclusive em "Qual das duas contas?", que nenhum dos dois responde. A
 /// regra agora é estreita de propósito: na dúvida, sem botão, porque digitar
-/// a resposta sempre funciona, e um "Pode" fora de lugar lança errado.
+/// a resposta sempre funciona, e um "Sim" fora de lugar lança errado.
 abstract final class ConfirmationAsk {
   /// Pergunta aberta: não se responde com sim. "Como" e "o que" só contam no
   /// começo, porque no meio costumam ser outra coisa: "lanço como parcela?".
@@ -25,7 +25,8 @@ abstract final class ConfirmationAsk {
     r'(?<!\p{L})(?:posso|pode ser|podemos|quer|confirma|confirmo|'
     'lanço|marco|cancelo|registro|abato|troco|corrijo|apago|tiro|mudo|desfaço|'
     'coloco|anoto|certo|correto|combinado|é isso|está certo|tudo bem|'
-    r'é outro gasto|é o mesmo gasto)(?!\p{L})',
+    'é outro (?:gasto|recebimento|lançamento|pagamento)|é o mesmo|'
+    r'é (?:esse|este|aquele))(?!\p{L})',
     unicode: true,
   );
 

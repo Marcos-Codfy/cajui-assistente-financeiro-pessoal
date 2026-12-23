@@ -6,6 +6,7 @@ import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/ai/chat_tool.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
+import 'package:server/src/ai/tool_call.dart';
 import 'package:server/src/assistant/amount_check.dart';
 import 'package:server/src/assistant/ask_cancellation.dart';
 import 'package:server/src/assistant/ask_trace.dart';
@@ -14,11 +15,13 @@ import 'package:server/src/assistant/assistant_answer.dart';
 import 'package:server/src/assistant/assistant_context.dart';
 import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
+import 'package:server/src/assistant/claim_check.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
+import 'package:server/src/assistant/tool_outcome.dart';
 
 /// O que acompanha uma pergunta pelo laço inteiro: o mês, as ferramentas,
 /// os valores que a resposta pode citar, a porta das frases (aos pedaços), o
-/// pedido de parar e as medidas.
+/// pedido de parar, as medidas e o que foi gravado, para o histórico.
 typedef AskTurn = ({
   AssistantContext context,
   AssistantTools tools,
@@ -27,7 +30,12 @@ typedef AskTurn = ({
   bool quick,
   AskCancellation cancellation,
   AskTrace trace,
+  List<ChatMessage> written,
 });
+
+/// O defeito de uma resposta: diz que gravou sem gravar, ou cita valores sem
+/// origem. Sem nenhum dos dois, o texto é código de ferramenta.
+typedef _Flaw = ({bool claimed, List<int> unknown});
 
 /// O laço da conversa (ADR-021): o modelo responde em texto, ou pede
 /// ferramentas; cada pedido é atendido e devolvido a ele, até
@@ -75,43 +83,66 @@ final class AssistantLoop {
   /// (RN-945), que é melhor que um número errado dito com segurança. Na
   /// resposta refeita, a porta das frases fecha: o que vier não sai mais
   /// aos pedaços.
+  ///
+  /// Do mesmo jeito volta a resposta que diz ter gravado sem que nada tenha
+  /// sido gravado (RN-1156). Insistindo, a pessoa lê que não foi gravado.
   Future<AssistantAnswer> run(
     List<ChatMessage> messages,
     AskTurn turn,
     List<AssistantAction> actions,
   ) async {
     final elapsed = Stopwatch()..start();
-    var corrected = false;
+    _Flaw? flaw;
     // A resposta refeita ganha uma volta a mais que as das ferramentas.
-    for (var round = 0; round <= maxToolRounds + (corrected ? 1 : 0); round++) {
+    for (
+      var round = 0;
+      round <= maxToolRounds + (flaw == null ? 0 : 1);
+      round++
+    ) {
       // Na última rodada, sem ferramentas: o modelo responde com o que tem.
       final offered = round < maxToolRounds ? turn.tools.offered : <ChatTool>[];
       final reply = await _call(messages, offered, turn, elapsed);
-      turn.gate?.endRound(answered: !reply.wantsTools);
-      if (reply.wantsTools) {
-        await _runTools(reply, messages, turn, actions);
-        continue;
-      }
-      final unknown = _unknown(reply.content, turn.known);
-      if (unknown.isEmpty && !AssistantAnswer.isMarkup(reply.content)) {
-        return AssistantAnswer.fromText(reply.content, actions: actions) ??
-            AssistantAnswer.fallback(actions: actions);
-      }
+      if (await _runTools(reply, messages, turn, actions)) continue;
+      final again = flaw != null;
+      flaw = _flawOf(reply.content, turn, wrote: actions.isNotEmpty);
+      if (flaw == null) return _answer(reply.content, actions);
       turn.gate?.close();
-      if (corrected) break;
-      corrected = true;
-      messages.addAll(_askAgain(reply.content, unknown));
+      if (again) break;
+      messages.addAll(_askAgain(reply.content, flaw));
     }
-    return AssistantAnswer.fallback(actions: actions);
+    return flaw != null && flaw.claimed
+        ? AssistantAnswer.notSaved
+        : AssistantAnswer.fallback(actions: actions);
   }
 
-  /// O que se acrescenta para refazer a resposta [content]: os valores sem
-  /// origem. O código de ferramenta no lugar do texto é um tropeço do
-  /// modelo, e aí se repete a mesma pergunta, sem pôr o tropeço na conversa.
-  static List<ChatMessage> _askAgain(String content, List<int> unknown) => [
-    if (unknown.isNotEmpty) ...[
+  static AssistantAnswer _answer(
+    String content,
+    List<AssistantAction> actions,
+  ) =>
+      AssistantAnswer.fromText(content, actions: actions) ??
+      AssistantAnswer.fallback(actions: actions);
+
+  /// O que impede a resposta [content] de sair; `null` quando nada impede.
+  static _Flaw? _flawOf(String content, AskTurn turn, {required bool wrote}) {
+    final flaw = (
+      claimed: !wrote && ClaimCheck.isIn(content),
+      unknown: _unknown(content, turn.known),
+    );
+    final clean = !flaw.claimed && flaw.unknown.isEmpty;
+    return clean && !AssistantAnswer.isMarkup(content) ? null : flaw;
+  }
+
+  /// O que se acrescenta para refazer a resposta [content]: a gravação que não
+  /// houve ou os valores sem origem. O código de ferramenta no lugar do texto
+  /// é um tropeço do modelo, e aí se repete a mesma pergunta, sem pôr o tropeço na conversa.
+  static List<ChatMessage> _askAgain(String content, _Flaw flaw) => [
+    if (flaw.claimed || flaw.unknown.isNotEmpty) ...[
       ChatMessage.assistant(content),
-      ChatMessage.user(AssistantPrompt.amountCorrection(unknown)),
+      ChatMessage.user(
+        flaw.claimed
+            ? AssistantPrompt.claimCorrection
+            : AssistantPrompt.amountCorrection(flaw.unknown),
+      ),
     ],
   ];
 
@@ -122,26 +153,40 @@ final class AssistantLoop {
 
   /// Atende os pedidos de ferramenta de [reply], devolve os resultados ao
   /// modelo em [messages] e anota em [turn] os valores que eles trouxeram.
-  /// Cada ferramenta é uma chance de parar antes de gravar.
-  Future<void> _runTools(
+  /// Cada ferramenta é uma chance de parar antes de gravar. `false` quando
+  /// não houve pedido, e a rodada foi a resposta.
+  Future<bool> _runTools(
     ChatReply reply,
     List<ChatMessage> messages,
     AskTurn turn,
     List<AssistantAction> actions,
   ) async {
+    turn.gate?.endRound(answered: !reply.wantsTools);
+    if (!reply.wantsTools) return false;
     messages.add(
       ChatMessage.assistant(reply.content, toolCalls: reply.toolCalls),
     );
     for (final call in reply.toolCalls) {
       turn.cancellation.check();
       final outcome = await turn.tools.run(call, known: turn.known);
-      if (outcome.action case final action?) actions.add(action);
+      if (outcome.action case final action?) {
+        actions.add(action);
+        turn.gate?.recordWrite();
+        turn.written.addAll(_exchange(call, outcome));
+      }
       turn.known
         ..addAll(AmountCheck.intsIn(call.arguments))
         ..addAll(AmountCheck.intsIn(outcome.result));
       messages.add(ChatMessage.tool(outcome.json, toolCallId: call.id));
     }
+    return true;
   }
+
+  /// O pedido [call] e o resultado dele, como ficam no histórico.
+  static List<ChatMessage> _exchange(ToolCall call, ToolOutcome outcome) => [
+    ChatMessage.assistant('', toolCalls: [call]),
+    ChatMessage.tool(outcome.json, toolCallId: call.id),
+  ];
 
   /// Uma chamada à IA, com o que sobra do prazo da pergunta inteira. Quem
   /// manda parar não espera a chamada que está no ar.

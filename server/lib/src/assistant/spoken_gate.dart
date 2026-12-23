@@ -1,5 +1,6 @@
 import 'package:server/src/assistant/amount_check.dart';
 import 'package:server/src/assistant/assistant_answer.dart';
+import 'package:server/src/assistant/claim_check.dart';
 
 /// Deixa sair, frase a frase, o texto que a IA vai escrevendo (BL-138,
 /// 07/12/2026), sem abrir mão da conferência de valores (RN-943).
@@ -10,6 +11,9 @@ import 'package:server/src/assistant/assistant_answer.dart';
 /// porta: dali em diante nada mais sai, e a resposta inteira, corrigida ou
 /// de formato fixo, chega no fim pelo caminho de sempre. Assim o que a Juju
 /// já falou nunca tem número errado.
+///
+/// "Lancei R$ 45,00" também espera: enquanto nada foi gravado nesta pergunta,
+/// a frase fica retida até a rodada acabar, e o laço decide (RN-1156).
 final class SpokenGate {
   /// Cria a porta. [known] é o conjunto vivo dos valores conhecidos: as
   /// ferramentas acrescentam nele, e a porta vê na hora. [_onReset] avisa
@@ -23,6 +27,8 @@ final class SpokenGate {
   final void Function()? _onReset;
   final _pending = StringBuffer();
   bool _closed = false;
+  bool _held = false;
+  bool _wrote = false;
   int _sentThisRound = 0;
 
   /// O fim de uma frase: ponto, exclamação ou interrogação seguidos de
@@ -34,6 +40,9 @@ final class SpokenGate {
 
   /// Se a porta fechou por um valor sem origem.
   bool get isClosed => _closed;
+
+  /// Algo foi gravado nesta pergunta: dizer que gravou passou a ser verdade.
+  void recordWrite() => _wrote = true;
 
   /// Mais um pedaço do texto da IA.
   void add(String text) {
@@ -62,6 +71,7 @@ final class SpokenGate {
     if (answered && !_closed) _offer(rest);
     if (!answered && _sentThisRound > 0) _onReset?.call();
     _sentThisRound = 0;
+    _held = false;
   }
 
   /// Fecha a porta: a resposta vai ser refeita, e o que vier não sai mais
@@ -70,7 +80,11 @@ final class SpokenGate {
 
   void _offer(String sentence) {
     final plain = AssistantAnswer.plain(sentence);
-    if (plain.isEmpty) return;
+    if (plain.isEmpty || _held) return;
+    if (!_wrote && ClaimCheck.isIn(plain)) {
+      _held = true;
+      return;
+    }
     if (AssistantAnswer.isMarkup(plain) ||
         AmountCheck.unknownIn(plain, known).isNotEmpty) {
       _closed = true;
