@@ -1,3 +1,4 @@
+import 'package:cajui/src/features/budget/presentation/shared/income_twin_notice.dart';
 import 'package:cajui/src/features/ledger/presentation/shared/date_section.dart';
 import 'package:cajui/src/features/receipts/application/capture.dart';
 import 'package:cajui/src/features/receipts/presentation/income_capture/income_capture_state.dart';
@@ -52,6 +53,7 @@ class IncomeCapturePage extends ConsumerWidget {
         style: theme.typography.body.copyWith(color: theme.colors.text.muted),
       ),
       const SizedBox(height: CajuiSpacing.xl),
+      ..._repeated(state.twin),
       CajuiAmountField(
         label: 'Valor',
         initialCents: state.form.cents,
@@ -67,6 +69,13 @@ class IncomeCapturePage extends ConsumerWidget {
       _choices(state, viewModel),
     ];
   }
+
+  static List<Widget> _repeated(IncomeReceipt? twin) => [
+    if (twin != null) ...[
+      IncomeTwinNotice(twin),
+      const SizedBox(height: CajuiSpacing.lg),
+    ],
+  ];
 
   static String _intro({required bool inDoubt}) => inDoubt
       ? 'Parece um comprovante de dinheiro recebido, mas não tenho certeza. '

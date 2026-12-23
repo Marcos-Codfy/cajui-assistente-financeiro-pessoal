@@ -19,6 +19,8 @@ export 'src/app/cajui_sheet_route.dart';
 export 'src/components/amount/cajui_amount_text.dart';
 export 'src/components/amount/cajui_amount_tone.dart';
 export 'src/components/amount/cajui_rolling_amount.dart';
+export 'src/components/bill/cajui_bill_row.dart';
+export 'src/components/bill/cajui_bill_status.dart';
 export 'src/components/button/cajui_button.dart';
 export 'src/components/button/cajui_button_size.dart';
 export 'src/components/button/cajui_button_tokens.dart';

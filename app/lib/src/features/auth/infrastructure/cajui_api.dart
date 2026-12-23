@@ -142,16 +142,20 @@ final class CajuiApi {
   /// cada linha vai para [onLine] assim que chega, e o resultado é a última,
   /// que fecha a resposta. [waitFor] vale para cada linha, e não para a
   /// resposta inteira: ela pode levar mais que isso, desde que não pare.
+  /// Quando [cancel] completa, a conexão é fechada, e o servidor percebe.
   Future<ApiOutcome> postLines(
     String path,
     Map<String, Object?> body, {
     required String token,
     required void Function(Map<String, Object?> line) onLine,
     Duration waitFor = timeout,
+    Future<void>? cancel,
   }) async {
     try {
       final request = await _request('POST', path, token: token, body: body);
-      final response = await _client.send(request).timeout(waitFor);
+      final response = await _client
+          .send(_cancellable(request, cancel))
+          .timeout(waitFor);
       if (response.statusCode != 200) {
         final whole = await Response.fromStream(response);
         if (whole.statusCode == 401) await _rejected(token);
@@ -200,6 +204,14 @@ final class CajuiApi {
     if (body != null) request.body = jsonEncode(body);
     return request;
   }
+
+  /// O mesmo pedido, que [cancel] interrompe.
+  static BaseRequest _cancellable(Request request, Future<void>? cancel) =>
+      cancel == null
+      ? request
+      : (AbortableRequest(request.method, request.url, abortTrigger: cancel)
+          ..headers.addAll(request.headers)
+          ..bodyBytes = request.bodyBytes);
 
   /// O servidor recusou [token]: se é o que está guardado, ele é
   /// esquecido, e a web volta à tela de entrada — a sessão do código vence

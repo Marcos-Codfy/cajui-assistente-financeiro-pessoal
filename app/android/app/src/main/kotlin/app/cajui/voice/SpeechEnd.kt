@@ -10,14 +10,15 @@ package app.cajui.voice
  * para dividir com outro detector enquanto ele ouve.
  *
  * Então a decisão usa o que ele já manda: o volume e o texto parcial. Só
- * depois de haver palavras, e com [quietMs] sem voz e sem texto novo, a
- * escuta pode fechar — antes disso, quem decide continua sendo ele.
+ * depois de haver palavras, e com um tempo sem voz e sem texto novo, a
+ * escuta pode fechar — antes disso, quem decide continua sendo ele. Quanto
+ * tempo depende do que foi dito ([SpeechPause]).
  */
 class SpeechEnd(
-    private val quietMs: Long = QUIET_MS,
+    private val quietFor: (String) -> Long = SpeechPause::quietFor,
     private val loud: Float = LOUD,
 ) {
-    private var words = false
+    private var heard = ""
     private var lastSound = 0L
 
     /** O volume de agora, de 0 a 1. */
@@ -25,25 +26,21 @@ class SpeechEnd(
         if (level >= loud) lastSound = now
     }
 
-    /** O texto parcial mudou: a pessoa ainda está falando. */
+    /**
+     * Chegou um texto parcial. Só o que mudou adia o fim: o reconhecedor
+     * repete o mesmo texto depois que a pessoa já calou.
+     */
     fun partial(text: String, now: Long) {
-        if (text.isBlank()) return
-        words = true
+        if (text.isBlank() || text == heard) return
+        heard = text
         lastSound = now
     }
 
     /** Se já dá para fechar a escuta. */
-    fun done(now: Long): Boolean = words && now - lastSound >= quietMs
+    fun done(now: Long): Boolean =
+        heard.isNotEmpty() && now - lastSound >= quietFor(heard)
 
     companion object {
-        /**
-         * Sem voz e sem texto novo por este tempo depois da última palavra.
-         * Era 1 s; 0,65 s fica perto do que os assistentes de voz usam e
-         * ainda deixa respirar entre palavras, porque cada texto parcial
-         * novo zera a conta (09/12/2026).
-         */
-        const val QUIET_MS = 650L
-
         /** Daqui para cima é voz, e não o barulho do lugar. */
         const val LOUD = 0.4f
     }

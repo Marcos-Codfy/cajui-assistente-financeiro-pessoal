@@ -50,10 +50,10 @@ void main() {
         AssistantSuggestions.after(exchanges, null, testToday.budgetMonth);
 
     test('depois da sobra, para onde foi; nunca a mesma pergunta de novo', () {
-      final suggestions = after([('Quanto sobra neste mês?', answered)]);
+      final suggestions = after([('Quanto eu tenho agora?', answered)]);
 
       expect(suggestions.first, 'Para onde foi o dinheiro deste mês?');
-      expect(suggestions, isNot(contains('Quanto sobra neste mês?')));
+      expect(suggestions, isNot(contains('Quanto eu tenho agora?')));
       expect(suggestions, hasLength(lessThanOrEqualTo(3)));
     });
 
@@ -62,7 +62,7 @@ void main() {
         ('Para onde foi o dinheiro deste mês?', answered),
       ]);
 
-      expect(suggestions.first, 'Quanto sobra neste mês?');
+      expect(suggestions.first, 'Quanto eu tenho agora?');
     });
 
     test('depois de um lançamento feito pela Juju, a sobra e o que falta', () {
@@ -83,17 +83,17 @@ void main() {
         ),
       ]);
 
-      expect(suggestions.first, 'Quanto sobra neste mês?');
+      expect(suggestions.first, 'Quanto eu tenho agora?');
       expect(suggestions, isNot(contains('Gastei 35 no mercado')));
     });
 
     test('o que já foi perguntado na conversa não volta', () {
       final suggestions = after([
         ('Para onde foi o dinheiro deste mês?', answered),
-        ('Quanto sobra neste mês?', answered),
+        ('Quanto eu tenho agora?', answered),
       ]);
 
-      expect(suggestions, isNot(contains('Quanto sobra neste mês?')));
+      expect(suggestions, isNot(contains('Quanto eu tenho agora?')));
       expect(
         suggestions,
         isNot(contains('Para onde foi o dinheiro deste mês?')),

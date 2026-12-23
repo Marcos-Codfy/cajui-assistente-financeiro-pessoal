@@ -1,6 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
+import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
 import 'package:server/src/ledger/ledger_state.dart';
 
@@ -41,10 +42,18 @@ final class IncomeUndo {
       },
     );
     state.apply(event);
-    return ToolOutcome.done({
-      'ok': true,
-      'id': id,
-      'recebimento_desfeito_centavos': receipt.amount.cents,
-    });
+    return ToolOutcome.done(
+      {
+        'ok': true,
+        'id': id,
+        'recebimento_desfeito_centavos': receipt.amount.cents,
+      },
+      action: AssistantAction.told(
+        kind: 'incomeUndone',
+        id: id,
+        label: 'Entrada desfeita',
+        amountCents: receipt.amount.cents,
+      ),
+    );
   }
 }

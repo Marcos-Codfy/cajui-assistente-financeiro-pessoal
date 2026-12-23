@@ -75,14 +75,24 @@ void main() {
     ]);
   });
 
-  test('RN-1082 · a conta que o gasto do mês já cobriu sai da lista, e a do '
+  test('RN-1082 RN-1133 · a conta marcada como paga sai da lista, e a do '
       'mês corrente diz só o dia', () async {
-    // No dia 1, R$ 1.100,00 lançados em Aluguel pagam o aluguel; a internet
-    // divide a categoria e continua em aberto.
+    // O aluguel foi pago no dia 1; a internet divide a categoria com ele e
+    // continua em aberto.
     final snapshot = await snapshotOf([
       ...samplePlanEvents,
       EntryRecorded(
         reviewEntry('pago', categoryId: 'rent', cents: 110000, daysAgo: 19),
+      ),
+      MoneyFactKept(
+        BillLinked(
+          const BillPayment(
+            billId: 'f-rent',
+            month: BudgetMonth(2026, 9),
+            entryId: 'pago',
+          ),
+          definedAt: DateTime.utc(2026, 9),
+        ),
       ),
     ], today: LocalDate(2026, 9, 1));
 
@@ -96,7 +106,7 @@ void main() {
   });
 
   test('no máximo três, as mais próximas primeiro, mesmo de categorias '
-      'diferentes; no empate, a ordem do plano', () async {
+      'diferentes; no empate, a ordem do nome', () async {
     final snapshot = await snapshotOf([
       _plan([
         _bill('Água', 25),
@@ -107,7 +117,7 @@ void main() {
       ]),
     ]);
 
-    expect(snapshot.bills.map((bill) => bill.name), ['Luz', 'Gás', 'Água']);
+    expect(snapshot.bills.map((bill) => bill.name), ['Gás', 'Luz', 'Água']);
     expect(snapshot.bills.first.day, 'vence dia 22');
   });
 

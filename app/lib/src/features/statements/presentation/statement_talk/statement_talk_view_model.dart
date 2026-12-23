@@ -92,6 +92,14 @@ class StatementTalkViewModel extends Notifier<StatementTalkState> {
   Future<void> skip(int index, String said) =>
       _refresh((talk) => StatementTalkChanges.skip(talk, index, said));
 
+  /// Se a linha [index] é o lançamento de outro nome (RN-1121).
+  Future<void> repeated(int index, String said, {required bool same}) =>
+      _refresh(
+        (talk) => same
+            ? StatementTalkChanges.same(talk, index, said)
+            : StatementTalkChanges.another(talk, index, said),
+      );
+
   /// As parcelas: lançar ou não, todas de uma vez (RN-1111).
   Future<void> installments({required bool launch}) => _refresh(
     (talk) => StatementTalkChanges.installments(talk, launch: launch),

@@ -101,6 +101,15 @@ sudo journalctl -u cajui-server -n 50 --no-pager
 
 O `/health` não é autenticado e **não conta nada** da casa: nem versão, nem se a IA está ligada, nem quantos lançamentos existem.
 
+### O vigia
+
+`cajui-watch.timer` pergunta a cada minuto se o servidor responde em `/health`. Depois de três falhas seguidas, reinicia o serviço; uma resposta boa zera a contagem. Ele cobre o caso em que o processo continua vivo, mas parou de responder, que o `systemd` sozinho não percebe.
+
+```bash
+systemctl list-timers cajui-watch.timer
+sudo journalctl -u cajui-watch.service --since today
+```
+
 ## Quando dá errado
 
 | Sintoma | O que olhar | Conserto |

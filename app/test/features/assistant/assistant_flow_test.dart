@@ -78,10 +78,10 @@ void main() {
     ]);
     await _open(tester, assistant: assistant);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto sobra neste mês?'));
+    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
     await _settle(tester);
 
-    expect(assistant.asked, ['Quanto sobra neste mês?']);
+    expect(assistant.asked, ['Quanto eu tenho agora?']);
     expect(assistant.voices, [isFalse]);
     expect(find.text(r'Sobram R$ 920,00 neste mês.'), findsOneWidget);
   });
@@ -91,7 +91,7 @@ void main() {
     final assistant = ScriptedAssistant(const [AssistantAnswered('Certo.')]);
     await _open(tester, assistant: assistant, events: samplePlanEvents);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto sobra neste mês?'));
+    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
     await _settle(tester);
 
     final scope = ProviderScope.containerOf(
@@ -114,7 +114,7 @@ void main() {
     ]);
     await _open(tester, assistant: assistant, events: samplePlanEvents);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto sobra neste mês?'));
+    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
     await _settle(tester);
     await tester.tap(find.text('Ver no Meu mês'));
     await _settle(tester);
@@ -123,9 +123,8 @@ void main() {
     expect(find.text('Ver no Meu mês'), findsNothing);
   });
 
-  testWidgets('RN-946 · a tela espera, e a resposta só aparece inteira', (
-    tester,
-  ) async {
+  testWidgets('RN-946 · até a primeira frase, a tela diz que está '
+      'esperando', (tester) async {
     final assistant = ScriptedAssistant(const [
       AssistantAnswered('Você gastou R\$${_nbsp}56,00 em dinheiro no mercado.'),
     ])..hold();

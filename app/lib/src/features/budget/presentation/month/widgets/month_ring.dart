@@ -6,7 +6,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 
 /// "Para onde foi", no Meu mês (17/10/2026): o anel com uma fatia por grupo
-/// do que sai, nas cores de cada grupo. Tocar uma fatia mostra as
+/// do que já foi gasto, nas cores de cada grupo. Tocar uma fatia mostra as
 /// categorias dela; tocar a categoria abre os lançamentos dela no mês.
 class MonthRing extends StatefulWidget {
   /// Cria o anel de [budget], com os nomes de [categories].
@@ -46,12 +46,12 @@ class _MonthRingState extends State<MonthRing> {
             for (final (block, label) in _blocks)
               CajuiRingSlice(
                 label: label,
-                cents: budget.totalOf(block).cents,
+                cents: budget.spentOf(block).cents,
                 color: BlockLook.colorOf(block, colors),
               ),
           ],
-          total: budget.totalOut.cents,
-          centerLabel: 'Sai no mês',
+          total: budget.totalSpent.cents,
+          centerLabel: 'Gasto no mês',
           selected: chosen,
           onSelected: (index) =>
               setState(() => _selected = index == chosen ? null : index),
@@ -65,10 +65,10 @@ class _MonthRingState extends State<MonthRing> {
   List<Widget> _items(BuildContext context, Block block) => [
     const SizedBox(height: CajuiSpacing.md),
     for (final item in widget.budget.itemsOf(block))
-      if (item.counted.isPositive)
+      if (item.spent.isPositive)
         CajuiListRow(
           title: widget.categories[item.categoryId]?.name ?? 'Outra',
-          trailing: CajuiAmountText(item.counted.cents),
+          trailing: CajuiAmountText(item.spent.cents),
           semanticLabel:
               '${widget.categories[item.categoryId]?.name ?? 'Outra'}, '
               'ver os lançamentos',

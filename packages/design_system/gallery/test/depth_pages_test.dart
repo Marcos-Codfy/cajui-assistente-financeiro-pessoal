@@ -48,12 +48,12 @@ void main() {
       'Painel', (tester) async {
     await _open(tester, GalleryDestination.coverFlow);
 
-    await tester.ensureVisible(find.text('Renda'));
+    await tester.ensureVisible(find.text('A pagar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Renda'));
+    await tester.tap(find.text('A pagar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Página 2 de 4 · Renda do mês'), findsOneWidget);
+    expect(find.text('Página 2 de 4 · Falta pagar'), findsOneWidget);
   });
 
   testWidgets('a entrada roda de novo, e assenta', (tester) async {

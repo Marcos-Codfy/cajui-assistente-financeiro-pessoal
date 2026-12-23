@@ -7,6 +7,7 @@ import 'package:cajui/src/features/assistant/application/assistant_suggestions.d
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_chips.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_composer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
@@ -15,7 +16,6 @@ import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
 import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:cajui/src/features/receipts/presentation/capture/capture_view_model.dart';
@@ -137,15 +137,27 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         ..._exchanges(state, canUndo: paired, waiting: pending != null),
         if (pending == null && talk is StatementTalkIdle)
           ..._followUps(assistant.ask, state),
-        if (pending != null) ...[
-          CajuiChatBubble(pending, fromUser: true),
-          const CajuiChatBubble('', thinking: true),
-        ],
+        if (pending != null) ..._waiting(pending, state.partial),
         // O extrato conversa depois das trocas (RN-1100).
         if (talk is! StatementTalkIdle) const StatementThread(),
       ],
     );
   }
+
+  /// A pergunta à espera: os três pontos até a primeira frase, e depois a
+  /// resposta crescendo. É a mesma peça, no mesmo lugar da lista, que a
+  /// resposta pronta: o texto continua de onde estava quando ela termina.
+  List<Widget> _waiting(String question, String partial) => [
+    CajuiChatBubble(question, fromUser: true),
+    if (partial.isEmpty)
+      const CajuiChatBubble('', thinking: true)
+    else
+      AssistantReplyView(
+        reply: AssistantAnswered(partial),
+        arriving: true,
+        onUndo: ref.read(assistantProvider.notifier).undo,
+      ),
+  ];
 
   /// Com o extrato aberto, o rodapé é o dele: "Pode lançar (N)" no lugar
   /// do campo de pergunta (RN-1115).
@@ -153,7 +165,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       talk is StatementTalkOpen
       ? StatementFooter(talk)
       : AssistantComposer(
-          enabled: !state.isWaiting,
+          onStop: state.isWaiting
+              ? ref.read(assistantProvider.notifier).stop
+              : null,
           onSend: ref.read(assistantProvider.notifier).ask,
           onSpoken: (question) =>
               ref.read(assistantProvider.notifier).ask(question, byVoice: true),
@@ -193,7 +207,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         reply: reply,
         speaking: ref.watch(jujuTalkProvider).speaking == index,
         onListen: _listen(index, reply),
-        onRetry: assistant.retry,
+        onRetry: last ? assistant.retry : null,
         onUndo: assistant.undo,
         canUndo: canUndo,
         onQuickReply: last ? assistant.ask : null,
@@ -226,17 +240,15 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     return () => ref.read(jujuTalkProvider.notifier).toggle(index, reply.text);
   }
 
-  /// O mês de relance, com as palavras do Início: a sobra, ou quanto falta
-  /// para fechar (RN-1060). Sem plano, o que já saiu no mês (RN-1050).
+  /// O dinheiro de relance, com o mesmo número do Painel (RN-1136).
   static String? _month(HomeView? view) {
     if (view == null) return null;
     String brl(Money amount) => BrlFormatter.format(amount.cents);
-    final budget = view.budget;
-    if (!view.hasPlan) return 'Já saiu ${brl(budget.outOfPocket)} este mês';
-    if (!budget.closes) {
-      return 'Faltam ${brl(budget.shortfall)} para fechar o mês';
-    }
-    return 'Sobram ${brl(budget.result)} neste mês';
+    final money = view.money;
+    final balance = 'Saldo ${brl(money.balance.amount)}';
+    return money.toPay.isPositive
+        ? '$balance · falta pagar ${brl(money.toPay)}'
+        : balance;
   }
 
   /// Três coisas para dizer: a primeira conversa não começa diante de um
@@ -244,12 +256,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   List<String> _suggestions() => AssistantSuggestions.of(
     ref.watch(financesProvider),
     ref.watch(todayProvider).budgetMonth,
-    cardIds: _cardIds(),
   );
-
-  Set<String> _cardIds() => {
-    ...?ref.watch(ledgerProvider).value?.cards.map((card) => card.id),
-  };
 
   /// O que vale perguntar depois da última resposta: acompanha o assunto da
   /// conversa e não repete o que ela já teve (24/10/2026).
@@ -258,24 +265,10 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       state.exchanges,
       ref.watch(financesProvider),
       ref.watch(todayProvider).budgetMonth,
-      cardIds: _cardIds(),
     );
     if (suggestions.isEmpty) return const [];
-    return [_chips(suggestions, onAsk)];
+    return [AssistantChips(suggestions, onAsk: onAsk)];
   }
-
-  Widget _chips(List<String> suggestions, ValueChanged<String> onAsk) => Wrap(
-    spacing: CajuiSpacing.sm,
-    runSpacing: CajuiSpacing.sm,
-    children: [
-      for (final suggestion in suggestions)
-        CajuiChip(
-          label: suggestion,
-          selected: false,
-          onSelected: (_) => onAsk(suggestion),
-        ),
-    ],
-  );
 
   List<Widget> _firstTalk(ValueChanged<String> onAsk) => [
     const CajuiEmptyState(
@@ -285,6 +278,6 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           'seus números na mão.',
     ),
     const SizedBox(height: CajuiSpacing.lg),
-    _chips(_suggestions(), onAsk),
+    AssistantChips(_suggestions(), onAsk: onAsk),
   ];
 }

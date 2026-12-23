@@ -14,13 +14,21 @@ import 'package:server/src/ai/tool_call.dart';
 /// nenhuma, quando o pedido leva `stream_options.include_usage`.
 final class ChatStreamReader {
   /// Cria o leitor, que entrega cada pedaço de texto a `onText`.
-  new(this._onText);
+  new(this._onText, {this.model});
+
+  /// O modelo a quem se perguntou.
+  final String? model;
 
   final void Function(String text) _onText;
   final _content = StringBuffer();
   final _calls = <int, ({String id, String name, StringBuffer arguments})>{};
   int _promptTokens = 0;
   int _completionTokens = 0;
+  int? _cachedTokens;
+
+  /// Corre desde o pedido: o leitor nasce antes de a pergunta sair.
+  final _watch = Stopwatch()..start();
+  Duration? _firstByte;
   bool _truncated = false;
   bool _done = false;
 
@@ -28,6 +36,7 @@ final class ChatStreamReader {
   /// branco entre eventos) é ignorada.
   void line(String raw) {
     if (!raw.startsWith('data:')) return;
+    _firstByte ??= _watch.elapsed;
     final data = raw.substring(5).trim();
     if (data == '[DONE]') {
       _done = true;
@@ -41,6 +50,7 @@ final class ChatStreamReader {
     if (json['usage'] case final Map<String, Object?> usage) {
       _promptTokens = usage['prompt_tokens'] as int? ?? _promptTokens;
       _completionTokens = usage['completion_tokens'] as int? ?? 0;
+      _cachedTokens = usage['prompt_cache_hit_tokens'] as int?;
     }
     final choices = json['choices'] as List<Object?>? ?? const [];
     if (choices.isEmpty) return;
@@ -89,6 +99,9 @@ final class ChatStreamReader {
       promptTokens: _promptTokens,
       completionTokens: _completionTokens,
       truncated: _truncated,
+      model: model,
+      cachedTokens: _cachedTokens,
+      firstByte: _firstByte,
     );
   }
 

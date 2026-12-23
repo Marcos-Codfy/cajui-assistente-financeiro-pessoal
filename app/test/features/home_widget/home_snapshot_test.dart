@@ -56,33 +56,31 @@ void main() {
 
   setUp(() => screen = _CountingScreen());
 
-  test('RN-872 · com plano, o widget diz a sobra do mês — o mesmo número do '
-      'Início', () async {
+  test('RN-872 RN-1136 · o widget diz o saldo real, o mesmo do Painel, e '
+      'quantas contas faltam', () async {
     final container = open(samplePlanEvents);
     final snapshot = await snapshotOf(container);
-    final budget = container.read(homeViewProvider)!.budget;
+    final money = container.read(homeViewProvider)!.money;
 
-    expect(budget.closes, isTrue);
-    expect(snapshot.label, 'Sobra de setembro');
-    expect(snapshot.amount, MoneyFormat.brl(budget.result));
-    expect(snapshot.caption, 'Depois de pagar tudo, pelo que está lançado.');
+    expect(snapshot.label, 'Meu saldo');
+    expect(snapshot.amount, MoneyFormat.brl(money.balance.amount));
+    expect(snapshot.caption, startsWith('${money.open.length} contas'));
     expect(snapshot.validUntil, LocalDate(2026, 9, 30));
   });
 
-  test('RN-843 · mês que não fecha não põe a falta na tela inicial: mostra o '
-      'que sai do bolso e manda abrir o app', () async {
+  test('RN-843 · saldo negativo não vai para a tela do celular: mostra o que '
+      'falta pagar e manda abrir o app', () async {
     final container = open([
       ...samplePlanEvents,
       EntryRecorded(reviewEntry('reforma', categoryId: 'home', cents: 900000)),
     ]);
     final snapshot = await snapshotOf(container);
-    final budget = container.read(homeViewProvider)!.budget;
+    final money = container.read(homeViewProvider)!.money;
 
-    expect(budget.closes, isFalse);
-    expect(snapshot.label, 'Gastos de setembro');
-    expect(snapshot.amount, MoneyFormat.brl(budget.outOfPocket));
-    expect(snapshot.amount, isNot(MoneyFormat.brl(budget.shortfall)));
-    expect(snapshot.caption, contains('Abra o Cajui'));
+    expect(money.balance.amount.isNegative, isTrue);
+    expect(snapshot.label, 'Falta pagar');
+    expect(snapshot.amount, MoneyFormat.brl(money.toPay));
+    expect(snapshot.caption, contains('Abra o Cajuí'));
   });
 
   test('RN-111 · o widget do vale leva o saldo do vale, à parte do número '
@@ -103,13 +101,16 @@ void main() {
     expect(snapshot.voucherAmount, isNull);
   });
 
-  test('RN-872 RN-1050 · sem plano, o widget mostra o que já saiu', () async {
-    final snapshot = await snapshotOf(open(const []));
+  test(
+    'RN-872 · sem plano, o widget mostra o saldo do que está lançado',
+    () async {
+      final snapshot = await snapshotOf(open(const []));
 
-    expect(snapshot.label, 'Gastos do mês');
-    expect(snapshot.amount, _brl(0));
-    expect(snapshot.validUntil, LocalDate(2026, 9, 30));
-  });
+      expect(snapshot.label, 'Meu saldo');
+      expect(snapshot.amount, _brl(0));
+      expect(snapshot.validUntil, LocalDate(2026, 9, 30));
+    },
+  );
 
   test(
     'RN-870 · o retrato leva o dia de cada gasto que espera revisão',

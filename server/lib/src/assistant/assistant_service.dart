@@ -4,21 +4,25 @@ import 'package:api_contract/api_contract.dart';
 import 'package:domain/domain.dart';
 import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_message.dart';
-import 'package:server/src/ai/chat_reply.dart';
-import 'package:server/src/ai/chat_tool.dart';
 import 'package:server/src/ai/chat_unavailable.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
 import 'package:server/src/assistant/amount_check.dart';
+import 'package:server/src/assistant/ask_cancellation.dart';
+import 'package:server/src/assistant/ask_cancelled.dart';
+import 'package:server/src/assistant/ask_trace.dart';
 import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/assistant_answer.dart';
 import 'package:server/src/assistant/assistant_context.dart';
+import 'package:server/src/assistant/assistant_loop.dart';
 import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
+import 'package:server/src/assistant/coach_context.dart';
 import 'package:server/src/assistant/conversation_window.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 
-/// O que saiu de uma pergunta: a resposta, ou o erro do catálogo.
+/// O que saiu de uma pergunta: a resposta, ou o erro do catálogo. Sem
+/// nenhum dos dois, quem perguntou mandou parar antes de algo ser gravado.
 typedef AssistantOutcome = ({
   AssistantAnswer? answer,
   ErrorCode? error,
@@ -27,10 +31,9 @@ typedef AssistantOutcome = ({
 
 /// Atende uma pergunta ao assistente (ADR-021).
 ///
-/// A conversa é um laço: o modelo responde em texto, ou pede ferramentas;
-/// cada pedido é atendido e devolvido a ele, até [maxToolRounds] vezes;
-/// na última rodada ele não recebe ferramentas, e tem de responder com o
-/// que já tem. O que ele fez no livro no caminho vai junto com a resposta.
+/// Confere o orçamento e o disjuntor, monta a conversa e a entrega ao laço
+/// ([AssistantLoop]). O que a IA fez no livro no caminho vai junto com a
+/// resposta, inclusive quando ela cai ou é interrompida depois de gravar.
 final class AssistantService {
   /// Cria o serviço sobre o cliente de IA [client].
   new({
@@ -48,7 +51,7 @@ final class AssistantService {
   /// O orçamento de tokens, o mesmo da classificação (RN-960).
   final TokenBudget budget;
 
-  /// O disjuntor da IA.
+  /// O disjuntor da conversa.
   final CircuitBreaker breaker;
 
   /// A janela da conversa de cada sessão.
@@ -63,18 +66,15 @@ final class AssistantService {
   /// não deu, o que levava a pessoa a pedir de novo e lançar em dobro.
   final Duration deadline;
 
-  /// Quantas rodadas de ferramenta uma pergunta pode disparar. Lançar, ver
-  /// e cancelar cabem em três; a quarta existe para o modelo corrigir um
-  /// argumento recusado.
-  static const maxToolRounds = 4;
-
   /// Responde [message] da sessão [sessionId], com o [context] do mês, o
   /// [catalog] de categorias e cartões, e as [tools] que mexem no livro.
   /// [householdNames] são mascarados na pergunta antes de ela sair (RN-732):
   /// "mandei 500 para o Marcos" vai sem o Marcos. Com [onPiece], cada frase
   /// já conferida da resposta sai enquanto a IA escreve (BL-138); a resposta
   /// inteira continua vindo no fim. [onReset] avisa que as frases já
-  /// soltas eram de uma rodada que pediu ferramentas.
+  /// soltas eram de uma rodada que pediu ferramentas. [quick] pede o modelo
+  /// rápido, o da resposta falada; [cancellation] interrompe, e [trace]
+  /// recebe as medidas de tempo.
   Future<AssistantOutcome> ask({
     required String sessionId,
     required String message,
@@ -84,39 +84,56 @@ final class AssistantService {
     List<String> householdNames = const [],
     void Function(String piece)? onPiece,
     void Function()? onReset,
+    bool quick = false,
+    AskCancellation? cancellation,
+    AskTrace? trace,
   }) async {
     // O limite é conferido antes de qualquer chamada sair (RN-962).
     if (!budget.hasRoomIn(context.month)) return _failed(ErrorCode.ai03);
     if (!breaker.allowsCall) return _failed(ErrorCode.ai01);
     final question = _masked(message, householdNames);
-    final messages = AssistantPrompt.messages(
-      context: context,
-      catalog: catalog,
-      window: window.of(sessionId),
-      message: question,
-    );
+    final messages = _messages(sessionId, question, context, catalog);
     final known = _known(context, catalog, question);
-    final gate = _gate(known, onPiece, onReset);
+    final measure = trace ?? AskTrace(voice: quick, stream: onPiece != null);
     return await _answer(sessionId, question, messages, (
       context: context,
       tools: tools,
       known: known,
-      gate: gate,
+      gate: _gate(known, onPiece, onReset, measure),
+      quick: quick,
+      cancellation: cancellation ?? AskCancellation(),
+      trace: measure,
     ));
   }
+
+  List<ChatMessage> _messages(
+    String sessionId,
+    String question,
+    AssistantContext context,
+    Map<String, Object?> catalog,
+  ) => AssistantPrompt.messages(
+    context: context,
+    catalog: catalog,
+    window: window.of(sessionId),
+    message: question,
+  );
 
   /// A conversa, e o que fazer quando a IA não responde no meio dela.
   Future<AssistantOutcome> _answer(
     String sessionId,
     String question,
     List<ChatMessage> messages,
-    _Turn turn,
+    AskTurn turn,
   ) async {
     final actions = <AssistantAction>[];
     try {
-      final answer = await _converse(messages, turn, actions);
+      final answer = await _loop.run(messages, turn, actions);
       window.add(sessionId, question, answer.text);
       return (answer: answer, error: null, retryAfterSeconds: null);
+    } on AskCancelled {
+      // A chamada que ficou no ar não solta mais frase nenhuma.
+      turn.gate?.close();
+      return _done(sessionId, question, actions) ?? _stopped;
     } on ChatUnavailable catch (unavailable) {
       return _recover(sessionId, question, actions) ??
           _down(unavailable.retryAfterSeconds);
@@ -134,8 +151,26 @@ final class AssistantService {
     String question,
     List<AssistantAction> actions,
   ) {
+    final done = _done(sessionId, question, actions);
+    if (done != null) breaker.recordFailure();
+    return done;
+  }
+
+  /// Quem perguntou mandou parar, e nada tinha sido gravado.
+  static const AssistantOutcome _stopped = (
+    answer: null,
+    error: null,
+    retryAfterSeconds: null,
+  );
+
+  /// A resposta de formato fixo com o que já foi gravado em [actions];
+  /// `null` quando nada foi.
+  AssistantOutcome? _done(
+    String sessionId,
+    String question,
+    List<AssistantAction> actions,
+  ) {
     if (actions.isEmpty) return null;
-    breaker.recordFailure();
     final answer = AssistantAnswer.fallback(actions: actions);
     window.add(sessionId, question, answer.text);
     return (answer: answer, error: null, retryAfterSeconds: null);
@@ -151,12 +186,13 @@ final class AssistantService {
     ...AmountCheck.intsIn(context.toJson()),
     ...AmountCheck.intsIn(catalog),
     ...AmountCheck.typedIn(question),
+    ...CoachContext.amountsIn(catalog),
   };
 
   /// A pergunta mascarada antes de ser guardada ou enviada (RN-952), sem os
   /// nomes da casa (RN-732).
   static String _masked(String message, List<String> householdNames) =>
-      PiiRedactor.redact(
+      PiiRedactor.redactSpeech(
         ReceiptText.clean(message),
         householdNames: householdNames,
       );
@@ -174,113 +210,27 @@ final class AssistantService {
   static AssistantOutcome _failed(ErrorCode code, [int? retryAfterSeconds]) =>
       (answer: null, error: code, retryAfterSeconds: retryAfterSeconds);
 
-  /// O laço da conversa. [messages] cresce com cada pedido de ferramenta e
-  /// cada resultado, e é o que vai inteiro na chamada seguinte.
-  ///
-  /// A resposta com valor sem origem (RN-943) volta ao modelo **uma vez**, com
-  /// os valores apontados; se insistir, sai a resposta de formato fixo
-  /// (RN-945), que é melhor que um número errado dito com segurança. Na
-  /// resposta refeita, a porta das frases fecha: o que vier não sai mais
-  /// aos pedaços.
-  Future<AssistantAnswer> _converse(
-    List<ChatMessage> messages,
-    _Turn turn,
-    List<AssistantAction> actions,
-  ) async {
-    final elapsed = Stopwatch()..start();
-    var corrected = false;
-    for (var round = 0; round <= maxToolRounds; round++) {
-      // Na última rodada, sem ferramentas: o modelo responde com o que tem.
-      final offered = round < maxToolRounds ? turn.tools.offered : <ChatTool>[];
-      final reply = await _call(messages, offered, turn, elapsed);
-      turn.gate?.endRound(answered: !reply.wantsTools);
-      if (reply.wantsTools) {
-        await _runTools(reply, messages, turn.tools, actions, turn.known);
-        continue;
-      }
-      final unknown = _unknown(reply.content, turn.known);
-      if (unknown.isEmpty) {
-        return AssistantAnswer.fromText(reply.content, actions: actions) ??
-            AssistantAnswer.fallback(actions: actions);
-      }
-      turn.gate?.close();
-      if (corrected) break;
-      corrected = true;
-      messages
-        ..add(ChatMessage.assistant(reply.content))
-        ..add(ChatMessage.user(AssistantPrompt.amountCorrection(unknown)));
-    }
-    return AssistantAnswer.fallback(actions: actions);
-  }
-
-  /// Os valores sem origem de [content], conferido como a tela vai mostrar:
-  /// sem a marcação, que escondia "R$ **123,45**" da conferência.
-  static List<int> _unknown(String content, Set<int> known) =>
-      AmountCheck.unknownIn(AssistantAnswer.plain(content), known);
-
   /// A porta das frases, quando a resposta vai aos pedaços.
   static SpokenGate? _gate(
     Set<int> known,
     void Function(String piece)? onPiece,
     void Function()? onReset,
-  ) => onPiece == null
-      ? null
-      : SpokenGate(known: known, onPiece: onPiece, onReset: onReset);
-
-  /// Atende os pedidos de ferramenta de [reply], devolve os resultados ao
-  /// modelo em [messages] e anota em [known] os valores que eles trouxeram.
-  Future<void> _runTools(
-    ChatReply reply,
-    List<ChatMessage> messages,
-    AssistantTools tools,
-    List<AssistantAction> actions,
-    Set<int> known,
-  ) async {
-    messages.add(
-      ChatMessage.assistant(reply.content, toolCalls: reply.toolCalls),
-    );
-    for (final call in reply.toolCalls) {
-      final outcome = await tools.run(call);
-      if (outcome.action case final action?) actions.add(action);
-      known
-        ..addAll(AmountCheck.intsIn(call.arguments))
-        ..addAll(AmountCheck.intsIn(outcome.result));
-      messages.add(ChatMessage.tool(outcome.json, toolCallId: call.id));
+    AskTrace trace,
+  ) {
+    if (onPiece == null) return null;
+    void send(String piece) {
+      trace.sentence();
+      onPiece(piece);
     }
+
+    return SpokenGate(known: known, onPiece: send, onReset: onReset);
   }
 
-  /// Uma chamada à IA, com o que sobra do prazo da pergunta inteira. Com a
-  /// porta das frases, a chamada é aos pedaços.
-  Future<ChatReply> _call(
-    List<ChatMessage> messages,
-    List<ChatTool> tools,
-    _Turn turn,
-    Stopwatch elapsed,
-  ) async {
-    final left = deadline - elapsed.elapsed;
-    if (left <= Duration.zero) throw TimeoutException('prazo da pergunta');
-    final gate = turn.gate;
-    final call = gate == null
-        ? client.converse(messages: messages, tools: tools, maxTokens: 600)
-        : client.converseStreaming(
-            messages: messages,
-            tools: tools,
-            maxTokens: 600,
-            onText: gate.add,
-            quick: true,
-          );
-    final reply = await call.timeout(left < timeout ? left : timeout);
-    breaker.recordSuccess();
-    await budget.record(turn.context.month, reply);
-    return reply;
-  }
+  late final _loop = AssistantLoop(
+    client: client,
+    budget: budget,
+    breaker: breaker,
+    timeout: timeout,
+    deadline: deadline,
+  );
 }
-
-/// O que acompanha uma pergunta pelo laço inteiro: o mês, as ferramentas,
-/// os valores que a resposta pode citar e, aos pedaços, a porta das frases.
-typedef _Turn = ({
-  AssistantContext context,
-  AssistantTools tools,
-  Set<int> known,
-  SpokenGate? gate,
-});

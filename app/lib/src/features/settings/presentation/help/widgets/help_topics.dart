@@ -7,32 +7,32 @@ typedef HelpTopic = ({String title, String text});
 /// Os assuntos, na ordem em que a pessoa encontra os números no Painel.
 const List<HelpTopic> helpTopics = [
   (
-    title: 'Renda do mês',
+    title: 'Meu saldo',
     text:
-        'Tudo que entra em dinheiro no mês: salários e outras entradas que '
-        'você cadastra em Minhas contas. O vale alimentação não entra aqui.',
+        'O dinheiro que há na conta: o saldo que você informou do banco, '
+        'mais o que entrou, menos o que você já pagou. Conta cadastrada não '
+        'sai do saldo; ela só sai quando você diz que pagou.',
   ),
   (
-    title: 'Gastos do mês',
+    title: 'Falta pagar',
     text:
-        'O previsto para o mês inteiro, em dinheiro: contas fixas, '
-        'assinaturas, parcelas, dízimo e o que a planilha reserva para o '
-        'dia a dia, menos a parte do mercado que o vale alimentação paga. '
-        'Por isso ele aparece cheio já no começo do mês.',
+        'As contas fixas, assinaturas, parcelas, faturas e o dízimo do mês '
+        'que você ainda não marcou como pagos. Toque em "Paguei" quando '
+        'pagar: o valor sai do saldo e a conta sai da lista.',
   ),
   (
-    title: 'Sobra ou falta',
+    title: 'Depois de pagar tudo',
     text:
-        'Renda do mês menos gastos do mês. Com renda de '
-        r'R$ 3.000,00 e gastos de R$ 2.400,00, sobram R$ 600,00. '
-        'Se os gastos passam da '
-        'renda, o Painel mostra quanto falta para fechar.',
+        'Meu saldo menos o que falta pagar. Se o saldo não cobre as contas, '
+        'o Painel mostra quanto falta. O salário que ainda não caiu aparece '
+        'à parte, sem entrar na conta.',
   ),
   (
-    title: 'Já gasto (Lançamentos)',
+    title: 'Gasto e previsto',
     text:
-        'O que você já lançou no mês, separado por moeda. É diferente de '
-        '"Gastos do mês": aquele é o previsto, este é o que já saiu.',
+        'Em Meu mês, cada categoria mostra o que você já gastou e, ao lado, '
+        'o previsto em Minhas contas. O previsto é só uma referência: ele '
+        'nunca é descontado do saldo.',
   ),
   (
     title: 'Vale alimentação',

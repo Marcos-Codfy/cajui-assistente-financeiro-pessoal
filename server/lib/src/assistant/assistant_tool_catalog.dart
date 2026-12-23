@@ -153,9 +153,9 @@ abstract final class AssistantToolCatalog {
     ChatTool(
       name: dueBills,
       description:
-          'As contas do mês ainda não pagas: nome, categoria_id, valor, '
-          'quando vence e se já venceu. Use para "o que falta pagar?" e para '
-          'achar a categoria de uma conta antes de pagá-la.',
+          'As contas, parcelas e faturas ainda não pagas: conta_id, nome, '
+          'valor, quando vence e se já venceu. Use para "o que falta pagar?" '
+          'e para achar o conta_id antes de pagar_conta.',
       parameters: {'type': 'object', 'properties': <String, Object?>{}},
     ),
     ChatTool(
@@ -189,6 +189,12 @@ abstract final class AssistantToolCatalog {
           'data': {
             'type': 'string',
             'description': 'AAAA-MM-DD. Omita para hoje.',
+          },
+          'repetido': {
+            'type': 'boolean',
+            'description':
+                'Só depois de a pessoa confirmar que é outro dinheiro, de '
+                'valor igual a um já registrado.',
           },
         },
         'required': ['valor_centavos'],

@@ -1,3 +1,4 @@
+import 'package:domain/src/calendar/local_date.dart';
 import 'package:domain/src/receipts/statement_line.dart';
 import 'package:domain/src/receipts/statement_line_kind.dart';
 import 'package:domain/src/statements/installment_mark.dart';
@@ -19,6 +20,7 @@ final class ResolvedLine {
     this.installment,
     this.treatment,
     this.guess,
+    this.twin,
     this.doubts = const {},
   }) : contentKey = contentKey ?? merchantKey;
 
@@ -52,8 +54,25 @@ final class ResolvedLine {
   /// O palpite de categoria da IA, para a pergunta oferecer primeiro.
   final String? guess;
 
+  /// O lançamento que parece ser este gasto, para a pergunta citar.
+  final ({String description, LocalDate on})? twin;
+
   /// O que falta decidir; vazio quando a linha está certa.
   final Set<LineDoubt> doubts;
+
+  /// A mesma linha, com a dúvida de já estar lançada como [twin] (RN-1121).
+  ResolvedLine maybeRepeating(({String description, LocalDate on}) twin) =>
+      ResolvedLine(
+        line: line,
+        merchantKey: merchantKey,
+        contentKey: contentKey,
+        person: person,
+        installment: installment,
+        treatment: treatment,
+        guess: guess,
+        twin: twin,
+        doubts: {...doubts, LineDoubt.repeated},
+      );
 
   /// Se não há nada a perguntar.
   bool get isSure => doubts.isEmpty;

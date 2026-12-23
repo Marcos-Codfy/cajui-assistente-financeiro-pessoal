@@ -81,6 +81,7 @@ final class LedgerPull {
     BudgetDefined() ||
     DebtOrdered() ||
     HouseholdNamed() ||
+    MoneyFactKept() ||
     IncomeCancelled() ||
     AnswerLearned() => !book.factIds.contains(event.id),
   };

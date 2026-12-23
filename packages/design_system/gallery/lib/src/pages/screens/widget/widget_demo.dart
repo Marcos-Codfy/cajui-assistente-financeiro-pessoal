@@ -135,7 +135,7 @@ class _WidgetDemoState extends State<WidgetDemo>
       ? const GlassWidgetSmall(label: 'Mês novo', amount: r'R$ —')
       : GlassWidgetSmall(
           label: 'Saldo do vale',
-          amount: _shown(HomeNumbers.voucher),
+          amount: _shown(HomeNumbers.voucherBalance),
           onNumber: _open,
         );
 
@@ -146,11 +146,9 @@ class _WidgetDemoState extends State<WidgetDemo>
           caption: 'Abra o Cajui para ver o mês.',
         )
       : GlassWidget(
-          label: 'Sobra de outubro',
-          amount: _shown(HomeNumbers.leftover),
-          caption:
-              'Atualizado às 14h32 · Depois de pagar tudo, pelo que está '
-              'lançado.',
+          label: 'Meu saldo',
+          amount: _shown(HomeNumbers.balance),
+          caption: 'Atualizado às 14h32 · 4 contas em aberto · 1 venceu',
           bills: widget.bills,
           onNumber: _open,
           onPrivacy: _togglePrivacy,
@@ -160,8 +158,8 @@ class _WidgetDemoState extends State<WidgetDemo>
   Widget _small() => widget.stale
       ? const GlassWidgetSmall(label: 'Mês novo', amount: r'R$ —')
       : GlassWidgetSmall(
-          label: 'Sobra de outubro',
-          amount: _shown(HomeNumbers.leftover),
+          label: 'Meu saldo',
+          amount: _shown(HomeNumbers.balance),
           onNumber: _open,
         );
 

@@ -1,6 +1,7 @@
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/application/income_service.dart';
 import 'package:cajui/src/features/budget/presentation/income/income_state.dart';
+import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:domain/domain.dart';
@@ -44,7 +45,21 @@ class IncomeViewModel extends Notifier<IncomeState> {
     receivedOn: _receivedOn ??= ref.read(clockProvider).today(),
     today: ref.watch(todayProvider),
     salaries: ref.watch(financesProvider)?.plan.salaries ?? const [],
+    twin: _twin(_receivedOn!),
   ));
+
+  /// O recebimento de mesmo valor já registrado por perto (BL-120): o
+  /// salário que entrou pelo extrato e agora é digitado contaria duas vezes.
+  /// A tela avisa; quem decide é a pessoa.
+  /// Depois de gravar, o parecido seria o próprio recebimento.
+  IncomeReceipt? _twin(LocalDate on) => _cents == 0 || _phase != _Phase.editing
+      ? null
+      : PossibleDuplicate.receivedNear(
+          ref.read(ledgerProvider).value?.receipts ?? const [],
+          amount: Money.fromCents(_cents),
+          receivedOn: on,
+          tender: _tender,
+        );
 
   IncomeState _compose(IncomeForm form) => switch (_phase) {
     _Phase.editing => IncomeEditing(form),
@@ -65,6 +80,7 @@ class IncomeViewModel extends Notifier<IncomeState> {
       receivedOn: _receivedOn ?? form.receivedOn,
       today: form.today,
       salaries: form.salaries,
+      twin: _twin(_receivedOn ?? form.receivedOn),
     ));
   }
 

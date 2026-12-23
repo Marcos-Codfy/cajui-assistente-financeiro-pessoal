@@ -24,8 +24,7 @@ abstract final class BookFinances {
     debts: book.debts,
     debtVersions: _versions(book),
     debtOrder: book.debtOrder,
-    // O pagamento de parcela ligado à dívida já conta pela dívida.
-    excluded: book.debtPayments.keys.toSet(),
+    money: book.money,
   );
 
   /// As versões das dívidas, com a mais nova de cada trocada pela do livro:

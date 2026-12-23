@@ -30,7 +30,7 @@ class _NumbersSectionState extends State<NumbersSection> {
       title: 'Números que rolam e voam',
       description:
           'O número rola do zero até o valor ao aparecer, e o leitor de tela '
-          'ouve só o valor final. Abrindo o Meu mês, a sobra sai do cartão e '
+          'ouve só o valor final. Abrindo o Meu mês, o saldo sai do cartão e '
           'cresce até o alto da tela nova: o olho não precisa procurá-la de '
           'novo. No movimento reduzido, o número nasce pronto e a tela troca '
           'com a fusão curta de sempre.',
@@ -73,7 +73,7 @@ class _NumbersSectionState extends State<NumbersSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Sobra de outubro',
+          'Meu saldo',
           style: theme.typography.label.copyWith(
             color: theme.colors.text.muted,
           ),
@@ -82,7 +82,7 @@ class _NumbersSectionState extends State<NumbersSection> {
         CajuiHeroNumber(
           tag: _tag,
           child: CajuiRollingAmount(
-            HomeNumbers.leftover,
+            HomeNumbers.balance,
             key: ValueKey(_run),
             from: 0,
             tone: CajuiAmountTone.positive,
@@ -94,7 +94,7 @@ class _NumbersSectionState extends State<NumbersSection> {
   }
 }
 
-/// O Meu mês de mentira, onde a sobra pousa.
+/// O Meu mês de mentira, onde o saldo pousa.
 class _MonthDetail extends StatelessWidget {
   const new({required this.tag});
 
@@ -113,7 +113,7 @@ class _MonthDetail extends StatelessWidget {
         CajuiHeroNumber(
           tag: tag,
           child: Text(
-            _brl(HomeNumbers.leftover),
+            _brl(HomeNumbers.balance),
             style: theme.typography.displayLarge.copyWith(
               color: theme.colors.intent.positive,
             ),
@@ -121,8 +121,8 @@ class _MonthDetail extends StatelessWidget {
         ),
         const SizedBox(height: CajuiSpacing.sm),
         Text(
-          'Sobra de outubro. Renda do mês ${_brl(HomeNumbers.income)}; gastos '
-          'do mês ${_brl(HomeNumbers.outOfPocket)}, já com o vale cobrindo o '
+          'Meu saldo. Entrou ${_brl(HomeNumbers.income)} e saiu '
+          '${_brl(HomeNumbers.wentOut)} no mês; o vale cobriu parte do '
           'mercado.',
           style: theme.typography.body.copyWith(color: theme.colors.text.muted),
         ),

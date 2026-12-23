@@ -51,17 +51,25 @@ abstract final class DemoAnswers {
 
   static String _billLine(Map<Object?, Object?> bill) =>
       '• ${bill['conta']}: ${DemoText.money(bill['valor_centavos'])}, '
-      '${bill['vencida'] == true ? 'venceu' : 'vence'} em '
-      '${DemoText.shortDate(bill['vence'])}';
+      '${_due(bill)}';
+
+  static String _due(Map<Object?, Object?> bill) => bill['vence'] == null
+      ? 'sem dia marcado'
+      : '${bill['vencida'] == true ? 'venceu' : 'vence'} em '
+            '${DemoText.shortDate(bill['vence'])}';
 
   /// O assunto de cada pergunta e os números do resumo que a respondem.
   static const _topics = <String, List<String>>{
-    'sobr|fechar|falta|saldo': ['Sobra do mês', 'Faltam para fechar'],
-    'renda|salario|ganho': ['Renda do mês', 'O que entrou de fato'],
-    'fixas|aluguel': ['Contas fixas do mês'],
-    'assinatura': ['Assinaturas do mês'],
-    'vale': ['Vale do mês', 'Parte que o vale paga'],
-    'divida|parcela': ['Parcelas de dívida do mês'],
+    'sobr|fechar|falta|saldo|tenho': [
+      'Meu saldo agora',
+      'Falta pagar',
+      'Saldo depois de pagar tudo',
+      'Faltam para pagar tudo',
+    ],
+    'renda|salario|ganho': ['Entrou na conta', 'Salário que ainda'],
+    'fixas|aluguel|assinatura': ['Falta pagar'],
+    'vale': ['Vale do mês', 'O que entrou de fato, no vale'],
+    'divida|parcela': ['Quanto ainda devo'],
     'para onde|onde foi|categoria': ['Gasto em'],
     'gast|gasto': ['Gasto do mês'],
   };
@@ -77,7 +85,7 @@ abstract final class DemoAnswers {
             for (final MapEntry(:key, :value) in _topics.entries)
               if (RegExp(key).hasMatch(words)) ...value,
           ];
-    final picked = _numbers(turn, heads.isEmpty ? _summary : heads.take(3));
+    final picked = _numbers(turn, heads.isEmpty ? _summary : heads.take(4));
     if (picked.isNotEmpty) return turn.say(picked.join('\n'));
     return category == null
         ? unknown(turn)
@@ -85,11 +93,12 @@ abstract final class DemoAnswers {
   }
 
   static const _summary = [
-    'Renda do mês',
-    'Total que sai no mês',
-    'Gasto do mês',
-    'Sobra do mês',
-    'Faltam para fechar',
+    'Meu saldo agora',
+    'Entrou na conta',
+    'Saiu da conta',
+    'Falta pagar',
+    'Saldo depois de pagar tudo',
+    'Faltam para pagar tudo',
   ];
 
   static List<String> _numbers(DemoTurn turn, Iterable<String> heads) => [
@@ -106,7 +115,7 @@ abstract final class DemoAnswers {
       '• "era 15" ou "cancela o último"\n'
       '• "paguei 300 no cartão Ipê em 3x ontem"\n'
       '• "recebi o salário de 3200"\n'
-      '• "quanto sobra este mês?"\n'
+      '• "quanto eu tenho agora?"\n'
       '• "o que falta pagar?"';
 
   /// Oi, ajuda.
@@ -122,7 +131,7 @@ abstract final class DemoAnswers {
     final titles = HelpRetriever.defaultTopics.map((t) => t.title);
     return turn.say(
       'Sobre como o Cajui conta, eu explico: ${titles.join(', ')}. '
-      'Pergunte, por exemplo, "o que é sobra ou falta?".',
+      'Pergunte, por exemplo, "o que é meu saldo?".',
     );
   }
 

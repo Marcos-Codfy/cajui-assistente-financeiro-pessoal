@@ -28,7 +28,11 @@ class ExportMonth {
       reversals: finances.reversals,
       categories: book.categoriesById,
       methodName: (id) => names[id] ?? id,
-      excluded: finances.excluded,
+      record: finances.recordOf(month),
+      toPay: MonthObligations.of(
+        finances,
+        month,
+      ).fold(Money.zero, (sum, item) => sum + item.open),
       planLines: finances.planFor(month).lines,
     );
     await ref.read(monthExporterProvider).export(export);

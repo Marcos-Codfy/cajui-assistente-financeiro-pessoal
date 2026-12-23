@@ -184,13 +184,14 @@ class LedgerController extends AsyncNotifier<LedgerBook> with LedgerReload {
     definedAt: book.trail.nextCardStamp(card.id, ref.read(clockProvider).now()),
   );
 
-  /// Registra o pagamento da fatura de [card] que vence em [dueMonth]. É uma
-  /// liquidação, não um lançamento (RN-340): as compras já contaram quando
-  /// foram feitas, e pagar a fatura não é gastar de novo.
+  /// Registra o pagamento da fatura de [card] que vence em [dueMonth], hoje
+  /// ou em [on]. É uma liquidação, não um lançamento (RN-340): tira do saldo
+  /// (RN-1130), mas não é gasto novo numa categoria.
   Future<void> settleStatement({
     required CreditCard card,
     required BudgetMonth dueMonth,
     required Money amount,
+    LocalDate? on,
   }) async {
     final book = await future;
     await _commit(
@@ -201,7 +202,7 @@ class LedgerController extends AsyncNotifier<LedgerBook> with LedgerReload {
           cardId: card.id,
           dueMonth: dueMonth,
           amount: amount,
-          paidOn: ref.read(clockProvider).today(),
+          paidOn: on ?? ref.read(clockProvider).today(),
         ),
       ),
     );

@@ -7,25 +7,25 @@ abstract final class HelpTexts {
   /// Os assuntos, na ordem em que a pessoa encontra os números no Painel.
   static const topics = [
     (
-      'Renda do mês',
-      'Tudo que entra em dinheiro no mês: salários e outras entradas que '
-          'você cadastra em Minhas contas. O vale alimentação não entra aqui.',
+      'Meu saldo',
+      'O dinheiro que há na conta: o saldo que você informou do banco, mais o '
+          'que entrou, menos o que você já pagou. Conta cadastrada não sai '
+          'do saldo; ela só sai quando você diz que pagou.',
     ),
     (
-      'Gastos do mês',
-      'O previsto para o mês inteiro, em dinheiro: contas fixas, '
-          'assinaturas, parcelas, dízimo e o que a planilha reserva para o '
-          'dia a dia, menos a parte do mercado que o vale alimentação paga.',
+      'Falta pagar',
+      'As contas fixas, assinaturas, parcelas, faturas e o dízimo do mês que '
+          'você ainda não marcou como pagos.',
     ),
     (
-      'Sobra ou falta',
-      r'Renda do mês menos gastos do mês. Com renda de R$ 3.000,00 e gastos '
-          r'de R$ 2.400,00, sobram R$ 600,00.',
+      'Depois de pagar tudo',
+      'Meu saldo menos o que falta pagar. O salário que ainda não caiu '
+          'aparece à parte, sem entrar na conta.',
     ),
     (
-      'Já gasto (Lançamentos)',
-      'O que você já lançou no mês, separado por moeda. É diferente de '
-          '"Gastos do mês": aquele é o previsto, este é o que já saiu.',
+      'Gasto e previsto',
+      'Em Meu mês, cada categoria mostra o que você já gastou e, ao lado, o '
+          'previsto. O previsto nunca é descontado do saldo.',
     ),
     (
       'Vale alimentação',

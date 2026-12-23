@@ -54,8 +54,8 @@ Future<FakeInbox> _open(WidgetTester tester, List<LedgerEvent> events) async {
 }
 
 void main() {
-  testWidgets('sugestão 3 · a conversa abre com o nome da Juju e a sobra '
-      'do mês no alto', (tester) async {
+  testWidgets('sugestão 3 · a conversa abre com o nome da Juju e, no '
+      'alto, o saldo e o que falta pagar', (tester) async {
     await _open(tester, [_plan()]);
 
     expect(
@@ -67,21 +67,20 @@ void main() {
     );
     // O sobretítulo é em versalete: o texto chega em maiúsculas.
     expect(
-      // 3.000 de salário − 1.000 de aluguel.
-      find.text('SOBRAM R\$${BrlFormatter.nbsp}2.000,00 NESTE MÊS'),
+      find.text(
+        'SALDO R\$${BrlFormatter.nbsp}0,00 · FALTA PAGAR '
+        'R\$${BrlFormatter.nbsp}1.000,00',
+      ),
       findsOneWidget,
     );
   });
 
-  testWidgets('RN-1050 · sem plano, o alto da conversa diz o que já saiu', (
+  testWidgets('RN-1050 · sem plano, o alto da conversa diz só o saldo', (
     tester,
   ) async {
     await _open(tester, const []);
 
-    expect(
-      find.text('JÁ SAIU R\$${BrlFormatter.nbsp}0,00 ESTE MÊS'),
-      findsOneWidget,
-    );
+    expect(find.text('SALDO R\$${BrlFormatter.nbsp}0,00'), findsOneWidget);
   });
 
   testWidgets('a câmera fica à mão na conversa, sem trocar de aba', (

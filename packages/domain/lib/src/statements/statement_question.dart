@@ -1,3 +1,4 @@
+import 'package:domain/src/calendar/local_date.dart';
 import 'package:domain/src/receipts/statement_line_kind.dart';
 import 'package:domain/src/statements/line_doubt.dart';
 import 'package:domain/src/statements/line_treatment.dart';
@@ -25,6 +26,10 @@ sealed class StatementQuestion {
   }) {
     // A parcela é perguntada de uma vez, para todas (RN-1111).
     if (resolved.doubts.contains(LineDoubt.installment)) return null;
+    if (resolved.twin case final twin?
+        when resolved.doubts.contains(LineDoubt.repeated)) {
+      return RepeatQuestion._(index, twin);
+    }
     if (resolved.doubts.contains(LineDoubt.kind)) {
       return KindQuestion._(index, _kindsFor(resolved));
     }
@@ -50,6 +55,15 @@ sealed class StatementQuestion {
   /// com "Outra" no fim por conta de quem desenha.
   static List<String> _likely(String? guess, List<String> ranked) =>
       {?guess, ...ranked}.take(CategoryQuestion.maxCandidates).toList();
+}
+
+/// "É o mesmo gasto?": há um lançamento com o mesmo valor e data perto, mas
+/// com outro nome (RN-1121).
+final class RepeatQuestion extends StatementQuestion {
+  const new _(super.line, this.twin) : super._();
+
+  /// O lançamento parecido.
+  final ({String description, LocalDate on}) twin;
 }
 
 /// "O que foi?": gasto (ou entrada), alguém da casa, conta sua, não lançar.

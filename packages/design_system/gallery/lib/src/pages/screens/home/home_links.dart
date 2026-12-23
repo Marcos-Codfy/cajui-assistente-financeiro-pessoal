@@ -15,18 +15,14 @@ abstract final class HomeLinks {
   /// R$ 150,00 da geladeira, as mesmas da tela de dívidas.
   static const int owed = 429200;
 
-  /// O saldo do vale que a pessoa anotou: parte dos R$ 600,00 do mês já foi
-  /// no mercado.
-  static const int voucherBalance = 21480;
-
   static String _brl(int cents) => BrlFormatter.format(cents);
 
-  /// As portas do Painel. [outOfPocket] e [income] vão para o ladrilho do
+  /// As portas do Painel. [wentOut] e [income] vão para o ladrilho do
   /// Meu mês; [entries] é quantos lançamentos o mês tem; sem [voucher], a
   /// linha do vale some, como some no app para quem não tem.
   static List<Widget> of({
     int income = HomeNumbers.income,
-    int outOfPocket = HomeNumbers.outOfPocket,
+    int wentOut = HomeNumbers.wentOut,
     int entries = 47,
     bool voucher = true,
     bool debts = true,
@@ -34,7 +30,7 @@ abstract final class HomeLinks {
     CajuiTileGrid(
       children: _doors(
         income: income,
-        outOfPocket: outOfPocket,
+        wentOut: wentOut,
         entries: entries,
         debts: debts,
       ),
@@ -49,7 +45,7 @@ abstract final class HomeLinks {
   /// As quatro portas da grade, cada uma com a tela que abre.
   static List<Widget> _doors({
     required int income,
-    required int outOfPocket,
+    required int wentOut,
     required int entries,
     required bool debts,
   }) => [
@@ -62,7 +58,7 @@ abstract final class HomeLinks {
     _door(
       CajuiIconData.calendar,
       'Meu mês',
-      'Renda ${_brl(income)} · gastos ${_brl(outOfPocket)}',
+      'Entrou ${_brl(income)} · saiu ${_brl(wentOut)}',
       DemoRoute.month,
     ),
     _door(
@@ -97,8 +93,28 @@ abstract final class HomeLinks {
     ),
   );
 
-  /// Minhas contas, o vale e o mês a mês, e a planilha por último.
+  /// O acompanhamento: o relatório, as metas e as anotações da Juju.
+  static List<Widget> get _coach => [
+    _row(
+      'Relatório',
+      'A semana e o mês, e o que mudou',
+      route: DemoRoute.report,
+    ),
+    _row(
+      'Metas',
+      'O que estou juntando e quanto falta',
+      route: DemoRoute.goals,
+    ),
+    _row(
+      'O que a Juju sabe',
+      'Combinados e lembranças, para conferir ou apagar',
+      route: DemoRoute.notes,
+    ),
+  ];
+
+  /// O acompanhamento, minhas contas, o vale, o mês a mês e a planilha.
   static List<Widget> _more({required bool voucher}) => [
+    ..._coach,
     _row(
       'Minhas contas',
       'Renda, contas do mês e o dízimo',
@@ -107,7 +123,7 @@ abstract final class HomeLinks {
     if (voucher)
       _row(
         'Vale alimentação',
-        'Saldo de ${_brl(voucherBalance)} · conferir com a operadora',
+        'Saldo de ${_brl(HomeNumbers.voucherBalance)} · conferir com a operadora',
         route: DemoRoute.voucher,
       ),
     _row(

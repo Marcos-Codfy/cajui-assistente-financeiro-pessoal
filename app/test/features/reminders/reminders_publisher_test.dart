@@ -79,19 +79,29 @@ void main() {
       'bills:f-net:2026-10-15 2026-10-15',
     ]);
     expect(sent.first.title, 'Aluguel vence sábado, 10');
-    // 3.200,00 − (1.200,00 de fixos + 1.060,00 de dia a dia + 362,00 de
-    // parcelas) = 578,00 de sobra em outubro.
-    expect(
-      sent.first.text,
-      '${_brl(110000)}. Pelo que está lançado, outubro continua com sobra '
-      'de ${_brl(57800)} depois de pagar.',
-    );
+    // Sem o saldo do banco informado, o lembrete não faz previsão.
+    expect(sent.first.text, '${_brl(110000)}.');
   });
 
-  test('RN-1082 · o aluguel lançado sai da lista; a internet, que divide a '
+  test('RN-1082 RN-1133 · o aluguel marcado como pago sai da lista; a internet, que divide a '
       'categoria e vence depois, continua', () async {
     final today = LocalDate(2026, 10, 5);
-    await publish(open([...samplePlanEvents, _rentPaid(today)], today: today));
+    await publish(
+      open([
+        ...samplePlanEvents,
+        _rentPaid(today),
+        MoneyFactKept(
+          BillLinked(
+            const BillPayment(
+              billId: 'f-rent',
+              month: BudgetMonth(2026, 10),
+              entryId: 'rent-oct',
+            ),
+            definedAt: DateTime.utc(2026, 10),
+          ),
+        ),
+      ], today: today),
+    );
 
     expect(_moments(schedule.replaced.single), [
       'bills:f-net:2026-10-15 2026-10-13',

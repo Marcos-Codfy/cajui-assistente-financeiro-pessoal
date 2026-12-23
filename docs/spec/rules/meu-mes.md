@@ -55,6 +55,36 @@ Todas são função pura do domínio (`MonthBudget`), as mesmas no celular, na w
 | RN-1050 | O plano não é obrigatório: sem ele, o mês conta só o que aconteceu. Depois de 30 dias de uso sem nenhuma conta cadastrada, o app sugere as contas pelo gasto dos últimos 30 dias, arredondando cada uma para cima, de dez em dez reais | R$ 523,40 de mercado vira R$ 530 |
 | RN-1051 | O plano antigo é lido como o novo: a renda vira o primeiro salário (mesmo identificador, para o salário recebido continuar substituindo o esperado); cada fixo vira conta fixa; cada variável vira dia a dia pelo máximo; as parcelas digitadas soltas continuam contando até a pessoa salvar um plano novo | — |
 
+## O saldo real
+
+Desde 23/12/2026 (ADR-034). Substitui as contas de "sobrou ou faltou" (RN-1005, RN-1010 e RN-1013 a RN-1017): o previsto deixou de ser somado ao que aconteceu.
+
+| ID | Regra | Exemplo |
+|---|---|---|
+| RN-1130 | **Meu saldo** é o dinheiro que há na conta: o saldo informado, mais o que entrou, menos o que saiu. Todo gasto em dinheiro tira do saldo na hora. Compra no cartão não tira; pagar a fatura tira. O vale fica de fora (RN-111) | Saldo de R$ 3.000 e padaria de R$ 50: R$ 2.950, mesmo com a padaria dentro do previsto |
+| RN-1131 | A pessoa informa quanto há no banco, e o número dela vale no lugar do que estava lançado até ali. Sem isso, o saldo é só o que entrou menos o que saiu no mês, e a tela diz que é parcial | Feira de R$ 50 lançada hoje, depois "tenho R$ 2.000": o saldo é R$ 2.000 |
+| RN-1132 | Conta cadastrada e não paga **não mexe no saldo**. Ela aparece em "Falta pagar" | Saldo de R$ 3.000 e aluguel de R$ 1.000 em aberto: o saldo continua R$ 3.000 |
+| RN-1133 | A conta só fica paga quando a pessoa diz: "Paguei" lança o gasto e tira a conta da lista. "Desfazer" devolve os dois | — |
+| RN-1134 | "Falta pagar" junta contas fixas e assinaturas, parcelas de dívida, faturas e o dízimo do que entrou. Gasto do dia a dia não entra: é estimativa, e não conta | — |
+| RN-1135 | Um gasto já lançado que parece ser o pagamento é oferecido ("É este?"). Confirmar marca a conta como paga sem descontar de novo; o app nunca decide sozinho | Aluguel lançado à mão no dia 5, conta em aberto: a tela pergunta |
+| RN-1136 | O Painel, Meu dinheiro, o widget e a Juju dizem o mesmo número | — |
+| RN-1137 | O salário que ainda não caiu aparece à parte, com esse nome, e nunca entra no saldo | "Ainda deve entrar R$ 1.500 de salário" |
+| RN-1138 | O previsto só aparece ao lado do gasto, em palavras, e nunca somado a ele | "previsto R$ 700,00 · passou R$ 42,30" |
+
+## Metas e combinados
+
+| ID | Regra | Exemplo |
+|---|---|---|
+| RN-1140 | Uma meta tem nome, valor e, se a pessoa quiser, um mês. O guardado é a soma do que ela disse que guardou, menos o que tirou | — |
+| RN-1141 | Com prazo, a meta diz quanto falta guardar por mês, arredondado para cima | Faltam R$ 1.000 em 3 meses: R$ 333,34 por mês |
+| RN-1142 | Dinheiro guardado numa meta sai do saldo, porque deixou de estar disponível | — |
+| RN-1150 | A Juju guarda combinados (com data para cobrar) e o que a pessoa pede para lembrar. A pessoa vê e apaga tudo. São no máximo 30 abertos, de até 80 letras | "Segurar o delivery até domingo" |
+| RN-1151 | A **próxima atitude** é uma só, a mais urgente: conta vencida; saldo que não cobre as contas; saldo do banco por informar; combinado vencido; conta que vence logo; categoria que subiu; meta que cabe no saldo. Conta com um lançamento parecido vira pergunta, para ninguém pagar duas vezes (RN-1135) | Aluguel vencido e um gasto de aluguel sem ligação: "Aluguel já foi paga?" |
+| RN-1152 | O **relatório** compara o período com outro do mesmo tamanho: os últimos 7 dias com os 7 anteriores, ou do dia 1 até hoje com os mesmos dias do mês passado. Dinheiro e vale ficam separados (RN-111) | De 1 a 10 de outubro se compara com 1 a 10 de setembro |
+| RN-1153 | **"Posso comprar?"** responde com o saldo de agora, o que falta pagar e o que restaria depois da compra. Salário que não caiu não conta | — |
+| RN-1154 | O **ritmo** é a média diária do dia a dia, sem as contas fixas, e só aparece quando já há dias suficientes no mês. É estimativa, e é dito assim | — |
+| RN-1155 | Soma, diferença e média são feitas pelo servidor, a pedido da Juju. A IA não faz conta de cabeça, e a resposta só cita valor que veio de uma ferramenta, do contexto ou da pessoa (RN-943) | — |
+
 ## Levar o mês para fora
 
 | ID | Regra | Exemplo |

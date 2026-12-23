@@ -65,6 +65,16 @@ EntryRecorded _bakery(int cents, LocalDate on, {String id = 'padaria'}) =>
       ).valueOrNull!,
     );
 
+IncomeReceived _salary(int cents) => IncomeReceived(
+  IncomeReceipt(
+    id: 'salario',
+    sourceId: 'ana',
+    tender: Tender.cash,
+    amount: Money.fromCents(cents),
+    receivedOn: LocalDate(2026, 9, 5),
+  ),
+);
+
 Future<MemoryLedgerJournal> _openHome(
   WidgetTester tester,
   List<LedgerEvent> events,
@@ -86,51 +96,48 @@ Future<MemoryLedgerJournal> _openHome(
 }
 
 void main() {
-  testWidgets('RN-1010 · com o plano, o Início diz quanto sobra no mês, e '
-      'nada de semana', (tester) async {
-    await _openHome(tester, [_plan()]);
+  testWidgets('RN-1132 · conta cadastrada e não paga não mexe no saldo: ela '
+      'aparece em "falta pagar"', (tester) async {
+    await _openHome(tester, [_plan(), _salary(300000)]);
 
-    expect(find.textContaining('Pode gastar'), findsNothing);
-    // 3.000 − 1.000 − 800 = 1.200, e 1.800 de 3.000 = 60%.
-    expect(find.text('Sobra de setembro'), findsOneWidget);
-    expect(find.text(_brl('1.200,00')), findsOneWidget);
-    expect(
-      find.text('Depois de pagar tudo · 60% da renda já está gasto'),
-      findsOneWidget,
-    );
-    // A mesma conta em barra, para ler de relance (16/10/2026).
-    final meter = tester.widget<CajuiMeter>(find.byType(CajuiMeter).first);
-    expect(meter.value, closeTo(0.6, 1e-9));
+    expect(find.text('Meu saldo'), findsOneWidget);
+    expect(find.text(_brl('3.000,00')), findsOneWidget);
+    expect(find.text('Falta pagar'), findsOneWidget);
+    expect(find.text(_brl('1.000,00')), findsOneWidget);
+    expect(find.text('1 conta em aberto'), findsOneWidget);
+    // Mercado é gasto do dia a dia, e não conta: só o aluguel é descontado.
+    expect(find.text('Depois de pagar tudo'), findsOneWidget);
+    expect(find.text(_brl('2.000,00')), findsOneWidget);
   });
 
-  testWidgets('RN-1005 · o mercado abaixo do previsto não mexe na sobra; '
-      'acima, mexe pelo que passou', (tester) async {
-    // 3.000 − 1.000 − 900 de mercado (acima dos 800 previstos) = 1.100.
-    await _openHome(tester, [_plan(), _bakery(90000, testToday)]);
+  testWidgets('RN-1130 · todo gasto tira do saldo na hora, mesmo dentro do '
+      'previsto', (tester) async {
+    await _openHome(tester, [
+      _plan(),
+      _salary(300000),
+      _bakery(5000, testToday),
+    ]);
 
-    expect(find.text('Sobra de setembro'), findsOneWidget);
-    expect(find.text(_brl('1.100,00')), findsOneWidget);
+    expect(find.text(_brl('2.950,00')), findsOneWidget);
   });
 
-  testWidgets('RN-1060 · mês que não fecha diz quanto falta, sem alarme', (
-    tester,
-  ) async {
-    await _openHome(tester, [_plan(salary: 150000)]);
+  testWidgets('RN-1060 · saldo que não cobre as contas diz quanto falta, sem '
+      'alarme', (tester) async {
+    await _openHome(tester, [_plan(), _salary(70000)]);
 
-    // 1.500 − 1.000 − 800 = −300.
-    expect(find.textContaining('Faltam para fechar'), findsOneWidget);
+    expect(find.text('Faltam para pagar tudo'), findsOneWidget);
     expect(find.text(_brl('300,00')), findsOneWidget);
     expect(find.textContaining('déficit'), findsNothing);
     expect(find.textContaining('!'), findsNothing);
   });
 
-  testWidgets('RN-1050 · sem plano, o Início mostra o que já saiu, e o '
-      'plano não é cobrado', (tester) async {
+  testWidgets('RN-1050 · sem plano, o Início mostra só o saldo, pede o do '
+      'banco e não cobra o plano', (tester) async {
     await _openHome(tester, [_bakery(4500, testToday)]);
 
-    expect(find.text('Gastos do mês'), findsOneWidget);
-    expect(find.text(_brl('45,00')), findsOneWidget);
-    expect(find.textContaining('Pode gastar'), findsNothing);
+    expect(find.text('Meu saldo'), findsOneWidget);
+    expect(find.textContaining('Informe o saldo do banco'), findsOneWidget);
+    expect(find.text('Falta pagar'), findsNothing);
     expect(find.text('Usar como minhas contas'), findsNothing);
   });
 

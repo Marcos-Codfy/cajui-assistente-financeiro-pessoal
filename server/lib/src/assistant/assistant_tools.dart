@@ -4,11 +4,16 @@ import 'package:server/src/ai/chat_tool.dart';
 import 'package:server/src/ai/tool_call.dart';
 import 'package:server/src/assistant/assistant_actions.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
+import 'package:server/src/assistant/balance_actions.dart';
+import 'package:server/src/assistant/coach_book.dart';
+import 'package:server/src/assistant/coach_queries.dart';
+import 'package:server/src/assistant/coach_tool_catalog.dart';
 import 'package:server/src/assistant/debt_paydown.dart';
 import 'package:server/src/assistant/due_bills_listing.dart';
 import 'package:server/src/assistant/entry_listing.dart';
 import 'package:server/src/assistant/entry_revisions.dart';
 import 'package:server/src/assistant/income_undo.dart';
+import 'package:server/src/assistant/money_fact_writer.dart';
 import 'package:server/src/assistant/tool_args.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
 import 'package:server/src/assistant/tool_refusal.dart';
@@ -66,23 +71,50 @@ final class AssistantTools {
     clock: clock,
   );
 
+  late final MoneyFactWriter _writer = MoneyFactWriter(
+    state: state,
+    store: store,
+    clock: clock,
+  );
+
+  late final BalanceActions _balance = BalanceActions(
+    writer: _writer,
+    entries: _actions,
+  );
+
+  late final CoachBook _coach = CoachBook(_writer);
+
+  late final CoachQueries _queries = CoachQueries(state: state, clock: clock);
+
+  static const List<ChatTool> _all = [
+    ...AssistantToolCatalog.tools,
+    ...CoachToolCatalog.tools,
+  ];
+
+  static const Set<String> _reading = {
+    ...AssistantToolCatalog.readOnly,
+    ...CoachToolCatalog.readOnly,
+  };
+
   /// As ferramentas que vão para o modelo: na sessão só de leitura, só a
   /// consulta — o que não é oferecido o modelo nem tenta.
   List<ChatTool> get offered => readOnly
       ? [
-          for (final tool in AssistantToolCatalog.tools)
-            if (AssistantToolCatalog.readOnly.contains(tool.name)) tool,
+          for (final tool in _all)
+            if (_reading.contains(tool.name)) tool,
         ]
-      : AssistantToolCatalog.tools;
+      : _all;
 
   /// Atende [call]. Na sessão só de leitura, o que grava é recusado aqui
   /// também, para o caso de o modelo pedir o que não lhe foi oferecido.
-  Future<ToolOutcome> run(ToolCall call) async {
-    if (readOnly && !AssistantToolCatalog.readOnly.contains(call.name)) {
+  /// [known] são os valores que já apareceram na conversa: `calcular` só
+  /// aceita esses.
+  Future<ToolOutcome> run(ToolCall call, {Set<int> known = const {}}) async {
+    if (readOnly && !_reading.contains(call.name)) {
       return ToolOutcome.failed(readOnlyRefusal);
     }
     try {
-      return await _dispatch(call);
+      return await (_follow(call, known) ?? _dispatch(call));
     } on ToolRefusal catch (refusal) {
       return ToolOutcome.failed(refusal.message);
     }
@@ -91,7 +123,31 @@ final class AssistantTools {
   /// O motivo, nas palavras que o modelo lê, de não gravar nada na consulta.
   static const readOnlyRefusal =
       'esta conversa vem da consulta pela web, que só lê: lançar, cancelar, '
-      'registrar renda, mudar categoria e abater dívida se fazem no celular';
+      'registrar renda, mudar categoria, abater dívida, marcar conta paga e '
+      'mexer em metas se fazem no celular';
+
+  /// As ferramentas de acompanhamento; nulo quando o pedido é das outras.
+  Future<ToolOutcome>? _follow(ToolCall call, Set<int> known) {
+    final args = call.arguments;
+    return switch (call.name) {
+      CoachToolCatalog.informBalance => _balance.inform(args),
+      CoachToolCatalog.payBill => _balance.pay(args),
+      CoachToolCatalog.report => _answered(() => _queries.report(args)),
+      CoachToolCatalog.canBuy => _answered(() => _queries.canBuy(args)),
+      CoachToolCatalog.calculate => _answered(
+        () => _queries.calculate(args, known),
+      ),
+      CoachToolCatalog.defineGoal => _coach.defineGoal(args),
+      CoachToolCatalog.saveForGoal => _coach.saveForGoal(args),
+      CoachToolCatalog.note => _coach.note(args),
+      CoachToolCatalog.closeNote => _coach.closeNote(args),
+      _ => null,
+    };
+  }
+
+  static Future<ToolOutcome> _answered(
+    Map<String, Object?> Function() query,
+  ) async => ToolOutcome.done(query());
 
   Future<ToolOutcome> _dispatch(ToolCall call) => switch (call.name) {
     AssistantToolCatalog.recordExpense => _actions.record(call.arguments),

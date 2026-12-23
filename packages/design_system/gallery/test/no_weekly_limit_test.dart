@@ -14,10 +14,12 @@ import 'support/gallery_harness.dart';
 /// frases deixaria passar.
 ///
 /// A única exceção é o atalho "Esta semana" de Lançamentos (27/11/2026):
-/// é um filtro da lista, e não um limite de gasto. A exceção é a expressão
-/// inteira, para "semanal" e "por semana" continuarem reprovados.
+/// é um filtro da lista, e não um limite de gasto. O relatório da semana
+/// (23/12/2026) conta o que aconteceu e também não limita nada. As exceções
+/// são as expressões inteiras, para "semanal" e "por semana" continuarem
+/// reprovados.
 final _weekly = RegExp(
-  '(^|[^a-zà-ú])(?<!esta )semana(?!l)|semanal',
+  '(^|[^a-zà-ú])(?<!esta )(?<!relatório da )semana(?!l| e o mês)|semanal',
   caseSensitive: false,
 );
 

@@ -1,7 +1,9 @@
 import 'package:gallery/src/pages/screens/assistant/assistant_page.dart';
+import 'package:gallery/src/pages/screens/coach/coach_page.dart';
 import 'package:gallery/src/pages/screens/debts/debts_page.dart';
 import 'package:gallery/src/pages/screens/entries/entries_page.dart';
 import 'package:gallery/src/pages/screens/home/home_page.dart';
+import 'package:gallery/src/pages/screens/money/money_page.dart';
 import 'package:gallery/src/pages/screens/month/month_page.dart';
 import 'package:gallery/src/pages/screens/new_spend/new_spend_page.dart';
 import 'package:gallery/src/pages/screens/settings/settings_page.dart';
@@ -34,6 +36,11 @@ abstract final class DemoScreens {
       'Preenchido pelo gasto de sempre',
     ),
     DemoRoute.income: (MonthPage.variants, 'Recebi em dinheiro'),
+    DemoRoute.money: (MoneyPage.variants, 'Com dados'),
+    DemoRoute.payBill: (MoneyPage.variants, 'Paguei'),
+    DemoRoute.report: (CoachPage.variants, 'Relatório da semana'),
+    DemoRoute.goals: (CoachPage.variants, 'Metas'),
+    DemoRoute.notes: (CoachPage.variants, 'O que a Juju sabe'),
     DemoRoute.month: (MonthPage.variants, 'Com dados'),
     DemoRoute.myBills: (MonthPage.variants, 'Minhas contas'),
     DemoRoute.salary: (MonthPage.variants, 'Salário'),

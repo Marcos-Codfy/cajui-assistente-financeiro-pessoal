@@ -120,6 +120,50 @@ void main() {
     });
   });
 
+  group('RN-1121 · o que talvez já esteja no Cajui', () {
+    Map<int, Entry> maybe(List<ResolvedLine> lines, LedgerBook book) =>
+        StatementMatches.maybe(
+          lines,
+          book,
+          sure: StatementMatches.of(lines, book),
+        );
+
+    test('mesmo valor e outro nome vira pergunta, com o lançamento', () {
+      final book = _book([_spent('net', 'Internet', 9990, 10)]);
+      final lines = [_line('11/09 CLARO SA 99,90', 'Claro', 9990, 11)];
+
+      expect(StatementMatches.of(lines, book), isEmpty);
+      expect(maybe(lines, book)[0]?.id, 'net');
+    });
+
+    test(
+      'o lançamento que já casou com uma linha não vira dúvida em outra',
+      () {
+        final book = _book([_spent('uber', 'Uber', 2500, 4)]);
+        final lines = [
+          _line('04/09 DROGARIA SAO JOAO 25,00', 'Drogaria São João', 2500, 4),
+          _line('04/09 UBER *TRIP 25,00', 'Uber', 2500, 4),
+        ];
+
+        expect(StatementMatches.of(lines, book), {1});
+        expect(maybe(lines, book), isEmpty);
+      },
+    );
+
+    test('valor diferente ou longe na data não pergunta nada', () {
+      final book = _book([_spent('net', 'Internet', 9990, 10)]);
+
+      expect(
+        maybe([_line('11/09 CLARO SA 99,91', 'Claro', 9991, 11)], book),
+        isEmpty,
+      );
+      expect(
+        maybe([_line('13/09 CLARO SA 99,90', 'Claro', 9990, 13)], book),
+        isEmpty,
+      );
+    });
+  });
+
   group('RN-1111 · a parcela de uma compra que o cartão já conta', () {
     test('a 2ª de 6 do fogão já está lá, pelo plano', () {
       final book = _book([_stove()]);

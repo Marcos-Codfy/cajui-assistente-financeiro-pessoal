@@ -27,7 +27,7 @@ final class StatementView {
           debts: book.debts,
         ),
       ),
-      paid: book.settlements
+      paid: book.money.settlements
           .where((s) => s.cardId == card.id && s.dueMonth == cycle.dueMonth)
           .fold(Money.zero, (sum, settlement) => sum + settlement.amount),
       parceled: [
@@ -73,7 +73,7 @@ final class StatementView {
     entries: book.entries,
     today: today,
     reversals: book.reversals,
-    settlements: book.settlements,
+    settlements: book.money.settlements,
     legacy: book.debts,
   );
 

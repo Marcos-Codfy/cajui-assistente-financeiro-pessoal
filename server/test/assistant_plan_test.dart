@@ -1,5 +1,4 @@
 import 'package:api_contract/api_contract.dart';
-import 'package:domain/domain.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
 import 'package:server/src/assistant/assistant_service.dart';
@@ -45,34 +44,28 @@ Future<void> _askWith(TestApp server, String token, Object? month) =>
       token: token,
     );
 
-/// Números de tela fictícios: entram 3.000, saem 2.876,55, sobram 123,45.
-MonthFigures _screen() {
-  Money cents(int value) => Money.fromCents(value);
-  return MonthFigures(
-    period: '2026-10',
-    hasPlan: true,
-    cashIncome: cents(300000),
-    voucher: Money.zero,
-    fixedBills: cents(150000),
-    subscriptions: cents(5000),
-    dayToDay: cents(132655),
-    debtInstallments: Money.zero,
-    tithe: Money.zero,
-    totalOut: cents(287655),
-    voucherCovered: Money.zero,
-    outOfPocket: cents(287655),
-    result: cents(12345),
-    owed: Money.zero,
-  );
-}
+/// Números de tela fictícios, com um saldo que o servidor não tem.
+MonthFigures _screen() => MonthFigures.fromJson(const {
+  'period': '2026-10',
+  'hasPlan': true,
+  'informed': true,
+  'balance': 12345,
+  'cameIn': 300000,
+  'wentOut': 287655,
+  'toPay': 0,
+  'afterBills': 12345,
+  'expectedIncome': 0,
+  'voucher': 0,
+  'owed': 0,
+})!;
 
 /// A resposta do modelo é texto puro (ADR-021).
 String _reply(String text) => text;
 
 void main() {
   group('BL-049 · o plano do mês no contexto do assistente', () {
-    test('RN-1010 · entra com os números da planilha: o que entra, o que '
-        'sai e a sobra, sem limite da semana', () async {
+    test('RN-1010 · RN-1136 · entra com o saldo, o que falta pagar e o '
+        'salário que ainda não caiu, sem limite da semana', () async {
       final client = SequencedChatClient([_reply('Certo.')]);
       final (server, token) = await _server(client);
       await server.call('POST', '/v1/plan', body: planBody(), token: token);
@@ -81,17 +74,11 @@ void main() {
       final sent = client.calls.single.system;
 
       expect(sent, contains('"kind":"plan"'));
-      expect(sent, contains('Renda do mês, em dinheiro'));
+      expect(sent, contains('Meu saldo agora (parcial'));
+      expect(sent, contains('Falta pagar neste mês'));
+      expect(sent, contains('Salário que ainda deve entrar'));
       expect(sent, contains('"cents":320000'));
-      expect(sent, contains('Contas fixas do mês'));
-      expect(sent, contains('"cents":120000'));
-      // 1.200 de fixas + 600 de mercado (o maior entre previsto e gasto) +
-      // 450 de parcelas = 2.250 saindo; sobram 950.
-      expect(sent, contains('Total que sai no mês'));
-      expect(sent, contains('"cents":225000'));
-      expect(sent, contains('Sobra do mês'));
-      expect(sent, contains('"cents":95000'));
-      expect(sent, isNot(contains('semana')));
+      expect(sent, isNot(contains('limite da semana')));
       expect(sent, isNot(contains('Renda planejada')));
     });
 
@@ -122,7 +109,7 @@ void main() {
       await _ask(server, token, 'Quanto ainda posso gastar?');
       final sent = client.calls.single.system;
 
-      expect('Contas fixas do mês'.allMatches(sent), hasLength(1));
+      expect('Falta pagar neste mês'.allMatches(sent), hasLength(1));
       expect(sent, isNot(contains('Conta 7')));
       // Trinta contas de R$ 10,00 viram um número só, de R$ 300,00.
       expect(sent, contains('"cents":30000'));
@@ -174,7 +161,12 @@ void main() {
       await _ask(server, token, 'Quanto gastei?');
       final sent = client.calls.single.system;
 
-      expect(sent, isNot(contains('"cents":5600')));
+      expect(sent, contains('Meu saldo agora'));
+      expect(
+        sent,
+        isNot(contains('Gasto do mês, em dinheiro')),
+        reason: r'os R$ 56,00 do Pix voltaram inteiros',
+      );
       expect(
         sent,
         contains('"cents":3000'),
@@ -193,7 +185,7 @@ void main() {
     });
 
     test(
-      'a Juju diz a sobra da tela: com os números que o celular manda, '
+      'a Juju diz o saldo da tela: com os números que o celular manda, '
       'o contexto usa os dele, mesmo com o servidor sabendo outros',
       () async {
         final client = SequencedChatClient([_reply('Certo.')]);
@@ -203,9 +195,9 @@ void main() {
         await _askWith(server, token, _screen().toJson());
         final sent = client.calls.single.system;
 
-        expect(sent, contains('Sobra do mês'));
+        expect(sent, contains('Meu saldo agora'));
         expect(sent, contains('"cents":12345'));
-        expect(sent, isNot(contains('"cents":95000')));
+        expect(sent, isNot(contains('Meu saldo agora (parcial')));
       },
     );
 
@@ -217,7 +209,7 @@ void main() {
 
       await _askWith(server, token, {'period': 5, 'result': 'muito'});
 
-      expect(client.calls.single.system, contains('"cents":95000'));
+      expect(client.calls.single.system, contains('Meu saldo agora (parcial'));
     });
   });
 }

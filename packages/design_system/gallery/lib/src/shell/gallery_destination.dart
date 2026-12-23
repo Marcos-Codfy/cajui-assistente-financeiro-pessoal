@@ -115,6 +115,9 @@ enum GalleryDestination {
   /// Barras e anel para o mês e o mês a mês.
   chart('Gráficos', GalleryGroup.components, 'graficos'),
 
+  /// A conta com o botão "Paguei".
+  billRow('Conta a pagar', GalleryGroup.components, 'conta-a-pagar'),
+
   /// Os dias do mês, com o que aconteceu em cada um.
   timeline('Linha do tempo', GalleryGroup.components, 'linha-do-tempo'),
 
@@ -181,6 +184,12 @@ enum GalleryDestination {
 
   /// O comprovante que vira lançamento.
   capture('Comprovante', GalleryGroup.app, 'comprovante'),
+
+  /// O saldo real, o que falta pagar e o "Paguei".
+  money('Meu dinheiro', GalleryGroup.app, 'meu-dinheiro'),
+
+  /// O relatório, as metas e o que a Juju anotou.
+  coach('Acompanhamento', GalleryGroup.app, 'acompanhamento'),
 
   /// O Meu mês: a renda, cada grupo de contas e o resultado do mês.
   month('Meu mês', GalleryGroup.app, 'meu-mes'),

@@ -18,10 +18,10 @@ class CoverFlowPage extends StatefulWidget {
 
 class _CoverFlowPageState extends State<CoverFlowPage> {
   static const _titles = [
-    'Sobra de outubro',
-    'Renda do mês',
-    'Gastos do mês',
-    'Vale alimentação do mês',
+    'Meu saldo',
+    'Falta pagar',
+    'Depois de pagar tudo',
+    'Saldo do vale',
   ];
 
   int _page = 0;
@@ -70,7 +70,7 @@ class _CoverFlowPageState extends State<CoverFlowPage> {
               semanticLabel: 'Números do mês',
               onPageChanged: (page) => setState(() => _page = page),
               // Os nomes no lugar dos pontos, como no Painel do app.
-              pageLabels: const ['Sobra', 'Renda', 'Gastos', 'Vale'],
+              pageLabels: const ['Saldo', 'A pagar', 'Depois', 'Vale'],
               children: MonthSample.numbers(),
             ),
             Text(

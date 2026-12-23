@@ -143,10 +143,19 @@ abstract final class StatementWords {
         '${line.line.description}, ${MoneyFormat.brl(line.line.amount)}, '
         'em ${_day(line.line.occurredOn)}.';
     return switch (question) {
+      RepeatQuestion(:final twin) =>
+        '$what Já existe "${twin.description}" com esse valor, em '
+            '${_day(twin.on)}. É o mesmo gasto?',
       KindQuestion() => '$what O que foi?',
       CategoryQuestion() => '$what Qual é a categoria?',
     };
   }
+
+  /// A linha é o lançamento que já existe: não entra de novo.
+  static const sameSpend = 'É o mesmo';
+
+  /// A linha é outro gasto, com o mesmo valor.
+  static const otherSpend = 'É outro';
 
   /// A resposta de tipo, como aparece no botão.
   static String treatment(LineTreatment treatment) => switch (treatment) {

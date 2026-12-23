@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:meta/meta.dart';
+import 'package:server/src/ai/ai_models.dart';
 import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_reply.dart';
@@ -17,31 +18,30 @@ import 'package:server/src/ai/tool_call.dart';
 /// repositório (RNF-SEC-11 · T-27). Nada do que trafega é registrado: nem o
 /// pedido, nem a resposta, nem a chave.
 final class DeepSeekChatClient extends ChatClient {
-  /// Cria o cliente com a chave da API, já lida da credencial.
-  new({required this._apiKey, HttpClient? httpClient})
-    : _http = httpClient ?? HttpClient() {
+  /// Cria o cliente com a chave da API, já lida da credencial. [endpoint]
+  /// existe para o teste apontar para um provedor de mentira.
+  new({
+    required this._apiKey,
+    this.models = const AiModels(),
+    HttpClient? httpClient,
+    @visibleForTesting Uri? endpoint,
+  }) : _http = httpClient ?? HttpClient(),
+       _endpoint = endpoint ?? _official {
     _http.connectionTimeout = const Duration(seconds: 5);
   }
 
   /// O nome da credencial que o systemd entrega ao serviço.
   static const credentialName = 'cajui-deepseek-key';
 
-  /// O modelo leve, para classificar um comprovante dentro do prazo de 8 s.
-  static const model = 'deepseek-v4-flash';
+  /// Que modelo atende cada uso.
+  final AiModels models;
 
-  /// O modelo mais forte, para a conversa da Juju e a leitura de extrato:
-  /// é onde um número errado vira lançamento errado (17/11/2026).
-  static const converseModel = 'deepseek-v4-pro';
-
-  /// O modelo da resposta falada (09/12/2026): na conversa por voz, o tempo
-  /// até a primeira frase é o que a pessoa sente. Os valores falados
-  /// continuam conferidos frase a frase pelo `SpokenGate` antes de sair.
-  static const String spokenModel = model;
-
-  static final Uri _endpoint = Uri.https(
+  static final Uri _official = Uri.https(
     'api.deepseek.com',
     '/chat/completions',
   );
+
+  final Uri _endpoint;
 
   final String _apiKey;
   final HttpClient _http;
@@ -56,7 +56,7 @@ final class DeepSeekChatClient extends ChatClient {
     required String user,
     required int maxTokens,
   }) => _send({
-    'model': model,
+    'model': models.extract,
     'messages': [
       {'role': 'system', 'content': system},
       {'role': 'user', 'content': user},
@@ -78,7 +78,7 @@ final class DeepSeekChatClient extends ChatClient {
     List<ChatTool> tools = const [],
     bool json = false,
   }) => _send({
-    'model': converseModel,
+    'model': models.forTalk(hasImages: _hasImages(messages)),
     'messages': [for (final message in messages) message.toJson()],
     if (tools.isNotEmpty) 'tools': [for (final tool in tools) tool.toJson()],
     if (json) 'response_format': {'type': 'json_object'},
@@ -87,13 +87,16 @@ final class DeepSeekChatClient extends ChatClient {
     'max_tokens': maxTokens,
   });
 
-  static Map<String, Object?> _streamBody(
+  static bool _hasImages(List<ChatMessage> messages) =>
+      messages.any((message) => message.images.isNotEmpty);
+
+  Map<String, Object?> _streamBody(
     List<ChatMessage> messages,
     List<ChatTool> tools,
     int maxTokens, {
     required bool quick,
   }) => {
-    'model': quick ? spokenModel : converseModel,
+    'model': models.forTalk(hasImages: _hasImages(messages), quick: quick),
     'messages': [for (final message in messages) message.toJson()],
     if (tools.isNotEmpty) 'tools': [for (final tool in tools) tool.toJson()],
     'thinking': {'type': 'disabled'},
@@ -114,10 +117,9 @@ final class DeepSeekChatClient extends ChatClient {
     List<ChatTool> tools = const [],
     bool quick = false,
   }) async {
-    final response = await _open(
-      _streamBody(messages, tools, maxTokens, quick: quick),
-    );
-    final reader = ChatStreamReader(onText);
+    final body = _streamBody(messages, tools, maxTokens, quick: quick);
+    final reader = ChatStreamReader(onText, model: '${body['model']}');
+    final response = await _open(body);
     try {
       await response
           .transform(utf8.decoder)
@@ -132,8 +134,16 @@ final class DeepSeekChatClient extends ChatClient {
     return reader.reply();
   }
 
-  Future<ChatReply> _send(Map<String, Object?> body) async =>
-      replyOf(await (await _open(body)).transform(utf8.decoder).join());
+  Future<ChatReply> _send(Map<String, Object?> body) async {
+    final watch = Stopwatch()..start();
+    final response = await _open(body);
+    final firstByte = watch.elapsed;
+    return replyOf(
+      await response.transform(utf8.decoder).join(),
+      model: '${body['model']}',
+      firstByte: firstByte,
+    );
+  }
 
   /// Abre o pedido e devolve a resposta já conferida: qualquer coisa que não
   /// seja 200 vira [ChatUnavailable], com a espera que o provedor pediu.
@@ -171,7 +181,7 @@ final class DeepSeekChatClient extends ChatClient {
   /// `finish_reason` "length" diz que a resposta foi cortada pelo teto de
   /// tokens (RN-1103).
   @visibleForTesting
-  static ChatReply replyOf(String body) {
+  static ChatReply replyOf(String body, {String? model, Duration? firstByte}) {
     try {
       final json = jsonDecode(body) as Map<String, Object?>;
       final choices = json['choices']! as List<Object?>;
@@ -187,6 +197,9 @@ final class DeepSeekChatClient extends ChatClient {
         promptTokens: usage['prompt_tokens']! as int,
         completionTokens: usage['completion_tokens']! as int,
         truncated: choice['finish_reason'] == 'length',
+        model: model,
+        cachedTokens: usage['prompt_cache_hit_tokens'] as int?,
+        firstByte: firstByte,
       );
     } on Object {
       throw const ChatUnavailable();

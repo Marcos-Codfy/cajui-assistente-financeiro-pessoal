@@ -42,6 +42,7 @@ final class App {
     required this._log,
     required this.sessions,
     RateLimiter? rateLimiter,
+    RateLimiter? memberLimiter,
     this.classifier = const RuleBasedClassifier(),
     this.assistant,
     this.statementReader,
@@ -51,6 +52,8 @@ final class App {
     this.voices,
   }) : _clock = clock,
        _limiter = rateLimiter ?? RateLimiter(perOrigin: 120, global: 600),
+       _memberLimiter =
+           memberLimiter ?? RateLimiter(perOrigin: 300, global: 1200),
        _ledger = LedgerRoutes(
          store: store,
          state: LedgerState(store.events),
@@ -96,6 +99,7 @@ final class App {
   final Clock _clock;
   final void Function(String line) _log;
   final RateLimiter _limiter;
+  final RateLimiter _memberLimiter;
   final LedgerRoutes _ledger;
 
   late final HeadRoutes _head = HeadRoutes(
@@ -145,6 +149,7 @@ final class App {
     store: _ledger.store,
     clock: _clock,
     service: assistant,
+    log: _log,
   );
 
   /// "Estou de pé" — e nada além disso.
@@ -166,7 +171,8 @@ final class App {
   /// de taxa, pedido malformado, falha interna —, porque cada uma delas
   /// precisa chegar legível à web, com o código do catálogo; o limite de
   /// taxa vem antes da autenticação, para que tentar senha errada também
-  /// gaste cota.
+  /// gaste cota. Quem apresenta a chave certa gasta uma cota à parte, por
+  /// aparelho: robô que varre a internet não tira a da casa.
   Handler get handler {
     final routes = Router()
       ..get('/health', _health)
@@ -185,8 +191,18 @@ final class App {
         .addMiddleware(Middlewares.accessLog(_log))
         .addMiddleware(Cors.allow(webOrigin))
         .addMiddleware(Middlewares.errorBoundary(_log))
-        .addMiddleware(Middlewares.rateLimit(_limiter))
+        .addMiddleware(
+          Middlewares.rateLimit(
+            _limiter,
+            members: _memberLimiter,
+            memberOf: _memberOf,
+          ),
+        )
         .addMiddleware(Authenticate.middleware(sessions, key: householdKey))
         .addHandler(routes.call);
   }
+
+  /// O aparelho que apresentou uma chave válida, ou `null`.
+  String? _memberOf(Request request) =>
+      Authenticate.recognize(request, sessions, householdKey)?.deviceId;
 }

@@ -1,6 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
+import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/entry_rules.dart';
 import 'package:server/src/assistant/payment_choice.dart';
 import 'package:server/src/assistant/tool_args.dart';
@@ -44,7 +45,7 @@ final class EntryRevisions {
       'id': entry.id,
       'descricao': entry.description,
       'categoria': category.name,
-    });
+    }, action: _corrected(entry));
   }
 
   /// Corrige valor, data, descrição ou forma de pagamento do lançamento de
@@ -76,8 +77,18 @@ final class EntryRevisions {
       'descricao': revised.description,
       'valor_centavos': revised.amountCents,
       'data': revised.occurredOn,
-    });
+    }, action: _corrected(entry, amountCents: cents));
   }
+
+  /// O que foi corrigido. Sem isto, se a IA se perdesse depois de gravar, a
+  /// resposta fixa diria que nada foi feito.
+  static AssistantAction _corrected(Entry entry, {int? amountCents}) =>
+      AssistantAction.told(
+        kind: 'corrected',
+        id: entry.id,
+        label: entry.description,
+        amountCents: amountCents ?? entry.amount.cents,
+      );
 
   Entry _entry(Map<String, Object?> args) {
     final id = ToolArgs.required(args, 'id');

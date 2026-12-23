@@ -5,19 +5,24 @@ import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/answer_link.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/confirmation_ask.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_undo_row.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 
 /// O que voltou de uma pergunta, na conversa: a resposta, com o que o
-/// assistente fez e o botão de desfazer, ou o erro do catálogo.
+/// assistente fez e o botão de desfazer, a que foi interrompida, ou o erro
+/// do catálogo.
 class AssistantReplyView extends StatefulWidget {
   /// Mostra [reply]. [onRetry] pergunta de novo; [onUndo] desfaz uma ação.
+  /// Com [arriving], a resposta ainda está chegando: só a fala, sem botões.
   /// Com [onCapture], a falha oferece lançar a frase pela conferência.
   const new({
     required this.reply,
-    required this.onRetry,
     required this.onUndo,
+    this.onRetry,
+    this.arriving = false,
     this.canUndo = true,
     this.onCapture,
     this.onLink,
@@ -41,11 +46,17 @@ class AssistantReplyView extends StatefulWidget {
   /// O que voltou.
   final AssistantReply reply;
 
-  /// Chamado por "Perguntar de novo" e "Tentar de novo".
-  final VoidCallback onRetry;
+  /// Se mais frases desta resposta ainda vêm.
+  final bool arriving;
+
+  /// Chamado por "Perguntar de novo" e "Tentar de novo". Só a última
+  /// resposta recebe: repetir a partir de uma falha antiga refaria outra
+  /// pergunta.
+  final VoidCallback? onRetry;
 
   /// Chamado por "Desfazer", com a ação a desfazer.
-  final Future<void> Function(AssistantActionDone action) onUndo;
+  /// Devolve `false` quando nada foi desfeito.
+  final Future<bool> Function(AssistantActionDone action) onUndo;
 
   /// O caminho sem a Juju para um gasto dito (RN-1091): sem rede ou com a
   /// IA fora do ar, a frase abre a conferência, que funciona no aparelho.
@@ -94,9 +105,6 @@ class AssistantReplyView extends StatefulWidget {
 }
 
 class _AssistantReplyViewState extends State<AssistantReplyView> {
-  /// O que já foi desfeito nesta resposta: o botão vira "Desfeito".
-  final Set<String> _undone = {};
-
   /// Se a saída da falha já foi usada — "Tentar de novo" ou "Lançar pela
   /// conferência". Usada, as duas somem desta resposta: um segundo toque
   /// lançaria o mesmo gasto outra vez.
@@ -108,41 +116,81 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
     action();
   }
 
-  Future<void> _undo(AssistantActionDone action) async {
-    // A folha: desfeito a pedido de quem usa (escolha 4 do dono).
-    CajuiFeedbackScope.of(context).undone();
-    setState(() => _undone.add(action.id));
-    await widget.onUndo(action);
-  }
-
   @override
   Widget build(BuildContext context) => switch (widget.reply) {
     AssistantAnswered(:final text, :final actions) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // A resposta nova chega palavra por palavra (escolha 7 do dono).
-        CajuiChatBubble(text, streamed: true),
-        ?_voice(context),
-        for (final action in actions)
-          if (widget.canUndo && action.isUndoable) _undoRow(context, action),
-        if (actions.isEmpty) ?_link(text),
-        if (actions.isEmpty) ?_quickReplies(text),
+        CajuiChatBubble(text, streamed: true, arriving: widget.arriving),
+        if (!widget.arriving) ..._extras(context, text, actions),
       ],
     ),
-    AssistantFailed(:final code, :final retryAfterSeconds) => Padding(
-      padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ErrorNotice(
-            error: (code: code, text: _failure(code, retryAfterSeconds)),
-            onAction: (_) => _once(widget.onRetry),
-          ),
-          if (!_used) ?_capture(),
-        ],
-      ),
+    AssistantStopped(:final partial, :final actions) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (partial.isNotEmpty) CajuiChatBubble(partial, streamed: true),
+        _stoppedLine(context),
+        ..._undoRows(actions),
+      ],
+    ),
+    AssistantFailed(:final code, :final retryAfterSeconds) => _failed(
+      code,
+      retryAfterSeconds,
     ),
   };
+
+  /// O que acompanha a resposta inteira: a voz, o que foi feito, ou o
+  /// atalho e as respostas rápidas.
+  List<Widget> _extras(
+    BuildContext context,
+    String text,
+    List<AssistantActionDone> actions,
+  ) => [
+    ?_voice(context),
+    ..._undoRows(actions),
+    if (actions.isEmpty) ?_link(text),
+    if (actions.isEmpty) ?_quickReplies(text),
+  ];
+
+  List<Widget> _undoRows(List<AssistantActionDone> actions) => [
+    for (final action in actions)
+      if (widget.canUndo && action.isUndoable)
+        AssistantUndoRow(
+          key: ValueKey(action.id),
+          action: action,
+          onUndo: widget.onUndo,
+        ),
+  ];
+
+  /// A pessoa parou: a fala fica como estava, e a linha diz por que acaba
+  /// ali.
+  Widget _stoppedLine(BuildContext context) {
+    final theme = CajuiTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
+      child: Text(
+        'Resposta interrompida',
+        style: theme.typography.caption.copyWith(
+          color: theme.colors.text.muted,
+        ),
+      ),
+    );
+  }
+
+  Widget _failed(ErrorCode code, int? retryAfterSeconds) => Padding(
+    padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ErrorNotice(
+          error: (code: code, text: _failure(code, retryAfterSeconds)),
+          onAction: (_) => _once(() => widget.onRetry?.call()),
+        ),
+        if (!_used) ?_capture(),
+      ],
+    ),
+  );
 
   /// O alto-falante, e "Falando" com os pontos que respiram enquanto a Juju
   /// fala esta resposta.
@@ -177,21 +225,23 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
     );
   }
 
-  /// O texto da falha; depois de usada a saída, sem botão.
+  /// O texto da falha; depois de usada a saída, ou numa falha antiga, sem
+  /// botão.
   ErrorText _failure(ErrorCode code, int? retryAfterSeconds) {
     final text = AssistantReplyView.textOf(
       code,
       retryAfterSeconds: retryAfterSeconds,
     );
-    return _used ? ErrorText(text.message) : text;
+    final offers = !_used && widget.onRetry != null;
+    return offers ? text : ErrorText(text.message);
   }
 
-  /// "Pode" e "Não" debaixo da pergunta da Juju: ela propõe, e a pessoa
-  /// confirma com um toque, sem digitar (16/10/2026 — a conversa travou
-  /// esperando um "pode" digitado).
+  /// "Pode" e "Não" debaixo do pedido de confirmação da Juju: ela propõe, e
+  /// a pessoa confirma com um toque, sem digitar (16/10/2026). Pergunta que
+  /// um sim não responde fica sem botão ([ConfirmationAsk]).
   Widget? _quickReplies(String text) {
     final reply = widget.onQuickReply;
-    if (reply == null || !text.trimRight().endsWith('?')) return null;
+    if (reply == null || !ConfirmationAsk.isIn(text)) return null;
     return Padding(
       padding: const EdgeInsets.only(top: CajuiSpacing.sm),
       child: Wrap(
@@ -237,36 +287,6 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
         icon: CajuiIconData.receipt,
         variant: CajuiButtonVariant.secondary,
         onPressed: () => _once(capture),
-      ),
-    );
-  }
-
-  /// "Desfazer" ao lado do que foi lançado: um toque, sem pergunta. Já
-  /// desfeito, a linha fica como registro do que aconteceu.
-  Widget _undoRow(BuildContext context, AssistantActionDone action) {
-    final theme = CajuiTheme.of(context);
-    final done = _undone.contains(action.id);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              '${action.label} · ${BrlFormatter.format(action.amountCents)}',
-              style: theme.typography.caption.copyWith(
-                color: theme.colors.text.muted,
-              ),
-            ),
-          ),
-          CajuiButton(
-            label: done ? 'Desfeito' : 'Desfazer',
-            variant: CajuiButtonVariant.ghost,
-            size: CajuiButtonSize.compact,
-            // Mudo: o toque abafaria a folha.
-            silent: true,
-            onPressed: done ? null : () => _undo(action),
-          ),
-        ],
       ),
     );
   }

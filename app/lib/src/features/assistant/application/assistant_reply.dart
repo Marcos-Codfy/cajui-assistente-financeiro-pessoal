@@ -8,7 +8,7 @@ sealed class AssistantReply {
   const new();
 }
 
-/// A resposta. Chega inteira: texto parcial da IA nunca é exibido (RN-946).
+/// A resposta inteira, já conferida pelo servidor (RN-943).
 final class AssistantAnswered extends AssistantReply {
   /// Cria a resposta [text], com o que foi feito em [actions].
   const new(this.text, {this.actions = const [], this.isFallback = false});
@@ -21,6 +21,19 @@ final class AssistantAnswered extends AssistantReply {
 
   /// Se é a resposta de formato fixo, sem texto da IA.
   final bool isFallback;
+}
+
+/// A pessoa parou a resposta no meio: fica o que já tinha aparecido, e o que
+/// já tinha sido gravado, com o Desfazer. Parar não desfaz nada.
+final class AssistantStopped extends AssistantReply {
+  /// Cria a interrupção, com o texto [partial] que já estava na tela.
+  const new({this.partial = '', this.actions = const []});
+
+  /// As frases que já tinham chegado.
+  final String partial;
+
+  /// O que o assistente já tinha gravado quando parou.
+  final List<AssistantActionDone> actions;
 }
 
 /// Não deu, pelo motivo [code] do catálogo: sem rede, IA fora do ar, pausa

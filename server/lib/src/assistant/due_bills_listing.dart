@@ -2,33 +2,46 @@ import 'package:domain/domain.dart';
 import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/ledger/ledger_state.dart';
 
-/// As contas do mês ainda não pagas, pela ferramenta `contas_a_pagar` da
-/// Juju (16/10/2026): é o que responde "o que falta pagar?", e o
-/// `categoria_id` de cada uma é o que o `lancar_despesa` usa para pagá-la. A conta é a mesma dos lembretes
-/// de vencimento (`DueBills`): o mês inteiro, inclusive o que já venceu, e
-/// sem o que se paga no cartão — esse vai na fatura.
+/// O que falta pagar no mês, pela ferramenta `contas_a_pagar` da Juju: é a
+/// mesma lista de "Meu dinheiro" (`MonthObligations`, RN-1134), com contas,
+/// parcelas de dívida, faturas e dízimo. O `conta_id` de cada uma é o que o
+/// `pagar_conta` recebe.
 abstract final class DueBillsListing {
-  /// As contas abertas do mês de [today] em [state].
-  static List<Map<String, Object?>> of(LedgerState state, LocalDate today) {
-    final month = today.budgetMonth;
-    final finances = ServerFinances.of(state);
-    final window = DueWindow.from(month.firstDay, days: month.length - 1);
-    final lines = {
-      for (final line in finances.planFor(month).lines) line.id: line,
+  /// Quantas contas vão junto com a pergunta. É o que evita uma ida a mais à
+  /// IA em "paguei a luz"; acima disso, a Juju pede a lista inteira.
+  static const maxInContext = 20;
+
+  /// As contas em aberto que acompanham toda pergunta.
+  static Map<String, Object?> inContext(LedgerState state, LocalDate today) {
+    final all = of(state, today);
+    return {
+      'contas_em_aberto': all.take(maxInContext).toList(),
+      if (all.length > maxInContext) 'ha_mais_contas': true,
     };
+  }
+
+  /// O que está em aberto em [state], visto de [today].
+  static List<Map<String, Object?>> of(LedgerState state, LocalDate today) {
+    final money = ServerFinances.of(state).moneyOn(today);
     return [
-      for (final bill in DueBills.within(
-        window,
-        finances,
-        cardIds: state.cards.keys.toSet(),
-      ))
+      for (final item in money.open)
         {
-          'conta': bill.name,
-          'categoria_id': lines[bill.id]?.categoryId,
-          'valor_centavos': bill.amount.cents,
-          'vence': '${bill.dueOn}',
-          if (bill.dueOn.isBefore(today)) 'vencida': true,
+          'conta_id': item.key,
+          'conta': item.name,
+          'tipo': _kinds[item.kind],
+          'valor_centavos': item.open.cents,
+          'valor': MoneyFormat.brl(item.open),
+          if (item.dueOn case final due?) 'vence': '$due',
+          if (item.isLateOn(today)) 'vencida': true,
+          'lancamento_parecido': ?item.likelyEntryId,
         },
     ];
   }
+
+  static const Map<ObligationKind, String> _kinds = {
+    ObligationKind.bill: 'conta fixa',
+    ObligationKind.debt: 'parcela de dívida',
+    ObligationKind.statement: 'fatura de cartão',
+    ObligationKind.tithe: 'dízimo',
+  };
 }

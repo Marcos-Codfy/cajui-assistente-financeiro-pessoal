@@ -31,6 +31,7 @@ O centro desta área é a separação que dá sentido ao produto: **o que foi co
 |---|---|---|---|
 | RN-220 | O mesmo arquivo compartilhado duas vezes é reconhecido pelo resumo criptográfico do conteúdo, e o app avisa antes de propor novo lançamento | Compartilhar o mesmo PDF de novo: "Este comprovante já virou um lançamento em 12/09. Quer abrir?" | modelagem |
 | RN-221 | Lançamento com mesmo valor, mesma data e estabelecimento equivalente a outro já existente gera **aviso** de possível repetição, nunca bloqueio nem descarte silencioso | Dois cafés de R$ 8,50 no mesmo dia são legítimos: o app pergunta, o usuário decide | modelagem |
+| RN-222 | Recebimento com o mesmo valor, na mesma moeda e a até dois dias de outro já registrado gera aviso na tela e pergunta da Juju antes de somar de novo | O salário que entrou pelo extrato e depois é digitado: "Esse valor já foi registrado." | revisão de 23/12 |
 
 ## O que não é lançamento
 

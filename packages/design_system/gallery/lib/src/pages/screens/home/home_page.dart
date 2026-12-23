@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/coach/coach_blocks.dart';
 import 'package:gallery/src/pages/screens/home/home_actions.dart';
 import 'package:gallery/src/pages/screens/home/home_links.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
@@ -30,8 +31,8 @@ class HomePage extends StatelessWidget {
 
   /// O papel da tela no app.
   static const lead =
-      'O mês da planilha de relance e as portas para o resto do app. '
-      'Responde primeiro se o mês fecha — a sobra, ou quanto falta —, '
+      'O dinheiro de relance e as portas para o resto do app. Responde '
+      'primeiro quanto há na conta, depois o que falta pagar e quanto fica, '
       'com um aviso por vez, e só quando há o que fazer.';
 
   /// O nome da aba no app, que vira título quando ainda não há mês a
@@ -55,26 +56,28 @@ class HomePage extends StatelessWidget {
   static List<ScreenVariant> variants() => AppTabs.wrap([
     _ready(
       'Com dados',
-      'Outubro andando. A sobra vem na frente do carrossel; arraste de '
-          'lado para a renda, os gastos e o vale alimentação.',
+      'Outubro andando. O saldo vem na frente do carrossel; arraste de '
+          'lado para o que falta pagar, o que fica depois e o vale.',
       HomeNumbers.closing(),
     ),
     _party(),
     _loading(),
     _offline(),
     _firstUse(),
-    _noIncome(),
+    _notInformed(),
     _short(),
     _toReview(),
+    _nextStep(),
     _readOnly(),
     _webEmpty(),
   ], selected: AppTabs.panel);
 
   static ScreenVariant _party() => _ready(
-    'Mês no verde, primeira vez',
-    'Na primeira vez em que o mês fecha, a sobra faz festa ao aparecer; nas '
-        'outras, só o brilho calmo. A festa roda uma vez, ao abrir.',
-    HomeNumbers.closing(party: true),
+    'Tudo pago, primeira vez',
+    'Na primeira vez em que todas as contas do mês estão pagas, o cartão '
+        'faz festa ao aparecer. Ela roda uma vez por mês.',
+    HomeNumbers.allPaid(),
+    labels: const ['A pagar', 'Saldo', 'Vale'],
     moving: true,
   );
 
@@ -151,36 +154,34 @@ class HomePage extends StatelessWidget {
 
   static ScreenVariant _firstUse() => _ready(
     'Primeiro uso',
-    'RN-1050: o plano não é obrigatório. Sem ele, o número é o que já '
-        'saiu, e a frase diz onde se cadastra o resto. Os primeiros passos '
+    'RN-1050: cadastrar as contas não é obrigatório. Sem elas, o número é '
+        'só o saldo que a pessoa informou do banco. Os primeiros passos '
         'levam ao que falta configurar, e "Agora não" os dispensa.',
     HomeNumbers.noPlan(),
     labels: HomeNumbers.noPlanLabels,
     setup: true,
     links: HomeLinks.of(
       income: 0,
-      outOfPocket: HomeNumbers.firstSpent,
+      wentOut: HomeNumbers.firstSpent,
       entries: 3,
       voucher: false,
       debts: false,
     ),
   );
 
-  static ScreenVariant _noIncome() => _ready(
-    'Sem renda cadastrada',
-    'RN-604: proporção sobre renda zero é indefinida. O cartão mostra um '
-        'travessão, nunca 0% nem infinito.',
-    HomeNumbers.noIncome(),
-    links: HomeLinks.of(income: 0),
+  static ScreenVariant _notInformed() => _ready(
+    'Sem o saldo do banco',
+    'RN-1131: antes de a pessoa informar o saldo, o número é parcial, não '
+        'brilha, e a frase diz o que fazer.',
+    HomeNumbers.notInformed(),
   );
 
   static ScreenVariant _short() => _ready(
-    'Mês que não fecha',
-    'RN-1060: a falta entra sem brilho e sem alarme, e a frase diz o que '
-        'fazer. A primeira página passa a se chamar "Falta".',
+    'Saldo não cobre as contas',
+    'RN-1060: a falta entra sem brilho e sem alarme, na página do que fica '
+        'depois; o saldo continua sendo o que há na conta.',
     HomeNumbers.short(),
-    labels: HomeNumbers.shortLabels,
-    links: HomeLinks.of(outOfPocket: HomeNumbers.tightOutOfPocket),
+    links: HomeLinks.of(wentOut: HomeNumbers.tightWentOut),
   );
 
   static ScreenVariant _toReview() => _ready(
@@ -197,6 +198,14 @@ class HomePage extends StatelessWidget {
         onPressed: () {},
       ),
     ),
+  );
+
+  static ScreenVariant _nextStep() => _ready(
+    'Próxima atitude',
+    'RN-1151: uma só, a que mais importa hoje, com o motivo e o botão que '
+        'leva até ela. Sem nada para fazer, o aviso não aparece.',
+    HomeNumbers.closing(),
+    notice: CoachBlocks.nextStep(),
   );
 
   static ScreenVariant _readOnly() => _ready(

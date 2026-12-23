@@ -92,7 +92,10 @@ enum CajuiIconData {
   eyeOff(drawEyeOff),
 
   /// Onda sonora: a conversa por voz com a Juju.
-  voiceWave(drawVoiceWave);
+  voiceWave(drawVoiceWave),
+
+  /// Parar o que está em andamento.
+  stop(drawStop);
 
   new(this.build);
 

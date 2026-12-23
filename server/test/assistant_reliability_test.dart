@@ -135,6 +135,28 @@ void main() {
       expect(await _entries(server, token), hasLength(2));
     });
 
+    test('RN-222 · a renda igual a uma já registrada volta como pergunta, e '
+        'só entra com "repetido"', () async {
+      const extra = {
+        'valor_centavos': 250000,
+        'moeda': 'dinheiro',
+        'tipo': 'avulsa',
+      };
+      final client = ToolChatClient([
+        _calls('registrar_renda', extra),
+        _calls('registrar_renda', extra),
+        _text('Já estava registrado. É outro dinheiro?'),
+        _calls('registrar_renda', {...extra, 'repetido': true}),
+        _text('Registrei.'),
+      ]);
+      final (server, token) = await _server(client);
+
+      final (_, first) = await _ask(server, token);
+      expect(first['actions'], hasLength(1));
+      final (_, second) = await _ask(server, token);
+      expect(second['actions'], hasLength(1));
+    });
+
     test('a IA caiu depois de lançar: a resposta diz o que foi feito, com '
         'a ação, em vez de "fora do ar"', () async {
       final (server, token) = await _server(_FallsAfterWriting());

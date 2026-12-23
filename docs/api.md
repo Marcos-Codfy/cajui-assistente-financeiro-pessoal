@@ -20,7 +20,7 @@ Todos os valores de exemplo são **fictícios** (estabelecimento "Mercado do Bai
 | "Hoje" | O servidor usa o dia de Brasília (UTC menos 3 horas) para decidir o que é "data futura". |
 | Ids | Quem cria o item escolhe o `id` (até 64 caracteres; fatos aceitam até 96). Ele é a chave de idempotência. |
 | Autenticação | Cabeçalho `Authorization: Bearer <token>`. Há duas formas de obter acesso (seção 4). |
-| Limite de taxa | 120 pedidos por minuto por origem e 600 por minuto no total (valores padrão do código). Acima disso: `429` com `E-RATE-01`. |
+| Limite de taxa | Sem token válido: 120 pedidos por minuto por origem e 600 no total. Com token válido: cota separada, de 300 por aparelho e 1200 no total (valores padrão do código). Acima disso: `429` com `E-RATE-01`. |
 | CORS | Existe, e libera uma única origem de navegador: a da web de consulta. Serve para a web ler as respostas. O app Android não manda `Origin` e não é afetado. |
 | Rastreio | Toda resposta traz o cabeçalho `x-request-ref`. O mesmo valor vai no campo `ref` do corpo de erro. |
 
@@ -41,6 +41,7 @@ Legenda de autenticação:
 | 3 | POST | `/v1/receipts/classify` | Chave de API | Lê o texto (e as fotos) de um comprovante e devolve uma proposta de lançamento. |
 | 4 | POST | `/v1/statements/read-part` | Chave de API | Lê uma página de extrato e devolve as movimentações conferidas. |
 | 5 | POST | `/v1/assistant/ask` | Token | Faz uma pergunta ao assistente (Juju). |
+| 5b | POST | `/v1/assistant/stop` | Token | Interrompe uma pergunta em andamento. |
 | 6 | GET | `/v1/head` | Token | Devolve o topo do registro de eventos (para saber se há novidade). |
 | 7 | GET | `/v1/categories` | Token | Lista as categorias. |
 | 8 | POST | `/v1/categories` | Chave de API | Cria ou atualiza uma categoria. |
@@ -133,7 +134,7 @@ O código implementa duas formas de obter acesso. Nenhuma das duas é descrita a
 
 - A pessoa digita o código de 6 dígitos de um app autenticador (padrão TOTP, RFC 6238, passo de 30 segundos).
 - `POST /v1/auth/code` troca o código por um **token opaco** (aleatório, sem significado próprio). O servidor guarda só o hash do token.
-- O token vale **30 dias** e tem escopo `webReadOnly`: pode fazer `GET` e `POST /v1/assistant/ask`. Qualquer outra escrita recebe `403 E-AUTH-03`.
+- O token vale **30 dias** e tem escopo `webReadOnly`: pode fazer `GET`, `POST /v1/assistant/ask` e `POST /v1/assistant/stop`. Qualquer outra escrita recebe `403 E-AUTH-03`.
 - Cada passo de 30 segundos vale **uma vez** (o código visto por cima do ombro não abre uma segunda sessão). O servidor tolera um passo antes e um depois, por causa de relógios de celular.
 - **Trava:** 5 códigos errados seguidos fecham a porta por 15 minutos. Nesse período, até o código certo é recusado.
 - As sessões ficam gravadas no registro (só o hash) e voltam depois de um reinício, enquanto o segredo do autenticador não for trocado.
@@ -172,7 +173,9 @@ O limite de taxa vem **antes** da autenticação, então tentar token errado tam
 
 ### 5.2 Limite de taxa
 
-- Janela fixa de 1 minuto. Valores padrão do código: 120 por origem e 600 no total.
+- Janela fixa de 1 minuto. Valores padrão do código, para pedidos sem token válido: 120 por origem e 600 no total.
+- Pedido com token válido gasta uma cota separada: 300 por aparelho e 1200 no total. Assim, robô que varre a internet não consome a cota do app.
+- A origem que já gastou a cota comum é recusada mesmo com o token certo: a resposta não pode revelar qual tentativa acertou.
 - A "origem" é o endereço de quem conecta. O cabeçalho `X-Forwarded-For` só é considerado quando quem conecta é a própria máquina (o proxy reverso local). Vindo de fora, é ignorado.
 - Ao passar do limite: `429`, cabeçalho `Retry-After: <segundos>` e corpo `E-RATE-01` com `detail.seconds` e `retryAfterSeconds`.
 
@@ -567,7 +570,7 @@ Content-Type: application/json
 
 **Para que serve:** faz uma pergunta ao assistente (a Juju). O servidor monta o resumo do mês e o cadastro a partir do **seu próprio estado**; o app manda só a pergunta (e, opcionalmente, os números que a tela dele mostra). Na sessão completa, o assistente também pode agir: lançar, cancelar, registrar renda e abater dívida.
 
-**Autenticação:** token (chave de API **ou** sessão do código). É a **única** rota de escrita liberada para a sessão só de leitura. Nessa sessão, o assistente só consulta e responde que lançar se faz no celular.
+**Autenticação:** token (chave de API **ou** sessão do código). Junto com `/v1/assistant/stop`, é a única rota `POST` liberada para a sessão só de leitura. Nessa sessão, o assistente só consulta e responde que lançar se faz no celular.
 
 **Parâmetros:** nenhum de caminho nem de consulta. A conversa é separada por aparelho (cabeçalho opcional `X-Cajui-Device`, seção 4.1).
 
@@ -587,8 +590,15 @@ Content-Type: application/json
 |---|---|---|---|
 | `message` | texto | sim | De 1 a 1000 caracteres. |
 | `month` | objeto | não | Os números do mês como a tela os mostra. Ver abaixo. |
+| `voice` | booleano | não | `true` quando a pergunta veio da conversa por voz: a resposta vem curta e usa o modelo rápido. |
+| `stream` | booleano | não | `true` para receber a resposta aos pedaços. Ver abaixo. |
+| `requestId` | texto | não | Até 64 caracteres. Identifica a pergunta: repetir o mesmo identificador no mesmo aparelho devolve o mesmo resultado, sem executar nada de novo. |
 
 O objeto `month`, quando vem, tem `period` (texto, até 10 caracteres), `hasPlan` (booleano) e **12 inteiros em centavos**: `cashIncome`, `voucher`, `fixedBills`, `subscriptions`, `dayToDay`, `debtInstallments`, `tithe`, `totalOut`, `voucherCovered`, `outOfPocket`, `result` e `owed`. Se qualquer campo faltar ou tiver outro tipo, o objeto inteiro é **ignorado sem erro** e o servidor usa os números que ele mesmo tem. Campo a mais na raiz do pedido: `400`.
+
+**Repetição com `requestId`.** O resultado fica guardado em memória por 5 minutos, por aparelho. Se a primeira ainda está em andamento, a repetição espera por ela. Erro e resposta de formato fixo sem ação não são guardados: repetir pergunta de novo. Sem o campo, cada pedido é uma pergunta nova. Um servidor que ainda não conhece o campo recusa o pedido com `E-REQ-01` antes de executar qualquer coisa, e o app manda outra vez sem ele.
+
+**Resposta aos pedaços (`stream: true`).** O corpo é `application/x-ndjson`, uma linha de JSON por evento: `{"piece":"…"}` traz uma frase já conferida, `{"reset":true}` diz que as frases anteriores não fazem parte da resposta, e a última linha é `{"answer":{…}}` ou `{"error":{…}}`. Linha vazia deve ser ignorada: é como o servidor descobre que o aparelho desligou. Quando isso acontece, ele para antes da próxima chamada à IA ou ferramenta; o que já foi gravado continua gravado.
 
 **Response de sucesso (`200`)**
 
@@ -641,7 +651,15 @@ Exemplo quando o assistente agiu no livro:
 | 429 | `E-AI-02` | O serviço de IA pediu uma pausa. Vem com `Retry-After`. |
 | 503 | `E-AI-01` | IA fora do ar, sem resposta a tempo, disjuntor aberto, ou servidor sem a credencial da IA. |
 
-**Fonte:** `server/lib/src/assistant/assistant_routes.dart`; conversa em `assistant_service.dart`; formato da resposta em `assistant_answer.dart` e `assistant_action.dart`; números do mês em `packages/api_contract/lib/src/month_figures.dart`.
+**Fonte:** `server/lib/src/assistant/assistant_routes.dart`; conversa em `assistant_service.dart` e `assistant_loop.dart`; repetição em `ask_registry.dart`; pedaços em `assistant_stream.dart`; formato da resposta em `assistant_answer.dart` e `assistant_action.dart`; números do mês em `packages/api_contract/lib/src/month_figures.dart`.
+
+#### `POST /v1/assistant/stop`
+
+**Para que serve:** interrompe a pergunta que está em andamento neste aparelho.
+
+**Request:** `{"requestId":"…"}`, o mesmo identificador mandado na pergunta.
+
+**Response (`200`):** `{"actions":[…]}`, com o que a pergunta já tinha gravado, no mesmo formato de `actions` da resposta. A lista vazia quer dizer que nada foi gravado. Se a pergunta ainda não tinha chegado, ela será interrompida quando chegar.
 
 ---
 

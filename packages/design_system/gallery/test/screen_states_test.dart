@@ -129,6 +129,8 @@ void main() {
         'homeWidget',
         'capture',
         'statement',
+        'money',
+        'coach',
         'month',
         'debts',
         'assistant',
@@ -179,6 +181,8 @@ void main() {
       await _mount(
         tester,
         ScreenStatesPage(onOpen: (id, index) => opened.add((id, index))),
+        // Alta o bastante para montar a última seção, a da Juju.
+        size: const Size(1280, 12000),
       );
 
       expect(
@@ -199,7 +203,7 @@ void main() {
       );
       await tapVisible(tester, last);
 
-      expect(opened, [('home', 2), ('capture', 1), ('assistant', 13)]);
+      expect(opened, [('home', 2), ('capture', 1), ('assistant', 15)]);
     });
   });
 

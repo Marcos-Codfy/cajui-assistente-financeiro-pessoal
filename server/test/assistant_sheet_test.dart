@@ -34,8 +34,8 @@ Iterable<Object> _revisions(TestApp server) =>
 
 void main() {
   group('ADR-023 · a Juju fala com os números da planilha', () {
-    test('RN-1010 · o plano que o aparelho salvou chega ao contexto: o que '
-        'entra, o dízimo, o vale e a sobra', () async {
+    test('RN-1136 · o plano que o aparelho salvou chega ao contexto: o que '
+        'falta pagar, o salário a cair e o vale', () async {
       final client = ToolChatClient([jujuText('Certo.')]);
       final (server, token) = await jujuServer(client);
       await server.call(
@@ -50,14 +50,12 @@ void main() {
           .map((message) => message.content)
           .join('\n');
 
-      expect(sent, contains('Renda do mês, em dinheiro'));
+      expect(sent, contains('Salário que ainda deve entrar'));
       expect(sent, contains('"cents":330000'));
-      expect(sent, contains('Dízimo do mês'));
-      expect(sent, contains('"cents":33000'));
       expect(sent, contains('Vale do mês (só compra comida)'));
-      // Saem 1.000 de aluguel, 86 de mercado e 330 de dízimo; o vale paga os
-      // 86 do mercado. Do bolso, 1.330: sobram 1.970.
-      expect(sent, contains('"cents":197000'));
+      // Só o aluguel está em aberto: o dízimo é sobre o que já entrou.
+      expect(sent, contains('Falta pagar neste mês'));
+      expect(sent, contains('"cents":100000'));
       expect(sent, isNot(contains('Pode gastar por semana')));
     });
 

@@ -7,8 +7,7 @@ import 'package:domain/domain.dart';
 /// A aba "Resumo" (planilha nova, 06/12/2026): o mês explicado em uma
 /// página. Primeiro os números grandes; depois para onde foi o dinheiro,
 /// quanto as contas fixas e as assinaturas levam da renda, onde mais se
-/// gastou, como se pagou, a semana a semana e, no fim, a conta do mês do
-/// jeito da planilha do dono.
+/// gastou, como se pagou, a semana a semana e, no fim, a conta do mês.
 ///
 /// Só arruma o que o domínio contou (`MonthExport`, `MonthInsights`).
 abstract final class SummarySheet {
@@ -30,30 +29,19 @@ abstract final class SummarySheet {
   }
 
   static void _figures(SheetBuilder sheet, MonthExport month) {
-    final budget = month.budget;
+    final left = month.record.leftOver;
     sheet
       ..section('O mês em números')
-      ..add(_kpi('Renda do mês, em dinheiro', budget.cashIncome))
-      ..add(_kpi('Gastos do mês, do bolso', budget.outOfPocket))
+      ..add(_kpi('Entrou na conta', month.record.cameIn))
+      ..add(_kpi('Saiu da conta', month.record.wentOut))
       ..add(
-        budget.closes
-            ? _kpi('Sobra do mês', budget.result, style: XlsxStyle.good)
-            : _kpi(
-                'Faltam para fechar',
-                budget.shortfall,
-                style: XlsxStyle.bad,
-              ),
-      );
-    if (month.spentPercent case final percent?) {
-      sheet.add([
-        const XlsxText('Da renda, já está gasto', style: XlsxStyle.kpiLabel),
-        XlsxPercent(percent, style: XlsxStyle.kpiPercent),
-      ]);
-    }
-    if (budget.voucher.isPositive) {
-      sheet
-        ..add(_kpi('Vale alimentação do mês', budget.voucher))
-        ..add(_kpi('O vale pagou do mercado', budget.voucherCovered));
+        left.isNegative
+            ? _kpi('Saiu a mais do que entrou', -left, style: XlsxStyle.bad)
+            : _kpi('Entrou a mais do que saiu', left, style: XlsxStyle.good),
+      )
+      ..add(_kpi('Ainda falta pagar', month.toPay));
+    if (month.budget.voucher.isPositive) {
+      sheet.add(_kpi('Vale alimentação do mês', month.budget.voucher));
     }
   }
 
@@ -93,17 +81,17 @@ abstract final class SummarySheet {
     final insights = month.insights;
     sheet
       ..section('Contas fixas e assinaturas')
-      ..header(['Conta', 'Valor', '% da renda', '']);
+      ..header(['Conta', 'Previsto', '% da renda', '']);
     _group(sheet, 'Contas fixas', insights.fixedBills, (
-      month.budget.fixedBills,
+      month.budget.plannedOf(Block.fixed),
       insights.fixedPercent,
     ));
     _group(sheet, 'Assinaturas', insights.subscriptions, (
-      month.budget.subscriptions,
+      month.budget.plannedOf(Block.subscription),
       insights.subscriptionsPercent,
     ));
     if (insights.subscriptionsPercent case final percent?
-        when month.budget.subscriptions.isPositive) {
+        when month.budget.plannedOf(Block.subscription).isPositive) {
       sheet.note(
         'As assinaturas levam $percent% da renda em dinheiro; as contas '
         'fixas, ${insights.fixedPercent ?? 0}%.',
@@ -111,8 +99,7 @@ abstract final class SummarySheet {
     }
   }
 
-  /// As linhas de um grupo e o total dele, que é o do mês: em cada
-  /// categoria, o maior entre o previsto e o gasto.
+  /// As linhas de um grupo e o total previsto dele.
   static void _group(
     SheetBuilder sheet,
     String label,
@@ -179,14 +166,14 @@ abstract final class SummarySheet {
     sheet.bars(1, first, sheet.next - 1);
   }
 
-  /// A conta do mês do jeito da planilha do dono (RN-1010 a RN-1017): o
-  /// que entra, o que sai por grupo, o que o vale paga e a sobra.
+  /// O resumo por escrito: o que entrou, saiu, falta pagar e o gasto por
+  /// grupo.
   static void _account(SheetBuilder sheet, MonthExport month) {
     sheet.section('A conta do mês');
     for (final line in month.summary) {
       sheet.add([XlsxText(line.label), XlsxMoney(line.amount)]);
     }
-    sheet.note('Em cada categoria conta o maior entre o previsto e o gasto.');
+    sheet.note('Só o que aconteceu: conta em aberto não entra no que saiu.');
   }
 
   /// O percentual; zero vira "menos de 1%", que é o que ele quer dizer:

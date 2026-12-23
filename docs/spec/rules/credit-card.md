@@ -44,7 +44,7 @@ Formato e convenções em [README.md](README.md). Termos em [glossary.md](../glo
 
 | ID | Regra | Exemplo ou teste | Origem |
 |---|---|---|---|
-| RN-340 | Pagar a fatura é uma **liquidação**: registra data, valor e cartão. Não é lançamento, não entra em bloco nenhum e não muda indicador de despesa | Pagar R$ 1.240 em 05/10 não acrescenta R$ 1.240 às despesas de outubro | prompt |
+| RN-340 | Pagar a fatura é uma **liquidação**: registra data, valor e cartão. Não é lançamento, não entra em bloco nenhum e não muda indicador de despesa. No saldo real, é ela que tira o dinheiro da conta (RN-1130) | Pagar R$ 1.240 em 05/10 não acrescenta R$ 1.240 às despesas de outubro | prompt |
 | RN-341 | A liquidação reduz a reserva da fatura pelo valor das linhas à vista que ela quita | Reserva R$ 640 → R$ 0 depois da liquidação integral | modelagem |
 | RN-342 | Liquidação **menor** que a fatura deixa um saldo em aberto. O app pergunta o que foi combinado com o banco e registra o saldo como uma dívida (`cardRevolving` para rotativo, `cardInstallment` para parcelamento de fatura), com os juros informados pelo usuário | Fatura R$ 1.240, pago R$ 400: dívida de R$ 840 com a taxa informada | modelagem |
 | RN-343 | Comprovante compartilhado que seja um **pagamento de fatura** é proposto como liquidação, nunca como lançamento de despesa | PDF "Pagamento de fatura — R$ 1.240,00": o app abre a tela de liquidação com o cartão sugerido | prompt |

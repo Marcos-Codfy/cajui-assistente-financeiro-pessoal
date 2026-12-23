@@ -117,7 +117,12 @@ class NoticeRecorder {
     final fromBank =
         twin.origin == EntryOrigin.notification &&
         !twin.id.startsWith(_walletPrefix);
-    final ask = fromBank && !reading.app.isWallet;
+    // Um lançamento feito de outro jeito, com o nome de outro lugar, pode ser
+    // outra compra de mesmo valor: sumir calado escondia o gasto.
+    final elsewhere = !PlaceWords.mayMatch(twin.description, [
+      ?reading.counterpart,
+    ]);
+    final ask = (fromBank || elsewhere) && !reading.app.isWallet;
     return ask ? NoticeWords.repeated(noticeId, reading) : null;
   }
 

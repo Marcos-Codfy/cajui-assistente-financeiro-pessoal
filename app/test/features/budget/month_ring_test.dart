@@ -1,4 +1,5 @@
 import 'package:cajui/src/app/cajui_app.dart';
+import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import '../../support/home_navigation.dart';
 import '../../support/memory_ledger_journal.dart';
 import '../../support/sample_plan.dart';
 import '../../support/test_scope.dart';
+import '../review/review_entries.dart';
 
 void main() {
   testWidgets('o anel do Meu mês: tocar o grupo mostra as categorias dele, e '
@@ -18,7 +20,12 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: testOverrides(
-          journal: MemoryLedgerJournal(samplePlanEvents),
+          journal: MemoryLedgerJournal([
+            ...samplePlanEvents,
+            EntryRecorded(
+              reviewEntry('feira', categoryId: 'groceries', cents: 8000),
+            ),
+          ]),
         ),
         child: const CajuiApp(),
       ),

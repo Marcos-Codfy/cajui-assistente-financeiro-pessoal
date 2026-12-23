@@ -67,6 +67,27 @@ abstract final class StatementTalkChanges {
     history: _said(talk, said, 'Não lançar'),
   );
 
+  /// A linha [index] é outro gasto, com o mesmo valor (RN-1121): ela segue
+  /// para o bloco dela, ou para a próxima dúvida.
+  static StatementTalkOpen another(
+    StatementTalkOpen talk,
+    int index,
+    String said,
+  ) => talk.copyWith(
+    included: {...talk.included, index},
+    history: _said(talk, said, StatementWords.otherSpend),
+  );
+
+  /// A linha [index] já está no Cajui com outro nome: fica de fora.
+  static StatementTalkOpen same(
+    StatementTalkOpen talk,
+    int index,
+    String said,
+  ) => talk.copyWith(
+    skipped: {...talk.skipped, index},
+    history: _said(talk, said, StatementWords.sameSpend),
+  );
+
   /// As parcelas de outros meses entram como gasto do mês, ou ficam de fora
   /// — todas de uma vez (RN-1111).
   static StatementTalkOpen installments(
@@ -96,7 +117,7 @@ abstract final class StatementTalkChanges {
     StatementTalkOpen talk, {
     required bool include,
   }) => talk.seenAlready(
-    include ? talk.digest.alreadyThere : const {},
+    {...talk.included, if (include) ...talk.digest.alreadyThere},
     _said(
       talk,
       StatementWords.already(talk.digest.alreadyThere.length),

@@ -66,14 +66,14 @@ class _TouchFamiliesState extends State<TouchFamilies> {
   Widget _card(CajuiThemeData theme) {
     return CajuiCard(
       onPressed: _nothing,
-      semanticLabel: 'Sobra de outubro',
+      semanticLabel: 'Meu saldo',
       // Esticado até a largura do exemplar, como os cartões de Valores e
       // cartões: o tocável não encolhe dentro da caixa.
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Sobra de outubro',
+            'Meu saldo',
             style: theme.typography.label.copyWith(
               color: theme.colors.text.muted,
             ),

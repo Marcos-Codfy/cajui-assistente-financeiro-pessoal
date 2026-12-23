@@ -261,6 +261,19 @@ final class HouseholdNamed extends LedgerEvent {
   final HouseholdNames names;
 }
 
+/// Um fato do saldo real e do acompanhamento: saldo informado, conta paga,
+/// meta, dinheiro guardado e anotação da Juju (ADR-034).
+///
+/// Os casos moram no domínio porque o servidor lê os mesmos fatos e precisa
+/// chegar aos mesmos números.
+final class MoneyFactKept extends LedgerEvent {
+  /// Registra [fact].
+  new(this.fact) : super(id: fact.id);
+
+  /// O fato.
+  final MoneyFact fact;
+}
+
 /// Um mês foi fechado, ou teve o fechamento revisado (RN-440 e RN-441).
 /// Só é lido: o mês a mês agora é calculado (ADR-023).
 ///

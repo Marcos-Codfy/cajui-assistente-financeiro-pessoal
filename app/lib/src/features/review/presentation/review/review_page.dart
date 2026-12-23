@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:cajui/src/core/errors/error_notice.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
+import 'package:cajui/src/features/coach/presentation/coach_coordinator.dart';
 import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
@@ -29,12 +32,18 @@ class ReviewPage extends ConsumerWidget {
       footer: state is ReviewPending ? _allGood(context, ref) : null,
       children: switch (state) {
         ReviewLoading() => const [],
-        ReviewClear() => const [
+        ReviewClear() => [
           CajuiEmptyState(
             title: 'Tudo revisto',
             message:
-                'Nenhum gasto da semana ficou para conferir. Até o '
-                'próximo domingo.',
+                'Nenhum gasto da semana ficou para conferir. Veja como ela '
+                'foi e o que fazer agora.',
+            action: CajuiNoticeAction(
+              label: 'Ver o relatório',
+              onPressed: () => unawaited(
+                context.coordinator(coachCoordinatorProvider).openReport(),
+              ),
+            ),
           ),
         ],
         ReviewPending() => _pending(context, ref, state),

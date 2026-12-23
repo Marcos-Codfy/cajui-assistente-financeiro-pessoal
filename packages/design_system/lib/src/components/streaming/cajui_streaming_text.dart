@@ -59,8 +59,21 @@ class _CajuiStreamingTextState extends State<CajuiStreamingText>
   void didUpdateWidget(CajuiStreamingText oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.text == widget.text) return;
-    final kept = widget.text.startsWith(oldWidget.text) ? _shownWords : 0.0;
-    _play(from: kept);
+    _play(from: math.min(_shownWords, _sameWords(widget.text)));
+  }
+
+  /// Quantas palavras do começo são as mesmas. Compara palavra a palavra, e
+  /// não letra a letra: a resposta inteira costuma quebrar linha onde os
+  /// pedaços tinham só um espaço, e isso não é motivo para recomeçar.
+  double _sameWords(String text) {
+    final next = MoneyWords.split(text);
+    var same = 0;
+    while (same < next.length &&
+        same < _words.length &&
+        next[same].trim() == _words[same].trim()) {
+      same++;
+    }
+    return same.toDouble();
   }
 
   /// Quantas palavras já apareceram por inteiro.

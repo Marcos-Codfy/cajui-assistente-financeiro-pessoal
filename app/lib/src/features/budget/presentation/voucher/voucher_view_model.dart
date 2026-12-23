@@ -38,7 +38,8 @@ class VoucherViewModel extends Notifier<VoucherState> {
       balanceCaption: _balanceCaption(book),
       monthVoucher: view.budget.voucher,
       coveredCaption:
-          '${_brl(view.budget.voucherCovered)} cobre o mercado neste mês',
+          '${_brl(_spentOnVoucher(book, view.budget.month))} gastos no vale '
+          'neste mês',
       canCheck: ref.watch(ledgerUplinkProvider).isPaired,
       canSettle: !voucher.adjustmentTo(_actual(book)).isZero,
       adjustments: book.voucherAdjustments.reversed.take(3).toList(),
@@ -46,6 +47,14 @@ class VoucherViewModel extends Notifier<VoucherState> {
       settled: _settled,
     );
   }
+
+  /// O que já saiu do vale no mês.
+  static Money _spentOnVoucher(LedgerBook book, BudgetMonth month) => book
+      .entries
+      .where((entry) => entry.occurredOn.budgetMonth == month)
+      .expand((entry) => entry.paymentLines)
+      .where((line) => line.tender == Tender.mealVoucher)
+      .fold(Money.zero, (sum, line) => sum + line.amount);
 
   /// O saldo que a operadora mostra, como está no campo.
   Money _actual(LedgerBook book) =>

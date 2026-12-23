@@ -108,6 +108,42 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('a resposta inteira que só quebra linha onde havia espaço '
+        'não recomeça', (tester) async {
+      await tester.pumpWidget(_text('Faltam pagar: Luz Água'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(_text('Faltam pagar:\nLuz\nÁgua'));
+      await tester.pump();
+
+      expect(_alphas(tester), everyElement(1));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('resposta refeita aproveita só o começo igual', (tester) async {
+      await tester.pumpWidget(_text('Sobram mil reais neste mês de outubro.'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(_text('Sobram dez reais neste mês de outubro.'));
+      await tester.pump();
+
+      expect(_alphas(tester).first, 1);
+      expect(_alphas(tester).last, lessThan(1));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('RN-946 · a resposta que ainda chega não é lida pela metade', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(const CajuiChatBubble(_answer, streamed: true, arriving: true)),
+      );
+
+      expect(find.bySemanticsLabel('Cajui está respondendo'), findsOneWidget);
+      expect(find.bySemanticsLabel('Cajui: $_answer'), findsNothing);
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('no balão, o assistente fala a resposta inteira de uma vez', (
       tester,
     ) async {

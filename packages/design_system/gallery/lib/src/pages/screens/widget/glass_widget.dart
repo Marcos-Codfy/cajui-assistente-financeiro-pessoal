@@ -23,7 +23,7 @@ class GlassWidget extends StatelessWidget {
     super.key,
   });
 
-  /// "Sobra de outubro".
+  /// "Meu saldo".
   final String label;
 
   /// O valor já escrito: "R$ 1.312,40".

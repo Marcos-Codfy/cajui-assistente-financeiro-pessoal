@@ -17,8 +17,8 @@ class _StreamingSectionState extends State<StreamingSection> {
   static const _question = 'Dá para pedir uma pizza hoje?';
   static String get _answer {
     String brl(int cents) => BrlFormatter.format(cents);
-    return 'Dá, sim. Sobram ${brl(HomeNumbers.leftover)} neste mês, e a '
-        'pizza de ${brl(5800)} deixa ${brl(HomeNumbers.leftover - 5800)}. A '
+    return 'Dá, sim. Pagando tudo, ficam ${brl(HomeNumbers.afterBills)}, e a '
+        'pizza de ${brl(5800)} deixa ${brl(HomeNumbers.afterBills - 5800)}. A '
         'conta de luz vence na quinta, mas já está nos gastos do mês.';
   }
 

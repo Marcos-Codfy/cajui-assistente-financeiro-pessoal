@@ -20,6 +20,7 @@ sealed class IncomeCaptureState {
     required this.salaryChoices,
     required this.today,
     required this.canRecord,
+    this.twin,
   });
 
   /// O que está nos campos agora.
@@ -36,6 +37,9 @@ sealed class IncomeCaptureState {
   /// O dia de hoje, para o seletor de data.
   final LocalDate today;
 
+  /// O recebimento de mesmo valor já registrado por perto (RN-222).
+  final IncomeReceipt? twin;
+
   /// Se "Registrar entrada" acende: valor maior que zero, dia escolhido e
   /// nada sendo gravado.
   final bool canRecord;
@@ -50,6 +54,7 @@ final class IncomeCaptureEditing extends IncomeCaptureState {
     required super.salaryChoices,
     required super.today,
     required super.canRecord,
+    super.twin,
   });
 }
 

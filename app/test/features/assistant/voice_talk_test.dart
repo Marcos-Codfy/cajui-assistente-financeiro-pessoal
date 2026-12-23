@@ -4,6 +4,7 @@ import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
+import 'package:cajui/src/features/assistant/application/patient_ear.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_voice_listener.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
@@ -145,9 +146,13 @@ void main() {
     );
   });
 
-  test('o reconhecedor falhou: pausa com o E-VOICE-02, e continuar volta '
-      'a ouvir', () async {
+  test('o reconhecedor falhou duas vezes seguidas: pausa com o E-VOICE-02, e '
+      'continuar volta a ouvir', () async {
     await started();
+    ear.say(const HeardFailed());
+    await Future<void>.delayed(PatientEar.retryAfter * 2);
+    expect(ear.listens, 2, reason: 'a primeira ela perdoa sozinha');
+    expect(state(), isA<VoiceTalkListening>());
     ear.say(const HeardFailed());
     await pumpEventQueue();
 

@@ -52,9 +52,25 @@ abstract final class Middlewares {
 
   /// Recusa com `E-RATE-01` o que passar do limite, dizendo em quantos
   /// segundos dá para tentar de novo.
-  static Middleware rateLimit(RateLimiter limiter) =>
+  ///
+  /// Quem [memberOf] reconhece pela chave gasta a cota de [members], pelo
+  /// nome do aparelho; o resto gasta a de [limiter], pelo endereço. A origem
+  /// que já estourou a cota comum é recusada **antes** de a chave ser
+  /// olhada: senão, passar do limite viraria a resposta "essa é a certa"
+  /// para quem está adivinhando.
+  static Middleware rateLimit(
+    RateLimiter limiter, {
+    RateLimiter? members,
+    String? Function(Request request)? memberOf,
+  }) =>
       (inner) => (request) {
-        final wait = limiter.retryAfterSeconds(_originOf(request));
+        final origin = _originOf(request);
+        final member = limiter.isExhausted(origin)
+            ? null
+            : memberOf?.call(request);
+        final wait = member == null || members == null
+            ? limiter.retryAfterSeconds(origin)
+            : members.retryAfterSeconds(member);
         if (wait == null) return inner(request);
         return Responses.error(
           request,

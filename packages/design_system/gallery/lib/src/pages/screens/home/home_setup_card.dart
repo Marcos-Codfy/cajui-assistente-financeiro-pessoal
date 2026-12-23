@@ -22,7 +22,7 @@ class HomeSetupCard extends StatelessWidget {
     ),
     (
       'Ponha o Cajui na tela inicial',
-      'A sobra do mês à vista, sem abrir o app',
+      'O seu saldo à vista, sem abrir o app',
       CajuiIconData.chart,
     ),
     (

@@ -8,69 +8,46 @@ String _brl(int cents) => MoneyFormat.brl(Money.fromCents(cents));
 
 final _fifth = LocalDate(2026, 10, 5);
 
-Entry _paid(int cents, String category, {String id = 'p1', LocalDate? on}) =>
-    spend(cents, id: id, category: category, on: on ?? _fifth);
+Entry _paid(int cents, String category) =>
+    spend(cents, id: 'p1', category: category, on: _fifth);
 
-Set<String> _bills(List<Entry> entries) => {
-  for (final reminder in remindersOf(reminderFinances(entries: entries)))
-    if (reminder.target == ReminderTarget.bills &&
-        reminder.dueOn.budgetMonth == october)
-      reminder.eventKey.split(':')[1],
-};
-
-Settlement _settled(int cents) => Settlement(
-  id: 's1',
-  cardId: nubank.id,
-  dueMonth: const BudgetMonth(2026, 11),
-  amount: Money.fromCents(cents),
-  paidOn: _fifth,
+MoneyFacts _settled(int cents) => MoneyFacts(
+  cards: [nubank],
+  settlements: [
+    Settlement(
+      id: 's1',
+      cardId: nubank.id,
+      dueMonth: const BudgetMonth(2026, 11),
+      amount: Money.fromCents(cents),
+      paidOn: _fifth,
+    ),
+  ],
 );
 
 void main() {
-  group('RN-1082 · conta já paga não lembra', () {
-    test('o aluguel lançado no mês cobre a linha: sem lembrete em outubro, '
-        'e o de novembro continua', () {
+  group('RN-1082 · conta marcada como paga não lembra', () {
+    final finances = reminderFinances(entries: [_paid(100000, 'rent')]);
+
+    test('só lançar o gasto não cala o lembrete: a pessoa precisa dizer que '
+        'pagou', () {
+      expect(
+        ofEvent(remindersOf(finances), 'bills:Aluguel:2026-10-10'),
+        hasLength(2),
+      );
+    });
+
+    test('marcada, some em outubro, e a de novembro continua', () {
       final reminders = remindersOf(
-        reminderFinances(entries: [_paid(100000, 'rent')]),
+        finances,
+        money: const MoneyFacts(
+          billPayments: [
+            BillPayment(billId: 'Aluguel', month: october, entryId: 'p1'),
+          ],
+        ),
       );
 
       expect(ofEvent(reminders, 'bills:Aluguel:2026-10-10'), isEmpty);
       expect(ofEvent(reminders, 'bills:Aluguel:2026-11-10'), hasLength(2));
-    });
-
-    test('Água, Luz e Internet na mesma categoria: o gasto paga na ordem do '
-        'vencimento', () {
-      expect(_bills([_paid(8000, 'utilities')]), {
-        'Aluguel',
-        'Nuvem',
-        'Luz',
-        'Internet',
-      });
-      expect(
-        _bills([_paid(8000, 'utilities'), _paid(18000, 'utilities', id: 'p2')]),
-        {'Aluguel', 'Nuvem', 'Internet'},
-      );
-    });
-
-    test('na dúvida, lembra: a luz paga por 170,00 não cobre os 180,00 '
-        'previstos', () {
-      expect(
-        _bills([_paid(8000, 'utilities'), _paid(17000, 'utilities', id: 'p2')]),
-        containsAll(['Luz', 'Internet']),
-      );
-    });
-
-    test('o gasto paga antes as linhas sem lembrete próprio — Streaming, sem '
-        'dia, e Música, no cartão', () {
-      expect(_bills([_paid(4000, 'subscriptions')]), contains('Nuvem'));
-      expect(_bills([_paid(7000, 'subscriptions')]), isNot(contains('Nuvem')));
-    });
-
-    test('o gasto de setembro não paga a conta de outubro', () {
-      expect(
-        _bills([_paid(100000, 'rent', on: LocalDate(2026, 9, 30))]),
-        contains('Aluguel'),
-      );
     });
   });
 
@@ -101,7 +78,7 @@ void main() {
 
       expect(
         ofEvent(reminders, 'debts:luz-atrasada:2026-10-15').first.text,
-        startsWith('${_brl(20000)}. Pelo que está lançado'),
+        '${_brl(20000)}.',
       );
     });
 
@@ -142,13 +119,13 @@ void main() {
     );
 
     test('paga inteira, nada', () {
-      final reminders = remindersOf(finances, settlements: [_settled(30000)]);
+      final reminders = remindersOf(finances, money: _settled(30000));
 
       expect(ofEvent(reminders, 'cards:nubank:2026-11-05'), isEmpty);
     });
 
     test('paga em parte, lembra o que falta', () {
-      final reminders = remindersOf(finances, settlements: [_settled(10000)]);
+      final reminders = remindersOf(finances, money: _settled(10000));
 
       expect(
         ofEvent(reminders, 'cards:nubank:2026-11-05').first.text,

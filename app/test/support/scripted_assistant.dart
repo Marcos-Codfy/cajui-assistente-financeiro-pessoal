@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 
@@ -19,7 +20,7 @@ class ScriptedAssistant implements AssistantGateway {
   final int? resetAfter;
 
   /// As respostas, na ordem em que saem; a última se repete.
-  final List<AssistantReply> replies;
+  List<AssistantReply> replies;
 
   /// As perguntas recebidas.
   final List<String> asked = [];
@@ -30,10 +31,23 @@ class ScriptedAssistant implements AssistantGateway {
   /// Se cada pergunta veio da conversa por voz.
   final List<bool> voices = [];
 
+  /// O identificador que veio com cada pergunta.
+  final List<String?> requestIds = [];
+
+  /// As perguntas que o app mandou parar.
+  final List<String> stopped = [];
+
+  /// Quantos pedidos foram interrompidos na conexão.
+  int cancels = 0;
+
+  /// O que a pergunta parada já tinha gravado.
+  List<AssistantActionDone> doneBeforeStop = const [];
+
   Completer<void>? _gate;
 
-  /// Faz a próxima resposta esperar até [release] ser chamado.
-  void hold() => _gate = Completer<void>();
+  /// Faz a próxima resposta esperar até [release] ser chamado. Devolve quem
+  /// solta só ela, para o teste que tem duas perguntas no ar.
+  void Function() hold() => (_gate = Completer<void>()).complete;
 
   /// Solta a resposta que estava esperando.
   void release() => _gate?.complete();
@@ -45,8 +59,13 @@ class ScriptedAssistant implements AssistantGateway {
     bool voice = false,
     void Function(String piece)? onPiece,
     void Function()? onReset,
+    String? requestId,
+    Future<void>? cancel,
   }) async {
+    final turn = asked.length;
     asked.add(message);
+    requestIds.add(requestId);
+    unawaited(cancel?.then((_) => cancels++));
     months.add(month);
     voices.add(voice);
     if (onPiece != null) {
@@ -55,10 +74,15 @@ class ScriptedAssistant implements AssistantGateway {
         onPiece(piece);
       }
     }
-    await _gate?.future;
-    _gate = null;
-    return replies[asked.length <= replies.length
-        ? asked.length - 1
-        : replies.length - 1];
+    final gate = _gate;
+    await gate?.future;
+    if (identical(gate, _gate)) _gate = null;
+    return replies[turn < replies.length ? turn : replies.length - 1];
+  }
+
+  @override
+  Future<List<AssistantActionDone>> stop(String requestId) async {
+    stopped.add(requestId);
+    return doneBeforeStop;
   }
 }

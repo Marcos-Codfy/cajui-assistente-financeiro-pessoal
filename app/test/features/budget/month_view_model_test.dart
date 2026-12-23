@@ -50,7 +50,7 @@ void main() {
   test('com salário no plano, o dinheiro diz de quem é', () async {
     await open(samplePlanEvents);
 
-    expect(ready().cashSubtitle, 'Renda e extras · é este que paga as contas');
+    expect(ready().cashSubtitle, 'Renda e extras, já recebidos ou por receber');
   });
 
   test('sem salário no plano, o dinheiro são as entradas do mês', () async {
@@ -66,8 +66,8 @@ void main() {
       await open(samplePlanEvents);
 
       final bills = ready().bills;
-      expect(bills.map((bill) => bill.line.name), ['Aluguel', 'Internet']);
-      expect(bills.first.dueOn.day, 10);
+      expect(bills.map((bill) => bill.name), ['Aluguel', 'Internet']);
+      expect(bills.first.dueOn?.day, 10);
     },
   );
 

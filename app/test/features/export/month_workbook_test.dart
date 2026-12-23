@@ -25,13 +25,16 @@ Entry _entry(String id, int day, List<PaymentLine> lines) => Entry.create(
 
 MonthExport _export(List<Entry> entries) {
   final categories = DefaultCatalog.emptyBook.categoriesById;
+  final finances = Finances(
+    categories: categories,
+    plans: const [],
+    entries: entries,
+  );
   return MonthExport.of(
     month: _october,
-    budget: Finances(
-      categories: categories,
-      plans: const [],
-      entries: entries,
-    ).budgetFor(_october),
+    budget: finances.budgetFor(_october),
+    record: finances.recordOf(_october),
+    toPay: Money.zero,
     entries: entries,
     reversals: const [],
     categories: categories,
@@ -70,46 +73,36 @@ void main() {
     expect([
       for (final row in summary.skip(2))
         if (row.first case XlsxText(:final text)) text,
-    ], contains('Gastos do mês'));
+    ], contains('Saiu da conta'));
   });
 
-  test('RN-1016 · com renda, o Resumo fecha com o já está gasto em %', () {
-    final categories = DefaultCatalog.emptyBook.categoriesById;
-    final finances = Finances(
-      categories: categories,
-      plans: [
-        BudgetPlan(
-          salaries: const [
-            IncomeSource(
-              id: 'ana',
-              name: 'Ana',
-              tender: Tender.cash,
-              expectedAmount: Money.fromCents(300000),
-              expectedDay: 5,
-            ),
-          ],
-          definedAt: DateTime.utc(2026, 9),
-        ),
-      ],
-    );
+  test('RN-1138 · conta em aberto aparece em "ainda falta pagar" e fica fora '
+      'do que saiu', () {
+    const finances = Finances(categories: {}, plans: []);
     final export = MonthExport.of(
       month: _october,
       budget: finances.budgetFor(_october),
+      record: finances.recordOf(_october),
+      toPay: const Money.fromCents(120000),
       entries: const [],
       reversals: const [],
-      categories: categories,
+      categories: const {},
       methodName: (id) => id,
     );
 
-    final summary = MonthWorkbook.of(export).first.rows;
-    final spent = summary.firstWhere(
-      (row) => switch (row.first) {
-        XlsxText(text: 'Da renda, já está gasto') => true,
-        _ => false,
-      },
-    );
+    Money valueOf(String label) => MonthWorkbook.of(export).first.rows
+        .firstWhere(
+          (row) => switch (row.first) {
+            XlsxText(:final text) => text == label,
+            _ => false,
+          },
+        )
+        .whereType<XlsxMoney>()
+        .first
+        .amount;
 
-    expect(spent.last, isA<XlsxPercent>());
+    expect(valueOf('Ainda falta pagar'), const Money.fromCents(120000));
+    expect(valueOf('Saiu da conta'), Money.zero);
   });
 
   test('o Resumo explica o mês: seções na ordem, com barra de proporção '

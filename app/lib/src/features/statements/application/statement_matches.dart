@@ -21,6 +21,37 @@ abstract final class StatementMatches {
     };
   }
 
+  /// As linhas que **talvez** já estejam em [book], com o lançamento
+  /// parecido: mesmo valor e data perto, mas com outro nome (RN-1121). O
+  /// "Internet" lançado à mão chega no extrato como "CLARO S.A.".
+  ///
+  /// Só entram as que não estão em [sure], e cada lançamento serve a uma
+  /// linha só. Aqui não se decide nada: a conversa pergunta.
+  static Map<int, Entry> maybe(
+    List<ResolvedLine> lines,
+    LedgerBook book, {
+    required Set<int> sure,
+  }) {
+    final used = <String>{};
+    for (final (index, line) in lines.indexed) {
+      if (sure.contains(index)) _claim(line, book, used);
+    }
+    final found = <int, Entry>{};
+    for (final (index, line) in lines.indexed) {
+      if (sure.contains(index) || !line.isExpense) continue;
+      if (line.installment != null) continue;
+      final twin = PossibleDuplicate.near(
+        book.entries.where((entry) => !used.contains(entry.id)),
+        amount: line.line.amount,
+        occurredOn: line.line.occurredOn,
+      );
+      if (twin == null) continue;
+      used.add(twin.id);
+      found[index] = twin;
+    }
+    return found;
+  }
+
   /// A diferença de dias aceita entre a linha e o lançamento: o banco
   /// registra a compra no débito um ou dois dias depois.
   static const window = 2;
@@ -89,6 +120,7 @@ abstract final class StatementMatches {
         (receipt) =>
             !used.contains(receipt.id) &&
             receipt.amount == line.line.amount &&
+            receipt.tender == (line.line.paymentKind?.tender ?? Tender.cash) &&
             _near(receipt.receivedOn, line.line.occurredOn),
       )
       .firstOrNull
@@ -98,41 +130,7 @@ abstract final class StatementMatches {
 
   static int _gap(LocalDate a, LocalDate b) => a.daysUntil(b).abs();
 
-  /// Os nomes batem quando dividem uma palavra que identifica o lugar. Se
-  /// um dos lados não tem nome — "Compra no débito", "Pix" —, não há como
-  /// dizer que é outro lugar, e vale o valor e o dia.
-  static bool _sameName(String recorded, ResolvedLine line) {
-    final mine = _words(recorded);
-    final theirs = {
-      ..._words(line.line.description),
-      ..._words(line.contentKey),
-    };
-    if (mine.isEmpty || theirs.isEmpty) return true;
-    return mine.intersection(theirs).isNotEmpty;
-  }
-
-  static Set<String> _words(String text) => {
-    for (final word in MerchantBrand.keyOf(text).split(' '))
-      if (word.length >= 3 && !_generic.contains(word)) word,
-  };
-
-  /// Palavras que o banco escreve em qualquer linha e não dizem o lugar.
-  static const _generic = {
-    'compra',
-    'debito',
-    'credito',
-    'cartao',
-    'pix',
-    'enviado',
-    'recebido',
-    'pagamento',
-    'transferencia',
-    'transf',
-    'gasto',
-    'lancamento',
-    'para',
-    'com',
-    'loja',
-    'movimentacao',
-  };
+  /// Os nomes batem quando dividem uma palavra que identifica o lugar.
+  static bool _sameName(String recorded, ResolvedLine line) =>
+      PlaceWords.mayMatch(recorded, [line.line.description, line.contentKey]);
 }

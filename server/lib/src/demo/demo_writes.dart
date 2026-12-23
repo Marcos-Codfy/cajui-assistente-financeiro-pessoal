@@ -1,5 +1,6 @@
 import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
+import 'package:server/src/assistant/coach_tool_catalog.dart';
 import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/demo_text.dart';
 import 'package:server/src/demo/demo_turn.dart';
@@ -54,8 +55,8 @@ abstract final class DemoWrites {
   /// "paguei Aluguel": o valor e a categoria saem da conta do mês, como a
   /// descrição da ferramenta de contas ensina ao modelo.
   static ChatReply payBill(DemoTurn turn) {
-    final done = turn.results[AssistantToolCatalog.recordExpense];
-    if (done != null) return turn.say(_recorded(turn, done));
+    final done = turn.results[CoachToolCatalog.payBill];
+    if (done != null) return turn.say(_paid(done));
     final due = turn.results[AssistantToolCatalog.dueBills];
     if (due == null) return turn.call(AssistantToolCatalog.dueBills, const {});
     final bills = [
@@ -66,14 +67,17 @@ abstract final class DemoWrites {
         .where((bill) => DemoText.shares(turn.question, '${bill['conta']}'))
         .firstOrNull;
     if (bill == null) return turn.say(_whichBill(bills));
-    return turn.call(AssistantToolCatalog.recordExpense, {
-      'descricao': bill['conta'],
-      'valor_centavos': bill['valor_centavos'],
-      'categoria_id': bill['categoria_id'] ?? turn.catalog.fallbackCategory,
+    return turn.call(CoachToolCatalog.payBill, {
+      'conta_id': bill['conta_id'],
       'forma': ?turn.catalog.paymentIn(turn.question),
       'data': ?_date(turn),
     });
   }
+
+  static String _paid(Map<String, Object?> done) => done['erro'] == null
+      ? '${done['conta_paga']} está paga: ${done['pago']} saíram do seu saldo. '
+            'Ainda falta pagar ${done['falta_pagar']}.'
+      : 'Não marquei como paga: ${done['erro']}.';
 
   static String _whichBill(List<Map<Object?, Object?>> bills) => bills.isEmpty
       ? 'Não há conta pendente neste mês. Para lançar um gasto, diga o valor: '

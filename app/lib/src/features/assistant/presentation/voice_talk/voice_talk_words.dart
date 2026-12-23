@@ -16,7 +16,7 @@ extension VoiceTalkWords on VoiceTalkState {
   /// A dica embaixo da legenda.
   String get hint => switch (this) {
     VoiceTalkListening() => 'Pode falar',
-    VoiceTalkThinking() => 'Um instante',
+    VoiceTalkThinking() ||
     VoiceTalkSpeaking() => 'Toque no orbe para interromper',
     VoiceTalkPaused() => 'Toque no orbe para continuar',
     _ => '',

@@ -10,8 +10,8 @@ String _said(ToolChatClient client, int index) =>
 
 void main() {
   group('a Juju sabe o que falta pagar', () {
-    test('contas_a_pagar traz a conta fixa sem pagamento, com a categoria '
-        'que paga ela', () async {
+    test('contas_a_pagar traz a conta fixa sem pagamento, com o '
+        'identificador que o pagar_conta recebe', () async {
       final client = ToolChatClient([
         jujuCall('contas_a_pagar', const {}),
         jujuText('Falta o aluguel.'),
@@ -23,7 +23,7 @@ void main() {
       final result = _said(client, 1);
 
       expect(result, contains('"conta":"Aluguel"'));
-      expect(result, contains('"categoria_id":"housing"'));
+      expect(result, contains('"conta_id":"bill:'));
       expect(result, contains('"valor_centavos":120000'));
     });
 
@@ -39,16 +39,16 @@ void main() {
       expect(_said(client, 1), contains('"contas":[]'));
     });
 
-    test('RN-912 · a lista não vai no cadastro de toda pergunta: só quando '
-        'a Juju pede', () async {
+    test('RN-912 · as contas em aberto vão junto com a pergunta, para '
+        '"paguei o aluguel" não custar uma ida a mais à IA', () async {
       final client = ToolChatClient([jujuText('Certo.')]);
       final (server, token) = await jujuServer(client);
       await server.call('POST', '/v1/plan', body: planBody(), token: token);
 
       await askJuju(server, token, 'quanto gastei?');
 
-      expect(_said(client, 0), isNot(contains('"conta":"Aluguel"')));
-      expect(_said(client, 0), contains('chame contas_a_pagar'));
+      expect(_said(client, 0), contains('"contas_em_aberto":[{"conta_id"'));
+      expect(_said(client, 0), isNot(contains('ha_mais_contas')));
     });
   });
 }

@@ -1,4 +1,4 @@
-import 'package:domain/src/budget/month_budget.dart';
+import 'package:domain/src/balance/money_now.dart';
 import 'package:domain/src/calendar/calendar_words.dart';
 import 'package:domain/src/money/money_format.dart';
 import 'package:domain/src/reminders/due_item.dart';
@@ -6,11 +6,10 @@ import 'package:domain/src/reminders/reminder_moment.dart';
 import 'package:domain/src/reminders/reminder_target.dart';
 
 /// As frases dos lembretes de vencimento (RN-1085), no tom do guia de voz:
-/// fato, valor e o que o mês fica sendo — nunca "pague já", nunca alarme.
+/// fato, valor e como fica o saldo — nunca "pague já", nunca alarme.
 ///
-/// O efeito sobre o mês é o resultado projetado do mês do vencimento, que
-/// já conta o item: o app não conhece o saldo da conta de ninguém, e por
-/// isso a frase se declara estimativa — "pelo que está lançado" (RN-841).
+/// O saldo é o real (RN-1130). Sem o saldo do banco informado, a frase não
+/// fala dele: seria um número que a pessoa não reconhece.
 abstract final class ReminderWords {
   /// O que aparece na tela bloqueada no lugar do texto (RN-843).
   static const publicText = 'Desbloqueie para ver o valor.';
@@ -24,18 +23,21 @@ abstract final class ReminderWords {
   static String publicTitle(DueItem item, ReminderMoment moment) =>
       '${_kind(item.target)} vence ${_when(item, moment)}';
 
-  /// O valor, o efeito sobre o mês do vencimento em [budget] e, se pagar
-  /// deixa o mês com falta, onde rever (RN-842).
-  static String text(DueItem item, MonthBudget budget) => [
+  /// O valor, como fica o saldo e, se ele não cobre, onde rever (RN-842).
+  static String text(DueItem item, MoneyNow money) => [
     _amount(item),
-    _effect(budget),
-    if (!budget.closes) _whereToLook(item.target),
+    ?_effect(item, money),
+    if (!covers(money, item)) _whereToLook(item.target),
   ].join(' ');
+
+  /// Se o saldo paga [item]. Sem saldo informado, não há como dizer que não.
+  static bool covers(MoneyNow money, DueItem item) =>
+      !money.balance.isInformed || money.balance.amount >= item.amount;
 
   static String _subject(DueItem item) => switch (item.target) {
     ReminderTarget.bills => item.name,
     ReminderTarget.debts => '${item.name}: parcela',
-    ReminderTarget.cards => '${item.name}: fatura',
+    ReminderTarget.cards => item.name,
   };
 
   static String _kind(ReminderTarget target) => switch (target) {
@@ -49,31 +51,18 @@ abstract final class ReminderWords {
       ? 'hoje'
       : '${CalendarWords.weekday(item.dueOn)}, ${item.dueOn.day}';
 
-  /// A fatura avisa que as compras já contaram: pagar a fatura não é gastar
-  /// de novo (RN-340).
   static String _amount(DueItem item) {
     final amount = MoneyFormat.brl(item.amount);
     final detail = item.detail;
-    return switch (item.target) {
-      ReminderTarget.cards =>
-        '$amount. As compras já contam no mês em que foram feitas.',
-      _ when detail != null => '$detail, $amount.',
-      _ => '$amount.',
-    };
+    return detail == null ? '$amount.' : '$detail, $amount.';
   }
 
-  static String _effect(MonthBudget budget) {
-    final month = CalendarWords.month(budget.month);
-    final result = budget.result;
-    if (result.isNegative) {
-      return 'Pelo que está lançado, depois de pagar faltam '
-          '${MoneyFormat.brl(budget.shortfall)} para fechar $month.';
-    }
-    if (result.isZero) {
-      return 'Pelo que está lançado, $month fecha sem sobra depois de pagar.';
-    }
-    return 'Pelo que está lançado, $month continua com sobra de '
-        '${MoneyFormat.brl(result)} depois de pagar.';
+  static String? _effect(DueItem item, MoneyNow money) {
+    if (!money.balance.isInformed) return null;
+    final left = money.balance.amount - item.amount;
+    return left.isNegative
+        ? 'Faltam ${MoneyFormat.brl(-left)} no saldo para pagar.'
+        : 'Depois de pagar, seu saldo fica em ${MoneyFormat.brl(left)}.';
   }
 
   /// Os ajustes moram em Minhas contas; o que negociar, nas dívidas.

@@ -154,7 +154,10 @@ void main() {
 
     test('RN-312 · não consome o variável do mês: entra como compromisso no '
         'mês em que a fatura vence', () async {
-      final before = container.read(homeViewProvider)!.budget.dayToDay;
+      final before = container
+          .read(homeViewProvider)!
+          .budget
+          .plannedOf(Block.variable);
 
       await buy(
         await card(),
@@ -164,7 +167,10 @@ void main() {
         category: 'home',
         installments: 6,
       );
-      final after = container.read(homeViewProvider)!.budget.dayToDay;
+      final after = container
+          .read(homeViewProvider)!
+          .budget
+          .plannedOf(Block.variable);
       final current = await book();
 
       expect(after, before);

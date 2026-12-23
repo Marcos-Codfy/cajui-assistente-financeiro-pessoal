@@ -170,6 +170,7 @@ abstract final class StatementPrompts {
     final index = question.line;
     final said = StatementWords.question(question, talk.lines[index]);
     return switch (question) {
+      RepeatQuestion() => _repeated(model, index, said),
       KindQuestion(:final options) => _juju(
         said,
         options: [
@@ -188,6 +189,18 @@ abstract final class StatementPrompts {
       ), categories),
     };
   }
+
+  /// "É o mesmo gasto?" (RN-1121).
+  static Widget _repeated(
+    StatementTalkViewModel model,
+    int index,
+    String said,
+  ) => _juju(
+    said,
+    options: const [StatementWords.sameSpend, StatementWords.otherSpend],
+    onOption: (label) =>
+        model.repeated(index, said, same: label == StatementWords.sameSpend),
+  );
 
   /// "Qual é a categoria?": as prováveis, "Outra" e "Não lançar"; depois de
   /// "Outra", todas.

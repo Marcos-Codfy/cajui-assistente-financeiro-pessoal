@@ -69,12 +69,13 @@ void main() {
     assistant.hold();
     ear.say(const HeardFinal('Quanto sobra?'));
     await settleAfterTap(tester);
-    expect(voice.spoken, isEmpty);
+    // Com a resposta demorando, ela só reage, e a reação não toca nada.
+    expect(voice.spoken, ['Deixa eu ver.']);
     expect(pops(), hasLength(2), reason: 'ouviu a pergunta');
 
     assistant.release();
     await settleAfterTap(tester);
-    expect(voice.spoken, isNotEmpty, reason: 'ela falou a resposta');
+    expect(voice.appended, isNotEmpty, reason: 'ela falou a resposta');
     expect(
       pops(),
       hasLength(2),

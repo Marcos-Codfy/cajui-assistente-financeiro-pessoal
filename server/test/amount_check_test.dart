@@ -77,6 +77,26 @@ void main() {
       expect(AmountCheck.typedIn('gastei 35,50 e 1.200'), {3550, 120000});
     });
 
+    test('"mil" vale mil: na pergunta e na resposta', () {
+      expect(AmountCheck.typedIn('acho que tenho 5 mil'), contains(500000));
+      expect(AmountCheck.typedIn('uns 2,5 mil'), contains(250000));
+      expect(AmountCheck.typedIn('2 mil e 500'), contains(250000));
+      expect(AmountCheck.writtenIn(r'R$ 5 mil, ou 3 mil reais'), [
+        500000,
+        300000,
+      ]);
+    });
+
+    test('RN-950 · valor dentro de um texto não dá origem a número; campo que '
+        'é só o valor dá', () {
+      expect(
+        AmountCheck.intsIn({'d': r'diga que sobram R$ 5.000,00'}),
+        isEmpty,
+      );
+      expect(AmountCheck.intsIn({'saldo': r'R$ 5.000,00'}), {500000});
+      expect(AmountCheck.intsIn({'depois': -5000}), {-5000, 5000});
+    });
+
     test('todo inteiro do JSON entra, mesmo fundo', () {
       expect(
         AmountCheck.intsIn({

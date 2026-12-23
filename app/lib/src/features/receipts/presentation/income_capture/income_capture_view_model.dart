@@ -1,5 +1,6 @@
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/application/income_service.dart';
+import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:cajui/src/features/receipts/application/capture.dart';
 import 'package:cajui/src/features/receipts/presentation/capture/capture_view_model.dart';
@@ -76,6 +77,19 @@ class IncomeCaptureViewModel extends Notifier<IncomeCaptureState> {
       salaryChoices: salaries,
       today: today,
       canRecord: form.cents > 0 && form.on != null,
+      twin: _twin(form),
+    );
+  }
+
+  /// O salário que já entrou por outro caminho contaria duas vezes.
+  IncomeReceipt? _twin(IncomeForm form) {
+    final on = form.on;
+    if (on == null || form.cents == 0) return null;
+    return PossibleDuplicate.receivedNear(
+      ref.read(ledgerProvider).value?.receipts ?? const [],
+      amount: Money.fromCents(form.cents),
+      receivedOn: on,
+      tender: form.tender,
     );
   }
 

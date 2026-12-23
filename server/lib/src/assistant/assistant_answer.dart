@@ -48,12 +48,17 @@ final class AssistantAnswer {
     List<AssistantAction> actions = const [],
   }) {
     final text = plain(content);
-    if (text.isEmpty) return null;
+    if (text.isEmpty || isMarkup(text)) return null;
     return AssistantAnswer(
       text: text.length > maxLength ? text.substring(0, maxLength) : text,
       actions: actions,
     );
   }
+
+  /// Se [content] é um pedido de ferramenta que o modelo escreveu como texto,
+  /// na língua interna dele, em vez de pedir. Na voz, isso seria lido em voz
+  /// alta (achado pela prova da Juju em 23/12/2026).
+  static bool isMarkup(String content) => content.contains('\uff5c');
 
   /// O texto sem as marcas de formatação que o modelo às vezes põe:
   /// negrito, título, código. A tela não as interpreta, e exibi-las seria

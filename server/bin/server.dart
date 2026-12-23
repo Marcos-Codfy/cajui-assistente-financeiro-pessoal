@@ -1,17 +1,13 @@
 import 'dart:io';
 
-import 'package:domain/domain.dart';
 import 'package:path/path.dart' as p;
 import 'package:persistence/persistence.dart';
-import 'package:server/src/ai/ai_receipt_classifier.dart';
-import 'package:server/src/ai/ai_statement_reader.dart';
+import 'package:server/src/ai/ai_models.dart';
 import 'package:server/src/ai/chat_client.dart';
-import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/claude_chat_client.dart';
 import 'package:server/src/ai/deepseek_chat_client.dart';
-import 'package:server/src/ai/token_budget.dart';
+import 'package:server/src/ai_pieces.dart';
 import 'package:server/src/app.dart';
-import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/auth/household_key.dart';
 import 'package:server/src/auth/session_book.dart';
 import 'package:server/src/auth/totp.dart';
@@ -71,37 +67,16 @@ String? _flag(List<String> arguments, String name) {
   return at >= 0 && at + 1 < arguments.length ? arguments[at + 1] : null;
 }
 
-/// As peças que falam com a IA: o classificador de comprovantes, o
-/// assistente e o leitor de extrato.
-typedef _Ai = ({
-  ReceiptClassifier classifier,
-  AssistantService? assistant,
-  AiStatementReader? statements,
-});
-
 /// Com a credencial da DeepSeek, a IA entra por cima das regras locais e o
 /// assistente responde; sem ela, o servidor sobe só com as regras, o
 /// assistente diz que está fora do ar, e tudo o mais continua funcionando.
-///
-/// O orçamento de tokens e o disjuntor são **um só** para as três peças
-/// (RN-960): conversa, classificação e extrato gastam do mesmo teto.
-_Ai _ai(EventStore store) {
+AiPieces _ai(EventStore store) {
   final client = _client(Platform.environment['CREDENTIALS_DIRECTORY']);
-  if (client == null) {
-    stdout.writeln(
-      'sem credencial da IA: classificando só pelas regras locais',
-    );
-    return (
-      classifier: const RuleBasedClassifier(),
-      assistant: null,
-      statements: null,
-    );
+  if (client != null) {
+    return AiPieces.over(client, store, warn: stdout.writeln);
   }
-  return _pieces(
-    client,
-    TokenBudget(store, monthlyLimit: 2000000),
-    CircuitBreaker(),
-  );
+  stdout.writeln('sem credencial da IA: classificando só pelas regras locais');
+  return const AiPieces.none();
 }
 
 /// Quem fala com a IA. Com a credencial do Claude instalada, ele (o dono
@@ -119,26 +94,15 @@ ChatClient? _client(String? directory) {
     return ClaudeChatClient(apiKey: claude);
   }
   if (key(DeepSeekChatClient.credentialName) case final deepSeek?) {
-    return DeepSeekChatClient(apiKey: deepSeek);
+    final models = AiModels.fromEnvironment(Platform.environment);
+    stdout.writeln(
+      'IA: DeepSeek (conversa ${models.chat}, voz ${models.spoken}, '
+      'imagem ${models.image}, texto ${models.extract})',
+    );
+    return DeepSeekChatClient(apiKey: deepSeek, models: models);
   }
   return null;
 }
-
-/// As três peças sobre o mesmo [client], o mesmo [budget] e o mesmo
-/// [breaker].
-_Ai _pieces(ChatClient client, TokenBudget budget, CircuitBreaker breaker) => (
-  classifier: AiReceiptClassifier(
-    client: client,
-    budget: budget,
-    breaker: breaker,
-  ),
-  assistant: AssistantService(client: client, budget: budget, breaker: breaker),
-  statements: AiStatementReader(
-    client: client,
-    budget: budget,
-    breaker: breaker,
-  ),
-);
 
 /// O servidor montado sobre o registro [store]: a IA se houver credencial,
 /// a chave da casa (ADR-020) e a origem da web. Sem a chave o servidor

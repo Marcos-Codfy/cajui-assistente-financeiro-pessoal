@@ -114,12 +114,12 @@ Finances household({
   List<Entry> entries = const [],
   List<IncomeReceipt> receipts = const [],
   List<BudgetPlan>? plans,
-  Set<String> excluded = const {},
+  MoneyFacts money = const MoneyFacts(),
 }) => Finances(
   categories: householdCategories,
   plans: plans ?? [householdPlan()],
   entries: entries,
   receipts: receipts,
   debts: [carne],
-  excluded: excluded,
+  money: money,
 );

@@ -28,9 +28,10 @@ abstract final class Authenticate {
   static const _healthPath = 'health';
   static const _readMethods = {'GET', 'HEAD'};
 
-  /// A única rota que não é de leitura e é permitida à sessão da web
-  /// pareada (RN-906): conversar não grava fato financeiro nenhum.
-  static const _chatPath = 'v1/assistant/ask';
+  /// As únicas rotas que não são de leitura e são permitidas à sessão da web
+  /// pareada (RN-906): conversar e parar a resposta não gravam fato
+  /// financeiro nenhum.
+  static const _chatPaths = {'v1/assistant/ask', 'v1/assistant/stop'};
 
   static final _deviceName = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
   static final _never = DateTime.utc(9999);
@@ -49,13 +50,13 @@ abstract final class Authenticate {
             request.url.path.startsWith(_publicPrefix)) {
           return inner(request);
         }
-        final session = _sessionOf(request, sessions, key);
+        final session = recognize(request, sessions, key);
         if (session == null) {
           return Responses.error(request, ErrorCode.auth03, status: 401);
         }
         final writing =
             !_readMethods.contains(request.method) &&
-            request.url.path != _chatPath;
+            !_chatPaths.contains(request.url.path);
         if (writing && session.scope == SessionScope.webReadOnly) {
           return Responses.error(request, ErrorCode.auth03, status: 403);
         }
@@ -65,8 +66,9 @@ abstract final class Authenticate {
   /// A chave da casa abre uma sessão **completa** e sem prazo: o segredo não
   /// vence, e quem o tem é o dono. O que não é a chave ainda pode ser uma
   /// sessão do livro — hoje nenhuma rota abre uma; é a porta que o login
-  /// com código de seis dígitos vai usar (ADR-024).
-  static Session? _sessionOf(
+  /// com código de seis dígitos vai usar (ADR-024). `null` para quem não se
+  /// identificou, ou se identificou errado.
+  static Session? recognize(
     Request request,
     SessionBook sessions,
     HouseholdKey? key,

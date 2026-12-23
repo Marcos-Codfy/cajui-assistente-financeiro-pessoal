@@ -41,6 +41,8 @@ void main() {
       reversals: const [],
       categories: householdCategories,
       methodName: (id) => id == 'pix' ? 'Pix' : id,
+      record: finances.recordOf(october),
+      toPay: Money.zero,
       planLines: householdPlan().lines,
     ).insights;
   }
