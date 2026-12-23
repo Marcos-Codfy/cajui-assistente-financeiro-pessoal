@@ -23,6 +23,12 @@ final List<MoneyFact> _facts = [
     isUndone: true,
   ),
   const SettlementUndone('s1'),
+  ItemRetired(
+    kind: RetiredKind.debt,
+    itemId: 'd1',
+    definedAt: _at,
+    isRestored: true,
+  ),
   GoalDefined(
     SavingsGoal(
       id: 'g1',

@@ -5,6 +5,9 @@
 /// "dinheiro" na lista, para essas palavras deixarem de puxar sozinhas para
 /// os números.
 const moreDueBillsExamples = [
+  'que dia vence a fatura?',
+  'quando fecha a fatura do cartão',
+  'em que dia cai o vencimento',
   'quantas contas faltam pagar?',
   'o que ainda não paguei?',
   'tem conta pra vencer essa semana?',

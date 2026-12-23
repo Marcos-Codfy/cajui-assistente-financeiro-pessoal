@@ -8,6 +8,8 @@ import 'package:server/src/ai/claude_chat_client.dart';
 import 'package:server/src/ai/deepseek_chat_client.dart';
 import 'package:server/src/ai_pieces.dart';
 import 'package:server/src/app.dart';
+import 'package:server/src/assistant/conversation_window.dart';
+import 'package:server/src/assistant/memory/talk_store.dart';
 import 'package:server/src/auth/household_key.dart';
 import 'package:server/src/auth/session_book.dart';
 import 'package:server/src/auth/totp.dart';
@@ -70,10 +72,10 @@ String? _flag(List<String> arguments, String name) {
 /// Com a credencial da DeepSeek, a IA entra por cima das regras locais e o
 /// assistente responde; sem ela, o servidor sobe só com as regras, o
 /// assistente diz que está fora do ar, e tudo o mais continua funcionando.
-AiPieces _ai(EventStore store) {
+AiPieces _ai(EventStore store, ConversationWindow window) {
   final client = _client(Platform.environment['CREDENTIALS_DIRECTORY']);
   if (client != null) {
-    return AiPieces.over(client, store, warn: stdout.writeln);
+    return AiPieces.over(client, store, warn: stdout.writeln, window: window);
   }
   stdout.writeln('sem credencial da IA: classificando só pelas regras locais');
   return const AiPieces.none();
@@ -108,8 +110,8 @@ ChatClient? _client(String? directory) {
 /// a chave da casa (ADR-020) e a origem da web. Sem a chave o servidor
 /// sobe, responde se está de pé e não deixa ninguém entrar — e diz isso
 /// no registro do serviço, que é onde quem fez o deploy vai olhar.
-App _app(EventStore store, {String? accessKeyFile}) {
-  final ai = _ai(store);
+App _app(EventStore store, ConversationWindow window, {String? accessKeyFile}) {
+  final ai = _ai(store, window);
   final key = HouseholdKey.load(
     environment: Platform.environment,
     file: accessKeyFile,
@@ -147,11 +149,15 @@ Future<void> _serve(
   String keyFile, {
   String? accessKeyFile,
 }) async {
-  final store = await FileEventStore.open(
-    data,
-    AesGcmRecordCipher(DataKey.read(keyFile)),
+  final cipher = AesGcmRecordCipher(DataKey.read(keyFile));
+  final store = await FileEventStore.open(data, cipher);
+  // A conversa fica ao lado do registro, cifrada com a mesma chave (RN-1176).
+  final talks = TalkStore(
+    FileSnapshotStore(data, cipher),
+    warn: stdout.writeln,
   );
-  final app = _app(store, accessKeyFile: accessKeyFile);
+  final window = await ConversationWindow.restored(talks);
+  final app = _app(store, window, accessKeyFile: accessKeyFile);
   // Só na própria máquina: quem recebe a internet é o Caddy (ADR-003 · T-36).
   final host = Platform.environment['HOST'] ?? '127.0.0.1';
   final port = int.parse(Platform.environment['PORT'] ?? '8080');

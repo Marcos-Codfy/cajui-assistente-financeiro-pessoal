@@ -1,3 +1,4 @@
+import 'package:server/src/assistant/registry/registry_item.dart';
 import 'package:server/src/demo/demo_text.dart';
 import 'package:server/src/demo/nlp/category_hints.dart';
 import 'package:server/src/demo/nlp/category_matcher.dart';
@@ -13,12 +14,18 @@ final class DemoCatalog {
       _cards = _list(json['cartoes']),
       _salaries = _list(json['salarios']),
       _debts = _list(json['dividas']),
+      _bills = _list(json['contas_fixas']),
+      openProposal = _map(json['proposta_aberta']),
       _matcher = CategoryMatcher(_wordsOf(_list(json['categorias'])));
 
   final List<Map<String, Object?>> _categories;
   final List<Map<String, Object?>> _cards;
   final List<Map<String, Object?>> _salaries;
   final List<Map<String, Object?>> _debts;
+  final List<Map<String, Object?>> _bills;
+
+  /// A proposta que espera o sim, com a ferramenta e os argumentos.
+  final Map<String, Object?>? openProposal;
   final CategoryMatcher _matcher;
 
   /// Palavras do próprio nome que não distinguem categoria nenhuma.
@@ -47,6 +54,47 @@ final class DemoCatalog {
     if (raw is List)
       for (final item in raw)
         if (item is Map) item.cast<String, Object?>(),
+  ];
+
+  static Map<String, Object?>? _map(Object? raw) =>
+      raw is Map ? raw.cast<String, Object?>() : null;
+
+  /// Os itens do cadastro de cada tipo, com id e nome.
+  List<({String id, String name})> _items(RegistryItem kind) => switch (kind) {
+    RegistryItem.card => [
+      for (final card in _cards) (id: '${card['id']}', name: '${card['nome']}'),
+    ],
+    RegistryItem.installment => [
+      for (final card in _cards)
+        for (final part in _list(card['parcelas']))
+          if (part['parcela_id'] case final String id)
+            (id: id, name: '${part['compra']}'),
+    ],
+    RegistryItem.debt => [
+      for (final debt in _debts)
+        (id: '${debt['id']}', name: '${debt['credor']}'),
+    ],
+    RegistryItem.fixedBill => [
+      for (final bill in _bills) (id: '${bill['id']}', name: '${bill['nome']}'),
+    ],
+  };
+
+  /// O id do item do tipo [kind] que [text] cita pelo nome.
+  String? itemIn(RegistryItem kind, String text) => _named([
+    for (final (:id, :name) in _items(kind)) {'id': id, 'nome': name},
+  ], DemoText.plain(text));
+
+  /// O id do único item do tipo [kind], quando só há um: "apaga o cartão" não
+  /// precisa dizer qual.
+  String? onlyItem(RegistryItem kind) {
+    final items = _items(kind);
+    return items.length == 1 ? items.single.id : null;
+  }
+
+  /// Os nomes de tudo o que está no cadastro, para a Juju perguntar qual.
+  List<String> get itemNames => [
+    for (final kind in RegistryItem.values)
+      for (final item in _items(kind)) item.name,
   ];
 
   /// A categoria e a palavra que a apontou, ou `null` sem pista nenhuma. Com

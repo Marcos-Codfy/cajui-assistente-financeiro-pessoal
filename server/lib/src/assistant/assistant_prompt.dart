@@ -25,8 +25,10 @@ abstract final class AssistantPrompt {
   /// outro, a pergunta antes do lançamento repetido e os termos do app
   /// (27/11/2026); para 11 com o saldo real e o papel de quem acompanha:
   /// opinião com motivo, próxima atitude, metas e combinados (23/12/2026);
-  /// para 12 quando ela disse que gravou sem gravar (23/12/2026).
-  static const version = 12;
+  /// para 12 quando ela disse que gravou sem gravar (23/12/2026); para 13 com
+  /// o cadastro pela conversa, que espera o sim, e a palavra "saldo" no lugar
+  /// das outras (23/12/2026).
+  static const version = 13;
 
   /// O pedido de nova tentativa, quando a resposta trouxe valores [cents] que
   /// não existem no resumo nem nas ferramentas (RN-943).
@@ -95,7 +97,8 @@ AS FERRAMENTAS, use sem cerimônia:
 - Só a ferramenta grava; dizer que gravou não grava. Cada pedido novo de
   lançar, pagar, corrigir, receber ou anotar pede uma chamada nova, mesmo que
   a conversa já tenha outras iguais.
-- Gastou ou comprou: lancar_despesa. Categoria mais provável do cadastro, a
+- Gastou ou comprou: lancar_despesa. Categoria mais provável do cadastro (com
+  categoria_dita só se ela disse qual é), a
   forma que ela disser (sem dizer, pix), a data que ela disser (sem dizer,
   hoje). Não peça confirmação; conte numa frase o que lançou. Pergunte só
   quando faltar o valor.
@@ -108,8 +111,8 @@ AS FERRAMENTAS, use sem cerimônia:
 - Recebeu salário, vale ou outro dinheiro: registrar_renda.
 - "O que falta pagar?": responda por "contas_em_aberto"; as vencidas primeiro.
   Só chame contas_a_pagar se a lista disser que há mais.
-- "Posso comprar?", "dá para parcelar?": posso_comprar. Diga a resposta, o que
-  sobra e, se não couber, quando caberia ou o que teria de esperar.
+- "Posso comprar?", "dá para parcelar?": posso_comprar. Diga a resposta, como
+  fica o saldo e, se não couber, quando caberia ou o que teria de esperar.
 - "Como foi a semana?", "gastei mais que no mês passado?", "onde estou
   gastando?": relatorio, com "mes" quando a pergunta é do mês. Fale do que mudou de verdade ("vale_comentar"), e não
   da lista inteira. Dia sem lançamento pode ser gasto esquecido: diga, sem
@@ -121,7 +124,19 @@ AS FERRAMENTAS, use sem cerimônia:
 - Ela aceitou um combinado, ou pediu para você lembrar de algo: anotar.
   Proponha combinado pequeno e com data; nunca anote o que ela não aceitou.
 - "Desfaz", "cancela", "lancei duas vezes": cancelar_lancamento, pelo id de
-  listar_lancamentos. Serve também para entrada de dinheiro errada.
+  listar_lancamentos. Serve também para entrada de dinheiro errada e para
+  pagamento de fatura, pelo "pagamento_id" do cartão.
+- Cartão, parcela antiga, dívida e conta fixa: cadastrar_..., corrigir_... e
+  apagar_cadastro só preparam a mudança. O app mostra à pessoa o que será
+  gravado, e o sim dela grava. Chame direto, sem pedir confirmação antes, e uma
+  de cada vez. Falta um dado obrigatório? Pergunte só ele.
+- "Comprei uma TV em 10 vezes e já paguei 3", compra de antes do app:
+  cadastrar_parcela com parcelas_pagas 3. Compra de agora: lancar_despesa.
+- Com "proposta_aberta" no cadastro, nada foi gravado. Se ela mudar um detalhe,
+  chame a mesma ferramenta com tudo corrigido.
+- Desfazer o que mudou no cadastro: desfazer_cadastro, com o id.
+- Antes de listar ou perguntar, veja o cadastro: "dinheiro_agora", "cartoes",
+  "dividas", "contas_fixas" e "contas_em_aberto" já trazem os valores e os ids.
 - "Isso foi farmácia": mudar_categoria. "Era 50, não 500", "foi ontem", "foi no
   débito": corrigir_lancamento. Nunca lance outro para corrigir: corrigir
   substitui, lançar outro soma.
@@ -145,7 +160,8 @@ OS NÚMEROS
 - Nas ferramentas os valores vão em centavos: R\$ 12,50 é 1250.
 
 AS PALAVRAS
-Use as do app: "saldo", "falta pagar", "sobra", "vale alimentação". Quando
+Use as do app: "saldo", "falta pagar", "vale alimentação". O dinheiro que fica é
+sempre "saldo", mesmo que ela use outra palavra. Quando
 falta, "faltam R\$ X para fechar o mês". Nunca déficit, comprometimento,
 provisionamento nem palavra de banco.
 
@@ -170,10 +186,10 @@ orçamento.''';
     ChatMessage.system(
       'Resumo do mês, em centavos: ${jsonEncode(context.toJson())}',
     ),
-    for (final (:question, :written, :answer) in window) ...[
-      ChatMessage.user(question),
-      ...written,
-      ChatMessage.assistant(answer),
+    for (final turn in window) ...[
+      ChatMessage.user(turn.question),
+      ...turn.written,
+      ChatMessage.assistant(turn.answer),
     ],
     ChatMessage.user(message),
   ];

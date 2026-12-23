@@ -1,7 +1,7 @@
 import 'package:server/src/ai/chat_message.dart';
 
-/// Uma troca da conversa: a pergunta, o que foi gravado por causa dela e a
-/// resposta.
+/// Uma troca da conversa: a pergunta, o que foi gravado por causa dela, a
+/// resposta e a hora, para a troca vencer (RN-1176).
 ///
 /// O gravado leva os pedidos de ferramenta e os resultados. Sem eles, o
 /// modelo lia no histórico só "Lancei R$ 45,00", concluía que bastava dizer,
@@ -10,4 +10,5 @@ typedef TalkTurn = ({
   String question,
   List<ChatMessage> written,
   String answer,
+  DateTime at,
 });

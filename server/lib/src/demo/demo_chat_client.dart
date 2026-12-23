@@ -14,6 +14,7 @@ import 'package:server/src/demo/demo_writes.dart';
 import 'package:server/src/demo/nlp/ensemble_intent_classifier.dart';
 import 'package:server/src/demo/nlp/help_retriever.dart';
 import 'package:server/src/demo/nlp/intent_classifier.dart';
+import 'package:server/src/demo/registry/demo_registry.dart';
 
 /// A Juju da demonstração: responde no lugar do modelo de linguagem, sem
 /// rede e sem chave.
@@ -80,8 +81,27 @@ final class DemoChatClient extends ChatClient {
       return turn.say('Pronto. Confira o resultado em Lançamentos.');
     }
     final guess = _classifier.classify(turn.question, turn.catalog);
-    return _answer(turn, guess.intent);
+    final amended = _amends(turn, guess.intent)
+        ? DemoRegistry.amend(turn)
+        : null;
+    return amended ?? _answer(turn, guess.intent);
   }
+
+  /// Com uma proposta aberta, "não, vence dia 12" muda a proposta. Gasto,
+  /// pergunta e cadastro novo continuam sendo o que são.
+  static bool _amends(DemoTurn turn, DemoIntent intent) =>
+      turn.catalog.openProposal != null &&
+      (_amending.contains(intent) ||
+          RegExp(
+            r'^\s*(?:n[ãa]o|sim|mas|na verdade)\b',
+            caseSensitive: false,
+          ).hasMatch(turn.question));
+
+  static const Set<DemoIntent> _amending = {
+    DemoIntent.correct,
+    DemoIntent.correctItem,
+    DemoIntent.unknown,
+  };
 
   void _remember(DemoTurn turn) {
     final recorded = turn.results[AssistantToolCatalog.recordExpense];
@@ -109,6 +129,10 @@ final class DemoChatClient extends ChatClient {
         turn,
         _help.answer(turn.question),
       ),
+      DemoIntent.registerItem => DemoRegistry.register(turn),
+      DemoIntent.correctItem => DemoRegistry.correct(turn),
+      DemoIntent.removeItem => DemoRegistry.remove(turn),
+      DemoIntent.restoreItem => DemoRegistry.restore(turn),
       DemoIntent.unknown => DemoAnswers.unknown(turn),
     };
   }

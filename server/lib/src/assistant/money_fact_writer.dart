@@ -21,14 +21,11 @@ final class MoneyFactWriter {
   final Clock clock;
 
   /// Guarda [fact].
-  Future<void> keep(MoneyFact fact) => _append(
-    fact.id,
-    MoneyFactCodec.typeOf(fact),
-    MoneyFactCodec.encode(fact),
-  );
+  Future<void> keep(MoneyFact fact) =>
+      append(fact.id, MoneyFactCodec.typeOf(fact), MoneyFactCodec.encode(fact));
 
   /// Guarda o pagamento de uma fatura.
-  Future<void> settle(Settlement settlement) => _append(
+  Future<void> settle(Settlement settlement) => append(
     'settlement-${settlement.id}',
     DeviceFact.statementSettled,
     CardCodec.encodeSettlement(settlement),
@@ -49,7 +46,9 @@ final class MoneyFactWriter {
         : known.add(const Duration(milliseconds: 1));
   }
 
-  Future<void> _append(
+  /// Guarda o fato [type] de identificador [id], no formato em que o
+  /// aparelho o manda.
+  Future<void> append(
     String id,
     String type,
     Map<String, Object?> payload,

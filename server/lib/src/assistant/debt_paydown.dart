@@ -58,6 +58,7 @@ final class DebtPaydown {
     }
     final recorded = await actions.record({
       'categoria_id': categoryId,
+      'categoria_dita': true,
       'descricao': '${debt.creditor} · abatimento',
       'valor_centavos': amount.cents,
       'forma': ?args['forma'],

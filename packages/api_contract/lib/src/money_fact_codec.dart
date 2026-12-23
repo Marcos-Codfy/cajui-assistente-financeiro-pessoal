@@ -25,6 +25,9 @@ abstract final class MoneyFactCodec {
   /// O tipo do fato "anotação da Juju" (RN-1150).
   static const coachNoted = 'coach.noted';
 
+  /// Cartão ou dívida que saiu do cadastro, ou voltou.
+  static const itemRetired = 'item.retired';
+
   /// Todos os tipos deste codec.
   static const Set<String> types = {
     balanceInformed,
@@ -33,6 +36,7 @@ abstract final class MoneyFactCodec {
     goalDefined,
     goalMoved,
     coachNoted,
+    itemRetired,
   };
 
   /// Os movimentos de um dia só não chegam perto disto.
@@ -46,16 +50,12 @@ abstract final class MoneyFactCodec {
     GoalDefined() => goalDefined,
     GoalMoved() => goalMoved,
     CoachNoted() => coachNoted,
+    ItemRetired() => itemRetired,
   };
 
   /// O que gravar para [fact].
   static Map<String, Object?> encode(MoneyFact fact) => switch (fact) {
-    BalanceInformed(:final anchor) => {
-      'amountCents': anchor.amount.cents,
-      'on': '${anchor.on}',
-      'covered': [...anchor.covered],
-      'definedAt': _at(anchor.definedAt),
-    },
+    BalanceInformed(:final anchor) => _encodeAnchor(anchor),
     BillLinked(:final payment, :final definedAt, :final isUndone) => {
       'billId': payment.billId,
       'month': '${payment.month}',
@@ -73,6 +73,19 @@ abstract final class MoneyFactCodec {
       'on': '${deposit.on}',
     },
     CoachNoted(:final note) => _encodeNote(note),
+    ItemRetired() => {
+      'kind': fact.kind.name,
+      'itemId': fact.itemId,
+      'restored': fact.isRestored,
+      'definedAt': _at(fact.definedAt),
+    },
+  };
+
+  static Map<String, Object?> _encodeAnchor(BalanceAnchor anchor) => {
+    'amountCents': anchor.amount.cents,
+    'on': '${anchor.on}',
+    'covered': [...anchor.covered],
+    'definedAt': _at(anchor.definedAt),
   };
 
   /// O fato do tipo [type] gravado em [payload].
@@ -89,6 +102,7 @@ abstract final class MoneyFactCodec {
         goalDefined => _goal(payload),
         goalMoved => _deposit(payload),
         coachNoted => _note(payload),
+        itemRetired => _retired(payload),
         _ => throw FormatException('fato: $type'),
       };
 
@@ -225,6 +239,19 @@ abstract final class MoneyFactCodec {
             : body.boolean('kept', orElse: false),
         definedAt: _instant(body),
       ),
+    );
+  }
+
+  static MoneyFact _retired(Map<String, Object?> payload) {
+    final body = JsonReader(
+      payload,
+      allowed: const {'kind', 'itemId', 'restored', 'definedAt'},
+    );
+    return ItemRetired(
+      kind: EntryCodec.named(RetiredKind.values, body.string('kind')),
+      itemId: body.string('itemId', maxLength: 64),
+      isRestored: body.boolean('restored', orElse: false),
+      definedAt: _instant(body),
     );
   }
 

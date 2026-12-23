@@ -2,6 +2,7 @@ import 'package:server/src/demo/demo_catalog.dart';
 import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/demo_text.dart';
 import 'package:server/src/demo/nlp/intent_classifier.dart';
+import 'package:server/src/demo/registry/registry_phrase.dart';
 
 /// A leitura do pedido por expressões regulares em cascata, a primeira que a
 /// demonstração teve.
@@ -61,6 +62,8 @@ final class RuleIntentClassifier implements IntentClassifier {
     final words = DemoText.plain(text).trim();
     final amount = DemoText.cents(text) != null;
     if (_help.hasMatch(words) && !amount) return DemoIntent.help;
+    final registry = RegistryPhrase.intentOf(text, catalog);
+    if (registry != null) return registry;
     if (_cancel.hasMatch(words)) return DemoIntent.cancel;
     if (_correction.hasMatch(words)) return _fix(text, catalog);
     if (_recategorize.hasMatch(words)) return DemoIntent.recategorize;

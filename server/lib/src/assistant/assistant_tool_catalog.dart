@@ -63,6 +63,12 @@ abstract final class AssistantToolCatalog {
             'type': 'string',
             'description': 'O id de uma categoria do cadastro.',
           },
+          'categoria_dita': {
+            'type': 'boolean',
+            'description':
+                'true só se a própria pessoa disse a categoria. Sem isso, vale '
+                'a que ela já deu a esse lugar antes.',
+          },
           'forma': {
             'type': 'string',
             'description':
@@ -120,7 +126,8 @@ abstract final class AssistantToolCatalog {
     ChatTool(
       name: cancelEntry,
       description:
-          'Cancela um lançamento, ou desfaz um recebimento, pelo id: '
+          'Cancela um lançamento, ou desfaz um recebimento ou o pagamento de '
+          'uma fatura, pelo id: '
           '"desfaz", "não era isso", "lancei duas vezes", "essa entrada está '
           'errada". Sem o id, liste os lançamentos antes: a listagem traz os '
           'lançamentos e os recebimentos do mês.',
@@ -129,7 +136,9 @@ abstract final class AssistantToolCatalog {
         'properties': {
           'id': {
             'type': 'string',
-            'description': 'O id do lançamento ou do recebimento.',
+            'description':
+                'O id do lançamento, do recebimento ou do pagamento de fatura '
+                '("pagamento_id" em "cartoes").',
           },
         },
         'required': ['id'],

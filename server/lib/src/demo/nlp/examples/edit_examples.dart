@@ -21,6 +21,8 @@ const moreCancelExamples = [
   'exclua por favor o gasto do bar',
   'lancei errado, pode apagar',
   'não quero mais esse lançamento, tira',
+  'cancela a compra do posto no crédito',
+  'desfaz aquela compra de 80',
 ];
 
 /// Corrigir valor, data ou forma de pagamento.

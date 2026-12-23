@@ -1,5 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:server/src/assistant/assistant_action.dart';
+import 'package:server/src/assistant/plain_money.dart';
+import 'package:server/src/assistant/registry/registry_receipt.dart';
 
 /// A confirmação falada do que acabou de ser gravado, escrita pelo servidor.
 ///
@@ -11,9 +13,7 @@ abstract final class WriteReceipt {
   /// A frase que confirma [action].
   static String of(AssistantAction action) {
     final label = action.label;
-    // Espaço comum, como a IA escreve: o do formatador é o que não quebra.
-    final amount = MoneyFormat.brl(Money.fromCents(action.amountCents))
-        .replaceAll('\u00a0', ' ');
+    final amount = PlainMoney.of(Money.fromCents(action.amountCents));
     return switch (action.kind) {
       'recorded' => 'Lancei $amount: $label.',
       'cancelled' => 'Cancelei o lançamento: $label, $amount.',
@@ -27,7 +27,9 @@ abstract final class WriteReceipt {
       'incomeUndone' => 'Desfiz essa entrada.',
       'note' => 'Anotei: ${_ended(label)}',
       'noteClosed' => 'Encerrei a anotação: ${_ended(label)}',
-      _ => 'Pronto, gravei: ${_ended(label)}',
+      _ =>
+        RegistryReceipt.of(action.kind, label, amount) ??
+            'Pronto, gravei: ${_ended(label)}',
     };
   }
 

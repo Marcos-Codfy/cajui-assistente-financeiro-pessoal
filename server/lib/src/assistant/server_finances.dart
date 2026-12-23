@@ -17,7 +17,8 @@ abstract final class ServerFinances {
   /// novo vale.
   static Finances of(LedgerState state) {
     final facts = state.facts;
-    final versions = _versions(state, facts);
+    final money = _money(state, facts);
+    final versions = money.activeDebts(_versions(state, facts));
     return Finances(
       categories: state.categories,
       plans: [
@@ -36,7 +37,7 @@ abstract final class ServerFinances {
       debts: DebtVersions.of(versions).current,
       debtVersions: versions,
       debtOrder: _order(facts),
-      money: _money(state, facts),
+      money: money,
     );
   }
 
@@ -85,12 +86,21 @@ abstract final class ServerFinances {
     ];
   }
 
-  /// Quantas parcelas o modelo antigo registrou como pagas, por dívida —
-  /// só as de lançamento vivo, e cada lançamento uma vez, como no aparelho.
+  /// Quantas parcelas foram pagas depois da última versão de cada dívida.
+  ///
+  /// A versão corrigida já traz as parcelas pagas até ali, como no aparelho:
+  /// somar as antigas de novo contava cada uma duas vezes.
   static Map<String, int> _payments(LedgerState state, List<DeviceFact> facts) {
     final counted = <String>{};
     final byDebt = <String, int>{};
+    final stamps = <String, Debt>{};
     for (final fact in facts) {
+      if (fact.type == DeviceFact.debtDefined) {
+        final debt = DebtCodec.decodeDebt(fact.payload);
+        if (stamps[debt.id]?.isNewerThan(debt) ?? false) continue;
+        stamps[debt.id] = debt;
+        byDebt.remove(debt.id);
+      }
       if (fact.type != DeviceFact.debtInstallmentPaid) continue;
       final (:debtId, :entryId) = DebtCodec.decodePayment(fact.payload);
       if (state.entryOf(entryId) == null || !counted.add(entryId)) continue;

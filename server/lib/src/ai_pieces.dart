@@ -6,6 +6,7 @@ import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
 import 'package:server/src/assistant/assistant_service.dart';
+import 'package:server/src/assistant/conversation_window.dart';
 
 /// As peças que falam com a IA: o classificador de comprovantes, o
 /// assistente e o leitor de extrato.
@@ -22,12 +23,15 @@ final class AiPieces {
       statements = null;
 
   /// As três peças sobre o mesmo [client] e o mesmo orçamento, guardado em
-  /// [store]. [warn] recebe os avisos, que nunca levam conteúdo.
+  /// [store]. [warn] recebe os avisos, que nunca levam conteúdo, e [window] é
+  /// a conversa que sobrevive ao reinício; sem ela, a conversa fica só na
+  /// memória.
   factory over(
     ChatClient client,
     EventStore store, {
     int monthlyTokens = 2000000,
     void Function(String line)? warn,
+    ConversationWindow? window,
   }) {
     final budget = TokenBudget(store, monthlyLimit: monthlyTokens);
     return AiPieces._(
@@ -41,6 +45,7 @@ final class AiPieces {
         client: client,
         budget: budget,
         breaker: CircuitBreaker(),
+        window: window,
       ),
       statements: AiStatementReader(
         client: client,

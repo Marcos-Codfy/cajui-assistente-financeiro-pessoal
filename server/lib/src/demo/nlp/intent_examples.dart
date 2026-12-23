@@ -2,6 +2,7 @@ import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/nlp/examples/edit_examples.dart';
 import 'package:server/src/demo/nlp/examples/money_examples.dart';
 import 'package:server/src/demo/nlp/examples/query_examples.dart';
+import 'package:server/src/demo/nlp/examples/registry_examples.dart';
 import 'package:server/src/demo/nlp/examples/talk_examples.dart';
 
 /// As frases de treino do classificador de pedidos: a parte TREINO do
@@ -31,6 +32,10 @@ abstract final class IntentExamples {
     DemoIntent.dueBills: [..._dueBills, ...moreDueBillsExamples],
     DemoIntent.list: [..._list, ...moreListExamples],
     DemoIntent.numbers: [..._numbers, ...moreNumbersExamples],
+    DemoIntent.registerItem: registerItemExamples,
+    DemoIntent.correctItem: correctItemExamples,
+    DemoIntent.removeItem: removeItemExamples,
+    DemoIntent.restoreItem: restoreItemExamples,
     DemoIntent.unknown: [..._unknown, ...moreUnknownExamples],
   };
 
@@ -48,6 +53,11 @@ abstract final class IntentExamples {
     DemoIntent.dueBills: _dueBills,
     DemoIntent.list: _list,
     DemoIntent.numbers: _numbers,
+    // Pedidos que nasceram depois da rodada 4.
+    DemoIntent.registerItem: [],
+    DemoIntent.correctItem: [],
+    DemoIntent.removeItem: [],
+    DemoIntent.restoreItem: [],
     DemoIntent.unknown: _unknown,
   };
 

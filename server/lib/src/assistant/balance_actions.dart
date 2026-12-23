@@ -100,7 +100,7 @@ final class BalanceActions {
     );
     await writer.settle(settlement);
     return ToolOutcome.done(
-      _paid(item, amount),
+      {..._paid(item, amount), 'pagamento_id': settlement.id},
       action: AssistantAction.told(
         kind: 'settled',
         id: settlement.id,
@@ -135,6 +135,7 @@ final class BalanceActions {
   ) async {
     final recorded = await entries.record({
       'categoria_id': _categoryOf(item),
+      'categoria_dita': true,
       'descricao': item.name,
       'valor_centavos': amount.cents,
       'forma': ?args['forma'],

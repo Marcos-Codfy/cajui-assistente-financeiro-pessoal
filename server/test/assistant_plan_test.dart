@@ -83,7 +83,8 @@ void main() {
     });
 
     test('RN-912 · o contexto não cresce com o tamanho do plano: trinta '
-        'contas fixas viram o mesmo número que uma', () async {
+        'contas fixas viram o mesmo número que uma, e só as primeiras vão com '
+        'nome e id', () async {
       final client = SequencedChatClient([_reply('Certo.')]);
       final (server, token) = await _server(client);
       await server.call(
@@ -110,7 +111,8 @@ void main() {
       final sent = client.calls.single.system;
 
       expect('Falta pagar neste mês'.allMatches(sent), hasLength(1));
-      expect(sent, isNot(contains('Conta 7')));
+      expect(sent, isNot(contains('Conta 28')));
+      expect(sent, contains('"ha_mais_contas_fixas":true'));
       // Trinta contas de R$ 10,00 viram um número só, de R$ 300,00.
       expect(sent, contains('"cents":30000'));
     });
