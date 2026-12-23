@@ -10,8 +10,8 @@ String _said(ToolChatClient client, int index) =>
 
 void main() {
   group('a Juju sabe o que falta pagar', () {
-    test('contas_a_pagar traz a conta fixa sem pagamento, com a categoria '
-        'que paga ela', () async {
+    test('contas_a_pagar traz a conta fixa sem pagamento, com o '
+        'identificador que o pagar_conta recebe', () async {
       final client = ToolChatClient([
         jujuCall('contas_a_pagar', const {}),
         jujuText('Falta o aluguel.'),
@@ -23,7 +23,7 @@ void main() {
       final result = _said(client, 1);
 
       expect(result, contains('"conta":"Aluguel"'));
-      expect(result, contains('"categoria_id":"housing"'));
+      expect(result, contains('"conta_id":"bill:'));
       expect(result, contains('"valor_centavos":120000'));
     });
 

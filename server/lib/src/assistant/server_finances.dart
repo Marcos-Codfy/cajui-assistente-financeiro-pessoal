@@ -36,14 +36,33 @@ abstract final class ServerFinances {
       debts: DebtVersions.of(versions).current,
       debtVersions: versions,
       debtOrder: _order(facts),
-      // O pagamento de parcela ligado à dívida já conta pela dívida.
-      excluded: {
-        for (final fact in facts)
-          if (fact.type == DeviceFact.debtInstallmentPaid)
-            DebtCodec.decodePayment(fact.payload).entryId,
-      },
+      money: _money(state, facts),
     );
   }
+
+  /// O saldo informado, o que foi pago, as metas e as anotações, lidos dos
+  /// mesmos fatos do aparelho (ADR-034).
+  static MoneyFacts _money(LedgerState state, List<DeviceFact> facts) =>
+      MoneyFacts.of(
+        [
+          for (final fact in facts)
+            if (MoneyFactCodec.types.contains(fact.type))
+              MoneyFactCodec.decode(fact.type, fact.payload),
+        ],
+        cards: [...state.cards.values],
+        settlements: [
+          for (final fact in facts)
+            if (fact.type == DeviceFact.statementSettled)
+              CardCodec.decodeSettlement(fact.payload),
+        ],
+        debtPayments: {
+          for (final fact in facts)
+            if (fact.type == DeviceFact.debtInstallmentPaid)
+              if (DebtCodec.decodePayment(fact.payload) case final payment
+                  when state.entryOf(payment.entryId) != null)
+                payment.entryId: payment.debtId,
+        },
+      );
 
   /// As versões das dívidas, na ordem de chegada, com a mais nova de cada
   /// somando as parcelas pagas que o modelo antigo registrava.

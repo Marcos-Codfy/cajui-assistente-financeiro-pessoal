@@ -45,15 +45,16 @@ void main() {
       await _post(server, token, '/v1/income', _salary);
 
       await askJuju(server, token, 'Quanto entra este mês?');
-      // 2.000 lidos da Ana mais 1.500 esperados do Beto.
-      expect(_context(client), contains('"cents":350000'));
+      // Entraram 2.000 da Ana; faltam os 1.500 esperados do Beto.
+      expect(_context(client), contains('"cents":200000'));
+      expect(_context(client), contains('"cents":150000'));
 
       await _post(server, token, '/v1/facts', _undo('salario-lido'));
       await askJuju(server, token, 'E agora?');
 
       // De volta ao esperado: 1.800 da Ana e 1.500 do Beto.
       expect(_context(client), contains('"cents":330000'));
-      expect(_context(client), isNot(contains('"cents":350000')));
+      expect(_context(client), isNot(contains('"cents":200000')));
     });
 
     test('o desfeito some da lista que os celulares descem, e o fato fica '

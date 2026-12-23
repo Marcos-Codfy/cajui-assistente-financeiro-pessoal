@@ -117,7 +117,7 @@ void main() {
 
       final said = await _ask(server, token, 'quanto sobra este mês?');
 
-      expect(said, anyOf(contains('Sobra do mês'), contains('Faltam')));
+      expect(said, contains('Meu saldo agora'));
       expect(said, isNot(contains('Não consegui responder')));
     });
 
