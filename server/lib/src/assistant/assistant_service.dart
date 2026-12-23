@@ -17,6 +17,7 @@ import 'package:server/src/assistant/assistant_context.dart';
 import 'package:server/src/assistant/assistant_loop.dart';
 import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
+import 'package:server/src/assistant/coach_context.dart';
 import 'package:server/src/assistant/conversation_window.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 
@@ -185,6 +186,7 @@ final class AssistantService {
     ...AmountCheck.intsIn(context.toJson()),
     ...AmountCheck.intsIn(catalog),
     ...AmountCheck.typedIn(question),
+    ...CoachContext.amountsIn(catalog),
   };
 
   /// A pergunta mascarada antes de ser guardada ou enviada (RN-952), sem os

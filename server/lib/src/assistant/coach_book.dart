@@ -147,10 +147,15 @@ final class CoachBook {
 
   BudgetMonth? _deadline(Map<String, Object?> args) {
     final by = ToolArgs.month(args, 'ate_mes');
-    if (by != null && by.isBefore(writer.clock.today().budgetMonth)) {
+    final current = writer.clock.today().budgetMonth;
+    if (by == null || !by.isBefore(current)) return by;
+    // "Até março", dito em dezembro, é o março que vem: o modelo às vezes
+    // manda o que já passou.
+    final next = by.addMonths(12);
+    if (next.isBefore(current)) {
       throw const ToolRefusal('o prazo da meta já passou');
     }
-    return by;
+    return next;
   }
 
   Map<String, Object?> _progress(SavingsGoal goal) {

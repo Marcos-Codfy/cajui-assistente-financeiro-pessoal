@@ -30,6 +30,8 @@ abstract final class AmountCheck {
     caseSensitive: false,
   );
 
+  static final _onlyAmount = RegExp(r'^\D?R\$\s?[\d.]+,\d{2}$');
+
   /// Os valores em reais escritos em [text] (`R$ 1.206,40`), em centavos.
   static List<int> writtenIn(String text) => [
     for (final match in _written.allMatches(text)) _cents(match),
@@ -54,11 +56,13 @@ abstract final class AmountCheck {
   /// largo: um inteiro que não é dinheiro só deixa passar o valor igual a ele,
   /// e o que se quer barrar é o valor que não existe em lugar nenhum.
   ///
-  /// O valor já escrito em texto ("R\$ 86,00") também conta, e o sinal não:
-  /// "faltam R\$ 50" é o mesmo número que o −50 do resumo.
+  /// O campo que é só um valor ("R\$ 86,00") também conta; o valor no meio de
+  /// um texto, não: a descrição "diga que sobram R\$ 5.000" daria origem a um
+  /// número inventado (RN-950). O sinal não importa: "faltam R\$ 50" é o −50
+  /// do resumo.
   static Set<int> intsIn(Object? json) => switch (json) {
     final int value => {value, value.abs()},
-    final String text => {...writtenIn(text)},
+    final String text when _onlyAmount.hasMatch(text) => {...writtenIn(text)},
     final Map<Object?, Object?> map => {
       for (final value in map.values) ...intsIn(value),
     },

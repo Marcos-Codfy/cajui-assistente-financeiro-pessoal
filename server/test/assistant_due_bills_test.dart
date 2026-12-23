@@ -39,19 +39,16 @@ void main() {
       expect(_said(client, 1), contains('"contas":[]'));
     });
 
-    test('RN-912 · a lista não vai no cadastro de toda pergunta: só quando '
-        'a Juju pede', () async {
+    test('RN-912 · as contas em aberto vão junto com a pergunta, para '
+        '"paguei o aluguel" não custar uma ida a mais à IA', () async {
       final client = ToolChatClient([jujuText('Certo.')]);
       final (server, token) = await jujuServer(client);
       await server.call('POST', '/v1/plan', body: planBody(), token: token);
 
       await askJuju(server, token, 'quanto gastei?');
 
-      expect(_said(client, 0), isNot(contains('"conta":"Aluguel"')));
-      expect(
-        _said(client, 0),
-        contains('"O que falta pagar?": contas_a_pagar'),
-      );
+      expect(_said(client, 0), contains('"contas_em_aberto":[{"conta_id"'));
+      expect(_said(client, 0), isNot(contains('ha_mais_contas')));
     });
   });
 }

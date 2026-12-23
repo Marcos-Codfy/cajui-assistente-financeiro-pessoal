@@ -71,7 +71,8 @@ final class SpokenGate {
   void _offer(String sentence) {
     final plain = AssistantAnswer.plain(sentence);
     if (plain.isEmpty) return;
-    if (AmountCheck.unknownIn(plain, known).isNotEmpty) {
+    if (AssistantAnswer.isMarkup(plain) ||
+        AmountCheck.unknownIn(plain, known).isNotEmpty) {
       _closed = true;
       return;
     }

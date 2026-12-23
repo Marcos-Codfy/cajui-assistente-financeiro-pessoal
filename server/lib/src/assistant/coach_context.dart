@@ -1,4 +1,5 @@
 import 'package:domain/domain.dart';
+import 'package:server/src/assistant/amount_check.dart';
 
 /// O que a Juju precisa saber para acompanhar, e não só responder: metas,
 /// combinados, lembranças, o ritmo do mês e a próxima atitude.
@@ -38,6 +39,15 @@ abstract final class CoachContext {
       ],
     };
   }
+
+  /// Os valores ditos nas anotações de [catalog]: "no máximo R\$ 100 em
+  /// delivery" é da pessoa, e a Juju precisa poder repetir.
+  static Set<int> amountsIn(Map<String, Object?> catalog) => {
+    for (final list in [catalog['combinados'], catalog['lembrancas']])
+      if (list is List)
+        for (final note in list)
+          if (note is Map) ...AmountCheck.writtenIn('${note['texto']}'),
+  };
 
   /// O ritmo e a próxima atitude em [today].
   static Map<String, Object?> now(

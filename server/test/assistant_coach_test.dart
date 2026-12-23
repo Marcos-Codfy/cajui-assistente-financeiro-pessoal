@@ -198,6 +198,20 @@ void main() {
       expect(sent, contains('"cents":90000'));
     });
 
+    test('"até março", dito em setembro com o ano errado, é o março que '
+        'vem', () async {
+      final (server, token, client) = await _house([
+        jujuCall('definir_meta', {
+          'nome': 'Viagem',
+          'valor_centavos': 70000,
+          'ate_mes': '2026-03',
+        }),
+        jujuText('Criei.'),
+      ]);
+      await _ask(server, token, 'quero juntar 700 até março');
+      expect(_result(client), contains(r'"guardar_por_mes":"R$ 100,00"'));
+    });
+
     test('não dá para tirar mais do que há na meta', () async {
       final (server, token, client) = await _house([
         jujuCall('definir_meta', {'nome': 'Viagem', 'valor_centavos': 60000}),
@@ -239,6 +253,23 @@ void main() {
       expect(_count(server, MoneyFactCodec.coachNoted), 1);
     });
   });
+
+  test(
+    'o pedido de ferramenta escrito como texto nunca chega à pessoa',
+    () async {
+      final leak = jujuText('<\u{ff5c}DSML\u{ff5c} calls> calcular');
+      final (server, token, _) = await _house([
+        leak,
+        jujuText('Está tudo em dia.'),
+      ]);
+      expect((await _ask(server, token, 'e aí?'))['text'], 'Está tudo em dia.');
+
+      final (again, other, _) = await _house([leak, leak]);
+      final body = await _ask(again, other, 'e aí?');
+      expect(body['fallback'], isTrue);
+      expect(body['text'], isNot(contains('DSML')));
+    },
+  );
 
   test(
     'RN-1152 · o relatório chega com os valores prontos para dizer',

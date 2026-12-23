@@ -10,6 +10,7 @@ import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/assistant/assistant_stream.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/coach_context.dart';
+import 'package:server/src/assistant/due_bills_listing.dart';
 import 'package:server/src/assistant/payment_choice.dart';
 import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/sheet_numbers.dart';
@@ -194,6 +195,7 @@ final class AssistantRoutes {
       context: _contextWith(question.month),
       catalog: {
         ..._catalog,
+        ...DueBillsListing.inContext(state, clock.today()),
         ...CoachContext.now(
           ServerFinances.of(state),
           clock.today(),

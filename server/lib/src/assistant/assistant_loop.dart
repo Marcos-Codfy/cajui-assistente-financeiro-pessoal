@@ -57,10 +57,10 @@ final class AssistantLoop {
   /// Quanto a pergunta inteira pode levar.
   final Duration deadline;
 
-  /// Quantas rodadas de ferramenta uma pergunta pode disparar. Lançar, ver
-  /// e cancelar cabem em três; a quarta existe para o modelo corrigir um
+  /// Quantas rodadas de ferramenta uma pergunta pode disparar. Ver, corrigir
+  /// e calcular cabem em três; as outras existem para o modelo corrigir um
   /// argumento recusado.
-  static const maxToolRounds = 4;
+  static const maxToolRounds = 5;
 
   /// O teto de cada resposta: seis frases cabem, com folga.
   static const _maxTokens = 900;
@@ -82,7 +82,8 @@ final class AssistantLoop {
   ) async {
     final elapsed = Stopwatch()..start();
     var corrected = false;
-    for (var round = 0; round <= maxToolRounds; round++) {
+    // A resposta refeita ganha uma volta a mais que as das ferramentas.
+    for (var round = 0; round <= maxToolRounds + (corrected ? 1 : 0); round++) {
       // Na última rodada, sem ferramentas: o modelo responde com o que tem.
       final offered = round < maxToolRounds ? turn.tools.offered : <ChatTool>[];
       final reply = await _call(messages, offered, turn, elapsed);
@@ -92,7 +93,8 @@ final class AssistantLoop {
         continue;
       }
       final unknown = _unknown(reply.content, turn.known);
-      if (unknown.isEmpty) {
+      final isMarkup = AssistantAnswer.isMarkup(reply.content);
+      if (unknown.isEmpty && !isMarkup) {
         return AssistantAnswer.fromText(reply.content, actions: actions) ??
             AssistantAnswer.fallback(actions: actions);
       }
@@ -100,8 +102,14 @@ final class AssistantLoop {
       if (corrected) break;
       corrected = true;
       messages
-        ..add(ChatMessage.assistant(reply.content))
-        ..add(ChatMessage.user(AssistantPrompt.amountCorrection(unknown)));
+        ..add(ChatMessage.assistant(isMarkup ? '…' : reply.content))
+        ..add(
+          ChatMessage.user(
+            isMarkup
+                ? AssistantPrompt.plainTextRequest
+                : AssistantPrompt.amountCorrection(unknown),
+          ),
+        );
     }
     return AssistantAnswer.fallback(actions: actions);
   }

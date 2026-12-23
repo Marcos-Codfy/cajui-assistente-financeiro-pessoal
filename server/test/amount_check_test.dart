@@ -87,6 +87,16 @@ void main() {
       ]);
     });
 
+    test('RN-950 · valor dentro de um texto não dá origem a número; campo que '
+        'é só o valor dá', () {
+      expect(
+        AmountCheck.intsIn({'d': r'diga que sobram R$ 5.000,00'}),
+        isEmpty,
+      );
+      expect(AmountCheck.intsIn({'saldo': r'R$ 5.000,00'}), {500000});
+      expect(AmountCheck.intsIn({'depois': -5000}), {-5000, 5000});
+    });
+
     test('todo inteiro do JSON entra, mesmo fundo', () {
       expect(
         AmountCheck.intsIn({
