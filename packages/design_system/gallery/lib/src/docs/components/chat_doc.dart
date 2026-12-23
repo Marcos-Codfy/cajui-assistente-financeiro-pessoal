@@ -110,6 +110,18 @@ final ComponentDoc chatDoc = ComponentDoc(
       ),
     ),
     (
+      label: 'Ainda chegando da rede',
+      api: 'streamed: true, arriving: true',
+      builder: (_) => _sized(
+        const CajuiChatBubble(
+          'Em novembro saíram',
+          streamed: true,
+          arriving: true,
+          speaker: 'Juju',
+        ),
+      ),
+    ),
+    (
       label: 'Já respondido, sem botões',
       api: 'actions: []',
       builder: (_) => _sized(
@@ -141,6 +153,12 @@ final ComponentDoc chatDoc = ComponentDoc(
       type: 'bool',
       byDefault: 'false',
       meaning: 'A resposta aparece palavra por palavra. Só na resposta que acabou de chegar.',
+    ),
+    (
+      name: 'arriving',
+      type: 'bool',
+      byDefault: 'false',
+      meaning: 'O texto ainda vai crescer: o leitor de tela espera a resposta inteira para ler.',
     ),
     (
       name: 'speaker',

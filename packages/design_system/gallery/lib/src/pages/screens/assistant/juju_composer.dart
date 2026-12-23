@@ -4,14 +4,14 @@ import 'package:flutter/widgets.dart';
 
 /// O campo de pergunta da Juju como no app: o microfone dentro do campo e a
 /// conversa por voz ao lado. Não há seta de enviar: a pergunta digitada vai
-/// pela tecla "enviar" do teclado (07/12/2026). Enquanto a resposta não
-/// chega, tudo espera: uma pergunta por vez.
+/// pela tecla "enviar" do teclado (07/12/2026). Enquanto a resposta chega, o
+/// campo continua livre e o microfone dá lugar ao botão de parar.
 class JujuComposer extends StatelessWidget {
-  /// Cria o campo; com [enabled] falso, ele espera a resposta.
-  const new({this.enabled = true, super.key});
+  /// Cria o campo; com [answering], há uma resposta chegando.
+  const new({this.answering = false, super.key});
 
-  /// Se dá para perguntar agora.
-  final bool enabled;
+  /// Se a Juju está respondendo agora.
+  final bool answering;
 
   void _nothing() {}
 
@@ -24,12 +24,13 @@ class JujuComposer extends StatelessWidget {
           child: CajuiTextField(
             label: 'Sua pergunta',
             hint: 'Quanto sobra neste mês?',
-            enabled: enabled,
             textInputAction: TextInputAction.send,
             trailing: CajuiIconButton(
-              icon: CajuiIconData.microphone,
-              semanticLabel: 'Ditar a pergunta',
-              onPressed: enabled ? _nothing : null,
+              icon: answering ? CajuiIconData.stop : CajuiIconData.microphone,
+              semanticLabel: answering
+                  ? 'Parar a resposta'
+                  : 'Ditar a pergunta',
+              onPressed: _nothing,
             ),
           ),
         ),
@@ -37,7 +38,7 @@ class JujuComposer extends StatelessWidget {
         CajuiIconButton(
           icon: CajuiIconData.voiceWave,
           semanticLabel: 'Conversar por voz',
-          onPressed: enabled ? _nothing : null,
+          onPressed: answering ? null : _nothing,
         ),
       ],
     );

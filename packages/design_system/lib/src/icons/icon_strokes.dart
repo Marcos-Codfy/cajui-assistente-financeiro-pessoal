@@ -93,6 +93,14 @@ void drawVoiceWave(Path p) {
   }
 }
 
+/// Parar: o quadrado de cantos arredondados, como nos tocadores.
+void drawStop(Path p) => p.addRRect(
+  RRect.fromRectAndRadius(
+    const Rect.fromLTWH(6, 6, 12, 12),
+    const Radius.circular(2.5),
+  ),
+);
+
 /// Informação: o "i" num círculo.
 void drawInfo(Path p) {
   p
