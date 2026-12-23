@@ -8,16 +8,19 @@ import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// O campo de pergunta, com o botão de enviar ao lado.
+/// O campo de pergunta, com o microfone dentro.
 ///
-/// Enquanto a resposta não chega, o campo espera: uma pergunta por vez.
+/// Enquanto a resposta chega, dá para ir escrevendo a próxima pergunta, e o
+/// microfone dá lugar ao botão de parar. Continua uma pergunta por vez: o
+/// que for escrito fica no campo até a resposta acabar.
 class AssistantComposer extends ConsumerStatefulWidget {
   /// Cria o campo. [onSend] recebe a pergunta digitada; [onSpoken], a
-  /// falada pelo microfone.
+  /// falada pelo microfone. Com [onStop], há uma resposta chegando, e é ele
+  /// que a interrompe.
   const new({
     required this.onSend,
     this.onSpoken,
-    this.enabled = true,
+    this.onStop,
     this.onFocused,
     this.onTalk,
     super.key,
@@ -30,8 +33,9 @@ class AssistantComposer extends ConsumerStatefulWidget {
   /// ele, a falada vai por [onSend].
   final ValueChanged<String>? onSpoken;
 
-  /// Se dá para perguntar agora.
-  final bool enabled;
+  /// Para a resposta que está chegando; nulo quando não há nenhuma, e então
+  /// dá para perguntar.
+  final VoidCallback? onStop;
 
   /// Chamado quando o campo ganha o foco — e, com ele, o teclado sobe e a
   /// conversa encolhe. Quem está escrevendo quer ver o fim dela.
@@ -54,6 +58,8 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   bool _canDictate = false;
   bool _canTalk = false;
   bool _listening = false;
+
+  bool get _canAsk => widget.onStop == null;
 
   @override
   void initState() {
@@ -79,7 +85,7 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   /// fez com o Desfazer ao lado (ADR-021), e a conferência mudou de lugar —
   /// da frase ouvida para o lançamento feito.
   Future<void> _dictate() async {
-    if (_listening || !widget.enabled) return;
+    if (_listening || !_canAsk) return;
     CajuiFeedbackScope.of(context).voiceTurn();
     setState(() => _listening = true);
     final heard = (await ref.read(speechInputProvider).listen())?.trim();
@@ -108,7 +114,7 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
 
   void _send({bool spoken = false}) {
     final question = _text.text.trim();
-    if (question.isEmpty || !widget.enabled) return;
+    if (question.isEmpty || !_canAsk) return;
     final send = spoken ? widget.onSpoken ?? widget.onSend : widget.onSend;
     send(
       question.length > AssistantComposer.maxLength
@@ -162,18 +168,27 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     );
   }
 
-  Widget? get _mic => !_canDictate
-      ? null
-      : CajuiIconButton(
-          icon: CajuiIconData.microphone,
-          semanticLabel: _listening ? 'Ouvindo' : 'Ditar a pergunta',
-          onPressed: widget.enabled && !_listening ? _dictate : null,
-        );
+  /// O microfone; com uma resposta chegando, o botão que a interrompe.
+  Widget? get _trailing {
+    if (widget.onStop case final stop?) {
+      return CajuiIconButton(
+        icon: CajuiIconData.stop,
+        semanticLabel: 'Parar a resposta',
+        onPressed: stop,
+      );
+    }
+    if (!_canDictate) return null;
+    return CajuiIconButton(
+      icon: CajuiIconData.microphone,
+      semanticLabel: _listening ? 'Ouvindo' : 'Ditar a pergunta',
+      onPressed: _listening ? null : _dictate,
+    );
+  }
 
   Widget _talkButton() => CajuiIconButton(
     icon: CajuiIconData.voiceWave,
     semanticLabel: 'Conversar por voz',
-    onPressed: widget.enabled ? widget.onTalk : null,
+    onPressed: _canAsk ? widget.onTalk : null,
   );
 
   bool get _showTalk =>
@@ -184,11 +199,10 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     hint: 'Quanto sobra neste mês?',
     controller: _text,
     focusNode: _focus,
-    enabled: widget.enabled,
     onChanged: (_) => setState(() {}),
     // Mandar pela tecla do teclado, sem procurar o botão.
     textInputAction: TextInputAction.send,
     onSubmitted: (_) => _send(),
-    trailing: _mic,
+    trailing: _trailing,
   );
 }

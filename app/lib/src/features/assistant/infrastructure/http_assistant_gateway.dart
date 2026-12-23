@@ -22,14 +22,36 @@ final class HttpAssistantGateway implements AssistantGateway {
     bool voice = false,
     void Function(String piece)? onPiece,
     void Function()? onReset,
+    String? requestId,
+    Future<void>? cancel,
   }) async {
     final body = {
       'message': message,
       'month': ?month?.toJson(),
       if (voice) 'voice': true,
     };
-    if (onPiece != null) return await _streamed(body, onPiece, onReset);
-    return await _whole(body);
+    Future<AssistantReply> send(Map<String, Object?> body) => onPiece == null
+        ? _whole(body)
+        : _streamed(body, onPiece, onReset, cancel);
+
+    final reply = await send({...body, 'requestId': ?requestId});
+    if (requestId == null || !_isUnknownField(reply)) return reply;
+    // Servidor de antes: recusa o campo que não conhece, e recusa antes de
+    // fazer qualquer coisa. Mandar de novo sem ele não lança duas vezes.
+    return await send(body);
+  }
+
+  static bool _isUnknownField(AssistantReply reply) =>
+      reply is AssistantFailed && reply.code == ErrorCode.req01;
+
+  @override
+  Future<List<AssistantActionDone>> stop(String requestId) async {
+    final outcome = await _api.authenticated(
+      (token) => _api.post('/v1/assistant/stop', {
+        'requestId': requestId,
+      }, token: token),
+    );
+    return _actions(outcome.body);
   }
 
   /// A resposta inteira de uma vez, o caminho de sempre.
@@ -63,6 +85,7 @@ final class HttpAssistantGateway implements AssistantGateway {
     Map<String, Object?> body,
     void Function(String piece) onPiece,
     void Function()? onReset,
+    Future<void>? cancel,
   ) async {
     final outcome = await _api.authenticated(
       (token) => _api.postLines(
@@ -70,12 +93,18 @@ final class HttpAssistantGateway implements AssistantGateway {
         {...body, 'stream': true},
         token: token,
         waitFor: CajuiApi.readingTimeout,
+        cancel: cancel,
         onLine: (line) {
           if (line['piece'] case final String piece) onPiece(piece);
           if (line['reset'] == true) onReset?.call();
         },
       ),
     );
+    return _lastLine(outcome);
+  }
+
+  /// A última linha: a resposta inteira, ou por que ela não veio.
+  AssistantReply _lastLine(ApiOutcome outcome) {
     final last = outcome.body;
     if (last?['answer'] case final Map<String, Object?> answer) {
       return _answer(answer);
@@ -92,10 +121,12 @@ final class HttpAssistantGateway implements AssistantGateway {
   AssistantReply _answer(Map<String, Object?> json) => AssistantAnswered(
     json['text']! as String,
     isFallback: json['fallback'] as bool? ?? false,
-    actions: [
-      for (final action in (json['actions'] as List?) ?? const [])
-        if (action is Map)
-          AssistantActionDone.fromJson(action.cast<String, Object?>()),
-    ],
+    actions: _actions(json),
   );
+
+  static List<AssistantActionDone> _actions(Map<String, Object?>? json) => [
+    for (final action in (json?['actions'] as List?) ?? const [])
+      if (action is Map)
+        AssistantActionDone.fromJson(action.cast<String, Object?>()),
+  ];
 }

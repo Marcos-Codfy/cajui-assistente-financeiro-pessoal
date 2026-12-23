@@ -1,4 +1,5 @@
 import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,13 +19,24 @@ abstract interface class AssistantGateway {
   /// (BL-138); a resposta inteira continua sendo o que esta função devolve.
   /// [onReset] avisa que as frases já chegadas eram de uma rodada em que a
   /// IA foi consultar os lançamentos, e não o começo da resposta.
+  ///
+  /// [requestId] identifica a pergunta: repetir com o mesmo devolve o mesmo
+  /// resultado, sem lançar de novo. Quando [cancel] completa, o pedido é
+  /// interrompido de verdade, e não só esquecido pela tela.
   Future<AssistantReply> ask(
     String message, {
     MonthFigures? month,
     bool voice = false,
     void Function(String piece)? onPiece,
     void Function()? onReset,
+    String? requestId,
+    Future<void>? cancel,
   });
+
+  /// Manda o servidor parar a pergunta [requestId] e devolve o que ela já
+  /// tinha gravado. Sem rede, ou com um servidor que ainda não sabe parar,
+  /// a lista volta vazia.
+  Future<List<AssistantActionDone>> stop(String requestId);
 }
 
 /// O caminho até o assistente. A raiz do app decide qual.

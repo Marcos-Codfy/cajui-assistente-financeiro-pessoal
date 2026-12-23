@@ -3,6 +3,7 @@ import 'package:cajui/src/core/feedback/sound_player_provider.dart';
 import 'package:cajui/src/core/settings/no_preferences_store.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/core/storage/memory_event_store.dart';
+import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
@@ -236,5 +237,10 @@ final class _SilentGateway implements AssistantGateway {
     bool voice = false,
     void Function(String piece)? onPiece,
     void Function()? onReset,
+    String? requestId,
+    Future<void>? cancel,
   }) async => const AssistantFailed(ErrorCode.net01);
+
+  @override
+  Future<List<AssistantActionDone>> stop(String requestId) async => const [];
 }

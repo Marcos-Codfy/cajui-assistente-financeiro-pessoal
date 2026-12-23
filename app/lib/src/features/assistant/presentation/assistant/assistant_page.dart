@@ -7,6 +7,7 @@ import 'package:cajui/src/features/assistant/application/assistant_suggestions.d
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_chips.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_composer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
@@ -137,15 +138,27 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         ..._exchanges(state, canUndo: paired, waiting: pending != null),
         if (pending == null && talk is StatementTalkIdle)
           ..._followUps(assistant.ask, state),
-        if (pending != null) ...[
-          CajuiChatBubble(pending, fromUser: true),
-          const CajuiChatBubble('', thinking: true),
-        ],
+        if (pending != null) ..._waiting(pending, state.partial),
         // O extrato conversa depois das trocas (RN-1100).
         if (talk is! StatementTalkIdle) const StatementThread(),
       ],
     );
   }
+
+  /// A pergunta à espera: os três pontos até a primeira frase, e depois a
+  /// resposta crescendo. É a mesma peça, no mesmo lugar da lista, que a
+  /// resposta pronta: o texto continua de onde estava quando ela termina.
+  List<Widget> _waiting(String question, String partial) => [
+    CajuiChatBubble(question, fromUser: true),
+    if (partial.isEmpty)
+      const CajuiChatBubble('', thinking: true)
+    else
+      AssistantReplyView(
+        reply: AssistantAnswered(partial),
+        arriving: true,
+        onUndo: ref.read(assistantProvider.notifier).undo,
+      ),
+  ];
 
   /// Com o extrato aberto, o rodapé é o dele: "Pode lançar (N)" no lugar
   /// do campo de pergunta (RN-1115).
@@ -153,7 +166,9 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       talk is StatementTalkOpen
       ? StatementFooter(talk)
       : AssistantComposer(
-          enabled: !state.isWaiting,
+          onStop: state.isWaiting
+              ? ref.read(assistantProvider.notifier).stop
+              : null,
           onSend: ref.read(assistantProvider.notifier).ask,
           onSpoken: (question) =>
               ref.read(assistantProvider.notifier).ask(question, byVoice: true),
@@ -193,7 +208,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         reply: reply,
         speaking: ref.watch(jujuTalkProvider).speaking == index,
         onListen: _listen(index, reply),
-        onRetry: assistant.retry,
+        onRetry: last ? assistant.retry : null,
         onUndo: assistant.undo,
         canUndo: canUndo,
         onQuickReply: last ? assistant.ask : null,
@@ -261,21 +276,8 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       cardIds: _cardIds(),
     );
     if (suggestions.isEmpty) return const [];
-    return [_chips(suggestions, onAsk)];
+    return [AssistantChips(suggestions, onAsk: onAsk)];
   }
-
-  Widget _chips(List<String> suggestions, ValueChanged<String> onAsk) => Wrap(
-    spacing: CajuiSpacing.sm,
-    runSpacing: CajuiSpacing.sm,
-    children: [
-      for (final suggestion in suggestions)
-        CajuiChip(
-          label: suggestion,
-          selected: false,
-          onSelected: (_) => onAsk(suggestion),
-        ),
-    ],
-  );
 
   List<Widget> _firstTalk(ValueChanged<String> onAsk) => [
     const CajuiEmptyState(
@@ -285,6 +287,6 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           'seus números na mão.',
     ),
     const SizedBox(height: CajuiSpacing.lg),
-    _chips(_suggestions(), onAsk),
+    AssistantChips(_suggestions(), onAsk: onAsk),
   ];
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:http/http.dart';
 import 'package:shelf/shelf.dart' as shelf;
 
@@ -26,10 +28,37 @@ final class InProcessClient extends BaseClient {
       ),
     );
     return StreamedResponse(
-      response.read(),
+      _abortable(response.read(), request),
       response.statusCode,
       headers: response.headers,
       request: request,
     );
+  }
+
+  /// O corpo que para quando o pedido é cancelado. Sem conexão para fechar,
+  /// é largar a leitura que avisa ao servidor de dentro que ninguém mais
+  /// espera a resposta.
+  static Stream<List<int>> _abortable(
+    Stream<List<int>> body,
+    BaseRequest request,
+  ) {
+    final trigger = request is Abortable ? request.abortTrigger : null;
+    if (trigger == null) return body;
+    final out = StreamController<List<int>>();
+    final reading = body.listen(
+      out.add,
+      onError: out.addError,
+      onDone: out.close,
+    );
+    out.onCancel = reading.cancel;
+    unawaited(
+      trigger.then((_) {
+        if (out.isClosed) return;
+        unawaited(reading.cancel());
+        out.addError(RequestAbortedException(request.url));
+        unawaited(out.close());
+      }),
+    );
+    return out.stream;
   }
 }

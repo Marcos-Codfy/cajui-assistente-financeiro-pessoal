@@ -107,6 +107,19 @@ class JujuTalkController extends Notifier<JujuTalk> {
     await voice.speak(spoken, speed: speed, open: true);
   }
 
+  /// A reação curta de quem está pensando ("Deixa eu ver."): abre a fala da
+  /// resposta [index] antes de ela chegar, e as frases dela entram depois,
+  /// na mesma fila. Se alguma já chegou, não diz nada.
+  Future<void> fill(int index, String phrase) async {
+    if (!state.ready || state.speaking != null) return;
+    _restart(index);
+    _open = true;
+    _voiced.add(phrase);
+    _set(speaking: index);
+    final speed = ref.read(jujuVoicePrefsProvider.notifier).speed;
+    await ref.read(jujuVoiceProvider).speak(phrase, speed: speed, open: true);
+  }
+
   /// As frases já ditas da resposta [index] eram de uma rodada em que a IA
   /// foi consultar os lançamentos ("Vou conferir."): a fala continua aberta,
   /// e a resposta de verdade conta do zero — ganha as suas duas frases e o
@@ -140,7 +153,7 @@ class JujuTalkController extends Notifier<JujuTalk> {
     int? epoch,
   }) async {
     if (_stale(epoch)) return;
-    if (_streaming == index && _said.isNotEmpty) {
+    if (_streaming == index && _open) {
       await _finish(reply);
       return;
     }

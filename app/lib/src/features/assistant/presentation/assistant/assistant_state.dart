@@ -10,14 +10,20 @@ sealed class AssistantState {
 /// A conversa: as trocas já feitas e, se houver, a pergunta à espera.
 final class AssistantTalking extends AssistantState {
   /// Cria a conversa.
-  const new({this.exchanges = const [], this.pending});
+  const new({this.exchanges = const [], this.pending, this.partial = ''});
 
   /// As trocas, da mais antiga para a mais nova: a pergunta e o que voltou.
   final List<(String question, AssistantReply reply)> exchanges;
 
-  /// A pergunta que espera resposta. A resposta só aparece inteira (RN-946):
-  /// até lá, a tela mostra que está esperando.
+  /// A pergunta que espera resposta.
   final String? pending;
+
+  /// O que já chegou da resposta de [pending]: só frases que o servidor já
+  /// conferiu (RN-946).
+  final String partial;
+
+  /// A resposta mais recente, ou `null` na conversa que ainda não teve uma.
+  AssistantReply? get lastReply => exchanges.isEmpty ? null : exchanges.last.$2;
 
   /// Se há pergunta esperando.
   bool get isWaiting => pending != null;
@@ -26,9 +32,24 @@ final class AssistantTalking extends AssistantState {
   AssistantTalking asking(String question) =>
       AssistantTalking(exchanges: exchanges, pending: question);
 
+  /// A mesma espera, com [text] já na tela. Vazio volta aos três pontos.
+  AssistantTalking arriving(String text) =>
+      AssistantTalking(exchanges: exchanges, pending: pending, partial: text);
+
   /// A mesma conversa, com a troca [question] → [reply] no fim.
   AssistantTalking answered(String question, AssistantReply reply) =>
       AssistantTalking(exchanges: [...exchanges, (question, reply)]);
+
+  /// A mesma conversa, com a resposta da troca [index] trocada por [reply].
+  AssistantTalking replacing(int index, AssistantReply reply) =>
+      AssistantTalking(
+        exchanges: [
+          for (final (i, (question, old)) in exchanges.indexed)
+            (question, i == index ? reply : old),
+        ],
+        pending: pending,
+        partial: partial,
+      );
 
   /// A mesma conversa sem a última troca, para perguntar de novo.
   AssistantTalking withoutLast() =>

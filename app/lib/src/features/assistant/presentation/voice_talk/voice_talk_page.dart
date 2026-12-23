@@ -19,7 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// O orbe no meio mostra de quem é a vez: ouvindo, pulsa com a voz;
 /// pensando, os fios de capim dourado giram; falando, ondas saem da borda.
 /// Ninguém precisa tocar na tela: quando ela termina, o microfone abre de
-/// novo. Um toque no orbe interrompe a fala, e duas escutas sem ninguém
+/// novo. Um toque no orbe interrompe a fala ou a espera, e duas escutas sem ninguém
 /// falar encerram a conversa. Tudo o que foi dito fica na conversa
 /// escrita, com o "Desfazer" do que ela lançou.
 class VoiceTalkPage extends ConsumerStatefulWidget {
