@@ -48,7 +48,10 @@ void main() {
       await askJuju(server, token, 'quanto gastei?');
 
       expect(_said(client, 0), isNot(contains('"conta":"Aluguel"')));
-      expect(_said(client, 0), contains('chame contas_a_pagar'));
+      expect(
+        _said(client, 0),
+        contains('"O que falta pagar?": contas_a_pagar'),
+      );
     });
   });
 }

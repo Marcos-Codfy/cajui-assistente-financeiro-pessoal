@@ -78,7 +78,7 @@ void main() {
       expect(sent, contains('Falta pagar neste mês'));
       expect(sent, contains('Salário que ainda deve entrar'));
       expect(sent, contains('"cents":320000'));
-      expect(sent, isNot(contains('semana')));
+      expect(sent, isNot(contains('limite da semana')));
       expect(sent, isNot(contains('Renda planejada')));
     });
 
@@ -197,7 +197,7 @@ void main() {
 
         expect(sent, contains('Meu saldo agora'));
         expect(sent, contains('"cents":12345'));
-        expect(sent, isNot(contains('parcial')));
+        expect(sent, isNot(contains('Meu saldo agora (parcial')));
       },
     );
 

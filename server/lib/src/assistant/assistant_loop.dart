@@ -62,6 +62,9 @@ final class AssistantLoop {
   /// argumento recusado.
   static const maxToolRounds = 4;
 
+  /// O teto de cada resposta: seis frases cabem, com folga.
+  static const _maxTokens = 900;
+
   /// Conversa até haver resposta. [messages] cresce com cada pedido de
   /// ferramenta e cada resultado, e é o que vai inteiro na chamada seguinte;
   /// [actions] recebe o que foi gravado, na hora, para não se perder se a
@@ -122,7 +125,7 @@ final class AssistantLoop {
     );
     for (final call in reply.toolCalls) {
       turn.cancellation.check();
-      final outcome = await turn.tools.run(call);
+      final outcome = await turn.tools.run(call, known: turn.known);
       if (outcome.action case final action?) actions.add(action);
       turn.known
         ..addAll(AmountCheck.intsIn(call.arguments))
@@ -170,12 +173,12 @@ final class AssistantLoop {
   ) {
     final gate = turn.gate;
     if (gate == null) {
-      return client.converse(messages: messages, tools: tools, maxTokens: 600);
+      return client.converse(messages: messages, tools: tools, maxTokens: _maxTokens);
     }
     return client.converseStreaming(
       messages: messages,
       tools: tools,
-      maxTokens: 600,
+      maxTokens: _maxTokens,
       onText: gate.add,
       quick: turn.quick,
     );

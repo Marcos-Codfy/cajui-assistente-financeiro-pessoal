@@ -42,8 +42,12 @@ abstract final class AmountCheck {
   /// Cada número inteiro de [json] — mapas e listas inclusive. É de propósito
   /// largo: um inteiro que não é dinheiro só deixa passar o valor igual a ele,
   /// e o que se quer barrar é o valor que não existe em lugar nenhum.
+  ///
+  /// O valor já escrito em texto ("R\$ 86,00") também conta, e o sinal não:
+  /// "faltam R\$ 50" é o mesmo número que o −50 do resumo.
   static Set<int> intsIn(Object? json) => switch (json) {
-    final int value => {value},
+    final int value => {value, value.abs()},
+    final String text => {...writtenIn(text)},
     final Map<Object?, Object?> map => {
       for (final value in map.values) ...intsIn(value),
     },

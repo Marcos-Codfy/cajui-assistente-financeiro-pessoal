@@ -57,7 +57,17 @@ final class AssistantAction {
          debtId: debtId,
        );
 
-  /// `recorded`, `cancelled`, `income` ou `paidDown`.
+  /// Um fato do saldo real ou do acompanhamento: `balance`, `settled`,
+  /// `goal`, `saved` ou `note`.
+  const new told({
+    required String kind,
+    required String id,
+    required String label,
+    required int amountCents,
+  }) : this._(kind: kind, id: id, label: label, amountCents: amountCents);
+
+  /// `recorded`, `cancelled`, `income`, `paidDown` ou um dos de
+  /// `AssistantAction.told`.
   final String kind;
 
   /// O identificador do lançamento ou do recebimento.

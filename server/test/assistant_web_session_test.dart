@@ -6,6 +6,7 @@ import 'package:server/src/ai/token_budget.dart';
 import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
+import 'package:server/src/assistant/coach_tool_catalog.dart';
 import 'package:server/src/auth/session_scope.dart';
 import 'package:test/test.dart';
 
@@ -87,7 +88,11 @@ void main() {
     expect(entries['entries'], isEmpty);
     expect(
       [for (final tool in client.offered.first) tool.name],
-      [AssistantToolCatalog.listEntries, AssistantToolCatalog.dueBills],
+      [
+        AssistantToolCatalog.listEntries,
+        AssistantToolCatalog.dueBills,
+        ...CoachToolCatalog.readOnly,
+      ],
     );
     final result = client.conversations[1].lastWhere(
       (message) => message.role == ChatRole.tool,
