@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:cajui/src/features/cards/application/bank_app_packages.dart';
+import 'package:cajui/src/features/cards/application/no_bank_logos.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,15 +12,6 @@ import 'package:flutter_riverpod/misc.dart';
 abstract interface class BankLogos {
   /// O ícone, em PNG, do primeiro dos [packages] instalado; nulo sem nenhum.
   Future<Uint8List?> iconOf(List<String> packages);
-}
-
-/// Sem marca nenhuma: a web e os testes ficam com as iniciais do banco.
-final class NoBankLogos implements BankLogos {
-  /// Cria a porta vazia.
-  const new();
-
-  @override
-  Future<Uint8List?> iconOf(List<String> packages) async => null;
 }
 
 /// A porta das marcas; a composição liga o aparelho de verdade.

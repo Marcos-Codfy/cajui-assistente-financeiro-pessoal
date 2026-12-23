@@ -8,6 +8,7 @@ import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/assistant_undo.dart';
 import 'package:cajui/src/features/assistant/application/book_delivery.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
+import 'package:cajui/src/features/assistant/application/local_answer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_turn.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
@@ -56,6 +57,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
     String message, {
     bool byVoice = false,
     bool voiceTalk = false,
+    String? proposalId,
     void Function(String piece)? onPiece,
   }) async {
     final text = message.trim();
@@ -65,6 +67,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
       text: text,
       byVoice: byVoice,
       voiceTalk: voiceTalk,
+      proposalId: proposalId,
     );
     await _send(question, onPiece);
   }
@@ -146,11 +149,32 @@ class AssistantViewModel extends Notifier<AssistantState> {
     // Lido depois de [_begin], que cala a resposta anterior: é a vez da voz
     // em que esta pergunta saiu.
     final epoch = ref.read(jujuTalkProvider.notifier).epoch;
+    if (_local(question) case final known?) return _show(turn, known, epoch);
     await ref.read(bookDeliveryProvider).deliver();
     if (turn.isStopped || !ref.mounted) return;
     turn.wasSent = true;
-    final stream = _stream(turn, epoch, also);
-    final reply = await ref
+    final reply = await _askServer(turn, _stream(turn, epoch, also));
+    if (turn.isStopped || !ref.mounted) return;
+    if (reply case AssistantAnswered(:final actions) when actions.isNotEmpty) {
+      unawaited(_refreshLater());
+    }
+    _show(turn, reply, epoch);
+  }
+
+  /// A resposta que o celular dá sozinho, quando a pergunta é das que ele
+  /// sabe (RN-1177).
+  AssistantReply? _local(AssistantQuestion question) {
+    final text = LocalAnswer.of(
+      question.text,
+      ref.read(financesProvider),
+      ref.read(todayProvider),
+    );
+    return text == null ? null : AssistantAnswered(text);
+  }
+
+  Future<AssistantReply> _askServer(AssistantTurn turn, _Stream stream) {
+    final question = turn.question;
+    return ref
         .read(assistantGatewayProvider)
         .ask(
           question.text,
@@ -159,13 +183,9 @@ class AssistantViewModel extends Notifier<AssistantState> {
           onPiece: stream.piece,
           onReset: stream.reset,
           requestId: question.id,
+          proposalId: question.proposalId,
           cancel: turn.stopped,
         );
-    if (turn.isStopped || !ref.mounted) return;
-    if (reply case AssistantAnswered(:final actions) when actions.isNotEmpty) {
-      unawaited(_refreshLater());
-    }
-    _show(turn, reply, epoch);
   }
 
   /// A pergunta sai: a nova cala a resposta anterior que ainda estava sendo
@@ -200,7 +220,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
   ///
   /// [epoch] é a vez da voz quando a pergunta saiu: se a Juju for calada no
   /// caminho, o que chegar depois não fala mais.
-  ({void Function(String) piece, void Function() reset}) _stream(
+  _Stream _stream(
     AssistantTurn turn,
     int epoch,
     void Function(String piece)? also,
@@ -262,3 +282,6 @@ class AssistantViewModel extends Notifier<AssistantState> {
 final assistantProvider = NotifierProvider<AssistantViewModel, AssistantState>(
   AssistantViewModel.new,
 );
+
+/// O que fazer com cada frase que chega, e quando a resposta recomeça.
+typedef _Stream = ({void Function(String) piece, void Function() reset});

@@ -99,25 +99,11 @@ class _CardFormPageState extends ConsumerState<CardFormPage> {
     return CajuiScreen(
       title: widget.card == null ? 'Cadastrar cartão' : 'Editar cartão',
       onBack: context.back,
-      footer: CajuiButton(
-        label: 'Guardar',
-        expand: true,
-        loading: saving,
-        onPressed: _name.text.trim().isNotEmpty && !saving
-            ? () => unawaited(model.save(_draft))
-            : null,
-      ),
+      footer: _save(model, saving: saving),
       children: [
         _plastic(),
         _gap,
-        CajuiCardSkinPicker(
-          selected: _skin,
-          logoOf: _logoOf,
-          onChanged: (skin) => setState(() {
-            _skin = skin;
-            _skinWasPicked = true;
-          }),
-        ),
+        _skins(),
         _gap,
         ..._fields(),
         if (form case CardFormEditing(:final dayProblem?)) ...[
@@ -126,17 +112,41 @@ class _CardFormPageState extends ConsumerState<CardFormPage> {
         ],
         if (widget.card case final card?) ...[
           _gap,
-          CajuiButton(
-            label: 'Apagar cartão',
-            icon: CajuiIconData.trash,
-            variant: CajuiButtonVariant.ghost,
-            expand: true,
-            onPressed: saving ? null : () => unawaited(model.remove(card)),
-          ),
+          _remove(model, card, saving: saving),
         ],
       ],
     );
   }
+
+  Widget _save(CardFormViewModel model, {required bool saving}) => CajuiButton(
+    label: 'Guardar',
+    expand: true,
+    loading: saving,
+    onPressed: _name.text.trim().isNotEmpty && !saving
+        ? () => unawaited(model.save(_draft))
+        : null,
+  );
+
+  Widget _remove(
+    CardFormViewModel model,
+    CreditCard card, {
+    required bool saving,
+  }) => CajuiButton(
+    label: 'Apagar cartão',
+    icon: CajuiIconData.trash,
+    variant: CajuiButtonVariant.ghost,
+    expand: true,
+    onPressed: saving ? null : () => unawaited(model.remove(card)),
+  );
+
+  Widget _skins() => CajuiCardSkinPicker(
+    selected: _skin,
+    logoOf: _logoOf,
+    onChanged: (skin) => setState(() {
+      _skin = skin;
+      _skinWasPicked = true;
+    }),
+  );
 
   Widget _plastic() {
     final name = _name.text.trim();
@@ -158,6 +168,17 @@ class _CardFormPageState extends ConsumerState<CardFormPage> {
       onChanged: _onName,
     ),
     _gap,
+    ..._days(),
+    _gap,
+    CajuiAmountField(
+      label: 'Limite do cartão (opcional)',
+      helper: 'Serve só para mostrar quanto do limite está tomado',
+      initialCents: _limitCents,
+      onChanged: (cents) => setState(() => _limitCents = cents),
+    ),
+  ];
+
+  List<Widget> _days() => [
     CajuiStepper(
       label: 'Fecha no dia',
       helper: 'A compra feita neste dia já entra na fatura seguinte',
@@ -173,13 +194,6 @@ class _CardFormPageState extends ConsumerState<CardFormPage> {
       min: 1,
       max: _lastDay,
       onChanged: (day) => setState(() => _dueDay = day),
-    ),
-    _gap,
-    CajuiAmountField(
-      label: 'Limite do cartão (opcional)',
-      helper: 'Serve só para mostrar quanto do limite está tomado',
-      initialCents: _limitCents,
-      onChanged: (cents) => setState(() => _limitCents = cents),
     ),
   ];
 }

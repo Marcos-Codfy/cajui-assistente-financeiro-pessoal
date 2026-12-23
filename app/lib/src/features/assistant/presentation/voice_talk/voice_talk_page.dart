@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
+import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_proposal_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
@@ -79,24 +83,27 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(CajuiSpacing.lg),
-              child: Column(
-                children: [
-                  _header(),
-                  Expanded(child: Center(child: _orb(state))),
-                  if (state is VoiceTalkDenied)
-                    _denied()
-                  else
-                    VoiceTalkCaption(state: state),
-                  const SizedBox(height: CajuiSpacing.xl),
-                  _controls(state),
-                ],
-              ),
+              child: _talking(state),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _talking(VoiceTalkState state) => Column(
+    children: [
+      _header(),
+      Expanded(child: Center(child: _orb(state))),
+      if (state is VoiceTalkDenied)
+        _denied()
+      else
+        VoiceTalkCaption(state: state),
+      ?_proposal(state),
+      const SizedBox(height: CajuiSpacing.xl),
+      _controls(state),
+    ],
+  );
 
   Widget _header() => Builder(
     builder: (context) {
@@ -134,6 +141,25 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
       ),
     ),
   );
+
+  /// O cadastro à espera do sim também aparece aqui: ouvir seis valores e
+  /// confirmar sem vê-los é pedir erro.
+  Widget? _proposal(VoiceTalkState state) {
+    final written = ref.watch(assistantProvider);
+    final reply = written is AssistantTalking && !written.isWaiting
+        ? written.lastReply
+        : null;
+    final proposal = reply is AssistantAnswered ? reply.proposal : null;
+    if (proposal == null || state is VoiceTalkThinking) return null;
+    return Padding(
+      padding: const EdgeInsets.only(top: CajuiSpacing.md),
+      child: AssistantProposalView(
+        proposal,
+        onAnswer: (answer) =>
+            unawaited(_talk.answer(answer, proposalId: proposal.id)),
+      ),
+    );
+  }
 
   Widget _denied() => Builder(
     builder: (context) {

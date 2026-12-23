@@ -33,7 +33,7 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   /// frase de número tal que começa a tocar é esta (BL-143).
   final _heard = <String>[];
 
-  /// Quantas perguntas saíram: resposta antiga não mexe na tela da nova.
+  /// Quantas perguntas saíram: resposta antiga não mexe na nova.
   int _asks = 0;
 
   /// Guardado na criação: ao fechar a tela, o `ref` já não pode ler nada,
@@ -53,16 +53,13 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
       isAllowed: () => ref.read(jujuVoicePrefsProvider).bargeIn,
     );
     final voice = ref.read(jujuVoiceProvider);
-    final level = voice.level.listen(_onVoiceLevel);
-    final sentence = voice.sentence.listen(_onSentence);
-    final barged = _listener.barged.listen((_) => _onBarged());
     listenSelf((_, now) {
       if (now is! VoiceTalkSpeaking) _guard.release();
     });
     ref
-      ..onDispose(level.cancel)
-      ..onDispose(sentence.cancel)
-      ..onDispose(barged.cancel)
+      ..onDispose(voice.level.listen(_onVoiceLevel).cancel)
+      ..onDispose(voice.sentence.listen(_onSentence).cancel)
+      ..onDispose(_listener.barged.listen((_) => _onBarged()).cancel)
       ..onDispose(_release)
       ..listen<int?>(
         jujuTalkProvider.select((talk) => talk.speaking),
@@ -87,6 +84,13 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
     _listen();
   }
 
+  /// O botão da proposta. A vez passa antes de calar, como em [interrupt].
+  Future<void> answer(String text, {required String proposalId}) async {
+    state = VoiceTalkThinking(question: text);
+    await _quiet();
+    if (ref.mounted) await _ask(text, proposalId: proposalId);
+  }
+
   /// O toque no orbe: falando ou pensando, larga aquela pergunta e passa a
   /// ouvir; ouvindo, esquece o que entendeu e ouve do começo; parada, volta
   /// a ouvir.
@@ -109,9 +113,8 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   }
 
   /// Alguém falou por cima dela. Fora da fala, o aviso é eco atrasado.
-  void _onBarged() {
-    if (state is VoiceTalkSpeaking) unawaited(interrupt());
-  }
+  void _onBarged() =>
+      state is VoiceTalkSpeaking ? unawaited(interrupt()) : null;
 
   /// Para tudo e espera a pessoa pedir para continuar.
   Future<void> pause() async {
@@ -171,7 +174,7 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   void _heardNothing() =>
       ++_silences >= maxSilences ? unawaited(end(bySilence: true)) : _listen();
 
-  Future<void> _ask(String question) async {
+  Future<void> _ask(String question, {String? proposalId}) async {
     final mine = ++_asks;
     state = VoiceTalkThinking(question: question);
     _heard.clear();
@@ -184,6 +187,7 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
       question,
       byVoice: true,
       voiceTalk: true,
+      proposalId: proposalId,
       onPiece: (piece) {
         if (mine == _asks) _onPiece(question, _heard..add(piece));
       },
@@ -211,10 +215,7 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   void _onReply(String question) {
     switch (_written.lastReply) {
       case AssistantAnswered(:final text) when ref.read(jujuTalkProvider).ready:
-        state = switch (state) {
-          final VoiceTalkSpeaking speaking => speaking.copyWith(reply: text),
-          _ => VoiceTalkSpeaking(question: question, reply: text),
-        };
+        _speak(question, text);
       case AssistantAnswered(:final text):
         // Sem a voz no aparelho, a resposta fica escrita e a vez volta.
         state = VoiceTalkThinking(question: question);
@@ -237,16 +238,15 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   void _onPiece(String question, List<String> heard) {
     _filler.cancel();
     if (!ref.mounted || !ref.read(jujuTalkProvider).ready) return;
-    final reply = heard.join(' ');
-    state = switch (state) {
-      final VoiceTalkSpeaking speaking => speaking.copyWith(reply: reply),
-      VoiceTalkThinking() => VoiceTalkSpeaking(
-        question: question,
-        reply: reply,
-      ),
-      final other => other,
-    };
+    if (state is VoiceTalkSpeaking || state is VoiceTalkThinking) {
+      _speak(question, heard.join(' '));
+    }
   }
+
+  void _speak(String question, String reply) => state = switch (state) {
+    final VoiceTalkSpeaking speaking => speaking.copyWith(reply: reply),
+    _ => VoiceTalkSpeaking(question: question, reply: reply),
+  };
 
   /// O volume da voz dela, para o orbe (BL-143); o primeiro som liga a
   /// escuta por cima da fala, se ela está ligada em Ajustes.

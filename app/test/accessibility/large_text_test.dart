@@ -30,6 +30,9 @@ void main() {
   group('fonte grande (130%) num celular estreito', () {
     testWidgets('o Painel cabe, e os alvos de toque têm 48 dp', (tester) async {
       await _open(tester);
+      // Alta o bastante para a tela inteira: a última linha cortada pela
+      // barra das abas seria medida pelo pedaço que aparece.
+      tester.view.physicalSize = const Size(360, 3200);
       await tester.tap(find.bySemanticsLabel('Painel'));
       await settleAfterTap(tester);
 
@@ -40,13 +43,14 @@ void main() {
       // 24/10/2026: "Novo lançamento" e "Entrou dinheiro" saíam cortados
       // ("Novo lançame…", "Entrou di…"). A fonte do teste é larga demais para
       // conferir corte de texto; aqui vale o desenho: mesma largura, e um
-      // sobre o outro quando a fonte do sistema está grande.
+      // sobre o outro quando a fonte do sistema está grande. "Recebi" vem
+      // primeiro, à esquerda (23/12/2026).
       Future<List<Rect>> buttons(WidgetTester tester, double scale) async {
         await _open(tester, textScale: scale);
         await tester.tap(find.bySemanticsLabel('Painel'));
         await settleAfterTap(tester);
         return [
-          for (final label in ['Gastei', 'Recebi'])
+          for (final label in ['Recebi', 'Gastei'])
             tester.getRect(
               find.ancestor(
                 of: find.text(label),
@@ -59,21 +63,21 @@ void main() {
       testWidgets('com a fonte normal, lado a lado e do mesmo tamanho', (
         tester,
       ) async {
-        final [spent, received] = await buttons(tester, 1);
+        final [received, spent] = await buttons(tester, 1);
 
         expect(spent.width, received.width);
         expect(spent.top, received.top);
-        expect(spent.left, lessThan(received.left));
+        expect(received.left, lessThan(spent.left));
       });
 
       testWidgets('com a fonte em 130%, um sobre o outro, de largura inteira', (
         tester,
       ) async {
-        final [spent, received] = await buttons(tester, 1.3);
+        final [received, spent] = await buttons(tester, 1.3);
 
         expect(spent.width, received.width);
         expect(spent.left, received.left);
-        expect(spent.top, lessThan(received.top));
+        expect(received.top, lessThan(spent.top));
         expect(spent.width, greaterThan(300));
       });
     });

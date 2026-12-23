@@ -20,37 +20,35 @@ class MonthStatement extends StatelessWidget {
   static const _shown = 8;
 
   @override
-  Widget build(BuildContext context) {
-    final money = month.money;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ..._side('Entrou', month.flow.cameIn, month.flow.totalIn),
-        ..._side('Saiu', month.flow.wentOut, month.flow.totalOut),
-        const SizedBox(height: CajuiSpacing.lg),
-        _balance(),
-        if (money.open.isNotEmpty) ...[
-          const CajuiSectionTitle('Falta pagar'),
-          CajuiListRow(
-            title: 'Total em aberto',
-            subtitle: 'Só sai do saldo quando você marcar.',
-            trailing: CajuiAmountText(money.toPay.cents),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ..._side('Entrou', month.flow.cameIn, month.flow.totalIn),
+      ..._side('Saiu', month.flow.wentOut, month.flow.totalOut),
+      const SizedBox(height: CajuiSpacing.lg),
+      _balance(),
+      if (month.money.open.isNotEmpty) ..._toPay(month.money),
+      if (month.salaries.isNotEmpty) ...[
+        const CajuiSectionTitle('Salários'),
+        for (final salary in month.salaries)
+          SalaryTile(
+            salary,
+            readOnly: month.readOnly,
+            key: ValueKey(salary.source.id),
           ),
-          for (final item in money.open)
-            BillTile(item, key: ValueKey(item.key)),
-        ],
-        if (month.salaries.isNotEmpty) ...[
-          const CajuiSectionTitle('Salários'),
-          for (final salary in month.salaries)
-            SalaryTile(
-              salary,
-              readOnly: month.readOnly,
-              key: ValueKey(salary.source.id),
-            ),
-        ],
       ],
-    );
-  }
+    ],
+  );
+
+  static List<Widget> _toPay(MoneyNow money) => [
+    const CajuiSectionTitle('Falta pagar'),
+    CajuiListRow(
+      title: 'Total em aberto',
+      subtitle: 'Só sai do saldo quando você marcar.',
+      trailing: CajuiAmountText(money.toPay.cents),
+    ),
+    for (final item in money.open) BillTile(item, key: ValueKey(item.key)),
+  ];
 
   static List<Widget> _side(String title, List<FlowItem> items, Money total) =>
       [

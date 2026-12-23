@@ -192,17 +192,21 @@ abstract final class Composition {
       // O ouvido da conversa por voz, sem a janela do ditado (06/12/2026).
       voiceListenerProvider.overrideWithValue(NativeVoiceListener()),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
-      // A saída do E-STORAGE-01: a tela de armazenamento do Android.
-      storageSettingsProvider.overrideWithValue(const NativeStorageSettings()),
-      bankLogosProvider.overrideWithValue(const NativeBankLogos()),
-      // Os lembretes de vencimento, nos alarmes do aparelho (RN-1081).
-      reminderScheduleProvider.overrideWithValue(
-        const NativeReminderSchedule(),
-      ),
-      // Os cartões balançam com o celular (ADR-026).
-      tiltSourceProvider.overrideWithValue(const AccelerometerTiltSource()),
+      ..._system,
     ];
   }
+
+  /// O que o app pede ao Android sem depender de nada nosso.
+  static final List<Override> _system = [
+    // A saída do E-STORAGE-01: a tela de armazenamento do Android.
+    storageSettingsProvider.overrideWithValue(const NativeStorageSettings()),
+    // O ícone do banco vem do app dele, instalado no aparelho.
+    bankLogosProvider.overrideWithValue(const NativeBankLogos()),
+    // Os lembretes de vencimento, nos alarmes do aparelho (RN-1081).
+    reminderScheduleProvider.overrideWithValue(const NativeReminderSchedule()),
+    // Os cartões balançam com o celular (ADR-026).
+    tiltSourceProvider.overrideWithValue(const AccelerometerTiltSource()),
+  ];
 
   /// No aparelho, o livro é o registro cifrado. Na web, é o que o servidor
   /// tem: ela não tem registro próprio (ADR-013).

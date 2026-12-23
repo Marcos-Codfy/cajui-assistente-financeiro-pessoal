@@ -15,16 +15,14 @@ class DebtsHeadline extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = CajuiTheme.of(context);
     final (label, headline) = _words;
+    final quiet = theme.typography.label.copyWith(
+      color: theme.colors.text.muted,
+    );
     return CajuiCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: theme.typography.label.copyWith(
-              color: theme.colors.text.muted,
-            ),
-          ),
+          Text(label, style: quiet),
           const SizedBox(height: CajuiSpacing.xs),
           Text(
             headline,
@@ -36,9 +34,7 @@ class DebtsHeadline extends StatelessWidget {
             const SizedBox(height: CajuiSpacing.xs),
             Text(
               'Faltam ${BrlFormatter.format(overview.left.cents)}',
-              style: theme.typography.label.copyWith(
-                color: theme.colors.text.muted,
-              ),
+              style: quiet,
             ),
           ],
         ],

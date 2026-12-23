@@ -23,6 +23,9 @@ abstract interface class AssistantGateway {
   /// [requestId] identifica a pergunta: repetir com o mesmo devolve o mesmo
   /// resultado, sem lançar de novo. Quando [cancel] completa, o pedido é
   /// interrompido de verdade, e não só esquecido pela tela.
+  ///
+  /// [proposalId] vai com o sim ou o não de um botão: a resposta vale só
+  /// para aquela proposta (RN-1170).
   Future<AssistantReply> ask(
     String message, {
     MonthFigures? month,
@@ -30,6 +33,7 @@ abstract interface class AssistantGateway {
     void Function(String piece)? onPiece,
     void Function()? onReset,
     String? requestId,
+    String? proposalId,
     Future<void>? cancel,
   });
 

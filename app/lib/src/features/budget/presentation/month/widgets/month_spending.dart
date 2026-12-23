@@ -71,25 +71,10 @@ class _MonthSpendingState extends State<MonthSpending> {
   );
 
   Widget _ring(BuildContext context) {
-    final colors = CajuiTheme.of(context).colors;
     final groups = _groups;
-    final balance = widget.month.record.leftOver;
     final total = _overIncome ? _flow.totalIn : _flow.totalOut;
     return CajuiRingChart(
-      slices: [
-        for (final group in groups)
-          CajuiRingSlice(
-            label: FlowLook.nameOf(group),
-            cents: _flow.spentOn(group).cents,
-            color: FlowLook.colorOf(group, colors),
-          ),
-        if (_hasBalance)
-          CajuiRingSlice(
-            label: 'Saldo do mês',
-            cents: balance.cents,
-            color: colors.intent.positive,
-          ),
-      ],
+      slices: _slices(CajuiTheme.of(context).colors),
       total: total.cents,
       shareOf: total.cents,
       centerLabel: _overIncome ? 'Entrou no mês' : 'Saiu no mês',
@@ -106,6 +91,21 @@ class _MonthSpendingState extends State<MonthSpending> {
     );
   }
 
+  List<CajuiRingSlice> _slices(CajuiColors colors) => [
+    for (final group in _groups)
+      CajuiRingSlice(
+        label: FlowLook.nameOf(group),
+        cents: _flow.spentOn(group).cents,
+        color: FlowLook.colorOf(group, colors),
+      ),
+    if (_hasBalance)
+      CajuiRingSlice(
+        label: 'Saldo do mês',
+        cents: widget.month.record.leftOver.cents,
+        color: colors.intent.positive,
+      ),
+  ];
+
   /// O que há dentro da fatia escolhida.
   Widget _details(BuildContext context) {
     final group = _group;
@@ -116,6 +116,10 @@ class _MonthSpendingState extends State<MonthSpending> {
       );
     }
     if (group == null || !_groups.contains(group)) return _hint(context);
+    return _inside(group);
+  }
+
+  Widget _inside(FlowGroup group) {
     final parts = _flow.partsOf(group);
     final before = widget.month.previous.spentOn(group);
     return CajuiCard(

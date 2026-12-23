@@ -71,19 +71,20 @@ final Entry _padaria = Entry.create(
 const String _nbsp = BrlFormatter.nbsp;
 
 void main() {
-  testWidgets('ADR-021 · toda pergunta vai ao servidor, inclusive a que o '
-      'domínio saberia responder', (tester) async {
-    final assistant = ScriptedAssistant(const [
-      AssistantAnswered(r'Sobram R$ 920,00 neste mês.'),
-    ]);
+  testWidgets('RN-1177 · saldo é respondido no celular, sem gastar IA; o '
+      'resto vai ao servidor', (tester) async {
+    final assistant = ScriptedAssistant(const [AssistantAnswered('Certo.')]);
     await _open(tester, assistant: assistant);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
+    await _ask(tester, 'Quanto eu tenho agora?');
     await _settle(tester);
+    expect(assistant.asked, isEmpty);
+    expect(find.textContaining('Seu saldo'), findsOneWidget);
 
-    expect(assistant.asked, ['Quanto eu tenho agora?']);
+    await _ask(tester, 'como foi meu mês?');
+    await _settle(tester);
+    expect(assistant.asked, ['como foi meu mês?']);
     expect(assistant.voices, [isFalse]);
-    expect(find.text(r'Sobram R$ 920,00 neste mês.'), findsOneWidget);
   });
 
   testWidgets('a pergunta leva os números do mês da tela, para a Juju não '
@@ -91,7 +92,7 @@ void main() {
     final assistant = ScriptedAssistant(const [AssistantAnswered('Certo.')]);
     await _open(tester, assistant: assistant, events: samplePlanEvents);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
+    await _ask(tester, 'como foi meu mês?');
     await _settle(tester);
 
     final scope = ProviderScope.containerOf(
@@ -114,7 +115,7 @@ void main() {
     ]);
     await _open(tester, assistant: assistant, events: samplePlanEvents);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
+    await _ask(tester, 'como foi meu mês?');
     await _settle(tester);
     await tester.tap(find.text('Ver no Meu mês'));
     await _settle(tester);

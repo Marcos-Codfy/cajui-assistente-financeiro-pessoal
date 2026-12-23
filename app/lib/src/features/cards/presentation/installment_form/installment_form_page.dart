@@ -127,6 +127,10 @@ class _InstallmentFormPageState extends ConsumerState<InstallmentFormPage> {
       onChanged: (cents) => setState(() => _cents = cents),
     ),
     _gap,
+    ..._counts(),
+  ];
+
+  List<Widget> _counts() => [
     CajuiStepper(
       label: 'Quantas parcelas ao todo',
       value: _total,

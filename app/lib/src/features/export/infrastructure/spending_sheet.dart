@@ -25,21 +25,20 @@ abstract final class SpendingSheet {
     }
     sheet.bars(2, first, sheet.next - 1);
     if (month.record.leftOver.isPositive) {
-      sheet.add([
-        const XlsxText('Saldo do mês', style: XlsxStyle.totalText),
-        XlsxMoney(month.record.leftOver, style: XlsxStyle.totalMoney),
-        _percent(
-          month.record.leftOver.percentOf(flow.totalIn),
-          style: XlsxStyle.totalPercent,
-        ),
-        const XlsxEmpty(style: XlsxStyle.totalText),
-      ]);
+      sheet.add(_balance(month.record.leftOver, flow));
     }
     for (final group in FlowGroup.values) {
       _inside(sheet, flow, group);
     }
     return sheet.build(name: 'Para onde foi', widths: const [38, 18, 18, 18]);
   }
+
+  static List<XlsxCell> _balance(Money left, MonthFlow flow) => [
+    const XlsxText('Saldo do mês', style: XlsxStyle.totalText),
+    XlsxMoney(left, style: XlsxStyle.totalMoney),
+    _percent(left.percentOf(flow.totalIn), style: XlsxStyle.totalPercent),
+    const XlsxEmpty(style: XlsxStyle.totalText),
+  ];
 
   static List<XlsxCell> _share(String name, Money amount, MonthFlow flow) => [
     XlsxText(name),
