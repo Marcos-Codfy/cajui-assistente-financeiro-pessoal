@@ -237,6 +237,16 @@ install -m 0644 "$(dirname "$0")/../deploy/cajui-backup.timer" \
 systemctl daemon-reload
 systemctl enable --now cajui-backup.timer
 
+passo "vigia do servidor"
+# Religa o servidor que está de pé mas parou de responder.
+install -m 0755 "$(dirname "$0")/cajui-watch.sh" /usr/local/bin/cajui-watch.sh
+install -m 0644 "$(dirname "$0")/../deploy/cajui-watch.service" \
+	/etc/systemd/system/cajui-watch.service
+install -m 0644 "$(dirname "$0")/../deploy/cajui-watch.timer" \
+	/etc/systemd/system/cajui-watch.timer
+systemctl daemon-reload
+systemctl enable --now cajui-watch.timer
+
 passo "Caddy, para o TLS"
 if ! command -v caddy >/dev/null 2>&1; then
 	apt-get update -qq

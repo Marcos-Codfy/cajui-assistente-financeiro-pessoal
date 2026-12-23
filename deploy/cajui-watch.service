@@ -1,0 +1,14 @@
+[Unit]
+Description=Cajui — confere se o servidor responde
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cajui-watch.sh
+# Roda como root só para poder reiniciar o serviço; o resto do sistema fica
+# somente leitura.
+RuntimeDirectory=cajui-watch
+RuntimeDirectoryPreserve=yes
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
