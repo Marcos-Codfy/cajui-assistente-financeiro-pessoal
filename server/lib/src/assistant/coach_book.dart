@@ -119,7 +119,15 @@ final class CoachBook {
           : null,
     );
     await writer.keep(CoachNoted(closed));
-    return ToolOutcome.done({'ok': true, 'encerrada': note.text});
+    return ToolOutcome.done(
+      {'ok': true, 'encerrada': note.text},
+      action: AssistantAction.told(
+        kind: 'noteClosed',
+        id: note.id,
+        label: note.text,
+        amountCents: 0,
+      ),
+    );
   }
 
   static ToolOutcome _noted(CoachNote note) => ToolOutcome.done(

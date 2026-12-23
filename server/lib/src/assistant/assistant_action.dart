@@ -57,8 +57,8 @@ final class AssistantAction {
          debtId: debtId,
        );
 
-  /// Um fato do saldo real ou do acompanhamento: `balance`, `settled`,
-  /// `goal`, `saved` ou `note`.
+  /// O resto do que se grava: `balance`, `settled`, `linked`, `goal`,
+  /// `saved`, `note`, `noteClosed`, `corrected` ou `incomeUndone`.
   const new told({
     required String kind,
     required String id,

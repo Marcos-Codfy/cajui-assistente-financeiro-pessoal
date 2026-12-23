@@ -105,18 +105,15 @@ final class AssistantLoop {
     return AssistantAnswer.fallback(actions: actions);
   }
 
-  /// O pedido de refazer a resposta [content]: por valor sem origem, ou por
-  /// ter vindo como código de ferramenta, que não volta para a conversa.
-  static List<ChatMessage> _askAgain(String content, List<int> unknown) =>
-      AssistantAnswer.isMarkup(content)
-      ? [
-          const ChatMessage.assistant('…'),
-          const ChatMessage.user(AssistantPrompt.plainTextRequest),
-        ]
-      : [
-          ChatMessage.assistant(content),
-          ChatMessage.user(AssistantPrompt.amountCorrection(unknown)),
-        ];
+  /// O que se acrescenta para refazer a resposta [content]: os valores sem
+  /// origem. O código de ferramenta no lugar do texto é um tropeço do
+  /// modelo, e aí se repete a mesma pergunta, sem pôr o tropeço na conversa.
+  static List<ChatMessage> _askAgain(String content, List<int> unknown) => [
+    if (unknown.isNotEmpty) ...[
+      ChatMessage.assistant(content),
+      ChatMessage.user(AssistantPrompt.amountCorrection(unknown)),
+    ],
+  ];
 
   /// Os valores sem origem de [content], conferido como a tela vai mostrar:
   /// sem a marcação, que escondia "R$ **123,45**" da conferência.

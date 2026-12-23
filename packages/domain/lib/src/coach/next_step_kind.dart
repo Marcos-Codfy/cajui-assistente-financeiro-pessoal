@@ -3,6 +3,10 @@ enum NextStepKind {
   /// Pagar a conta que já venceu.
   payLate,
 
+  /// Confirmar que a conta em aberto já foi paga: há um lançamento parecido
+  /// com ela (RN-1135).
+  confirmPayment,
+
   /// Resolver o que falta para as contas do mês.
   coverShortfall,
 

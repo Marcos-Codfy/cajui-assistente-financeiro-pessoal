@@ -1,4 +1,5 @@
 import 'package:domain/src/balance/money_now.dart';
+import 'package:domain/src/balance/obligation.dart';
 import 'package:domain/src/budget/finances.dart';
 import 'package:domain/src/calendar/day_range.dart';
 import 'package:domain/src/calendar/local_date.dart';
@@ -43,11 +44,16 @@ final class NextStep {
   /// Até quando.
   final LocalDate? on;
 
+  /// Com um lançamento parecido, mandar pagar faria a pessoa pagar duas
+  /// vezes: primeiro se pergunta.
+  static NextStepKind _payOrConfirm(Obligation item, NextStepKind kind) =>
+      item.likelyEntryId == null ? kind : NextStepKind.confirmPayment;
+
   static NextStep? _bill(MoneyNow money) {
     final late = money.late.firstOrNull;
     if (late != null) {
       return NextStep(
-        NextStepKind.payLate,
+        _payOrConfirm(late, NextStepKind.payLate),
         name: late.name,
         amount: late.open,
         on: late.dueOn,
@@ -81,7 +87,7 @@ final class NextStep {
       final due = item.dueOn;
       if (due == null || money.today.daysUntil(due) > _soon) continue;
       return NextStep(
-        NextStepKind.payNext,
+        _payOrConfirm(item, NextStepKind.payNext),
         name: item.name,
         amount: item.open,
         on: due,

@@ -116,7 +116,15 @@ final class BalanceActions {
       throw const ToolRefusal('não há lançamento com esse "lancamento_id"');
     }
     await _link(item, entryId, isOwn: false);
-    return ToolOutcome.done(_paid(item, entry.amount));
+    return ToolOutcome.done(
+      _paid(item, entry.amount),
+      action: AssistantAction.told(
+        kind: 'linked',
+        id: entryId,
+        label: item.name,
+        amountCents: entry.amount.cents,
+      ),
+    );
   }
 
   Future<ToolOutcome> _spend(

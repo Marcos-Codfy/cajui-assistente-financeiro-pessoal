@@ -202,6 +202,17 @@ void main() {
       expect(step.amount!.isPositive, isTrue);
     });
 
+    test('RN-1135 · com um lançamento parecido, pergunta em vez de mandar '
+        'pagar de novo', () {
+      final step = NextStep.of(
+        reminderFinances(
+          entries: [_spend(1000, 'rent', LocalDate(2026, 10, 9), 'p1')],
+        ),
+        LocalDate(2026, 10, 11),
+      );
+      expect((step.kind, step.name), (NextStepKind.confirmPayment, 'Aluguel'));
+    });
+
     test('sem o saldo do banco, pede o saldo em vez de dizer que falta', () {
       expect(
         NextStep.of(_bare(), reminderToday).kind,

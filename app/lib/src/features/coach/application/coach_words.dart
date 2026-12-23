@@ -9,6 +9,7 @@ abstract final class CoachWords {
   /// O que fazer agora, em uma frase; nulo quando nada pede atenção.
   static String? stepTitle(NextStep step) => switch (step.kind) {
     NextStepKind.payLate => 'Pagar ${step.name}, ${_brl(step.amount!)}.',
+    NextStepKind.confirmPayment => '${step.name} já foi paga?',
     NextStepKind.coverShortfall =>
       'Faltam ${_brl(step.amount!)} para as contas do mês.',
     NextStepKind.informBalance => 'Informar o saldo do banco.',
@@ -25,16 +26,17 @@ abstract final class CoachWords {
     NextStepKind.payLate =>
       step.on == null
           ? 'Esta conta já venceu.'
-          : 'Venceu em ${DateLabels.dayMonth(step.on!)}.',
+          : _closing('Venceu em ', step.on!),
+    NextStepKind.confirmPayment =>
+      'Há um lançamento de valor parecido. Se for ela, toque em "Paguei" e '
+          'confirme: nada é descontado de novo.',
     NextStepKind.coverShortfall =>
       'O saldo e o salário esperado não cobrem o que está em aberto.',
     NextStepKind.informBalance =>
       'Com ele, os números daqui ficam iguais aos da sua conta.',
     NextStepKind.reviewAgreement => 'Chegou o dia de ver se deu certo.',
     NextStepKind.payNext =>
-      step.on == null
-          ? 'É a próxima conta.'
-          : 'Vence em ${DateLabels.dayMonth(step.on!)}.',
+      step.on == null ? 'É a próxima conta.' : _closing('Vence em ', step.on!),
     NextStepKind.watchCategory =>
       'Subiu ${_brl(step.amount!)} em relação aos mesmos dias do mês '
           'passado.',
@@ -42,9 +44,17 @@ abstract final class CoachWords {
     NextStepKind.carryOn => '',
   };
 
+  /// O dia no fim da frase. "15 de out." já termina em ponto; mês de nome
+  /// curto, como maio, não.
+  static String _closing(String text, LocalDate on) {
+    final sentence = '$text${DateLabels.dayMonth(on)}';
+    return sentence.endsWith('.') ? sentence : '$sentence.';
+  }
+
   /// O rótulo do botão que leva à próxima atitude.
   static String stepAction(NextStep step) => switch (step.kind) {
     NextStepKind.payLate ||
+    NextStepKind.confirmPayment ||
     NextStepKind.payNext ||
     NextStepKind.coverShortfall => 'Ver as contas',
     NextStepKind.informBalance => 'Informar o saldo',

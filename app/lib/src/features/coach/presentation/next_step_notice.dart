@@ -31,6 +31,7 @@ abstract final class NextStepNotice {
     return switch (kind) {
       NextStepKind.payLate ||
       NextStepKind.payNext ||
+      NextStepKind.confirmPayment ||
       NextStepKind.coverShortfall ||
       NextStepKind.informBalance =>
         context.coordinator(moneyCoordinatorProvider).openMoney(),

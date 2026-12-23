@@ -1,4 +1,5 @@
 import 'package:cajui/src/app/cajui_app.dart';
+import 'package:cajui/src/features/coach/application/coach_words.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -52,6 +53,21 @@ MoneyFactKept _note(String id, CoachNoteKind kind, String text) =>
     );
 
 void main() {
+  test('RN-1151 · a frase da próxima atitude termina com um ponto só', () {
+    for (final month in [5, 10]) {
+      final reason = CoachWords.stepReason(
+        NextStep(
+          NextStepKind.payLate,
+          name: 'Luz',
+          amount: const Money.fromCents(1000),
+          on: LocalDate(2026, month, 9),
+        ),
+      );
+      expect(reason, endsWith('.'));
+      expect(reason, isNot(endsWith('..')));
+    }
+  });
+
   testWidgets('RN-1140 · criar uma meta, guardar nela e não conseguir tirar '
       'mais do que há', (tester) async {
     await _open(tester);

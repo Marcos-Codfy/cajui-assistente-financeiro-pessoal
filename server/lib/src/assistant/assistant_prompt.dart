@@ -35,12 +35,6 @@ abstract final class AssistantPrompt {
       'resumo ou devolvidos pelas ferramentas. Se precisar de uma conta, '
       'chame calcular; se não tiver o número, responda sem ele.';
 
-  /// O pedido de nova tentativa, quando a resposta veio como código interno
-  /// de ferramenta.
-  static const plainTextRequest =
-      'Responda agora à pessoa, em texto, sem chamar ferramentas, com o que '
-      'você já tem.';
-
   /// O teto da mensagem de quem pergunta (RN-952).
   static const maxMessageLength = 1000;
 

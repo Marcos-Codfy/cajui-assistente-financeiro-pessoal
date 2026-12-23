@@ -94,6 +94,8 @@ abstract final class CoachContext {
 
   static const Map<NextStepKind, String> _steps = {
     NextStepKind.payLate: 'pagar a conta vencida',
+    NextStepKind.confirmPayment:
+        'confirmar se a conta já foi paga: há um lançamento parecido',
     NextStepKind.coverShortfall: 'resolver o que falta para as contas do mês',
     NextStepKind.informBalance: 'contar quanto há no banco agora',
     NextStepKind.reviewAgreement: 'conferir o combinado',
