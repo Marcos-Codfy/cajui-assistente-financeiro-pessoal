@@ -73,13 +73,15 @@ final class MonthExport {
       statements: statements,
       summary: _summary(budget, record, toPay),
       rows: lines,
-      insights: MonthInsights.of(
-        budget: budget,
-        rows: lines,
-        planLines: planLines,
-      ),
+      insights: _insights(budget, lines, planLines),
     );
   }
+
+  static MonthInsights _insights(
+    MonthBudget budget,
+    List<ExportRow> rows,
+    List<BudgetLine> planLines,
+  ) => MonthInsights.of(budget: budget, rows: rows, planLines: planLines);
 
   /// O mês.
   final BudgetMonth month;

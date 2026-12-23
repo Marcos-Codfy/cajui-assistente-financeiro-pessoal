@@ -46,6 +46,8 @@ Todas são função pura do domínio (`MonthBudget`), as mesmas no celular, na w
 | RN-1030 | O saldo cai pelo calendário: a parcela nunca é digitada. Na parcelada, conta o maior entre as parcelas que a pessoa disse ter pago no cadastro e as que já venceram. Na de saldo informado, o saldo cai uma parcela a cada vencimento depois do dia informado, e nunca fica negativo | Saldo de R$ 1.000, parcela de R$ 300, dia 5: R$ 700 em 05/10 e zero em fevereiro |
 | RN-1031 | A ordem de quitação é uma lista de dívidas; as que ela não cita vêm depois, na ordem em que foram cadastradas. Vale a lista mais nova inteira | "Primeiro a conta atrasada, depois o carnê" |
 | RN-1032 | "Quanto ainda devo" no fim de um mês soma o saldo das dívidas e as parcelas de cartão que vencem depois dele | — |
+| RN-1034 | No acompanhamento de uma dívida, a parcela do mês corrente só conta como paga quando a pessoa marca. As dos meses passados contam pelo calendário | Em 23/12, com vencimento dia 10 e sem "Paguei", a 5ª de 12 ainda é a próxima |
+| RN-1035 | A tela Dívidas separa o que se paga direto do que está **dentro dos cartões**. A parcela de cartão aparece para informar e não entra no total, porque já está na fatura | R$ 300 de empréstimo e R$ 90 de parcela no cartão: faltam R$ 300 em dívidas |
 
 ## Mês a mês e plano
 
@@ -86,6 +88,14 @@ Desde 23/12/2026 (ADR-034). Substitui as contas de "sobrou ou faltou" (RN-1005, 
 | RN-1155 | Soma, diferença e média são feitas pelo servidor, a pedido da Juju. A IA não faz conta de cabeça, e a resposta só cita valor que veio de uma ferramenta, do contexto ou da pessoa (RN-943) | — |
 | RN-1156 | A Juju só diz que gravou quando algo foi gravado naquela pergunta. Dizendo sem gravar, a resposta volta ao modelo uma vez; insistindo, a pessoa lê que nada mudou | "Registrei seu salário" sem registro vira "Não consegui gravar isso, e nada mudou no app" |
 | RN-1157 | Na conversa por voz, quem confirma a gravação é o servidor, na hora, sem esperar a IA redigir. A IA só acrescenta o que falta, e repetir a confirmação não é falado | "Gastei 45 no mercado" → "Lancei R$ 45,00: Mercado." |
+
+## Para onde foi e a conta do mês
+
+| ID | Regra | Exemplo |
+|---|---|---|
+| RN-1160 | **Para onde foi** só conta o que já saiu do dinheiro. Compra no crédito aparece quando a fatura é paga, dividida pelos tipos de gasto das compras dela; o que passa das compras lançadas fica sem detalhe. O vale fica fora | Fatura de R$ 500 paga pela metade: metade de cada compra |
+| RN-1161 | **A conta** lista o que entrou e o que saiu, chega ao saldo, e só depois mostra o que falta pagar | — |
+| RN-1162 | O **mês a mês** compara cada mês com o anterior: quanto o saldo mudou e o grupo que mais subiu. O mês corrente não entra na sequência de meses positivos, e mês que fecha em zero não é positivo | — |
 
 ## Levar o mês para fora
 

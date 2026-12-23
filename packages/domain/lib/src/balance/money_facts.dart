@@ -57,18 +57,22 @@ final class MoneyFacts {
       billPayments: _payments(facts),
       debtPayments: debtPayments,
       deposits: _deposits(facts),
-      goals: _newest(
-        facts.whereType<GoalDefined>().map((fact) => fact.goal),
-        (goal) => goal.id,
-        (goal) => goal.definedAt,
-      ),
-      notes: _newest(
-        facts.whereType<CoachNoted>().map((fact) => fact.note),
-        (note) => note.id,
-        (note) => note.definedAt,
-      ),
+      goals: _goals(facts),
+      notes: _notes(facts),
     );
   }
+
+  static List<SavingsGoal> _goals(Iterable<MoneyFact> facts) => _newest(
+    facts.whereType<GoalDefined>().map((fact) => fact.goal),
+    (goal) => goal.id,
+    (goal) => goal.definedAt,
+  );
+
+  static List<CoachNote> _notes(Iterable<MoneyFact> facts) => _newest(
+    facts.whereType<CoachNoted>().map((fact) => fact.note),
+    (note) => note.id,
+    (note) => note.definedAt,
+  );
 
   /// As faturas pagas que ninguém desfez.
   static List<Settlement> _standing(

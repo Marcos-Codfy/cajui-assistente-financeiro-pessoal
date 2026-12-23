@@ -56,6 +56,7 @@ Formato e convenções em [README.md](README.md). Termos em [glossary.md](../glo
 |---|---|---|---|
 | RN-350 | Cartão e dívida podem ser corrigidos e apagados, com "Desfazer". Apagar tira do cadastro o que ainda viria (fatura, parcelas) e preserva o passado: a compra antiga continua no mês dela, com o nome do cartão. A parcela de um cartão sai e volta junto com ele. Entre dois celulares, vale a última palavra | Apagar o cartão tira a fatura de "Falta pagar"; as compras de novembro continuam em novembro | decisão 2026-12-23 |
 | RN-351 | Compra parcelada que começou antes do app se cadastra por "qual parcela vem na próxima fatura". O começo e o fim saem da fatura aberta | Hoje é 23/12, o cartão fecha dia 14 e vence dia 21, "4 de 10": começou em outubro e termina em julho | decisão 2026-12-23 |
+| RN-352 | A tela do cartão separa a fatura que fechou, a próxima e o que ainda vem. A próxima mostra as compras já lançadas e as parcelas que vão cair nela; o que ainda vem soma, mês a mês, só o que já está comprometido | Fechou dia 14: a fatura de dezembro está para pagar, e a de janeiro já mostra a parcela 5 de 10 | decisão 2026-12-23 |
 
 ## O que a regra impede
 
