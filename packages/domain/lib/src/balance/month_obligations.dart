@@ -138,7 +138,7 @@ final class MonthObligations {
   }
 
   Obligation _debt(Debt debt, Money amount) {
-    final paid = _paidInstallment(debt.id);
+    final paid = _paidFor(debt.id) ?? _paidInstallment(debt.id);
     final isPaid = paid != null || _alreadyCounted(debt);
     return Obligation(
       kind: ObligationKind.debt,

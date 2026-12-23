@@ -9,12 +9,17 @@ import 'package:meta/meta.dart';
 @immutable
 final class BillPayment {
   /// Liga o lançamento [entryId] à conta [billId] de [month].
-  const new({required this.billId, required this.month, required this.entryId});
+  const new({
+    required this.billId,
+    required this.month,
+    required this.entryId,
+    this.isOwn = false,
+  });
 
   /// O identificador que o dízimo usa no lugar do de uma conta do plano.
   static const titheId = 'tithe';
 
-  /// A linha de "Minhas contas", ou [titheId].
+  /// A linha de "Minhas contas", a dívida ou [titheId].
   final String billId;
 
   /// O mês da conta, que pode não ser o do pagamento: a de novembro paga em
@@ -23,4 +28,8 @@ final class BillPayment {
 
   /// O lançamento que pagou.
   final String entryId;
+
+  /// Se o lançamento nasceu do próprio "Paguei". Desfazer cancela só esse; o
+  /// que a pessoa já tinha lançado continua como um gasto comum.
+  final bool isOwn;
 }

@@ -142,6 +142,12 @@ void main() {
       expect(_of(paying(const {}))['Loja']!.isPaid, isFalse);
       expect(_of(paying(const {}))['Loja']!.likelyEntryId, 'p1');
       expect(_of(paying(const {'p1': 'atrasada'}))['Loja']!.isPaid, isTrue);
+      final linked = reminderFinances(
+        debts: [late],
+        entries: [_entry(12000, 'interest-and-fees')],
+        money: MoneyFacts(billPayments: [_pays('atrasada', 'p1')]),
+      );
+      expect(_of(linked)['Loja']!.isPaid, isTrue);
     });
 
     test('o dízimo é do que entrou, e não do salário esperado', () {

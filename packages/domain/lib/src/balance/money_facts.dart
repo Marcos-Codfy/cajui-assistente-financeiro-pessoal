@@ -36,34 +36,15 @@ final class MoneyFacts {
     required Iterable<Settlement> settlements,
     required Map<String, String> debtPayments,
   }) {
-    final undone = {
-      for (final fact in facts.whereType<SettlementUndone>()) fact.settlementId,
-    };
-    final links = _newest(
-      facts.whereType<BillLinked>(),
-      (link) => link.payment.entryId,
-      (link) => link.definedAt,
-    );
     return MoneyFacts(
       anchor: BalanceAnchor.newest(
         facts.whereType<BalanceInformed>().map((fact) => fact.anchor),
       ),
       cards: cards,
-      settlements: [
-        for (final settlement in settlements)
-          if (!undone.contains(settlement.id)) settlement,
-      ],
-      billPayments: [
-        for (final link in links)
-          if (!link.isUndone) link.payment,
-      ],
+      settlements: _standing(settlements, facts),
+      billPayments: _payments(facts),
       debtPayments: debtPayments,
-      deposits: [
-        ...{
-          for (final fact in facts.whereType<GoalMoved>())
-            fact.deposit.id: fact.deposit,
-        }.values,
-      ],
+      deposits: _deposits(facts),
       goals: _newest(
         facts.whereType<GoalDefined>().map((fact) => fact.goal),
         (goal) => goal.id,
@@ -76,6 +57,37 @@ final class MoneyFacts {
       ),
     );
   }
+
+  /// As faturas pagas que ninguém desfez.
+  static List<Settlement> _standing(
+    Iterable<Settlement> settlements,
+    Iterable<MoneyFact> facts,
+  ) {
+    final undone = {
+      for (final fact in facts.whereType<SettlementUndone>()) fact.settlementId,
+    };
+    return [
+      for (final settlement in settlements)
+        if (!undone.contains(settlement.id)) settlement,
+    ];
+  }
+
+  static List<BillPayment> _payments(Iterable<MoneyFact> facts) => [
+    for (final link in _newest(
+      facts.whereType<BillLinked>(),
+      (link) => link.payment.entryId,
+      (link) => link.definedAt,
+    ))
+      if (!link.isUndone) link.payment,
+  ];
+
+  /// Um depósito por identificador: o mesmo fato pode chegar duas vezes.
+  static List<GoalDeposit> _deposits(Iterable<MoneyFact> facts) => [
+    ...{
+      for (final fact in facts.whereType<GoalMoved>())
+        fact.deposit.id: fact.deposit,
+    }.values,
+  ];
 
   /// O último saldo que a pessoa informou; nulo se nunca informou.
   final BalanceAnchor? anchor;

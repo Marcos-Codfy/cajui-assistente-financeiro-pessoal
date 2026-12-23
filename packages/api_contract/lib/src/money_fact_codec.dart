@@ -60,6 +60,7 @@ abstract final class MoneyFactCodec {
       'billId': payment.billId,
       'month': '${payment.month}',
       'entryId': payment.entryId,
+      'own': payment.isOwn,
       'undone': isUndone,
       'definedAt': _at(definedAt),
     },
@@ -134,13 +135,21 @@ abstract final class MoneyFactCodec {
   static MoneyFact _bill(Map<String, Object?> payload) {
     final body = JsonReader(
       payload,
-      allowed: const {'billId', 'month', 'entryId', 'undone', 'definedAt'},
+      allowed: const {
+        'billId',
+        'month',
+        'entryId',
+        'own',
+        'undone',
+        'definedAt',
+      },
     );
     return BillLinked(
       BillPayment(
         billId: body.string('billId', maxLength: 64),
         month: _month(body.string('month')),
         entryId: body.string('entryId', maxLength: 64),
+        isOwn: body.boolean('own', orElse: false),
       ),
       isUndone: body.boolean('undone', orElse: false),
       definedAt: _instant(body),
