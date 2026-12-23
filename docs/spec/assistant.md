@@ -20,7 +20,7 @@ A conversa existe para que nenhum número do Cajui fique sem explicação: o usu
 5. A IA devolve uma de duas coisas: **um pedido** de consulta ou simulação do catálogo, ou **a resposta final** no esquema fechado (RN-942).
 6. Pedido: o backend valida os parâmetros, executa a função determinística e devolve o resultado como dado delimitado; volta ao passo 4. No máximo 3 rodadas por mensagem (RN-924).
 7. Resposta final: o validador confere esquema, números com origem (RN-943), tom (RN-944), escopo (RN-902) e ações sugeridas. Reprovou: uma nova tentativa; reprovou de novo: resposta de formato fixo (RN-945).
-8. Cada chamada gera um `AiUsageRecorded` (RN-965). A conversa é guardada fora do log (RN-956). O app recebe texto, origens, ações sugeridas e consumo — só então a resposta aparece, inteira (RN-946).
+8. Cada chamada gera um `AiUsageRecorded` (RN-965). A conversa é guardada fora do log (RN-956). As frases já conferidas aparecem enquanto o resto chega, e a resposta inteira, com o que foi feito, fecha a mensagem (RN-946).
 
 O mecanismo do passo 5 — chamada de função do provedor ou saída em JSON — é decisão da Fase 4. O requisito é a lista fechada e a validação por esquema.
 
