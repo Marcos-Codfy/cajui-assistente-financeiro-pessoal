@@ -1,6 +1,9 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
+import 'package:server/src/assistant/ask_cancellation.dart';
+import 'package:server/src/assistant/ask_registry.dart';
+import 'package:server/src/assistant/ask_trace.dart';
 import 'package:server/src/assistant/assistant_context.dart';
 import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_service.dart';
@@ -31,7 +34,9 @@ final class AssistantRoutes {
     required this.store,
     required this.clock,
     this.service,
-  });
+    this.log,
+    AskRegistry? asks,
+  }) : asks = asks ?? AskRegistry();
 
   /// O estado dos lançamentos.
   final LedgerState state;
@@ -44,6 +49,12 @@ final class AssistantRoutes {
 
   /// Quem fala com a IA.
   final AssistantService? service;
+
+  /// Para onde vai a linha de medidas de cada pergunta.
+  final void Function(String line)? log;
+
+  /// As perguntas de agora há pouco, para a repetida não rodar duas vezes.
+  final AskRegistry asks;
 
   /// O contexto do mês de hoje, montado a cada pergunta: um lançamento feito
   /// um minuto atrás já conta na resposta. Os números do mês são os que o
@@ -128,42 +139,99 @@ final class AssistantRoutes {
       'app. O detalhe ela lê na tela.';
 
   /// O roteador, montado em `/v1/assistant`.
-  Router get router => Router()..post('/ask', _ask);
+  Router get router => Router()
+    ..post('/ask', _ask)
+    ..post('/stop', _stop);
 
-  Future<Response> _ask(Request request) =>
-      RequestBody.handle(request, _questionOf, (question) async {
-        final assistant = service;
-        if (assistant == null) return Responses.error(request, ErrorCode.ai01);
-        final session = Authenticate.sessionOf(request);
-        final readOnly = session.scope == SessionScope.webReadOnly;
-        Future<AssistantOutcome> run([
-          void Function(String)? onPiece,
-          void Function()? onReset,
-        ]) => assistant.ask(
-          sessionId: session.deviceId,
-          message: question.message,
-          context: _contextWith(question.month),
-          catalog: {
-            ..._catalog,
-            if (readOnly) 'acesso': _consultOnly,
-            if (question.voice) 'modo': _voiceMode,
-          },
-          tools: _tools(readOnly: readOnly),
-          householdNames: HouseholdFacts.namesIn(state),
-          onPiece: onPiece,
-          onReset: onReset,
+  Future<Response> _ask(Request request) => RequestBody.handle(
+    request,
+    _questionOf,
+    (question) async {
+      final assistant = service;
+      if (assistant == null) return Responses.error(request, ErrorCode.ai01);
+      final cancellation = AskCancellation();
+      final trace = AskTrace(voice: question.voice, stream: question.stream);
+      Future<AssistantOutcome> run([
+        void Function(String)? onPiece,
+        void Function()? onReset,
+      ]) async {
+        final outcome = await asks.run(
+          _keyOf(request, question.requestId),
+          cancellation,
+          () => _answer(request, question, assistant, (
+            onPiece: onPiece,
+            onReset: onReset,
+            cancellation: cancellation,
+            trace: trace,
+          )),
         );
-        if (question.stream) return AssistantStream.respond(request, run);
-        return _reply(request, await run());
+        log?.call(trace.line(Responses.refOf(request), outcome));
+        return outcome;
+      }
+
+      if (!question.stream) return _reply(request, await run());
+      return AssistantStream.respond(request, run, onGone: cancellation.cancel);
+    },
+  );
+
+  Future<AssistantOutcome> _answer(
+    Request request,
+    _Question question,
+    AssistantService assistant,
+    _Wires wires,
+  ) {
+    final session = Authenticate.sessionOf(request);
+    final readOnly = session.scope == SessionScope.webReadOnly;
+    return assistant.ask(
+      sessionId: session.deviceId,
+      message: question.message,
+      context: _contextWith(question.month),
+      catalog: {
+        ..._catalog,
+        if (readOnly) 'acesso': _consultOnly,
+        if (question.voice) 'modo': _voiceMode,
+      },
+      tools: _tools(readOnly: readOnly),
+      householdNames: HouseholdFacts.namesIn(state),
+      onPiece: wires.onPiece,
+      onReset: wires.onReset,
+      quick: question.voice,
+      cancellation: wires.cancellation,
+      trace: wires.trace,
+    );
+  }
+
+  /// Para a pergunta `requestId` deste aparelho e devolve o que ela já
+  /// tinha gravado, para o app oferecer o Desfazer.
+  Future<Response> _stop(Request request) => RequestBody.handle(
+    request,
+    (raw) => JsonReader(
+      raw,
+      allowed: const {'requestId'},
+    ).string('requestId', maxLength: _maxRequestId),
+    (requestId) async {
+      final actions = await asks.stop(_keyOf(request, requestId)!);
+      return Responses.json({
+        'actions': [for (final action in actions) action.toJson()],
       });
+    },
+  );
+
+  static const _maxRequestId = 64;
+
+  /// A pergunta deste aparelho; `null` do app que ainda não manda o
+  /// identificador.
+  static String? _keyOf(Request request, String? requestId) => requestId == null
+      ? null
+      : '${Authenticate.sessionOf(request).deviceId}/$requestId';
 
   /// A pergunta, os números do mês que a tela mostra, já conferidos, se
-  /// ela veio da conversa por voz e se a resposta vai aos pedaços (BL-138).
-  static ({String message, MonthFigures? month, bool voice, bool stream})
-  _questionOf(Object? raw) {
+  /// ela veio da conversa por voz, se a resposta vai aos pedaços (BL-138) e
+  /// o identificador que junta as repetições.
+  static _Question _questionOf(Object? raw) {
     final body = JsonReader(
       raw,
-      allowed: const {'message', 'month', 'voice', 'stream'},
+      allowed: const {'message', 'month', 'voice', 'stream', 'requestId'},
     );
     return (
       message: body.string(
@@ -173,6 +241,7 @@ final class AssistantRoutes {
       month: MonthFigures.fromJson(raw is Map ? raw['month'] : null),
       voice: body.boolean('voice', orElse: false),
       stream: body.boolean('stream', orElse: false),
+      requestId: body.optionalString('requestId', maxLength: _maxRequestId),
     );
   }
 
@@ -195,3 +264,20 @@ final class AssistantRoutes {
     readOnly: readOnly,
   );
 }
+
+typedef _Question = ({
+  String message,
+  MonthFigures? month,
+  bool voice,
+  bool stream,
+  String? requestId,
+});
+
+/// O que liga uma pergunta a quem a fez: por onde saem as frases, como ela
+/// é interrompida e onde ficam as medidas.
+typedef _Wires = ({
+  void Function(String)? onPiece,
+  void Function()? onReset,
+  AskCancellation cancellation,
+  AskTrace trace,
+});

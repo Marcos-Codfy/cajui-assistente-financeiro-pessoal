@@ -149,6 +149,7 @@ final class App {
     store: _ledger.store,
     clock: _clock,
     service: assistant,
+    log: _log,
   );
 
   /// "Estou de pé" — e nada além disso.

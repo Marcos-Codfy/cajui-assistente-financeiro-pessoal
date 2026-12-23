@@ -11,6 +11,7 @@ Todos os endpoints do servidor do Cajui, com verbo, formato da requisição e re
 | POST | `/v1/receipts/classify` | chave de API | 200 |
 | POST | `/v1/statements/read-part` | chave de API | 200 |
 | POST | `/v1/assistant/ask` | token | 200 |
+| POST | `/v1/assistant/stop` | token | 200 |
 | GET | `/v1/head` | token | 200 |
 | GET | `/v1/categories` | token | 200 |
 | POST | `/v1/categories` | chave de API | 201 (200 se mantida) |
@@ -43,7 +44,7 @@ Todos os endpoints do servidor do Cajui, com verbo, formato da requisição e re
 - **Leitura estrita:** campo a mais, campo obrigatório ausente ou de tipo errado viram `400`. Texto opcional vazio é tratado como ausente.
 - **Dois aparelhos:** no cadastro e no plano, vale a versão com `definedAt` mais novo. Se o servidor manter a versão que já tinha, responde `200` com `"kept": true`.
 - **Tamanho do corpo:** até 64 KiB, ou 9 MiB no comprovante e 4 MiB no extrato. Acima disso, o servidor responde `413`.
-- **Limite de taxa:** 120 pedidos por minuto por origem e 600 no total. Acima disso, responde `429` com `Retry-After`.
+- **Limite de taxa:** 120 pedidos por minuto por origem e 600 no total, para quem não apresenta token válido; com token válido, 300 por aparelho e 1200 no total, em cota separada. Acima disso, responde `429` com `Retry-After`.
 - **CORS:** só a origem da web de consulta é liberada. O `OPTIONS` dela responde `204`.
 - **Rastreio:** toda resposta traz `x-request-ref`, que é o mesmo `ref` do corpo de erro.
 
@@ -277,6 +278,10 @@ Resposta 200:
 ```
 
 `actions[].kind` pode ser `recorded`, `cancelled`, `income` ou `paidDown`. A lista permite que a tela ofereça "Desfazer".
+
+Campos opcionais: `voice` (pergunta falada, resposta curta), `stream` (resposta em linhas de JSON, frase a frase) e `requestId` (até 64 caracteres; repetir o mesmo identificador devolve o mesmo resultado por 5 minutos, sem executar de novo).
+
+`POST /v1/assistant/stop` com `{"requestId":"…"}` interrompe a pergunta e responde `{"actions":[…]}` com o que já tinha sido gravado.
 
 Erros: `400` (`message` vazia ou com mais de 1000 caracteres), `403 E-AI-03`, `429 E-AI-02` e `503 E-AI-01`.
 
