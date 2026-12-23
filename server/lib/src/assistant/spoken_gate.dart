@@ -30,6 +30,8 @@ final class SpokenGate {
   bool _held = false;
   bool _wrote = false;
   int _sentThisRound = 0;
+  final _spoken = <String>[];
+  bool _told = false;
 
   /// O fim de uma frase: ponto, exclamação ou interrogação seguidos de
   /// espaço, ou a quebra de linha. "R$ 1.240,50" não termina frase: depois
@@ -38,11 +40,37 @@ final class SpokenGate {
   /// procura (revisão de 07/12/2026).
   static final _end = RegExp(r'(?<!R\$[\s*_~`]*)(?:[.!?]+\s+|\n+)');
 
+  /// O que a IA diz quando não tem nada a acrescentar à confirmação.
+  static final _nothing = RegExp(
+    r'^(?:ok|pronto|certo)\W*$',
+    caseSensitive: false,
+  );
+
   /// Se a porta fechou por um valor sem origem.
   bool get isClosed => _closed;
 
   /// Algo foi gravado nesta pergunta: dizer que gravou passou a ser verdade.
   void recordWrite() => _wrote = true;
+
+  /// O servidor confirma na hora o que gravou (`WriteReceipt`). Dali em
+  /// diante, a IA repetir a confirmação não sai, e nada do que já se ouviu
+  /// volta atrás.
+  void tell(String receipt) {
+    if (_closed) return;
+    _told = true;
+    _send(receipt);
+  }
+
+  /// O que já se ouviu, quando inclui uma confirmação do servidor; senão,
+  /// `null`.
+  String? get told => _told ? _spoken.join(' ') : null;
+
+  /// A resposta inteira, com o texto [content] da última rodada: depois de
+  /// uma confirmação, é o que se ouviu, e mais o texto refeito, que não
+  /// passa pela porta.
+  String whole(String content) => _told
+      ? [..._spoken, if (_closed) AssistantAnswer.plain(content)].join(' ')
+      : content;
 
   /// Mais um pedaço do texto da IA.
   void add(String text) {
@@ -69,7 +97,10 @@ final class SpokenGate {
     final rest = _pending.toString();
     _pending.clear();
     if (answered && !_closed) _offer(rest);
-    if (!answered && _sentThisRound > 0) _onReset?.call();
+    if (!answered && !_told && _sentThisRound > 0) {
+      _spoken.clear();
+      _onReset?.call();
+    }
     _sentThisRound = 0;
     _held = false;
   }
@@ -81,6 +112,7 @@ final class SpokenGate {
   void _offer(String sentence) {
     final plain = AssistantAnswer.plain(sentence);
     if (plain.isEmpty || _held) return;
+    if (_told && (_nothing.hasMatch(plain) || ClaimCheck.isIn(plain))) return;
     if (!_wrote && ClaimCheck.isIn(plain)) {
       _held = true;
       return;
@@ -91,6 +123,11 @@ final class SpokenGate {
       return;
     }
     _sentThisRound++;
-    _onPiece(plain);
+    _send(plain);
+  }
+
+  void _send(String sentence) {
+    _spoken.add(sentence);
+    _onPiece(sentence);
   }
 }

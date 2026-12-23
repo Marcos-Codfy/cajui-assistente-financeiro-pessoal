@@ -174,7 +174,9 @@ final class AssistantService {
     AskTurn turn,
   ) {
     if (actions.isEmpty) return null;
-    final answer = AssistantAnswer.fallback(actions: actions);
+    final answer =
+        AssistantAnswer.told(turn.gate, actions) ??
+        AssistantAnswer.fallback(actions: actions);
     window.add(sessionId, question, answer.text, written: turn.written);
     return (answer: answer, error: null, retryAfterSeconds: null);
   }

@@ -6,14 +6,11 @@ import 'package:server/src/ai/chat_tool.dart';
 /// O cliente de verdade, anotando que ferramentas a IA pediu e quantos
 /// tokens gastou.
 final class SpyChatClient extends ChatClient {
-  /// Cria o observador de [inner]. Com [spoken], usa o modelo da voz.
-  new(this.inner, {this.spoken = false});
+  /// Cria o observador de [inner].
+  new(this.inner);
 
   /// Quem fala com a IA.
   final ChatClient inner;
-
-  /// Se a prova é da resposta falada.
-  final bool spoken;
 
   /// As ferramentas pedidas.
   final Set<String> tools = {};
@@ -40,20 +37,29 @@ final class SpyChatClient extends ChatClient {
     List<ChatTool> tools = const [],
     bool json = false,
   }) async => _noted(
-    spoken
-        ? await inner.converseStreaming(
-            messages: messages,
-            maxTokens: maxTokens,
-            tools: tools,
-            onText: (_) {},
-            quick: true,
-          )
-        : await inner.converse(
-            messages: messages,
-            maxTokens: maxTokens,
-            tools: tools,
-            json: json,
-          ),
+    await inner.converse(
+      messages: messages,
+      maxTokens: maxTokens,
+      tools: tools,
+      json: json,
+    ),
+  );
+
+  @override
+  Future<ChatReply> converseStreaming({
+    required List<ChatMessage> messages,
+    required int maxTokens,
+    required void Function(String text) onText,
+    List<ChatTool> tools = const [],
+    bool quick = false,
+  }) async => _noted(
+    await inner.converseStreaming(
+      messages: messages,
+      maxTokens: maxTokens,
+      onText: onText,
+      tools: tools,
+      quick: quick,
+    ),
   );
 
   ChatReply _noted(ChatReply reply) {

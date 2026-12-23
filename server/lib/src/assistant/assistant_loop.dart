@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_message.dart';
@@ -18,6 +19,7 @@ import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/claim_check.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
+import 'package:server/src/assistant/write_receipt.dart';
 
 /// O que acompanha uma pergunta pelo laço inteiro: o mês, as ferramentas,
 /// os valores que a resposta pode citar, a porta das frases (aos pedaços), o
@@ -105,15 +107,19 @@ final class AssistantLoop {
       if (await _runTools(reply, messages, turn, actions)) continue;
       final again = flaw != null;
       flaw = _flawOf(reply.content, turn, wrote: actions.isNotEmpty);
-      if (flaw == null) return _answer(reply.content, actions);
+      if (flaw == null) return _answer(_whole(reply.content, turn), actions);
       turn.gate?.close();
       if (again) break;
       messages.addAll(_askAgain(reply.content, flaw));
     }
+    if (AssistantAnswer.told(turn.gate, actions) case final told?) return told;
     return flaw != null && flaw.claimed
         ? AssistantAnswer.notSaved
         : AssistantAnswer.fallback(actions: actions);
   }
+
+  static String _whole(String content, AskTurn turn) =>
+      turn.gate?.whole(content) ?? content;
 
   static AssistantAnswer _answer(
     String content,
@@ -177,9 +183,19 @@ final class AssistantLoop {
       turn.known
         ..addAll(AmountCheck.intsIn(call.arguments))
         ..addAll(AmountCheck.intsIn(outcome.result));
-      messages.add(ChatMessage.tool(outcome.json, toolCallId: call.id));
+      messages.add(ChatMessage.tool(_told(outcome, turn), toolCallId: call.id));
     }
     return true;
+  }
+
+  /// O resultado que volta ao modelo. Na voz, o que foi gravado já é
+  /// confirmado aqui, e o modelo fica sabendo o que a pessoa ouviu.
+  static String _told(ToolOutcome outcome, AskTurn turn) {
+    final (action, gate) = (outcome.action, turn.gate);
+    if (action == null || gate == null || !turn.quick) return outcome.json;
+    final receipt = WriteReceipt.of(action);
+    gate.tell(receipt);
+    return jsonEncode({...outcome.result, 'ja_falado': receipt});
   }
 
   /// O pedido [call] e o resultado dele, como ficam no histórico.

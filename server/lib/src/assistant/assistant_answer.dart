@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:server/src/assistant/assistant_action.dart';
+import 'package:server/src/assistant/spoken_gate.dart';
 
 /// A resposta do assistente, como vai para o app: o texto, e o que ele fez
 /// no livro enquanto respondia.
@@ -27,6 +28,16 @@ final class AssistantAnswer {
             : 'Fiz o que você pediu, mas não consegui redigir a resposta. '
                   'Confira em Lançamentos.',
       );
+
+  /// A resposta que já foi ouvida em [gate], quando o servidor confirmou o
+  /// que gravou e a IA não conseguiu continuar; `null` quando não confirmou.
+  static AssistantAnswer? told(
+    SpokenGate? gate,
+    List<AssistantAction> actions,
+  ) => switch (gate?.told) {
+    final said? => AssistantAnswer(text: said, actions: actions),
+    null => null,
+  };
 
   /// A resposta de quando a IA insistiu em dizer que gravou, e nada foi
   /// gravado (RN-1156): a verdade, e o que fazer.

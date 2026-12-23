@@ -51,7 +51,7 @@ Future<void> main(List<String> arguments) async {
     await Future.wait([
       for (final each in batch)
         () async {
-          final spy = SpyChatClient(client, spoken: spoken);
+          final spy = SpyChatClient(client);
           runs.add(await _run(each, spy, spoken: spoken));
           sent += spy.prompt;
           received += spy.completion;
@@ -93,22 +93,50 @@ Future<ExamRun> _run(
 }
 
 /// Faz as perguntas em sequência e devolve a última resposta e quanto ela
-/// demorou.
+/// demorou: na voz, até a primeira frase; na escrita, inteira.
 Future<(Map<String, Object?>, Duration)> _talk(
   App app,
   List<String> turns, {
   required bool spoken,
 }) async {
   var body = <String, Object?>{};
+  Duration? heard;
   final elapsed = Stopwatch()..start();
   for (final said in turns) {
     elapsed.reset();
-    body = await _post(app, '/v1/assistant/ask', {
-      'message': said,
-      if (spoken) 'voice': true,
-    });
+    if (spoken) {
+      Duration? first;
+      body = await _hear(app, said, onPiece: () => first ??= elapsed.elapsed);
+      heard = first;
+    } else {
+      body = await _post(app, '/v1/assistant/ask', {'message': said});
+    }
   }
-  return (body, elapsed.elapsed);
+  return (body, heard ?? elapsed.elapsed);
+}
+
+/// Pergunta como a conversa por voz, aos pedaços; [onPiece] a cada frase.
+Future<Map<String, Object?>> _hear(
+  App app,
+  String said, {
+  required void Function() onPiece,
+}) async {
+  final response = await app.handler(
+    Request(
+      'POST',
+      Uri.parse('http://localhost/v1/assistant/ask'),
+      headers: {'authorization': 'Bearer $_key'},
+      body: jsonEncode({'message': said, 'voice': true, 'stream': true}),
+    ),
+  );
+  var last = <String, Object?>{};
+  final lines = response.read().transform(utf8.decoder);
+  await for (final line in lines.transform(const LineSplitter())) {
+    if (line.trim().isEmpty) continue;
+    last = (jsonDecode(line) as Map).cast();
+    if (last.containsKey('piece')) onPiece();
+  }
+  return (last['answer'] as Map?)?.cast() ?? last;
 }
 
 App _app(FileEventStore store, SpyChatClient spy) => App(
