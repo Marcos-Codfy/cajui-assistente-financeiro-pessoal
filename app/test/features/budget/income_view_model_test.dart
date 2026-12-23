@@ -1,6 +1,7 @@
 import 'package:cajui/src/features/budget/presentation/income/income_state.dart';
 import 'package:cajui/src/features/budget/presentation/income/income_view_model.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
+import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,9 +13,14 @@ import '../../support/test_scope.dart';
 void main() {
   late ProviderContainer container;
 
-  void open({Tender tender = Tender.cash}) {
+  void open({
+    Tender tender = Tender.cash,
+    List<LedgerEvent> received = const [],
+  }) {
     container = ProviderContainer(
-      overrides: testOverrides(journal: MemoryLedgerJournal(samplePlanEvents)),
+      overrides: testOverrides(
+        journal: MemoryLedgerJournal([...samplePlanEvents, ...received]),
+      ),
     );
     addTearDown(container.dispose);
     // Mantém o ViewModel vivo: ele é descartado quando ninguém o escuta.
@@ -126,4 +132,38 @@ void main() {
 
     expect(state().form.tender, Tender.cash);
   });
+
+  group('RN-222 · o mesmo dinheiro não entra duas vezes sem aviso', () {
+    test('valor igual a um recebimento de perto é mostrado', () async {
+      open(received: [_sale]);
+      await container.read(ledgerProvider.future);
+
+      income().changeAmount(15000);
+      expect(state().form.twin?.note, 'Venda');
+
+      income().changeAmount(15001);
+      expect(state().form.twin, isNull);
+    });
+
+    test('o vale do mesmo valor é outra moeda, e não repete', () async {
+      open(received: [_sale]);
+      await container.read(ledgerProvider.future);
+
+      income()
+        ..changeAmount(15000)
+        ..chooseTender(Tender.mealVoucher);
+      expect(state().form.twin, isNull);
+    });
+  });
 }
+
+/// Uma venda já registrada ontem.
+final _sale = IncomeReceived(
+  IncomeReceipt(
+    id: 'venda',
+    tender: Tender.cash,
+    amount: const Money.fromCents(15000),
+    receivedOn: testToday.addDays(-1),
+    note: 'Venda',
+  ),
+);

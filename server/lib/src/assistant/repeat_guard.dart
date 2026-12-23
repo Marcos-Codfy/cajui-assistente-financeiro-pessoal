@@ -1,4 +1,5 @@
 import 'package:api_contract/api_contract.dart';
+import 'package:domain/domain.dart';
 import 'package:server/src/assistant/tool_refusal.dart';
 import 'package:server/src/ledger/ledger_state.dart';
 
@@ -11,6 +12,29 @@ import 'package:server/src/ledger/ledger_state.dart';
 /// pergunta: ele confere com a pessoa e, se for outro gasto de verdade —
 /// dois cafés iguais existem —, pede de novo com `repetido`.
 abstract final class RepeatGuard {
+  /// Recusa [receipt] se o mesmo valor já entrou por perto, na mesma moeda
+  /// (BL-120): o salário lido no extrato e dito à Juju somava duas vezes.
+  static void checkIncome(
+    IncomeReceipt receipt,
+    LedgerState state, {
+    required bool confirmed,
+  }) {
+    if (confirmed) return;
+    final twin = PossibleDuplicate.receivedNear(
+      state.receipts.values,
+      amount: receipt.amount,
+      receivedOn: receipt.receivedOn,
+      tender: receipt.tender,
+    );
+    if (twin == null) return;
+    throw ToolRefusal(
+      'já existe um recebimento desse valor em ${twin.receivedOn} (id '
+      '${twin.id}); nada foi gravado. Pergunte à pessoa se é outro dinheiro. '
+      'Se for, chame registrar_renda de novo com repetido=true; se não, diga '
+      'que já estava registrado',
+    );
+  }
+
   /// Recusa [request] se ele repete um lançamento vivo de [state], a menos
   /// que [confirmed] diga que a pessoa confirmou que é outro.
   static void check(

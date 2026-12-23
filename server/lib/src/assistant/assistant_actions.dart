@@ -93,6 +93,11 @@ final class AssistantActions {
   /// substitui a esperada no plano (RN-131); o resto é entrada avulsa.
   Future<ToolOutcome> income(Map<String, Object?> args) async {
     final (receipt, salary) = _receiptOf(args);
+    RepeatGuard.checkIncome(
+      receipt,
+      state,
+      confirmed: ToolArgs.flag(args, 'repetido'),
+    );
     await _append(
       id: 'income-${receipt.id}',
       type: LedgerState.incomeReceived,

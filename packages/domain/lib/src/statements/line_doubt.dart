@@ -1,5 +1,9 @@
 /// Por que uma linha de extrato virou pergunta (RN-1114).
 enum LineDoubt {
+  /// Há um lançamento com o mesmo valor e data perto, mas com outro nome
+  /// (RN-1121): pode ser o mesmo gasto, escrito do jeito do banco.
+  repeated,
+
   /// Não se sabe o que a movimentação é: gasto, alguém da casa, conta
   /// sua. Só a IA disse, ou é um Pix para alguém que ninguém ensinou.
   kind,

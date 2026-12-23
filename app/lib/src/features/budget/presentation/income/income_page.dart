@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/budget/presentation/income/income_state.dart';
 import 'package:cajui/src/features/budget/presentation/income/income_view_model.dart';
+import 'package:cajui/src/features/budget/presentation/shared/income_twin_notice.dart';
 import 'package:cajui/src/features/ledger/presentation/shared/date_section.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -57,6 +58,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
       children: [
         _whichTender(state.form),
         gap,
+        if (state.form.twin case final twin?) ...[IncomeTwinNotice(twin), gap],
         CajuiAmountField(
           label: 'Quanto entrou',
           onChanged: _viewModel.changeAmount,
@@ -74,7 +76,7 @@ class _IncomePageState extends ConsumerState<IncomePage> {
 
   /// O botão liga com valor, e segura o segundo toque enquanto grava.
   Widget _footer(IncomeState state) => CajuiButton(
-    label: 'Registrar',
+    label: state.form.twin == null ? 'Registrar' : 'É outro, registrar',
     expand: true,
     loading: switch (state) {
       IncomeEditing() => false,

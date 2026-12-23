@@ -3,7 +3,8 @@ import 'package:meta/meta.dart';
 
 /// O que a pessoa escolheu até agora na tela de recebimento, e o que a tela
 /// oferece. `salaryId` nulo é entrada avulsa; `balance` diz se ela é o saldo
-/// que já estava na conta, e não renda nova.
+/// que já estava na conta, e não renda nova. `twin` é o recebimento de mesmo
+/// valor já registrado por perto, que a tela mostra antes de somar outro.
 typedef IncomeForm = ({
   Tender tender,
   int cents,
@@ -12,6 +13,7 @@ typedef IncomeForm = ({
   LocalDate receivedOn,
   LocalDate today,
   List<IncomeSource> salaries,
+  IncomeReceipt? twin,
 });
 
 /// Os estados da tela de recebimento. A tela faz `switch` exaustivo sobre

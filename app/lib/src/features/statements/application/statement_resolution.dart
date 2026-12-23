@@ -40,11 +40,6 @@ abstract final class StatementResolution {
     StatementChoices choices = none,
   }) {
     final memory = LearnedAnswers.of(book.answerHistory);
-    String? categoryOfKind(MerchantKind kind) {
-      final id = DefaultCatalog.categoryByMerchantKind[kind];
-      return id != null && book.categoriesById.containsKey(id) ? id : null;
-    }
-
     final lines = [
       for (final (i, line) in reading.lines.indexed)
         _decided(
@@ -53,7 +48,7 @@ abstract final class StatementResolution {
             original: reading.originalOf(line),
             memory: memory,
             household: book.householdNames,
-            categoryOfKind: categoryOfKind,
+            categoryOfKind: (kind) => _categoryOfKind(kind, book),
           ),
           reviewing: choices.reviewing.contains(i),
           installments: choices.installments,
@@ -61,7 +56,36 @@ abstract final class StatementResolution {
         ),
     ];
     final there = StatementMatches.of(lines, book)..removeAll(choices.included);
-    return (lines: lines, alreadyThere: there);
+    return (
+      lines: _asked(lines, book, sure: there, choices: choices),
+      alreadyThere: there,
+    );
+  }
+
+  static String? _categoryOfKind(MerchantKind kind, LedgerBook book) {
+    final id = DefaultCatalog.categoryByMerchantKind[kind];
+    return id != null && book.categoriesById.containsKey(id) ? id : null;
+  }
+
+  /// As linhas que talvez já estejam no livro viram pergunta (RN-1121),
+  /// menos as que a pessoa já disse que são outro gasto.
+  static List<ResolvedLine> _asked(
+    List<ResolvedLine> lines,
+    LedgerBook book, {
+    required Set<int> sure,
+    required StatementChoices choices,
+  }) {
+    final maybe = StatementMatches.maybe(lines, book, sure: sure);
+    return [
+      for (final (i, line) in lines.indexed)
+        if (maybe[i] case final twin? when !choices.included.contains(i))
+          line.maybeRepeating((
+            description: twin.description,
+            on: twin.occurredOn,
+          ))
+        else
+          line,
+    ];
   }
 
   /// A linha em correção (RN-1113) volta a ser pergunta de categoria, com a

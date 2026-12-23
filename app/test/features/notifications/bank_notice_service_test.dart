@@ -178,6 +178,28 @@ void main() {
     expect(device.acked, ['n1']);
   });
 
+  test('RN-789 · mesmo valor, mas de outro lugar: pede um toque em vez de '
+      'sumir calado', () async {
+    await card('Roxinho');
+    final book = await container.read(ledgerProvider.future);
+    await container
+        .read(ledgerProvider.notifier)
+        .record(
+          EntryDraft(
+            occurredOn: testToday,
+            amountCents: 4590,
+            description: 'Cabeleireiro',
+            method: book.methodOf('pix'),
+          ),
+        );
+    device.push(bankNotice('n1', BankApp.nubank, nubankPurchase));
+
+    final after = await drain();
+
+    expect(after.entries, hasLength(1), reason: 'nunca lança em dobro');
+    expect(device.announced.single, isA<AskAnnouncement>());
+  });
+
   test('RN-787 · o que não é movimentação não lança, não avisa e sai da '
       'fila', () async {
     device.push(

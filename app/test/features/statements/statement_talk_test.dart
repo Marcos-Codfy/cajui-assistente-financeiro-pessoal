@@ -1,3 +1,5 @@
+import 'package:cajui/src/features/ledger/application/default_catalog.dart';
+import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:cajui/src/features/receipts/application/receipt_providers.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -119,4 +121,45 @@ void main() {
     expect(phone.book.entries, isEmpty);
     expect(find.byType(CajuiChatPrompt), findsNothing);
   });
+
+  for (final (answer, count) in const [('É o mesmo', 0), ('É outro', 1)]) {
+    testWidgets('RN-1121 · o gasto com o mesmo valor e outro nome é '
+        'perguntado: "$answer"', (tester) async {
+      final phone = await openStatementPhone(
+        tester,
+        events: [EntryRecorded(_boughtChairs())],
+      );
+      await phone.share(tester, 'extrato-1');
+      await chooseInStatement(tester, 'Confere');
+      await chooseInStatement(tester, 'Confere');
+      await chooseInStatement(tester, 'Alguém da casa');
+
+      expect(find.textContaining('Já existe "Cadeiras"'), findsOneWidget);
+      await chooseInStatement(tester, answer);
+      if (count > 0) await chooseInStatement(tester, 'Casa');
+      await chooseInStatement(tester, 'Pode lançar (${2 + count})');
+
+      final sameValue = phone.book.entries.where(
+        (entry) => entry.amount == const Money.fromCents(8990),
+      );
+      expect(sameValue, hasLength(1 + count));
+    });
+  }
 }
+
+/// Um gasto lançado à mão, no valor e no dia da Loja Estrela do extrato.
+Entry _boughtChairs() => Entry.create(
+  id: 'cadeiras',
+  description: 'Cadeiras',
+  amount: const Money.fromCents(8990),
+  occurredOn: LocalDate(2026, 9, 10),
+  category: DefaultCatalog.emptyBook.categoryOf('home'),
+  paymentLines: const [
+    PaymentLine(
+      paymentMethodId: 'pix',
+      kind: PaymentMethodKind.pix,
+      amount: Money.fromCents(8990),
+    ),
+  ],
+  today: LocalDate(2026, 9, 30),
+).valueOrNull!;

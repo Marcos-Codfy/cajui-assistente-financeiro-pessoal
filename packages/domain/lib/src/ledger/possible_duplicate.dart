@@ -2,6 +2,7 @@ import 'package:domain/src/calendar/local_date.dart';
 import 'package:domain/src/income/income_receipt.dart';
 import 'package:domain/src/ledger/entry.dart';
 import 'package:domain/src/money/money.dart';
+import 'package:domain/src/money/tender.dart';
 
 /// Reconhece um lançamento que **parece** repetido (RN-221): mesmo valor,
 /// mesma data e estabelecimento equivalente.
@@ -95,16 +96,19 @@ abstract final class PossibleDuplicate {
   }
 
   /// O recebimento de [receipts] com o mesmo valor e a data a até [days]
-  /// dias de [receivedOn]: a entrada do extrato que já foi registrada.
+  /// dias de [receivedOn], na mesma moeda [tender]: a entrada que já foi
+  /// registrada por outro caminho.
   static IncomeReceipt? receivedNear(
     Iterable<IncomeReceipt> receipts, {
     required Money amount,
     required LocalDate receivedOn,
+    Tender tender = Tender.cash,
     int days = 2,
   }) {
     for (final receipt in receipts) {
       final apart = receivedOn.daysUntil(receipt.receivedOn).abs();
-      if (receipt.amount == amount && apart <= days) return receipt;
+      if (receipt.tender != tender || receipt.amount != amount) continue;
+      if (apart <= days) return receipt;
     }
     return null;
   }

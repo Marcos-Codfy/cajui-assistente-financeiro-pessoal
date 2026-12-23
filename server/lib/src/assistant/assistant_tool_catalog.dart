@@ -190,6 +190,12 @@ abstract final class AssistantToolCatalog {
             'type': 'string',
             'description': 'AAAA-MM-DD. Omita para hoje.',
           },
+          'repetido': {
+            'type': 'boolean',
+            'description':
+                'Só depois de a pessoa confirmar que é outro dinheiro, de '
+                'valor igual a um já registrado.',
+          },
         },
         'required': ['valor_centavos'],
       },
