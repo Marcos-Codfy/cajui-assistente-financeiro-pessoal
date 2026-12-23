@@ -107,7 +107,7 @@ class _Showcase extends StatelessWidget {
         spacing: CajuiSpacing.lg,
         children: [
           Text(
-            'O Painel do app: a sobra do mês, a renda e os gastos num '
+            'O Painel do app: o saldo, o que falta pagar e o vale num '
             'carrossel, e as portas para o resto do app. Toque à vontade: '
             'cada porta abre a tela, a seta volta, e a barra do pé leva à '
             'conversa com a Juju. Só a foto e a galeria ficam paradas, porque '

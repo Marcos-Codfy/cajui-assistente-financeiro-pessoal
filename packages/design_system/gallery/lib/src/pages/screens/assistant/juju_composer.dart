@@ -23,7 +23,7 @@ class JujuComposer extends StatelessWidget {
         Expanded(
           child: CajuiTextField(
             label: 'Sua pergunta',
-            hint: 'Quanto sobra neste mês?',
+            hint: 'Quanto eu tenho agora?',
             enabled: enabled,
             textInputAction: TextInputAction.send,
             trailing: CajuiIconButton(

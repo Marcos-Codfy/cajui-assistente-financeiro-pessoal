@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gallery/src/pages/screens/home/home_links.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
+import 'package:gallery/src/pages/screens/money/money_sample.dart';
 import 'package:gallery/src/pages/screens/month/month_page.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
 import 'package:gallery/src/pages/screens/shortfall/shortfall_compare_page.dart';
@@ -62,95 +63,64 @@ Future<List<String>> _allStates(WidgetTester tester) async {
 }
 
 void main() {
-  group('Meu mês: as contas fecham com as do Início', () {
-    test('RN-111 outubro sobra o mesmo que o Início mostra', () {
+  group('os números de uma página fecham com os das outras', () {
+    test('RN-1136 o que entrou e saiu no Meu mês dá o saldo do Painel', () {
       const october = MonthSample.october;
 
-      expect(october.totalOut, HomeNumbers.totalOut);
-      expect(october.voucherCovered, HomeNumbers.voucher);
-      expect(october.outOfPocket, HomeNumbers.outOfPocket);
-      expect(october.result, HomeNumbers.leftover);
-      expect(october.spentPercent, 69);
+      expect(october.income, HomeNumbers.income);
+      expect(october.wentOut, HomeNumbers.wentOut);
+      expect(october.result, HomeNumbers.balance);
     });
 
-    test('RN-1060 no mês que não fecha, falta o mesmo que o Início diz', () {
-      const tight = MonthSample.tight;
-
-      expect(tight.totalOut, HomeNumbers.tightTotalOut);
-      expect(tight.closes, isFalse);
-      expect(-tight.result, HomeNumbers.tightOutOfPocket - HomeNumbers.income);
-      expect(tight.spentPercent, 107);
-    });
-
-    test('RN-604 sem renda, o já gasto não tem proporção', () {
-      const first = MonthSample.noPlan;
-
-      expect(first.totalOut, HomeNumbers.firstSpent);
-      expect(first.voucherCovered, 0);
-      expect(first.spentPercent, isNull);
-    });
-
-    test('RN-1005 a categoria conta o maior entre previsto e gasto', () {
-      expect(
-        MonthSample.counted((name: 'Luz', planned: 18000, spent: 16540)),
-        18000,
+    test('RN-1134 o que está em aberto em Meu dinheiro é o "Falta pagar" do '
+        'Painel', () {
+      final open = MoneySample.october.where(
+        (bill) => bill.status != CajuiBillStatus.paid,
       );
-      expect(
-        MonthSample.counted((name: 'Mercado', planned: 70000, spent: 74230)),
-        74230,
-      );
+
+      expect(open.fold(0, (sum, bill) => sum + bill.cents), HomeNumbers.toPay);
+    });
+
+    test('RN-1050 sem plano, só o que já foi gasto', () {
+      expect(MonthSample.noPlan.totalSpent, HomeNumbers.firstSpent);
     });
   });
 
   group('Meu mês: a tela', () {
     testWidgets('com dados mostra a renda nas duas moedas, os grupos e a '
-        'sobra', (tester) async {
+        'diferença entre o que entrou e o que saiu', (tester) async {
       await _month(tester, 'Com dados');
 
       for (final text in const [
         'Meu mês',
-        'Sobra de outubro',
+        'Entrou a mais',
         'Renda do mês',
-        'Dinheiro',
+        'Já recebido',
         'Vale alimentação',
+        'Gasto e previsto',
         'Contas fixas',
         'Assinaturas',
         'Gastos do dia a dia',
-        'Parcelas de dívida',
         'Dízimo',
-        'Total que sai',
         'Vencimentos do mês',
         'Para onde foi',
         'Levar para planilha',
-        '69%',
       ]) {
         expect(anywhere(text), findsWidgets, reason: text);
       }
-      expect(anywhere(_brl(HomeNumbers.totalOut)), findsWidgets);
     });
 
-    testWidgets('o mês que não fecha diz quanto falta, sem exclamação', (
-      tester,
-    ) async {
-      await _month(tester, 'Mês que não fecha');
+    testWidgets('o mês em que saiu mais do que entrou diz quanto, sem '
+        'exclamação', (tester) async {
+      await _month(tester, 'Saiu mais do que entrou');
 
-      expect(anywhere('Faltam para fechar outubro'), findsOneWidget);
-      expect(anywhere('Falta para o mês fechar'), findsOneWidget);
-      expect(anywhere('É a meta de corte do mês'), findsOneWidget);
-      expect(anywhere('107%'), findsOneWidget);
-      expect(anywhere('Sobra de outubro'), findsNothing);
+      expect(anywhere('Saiu a mais do que entrou'), findsOneWidget);
       expect(treeTexts(tester).where((text) => text.contains('!')), isEmpty);
     });
 
-    testWidgets('sem plano, não há número no alto nem proporção', (
-      tester,
-    ) async {
+    testWidgets('sem plano, não há vencimentos', (tester) async {
       await _month(tester, 'Sem plano');
 
-      expect(anywhere('Sobra de outubro'), findsNothing);
-      expect(anywhere('Faltam para fechar outubro'), findsNothing);
-      expect(anywhere('Entradas do mês'), findsOneWidget);
-      expect(anywhere('—'), findsOneWidget);
       expect(anywhere('Vencimentos do mês'), findsNothing);
     });
   });
@@ -244,9 +214,11 @@ void main() {
     });
   });
 
-  testWidgets('a cor da falta compara o Meu mês que não fecha', (tester) async {
+  testWidgets('a cor da falta compara o mês em que saiu mais do que entrou', (
+    tester,
+  ) async {
     await _mount(tester, const ShortfallComparePage());
 
-    expect(anywhere('Faltam para fechar outubro'), findsNWidgets(2));
+    expect(anywhere('Saiu a mais do que entrou'), findsNWidgets(2));
   });
 }

@@ -116,7 +116,7 @@ class SettingsPage extends StatelessWidget {
     ),
     _status(
       'Widget na tela inicial',
-      'A sobra do mês na tela do celular, sem abrir o app.',
+      'O seu saldo na tela do celular, sem abrir o app.',
       'Pôr na tela',
     ),
   ];

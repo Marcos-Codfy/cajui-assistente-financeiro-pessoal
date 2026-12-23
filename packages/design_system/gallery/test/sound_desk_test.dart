@@ -19,7 +19,7 @@ void main() {
     player.played.clear();
 
     await tapVisible(tester, find.text('Salvar lançamento'));
-    await tapVisible(tester, find.text('Sobra de outubro'));
+    await tapVisible(tester, find.text('Meu saldo'));
     await tester.enterText(find.byType(EditableText), 'a');
     await settle(tester);
     await tapVisible(tester, find.widgetWithText(CajuiChip, 'Mercado'));

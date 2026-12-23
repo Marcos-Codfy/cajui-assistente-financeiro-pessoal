@@ -64,14 +64,14 @@ void main() {
     expect(player.played, [CajuiSound.entrySaved, CajuiSound.undone]);
   });
 
-  testWidgets('a sobra voa para o Meu mês e volta sem erro', (tester) async {
+  testWidgets('o saldo voa para o Meu mês e volta sem erro', (tester) async {
     await _openAlive(tester);
     // O menu também tem uma página "Meu mês": o sinal de que a tela abriu é
     // o "Voltar" dela.
     await _tapVisible(tester, 'Abrir o Meu mês');
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Voltar'), findsOneWidget);
-    expect(find.text(BrlFormatter.format(131240)), findsOneWidget);
+    expect(find.text(BrlFormatter.format(207700)), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Voltar'));
     await tester.pumpAndSettle();

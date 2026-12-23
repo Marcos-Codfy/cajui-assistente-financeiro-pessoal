@@ -18,7 +18,7 @@ void main() {
       tester,
       find.descendant(
         of: find.byType(GlassWidget),
-        matching: anywhere('SOBRA DE OUTUBRO'),
+        matching: anywhere('MEU SALDO'),
       ),
     );
 
@@ -59,7 +59,7 @@ void main() {
 
     await tapVisible(
       tester,
-      find.descendant(of: small, matching: anywhere('SOBRA DE OUTUBRO')),
+      find.descendant(of: small, matching: anywhere('MEU SALDO')),
     );
     expect(
       tester.widget<CajuiGlassArrival>(find.byType(CajuiGlassArrival)).arrival,

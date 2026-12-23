@@ -13,9 +13,11 @@ void main() {
 
       expect(find.byType(CajuiCoverFlow), findsOneWidget);
       expect(find.text('Outubro'), findsOneWidget);
-      expect(find.text('Sobra de outubro'), findsOneWidget);
+      expect(find.text('Meu saldo'), findsOneWidget);
       expect(
-        find.text('Depois de pagar tudo · 69% da renda já está gasto'),
+        find.text(
+          'O que há na conta hoje. Conta só sai daqui quando você paga.',
+        ),
         findsOneWidget,
       );
 
@@ -35,22 +37,24 @@ void main() {
       tester,
     ) async {
       await openGallery(tester, page: GalleryDestination.home);
-      await pickVariant(tester, 'Mês que não fecha');
+      await pickVariant(tester, 'Saldo não cobre as contas');
 
-      expect(find.text('Faltam para fechar outubro'), findsOneWidget);
+      expect(find.text('Faltam para pagar tudo'), findsOneWidget);
       expect(
-        find.text('107% da renda já está gasto. É a meta de corte do mês.'),
+        find.text('O saldo de hoje não cobre as contas em aberto.'),
         findsOneWidget,
       );
       expect(find.textContaining('!'), findsNothing);
     });
 
-    testWidgets('RN-1050 sem plano, o número é o que já saiu', (tester) async {
+    testWidgets('RN-1050 sem contas cadastradas, o número é só o saldo', (
+      tester,
+    ) async {
       await openGallery(tester, page: GalleryDestination.home);
       await pickVariant(tester, 'Primeiro uso');
 
-      expect(find.text('Gastos do mês'), findsOneWidget);
-      expect(find.text('Sobra de outubro'), findsNothing);
+      expect(find.text('Meu saldo'), findsOneWidget);
+      expect(find.text('Falta pagar'), findsNothing);
     });
 
     testWidgets('como no app: sincronização no alto, quatro portas em grade, '
@@ -66,13 +70,13 @@ void main() {
       }
     });
 
-    testWidgets('primeiro uso: só "Gastos" no carrossel e os primeiros '
+    testWidgets('primeiro uso: só "Saldo" no carrossel e os primeiros '
         'passos, que se dispensam com "Agora não"', (tester) async {
       await openGallery(tester, page: GalleryDestination.home);
       await pickVariant(tester, 'Primeiro uso');
 
       final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
-      expect(flow.pageLabels, ['Gastos']);
+      expect(flow.pageLabels, ['Saldo']);
       await scrollPhoneTo(tester, find.text('Primeiros passos'));
       expect(find.text('Cadastre os nomes da casa'), findsOneWidget);
       expect(find.text('Agora não'), findsOneWidget);
@@ -91,19 +95,21 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Sobra de outubro'), findsOneWidget);
+      expect(find.text('Meu saldo'), findsOneWidget);
       expect(variantLabels(tester), isNot(contains('Erro')));
     });
 
-    testWidgets('o mês que não fecha chama a primeira página de "Falta"', (
-      tester,
-    ) async {
-      await openGallery(tester, page: GalleryDestination.home);
-      await pickVariant(tester, 'Mês que não fecha');
+    testWidgets(
+      'a primeira página é sempre o saldo, mesmo quando ele não cobre as '
+      'contas',
+      (tester) async {
+        await openGallery(tester, page: GalleryDestination.home);
+        await pickVariant(tester, 'Saldo não cobre as contas');
 
-      final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
-      expect(flow.pageLabels, ['Falta', 'Renda', 'Gastos', 'Vale']);
-    });
+        final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
+        expect(flow.pageLabels, ['Saldo', 'A pagar', 'Depois', 'Vale']);
+      },
+    );
 
     testWidgets('a consulta pela web não lança nem fotografa', (tester) async {
       await openGallery(tester, page: GalleryDestination.home);
@@ -122,7 +128,10 @@ void main() {
       await openGallery(tester, page: GalleryDestination.assistant);
 
       expect(
-        find.text('SOBRAM ${BrlFormatter.format(131240)} NESTE MÊS'),
+        find.text(
+          'SALDO ${BrlFormatter.format(207700)} · FALTA PAGAR '
+          '${BrlFormatter.format(77180)}',
+        ),
         findsOneWidget,
       );
       expect(find.text('Juju'), findsWidgets);
@@ -132,7 +141,7 @@ void main() {
       for (final suggestion in const [
         'O que falta pagar?',
         'Paguei Internet',
-        'Quanto sobra neste mês?',
+        'Quanto eu tenho agora?',
       ]) {
         expect(find.widgetWithText(CajuiChip, suggestion), findsOneWidget);
       }

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/docs/component_doc_page.dart';
 import 'package:gallery/src/docs/components/amount_field_doc.dart';
 import 'package:gallery/src/docs/components/amount_text_doc.dart';
+import 'package:gallery/src/docs/components/bill_row_doc.dart';
 import 'package:gallery/src/docs/components/button_doc.dart';
 import 'package:gallery/src/docs/components/card_doc.dart';
 import 'package:gallery/src/docs/components/chart_doc.dart';
@@ -43,6 +44,7 @@ import 'package:gallery/src/pages/screens/capture/capture_page.dart';
 import 'package:gallery/src/pages/screens/debts/debts_page.dart';
 import 'package:gallery/src/pages/screens/entries/entries_page.dart';
 import 'package:gallery/src/pages/screens/home/home_page.dart';
+import 'package:gallery/src/pages/screens/money/money_page.dart';
 import 'package:gallery/src/pages/screens/month/month_page.dart';
 import 'package:gallery/src/pages/screens/new_spend/new_spend_page.dart';
 import 'package:gallery/src/pages/screens/overview/screen_states_route.dart';
@@ -97,6 +99,8 @@ final Map<GalleryDestination, Widget Function(String? state)> _pages = {
       CapturePage(initialIndex: _at(CapturePage.variants, state)),
   GalleryDestination.statement: (state) =>
       StatementPage(initialIndex: _at(StatementPage.variants, state) ?? 0),
+  GalleryDestination.money: (state) =>
+      MoneyPage(initialIndex: _at(MoneyPage.variants, state) ?? 0),
   GalleryDestination.month: (state) =>
       MonthPage(initialIndex: _at(MonthPage.variants, state) ?? 0),
   GalleryDestination.debts: (state) =>
@@ -142,6 +146,7 @@ final Map<GalleryDestination, Widget Function(String? state)> _pages = {
   GalleryDestination.sheet: (_) => ComponentDocPage(doc: sheetDoc),
   GalleryDestination.chat: (_) => ComponentDocPage(doc: chatDoc),
   GalleryDestination.chart: (_) => ComponentDocPage(doc: chartDoc),
+  GalleryDestination.billRow: (_) => ComponentDocPage(doc: billRowDoc),
   GalleryDestination.timeline: (_) => ComponentDocPage(doc: timelineDoc),
   GalleryDestination.streamingText: (_) =>
       ComponentDocPage(doc: streamingTextDoc),

@@ -5,7 +5,7 @@ import 'package:gallery/src/pages/screens/month/month_sample.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
-/// "Para onde foi", como no Meu mês do app: uma fatia por grupo do que sai,
+/// "Para onde foi", como no Meu mês do app: uma fatia por grupo do que já foi gasto,
 /// na cor do grupo. Tocar a fatia mostra as categorias dela.
 class MonthRing extends StatefulWidget {
   /// Cria o anel do mês [sample].
@@ -35,12 +35,12 @@ class _MonthRingState extends State<MonthRing> {
             for (final group in MonthGroup.values)
               CajuiRingSlice(
                 label: group.slice,
-                cents: sample.totalOf(group),
+                cents: sample.spentOf(group),
                 color: group.colorIn(colors),
               ),
           ],
-          total: sample.totalOut,
-          centerLabel: 'Sai no mês',
+          total: sample.totalSpent,
+          centerLabel: 'Gasto no mês',
           selected: chosen,
           onSelected: (index) =>
               setState(() => _selected = index == chosen ? null : index),
@@ -55,10 +55,10 @@ class _MonthRingState extends State<MonthRing> {
   List<Widget> _items(MonthGroup group) => [
     const SizedBox(height: CajuiSpacing.md),
     for (final item in widget.sample.items[group] ?? const <MonthItem>[])
-      if (MonthSample.counted(item) > 0)
+      if (item.spent > 0)
         CajuiListRow(
           title: item.name,
-          trailing: CajuiAmountText(MonthSample.counted(item)),
+          trailing: CajuiAmountText(item.spent),
           semanticLabel: '${item.name}, ver os lançamentos',
           onPressed: DemoNav.to(context, DemoRoute.entries),
         ),

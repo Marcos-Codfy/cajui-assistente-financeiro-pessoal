@@ -15,7 +15,7 @@ final ComponentDoc statCardDoc = ComponentDoc(
       'julgamento: a leitura de bom ou ruim fica com a frase.',
   exampleWidth: 380,
   example: (_) => const CajuiStatCard(
-    label: 'Sobra de outubro',
+    label: 'Meu saldo',
     cents: 42000,
     large: true,
     tone: CajuiAmountTone.positive,
@@ -95,7 +95,7 @@ final ComponentDoc statCardDoc = ComponentDoc(
       name: 'label',
       type: 'String',
       byDefault: null,
-      meaning: 'O que o número mede: "Sobra de outubro".',
+      meaning: 'O que o número mede: "Meu saldo".',
     ),
     (
       name: 'cents',
@@ -174,7 +174,7 @@ final ComponentDoc statCardDoc = ComponentDoc(
   ],
   code: '''
 CajuiStatCard(
-  label: 'Sobra de outubro',
+  label: 'Meu saldo',
   cents: month.leftoverCents,
   large: true,
   tone: CajuiAmountTone.positive,
@@ -185,7 +185,7 @@ CajuiStatCard(
   actionLabel: 'Ver a conta',
 )''',
   accessibility: const [
-    'Tocável, o leitor de tela ouve um nome só: o rótulo e o convite, "Sobra de outubro, Ver a conta".',
+    'Tocável, o leitor de tela ouve um nome só: o rótulo e o convite, "Meu saldo, Ver a conta".',
     'O valor é lido por extenso e uma vez só, mesmo enquanto rola até o número novo.',
     'Sem valor, o travessão é lido como "Ainda sem valor".',
     'Com meter, quem usa escreve a caption com o mesmo dado em texto: é ela que o leitor de tela ouve como valor da barra.',

@@ -17,7 +17,7 @@ class HomeWidgetPage extends StatelessWidget {
 
   /// O papel da tela no app.
   static const lead =
-      'A sobra do mês na tela inicial, num painel de vidro sobre a aurora '
+      'O saldo na tela inicial, num painel de vidro sobre a aurora '
       'do Cerrado à noite, em três widgets: o grande (4×2) traz de quando '
       'é o número, as próximas contas a vencer, os atalhos e o olho que '
       'esconde os valores; o pequeno (2×1), só o número; o do vale (2×1), '

@@ -113,13 +113,13 @@ abstract final class EntriesParts {
     ),
   );
 
-  /// Por que este número não é o "Gastos do mês" do Painel.
+  /// O que entra neste número, e o que não entra.
   static Widget _explanation(BuildContext context) {
     final theme = CajuiTheme.of(context);
     return Text(
-      'Aqui está o que já foi lançado neste mês. No Painel, "Gastos do mês" '
-      'é o previsto para o mês todo. O vale alimentação é outra moeda e '
-      'nunca se soma ao dinheiro.',
+      'Aqui está o que já foi lançado neste mês. Conta que você ainda não '
+      'pagou não entra: ela fica em "Falta pagar", no Painel. O vale '
+      'alimentação é outra moeda e nunca se soma ao dinheiro.',
       style: theme.typography.caption.copyWith(color: theme.colors.text.muted),
     );
   }

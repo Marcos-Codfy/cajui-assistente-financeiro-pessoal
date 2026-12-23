@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:gallery/src/pages/screens/month/month_group.dart';
 
 /// Uma categoria do mês: o previsto e o já gasto.
@@ -8,74 +6,63 @@ typedef MonthItem = ({String name, int planned, int spent});
 /// Uma conta com dia, na linha do tempo dos vencimentos.
 typedef MonthBill = ({String name, int day, int cents, bool paid});
 
-/// Um mês inventado, com as contas que o domínio faz no app (`MonthBudget`)
-/// refeitas aqui: a gallery não depende do domínio, mas os números de uma
-/// página precisam fechar com os das outras.
+/// Um mês inventado, com as contas que o domínio faz no app refeitas aqui: a
+/// gallery não depende do domínio, mas os números de uma página precisam
+/// fechar com os das outras.
 ///
-/// Outubro é o mesmo mês do Início: R$ 4.200,00 de renda, R$ 600,00 de vale
-/// e R$ 3.487,60 saindo, o que deixa R$ 1.312,40 de sobra.
+/// Outubro é o mesmo mês do Início: entraram R$ 4.200,00 e saíram
+/// R$ 2.123,00 em dinheiro; o vale pagou mais R$ 385,20 de mercado.
 class MonthSample {
   /// Cria o mês.
   const new({
     required this.income,
     required this.voucher,
     required this.items,
+    this.voucherSpent = 0,
     this.debt = 0,
     this.tithe = 0,
     this.bills = const [],
   });
 
-  /// A renda em dinheiro. Zero quando nada foi cadastrado.
+  /// O que entrou em dinheiro. Zero quando nada foi registrado.
   final int income;
 
-  /// O vale alimentação: outra moeda, que só cobre o mercado (RN-111).
+  /// O vale alimentação: outra moeda, que só paga comida (RN-111).
   final int voucher;
+
+  /// A parte do gasto que o vale pagou.
+  final int voucherSpent;
 
   /// As categorias de cada grupo, menos as dívidas, que vêm cadastradas.
   final Map<MonthGroup, List<MonthItem>> items;
 
-  /// As parcelas de dívida do mês.
+  /// As parcelas de dívida previstas para o mês, ainda não pagas.
   final int debt;
 
-  /// O dízimo; zero quando não há.
+  /// O dízimo previsto; zero quando não há.
   final int tithe;
 
   /// As contas com dia.
   final List<MonthBill> bills;
 
-  /// Conta o maior entre o previsto e o gasto (RN-1005).
-  static int counted(MonthItem item) => math.max(item.planned, item.spent);
+  /// O que já foi gasto no grupo [group].
+  int spentOf(MonthGroup group) =>
+      (items[group] ?? const []).fold(0, (sum, item) => sum + item.spent);
 
-  /// O total do grupo [group].
-  int totalOf(MonthGroup group) => group == MonthGroup.debt
+  /// O previsto do grupo [group].
+  int plannedOf(MonthGroup group) => group == MonthGroup.debt
       ? debt
-      : (items[group] ?? const []).fold(0, (sum, item) => sum + counted(item));
+      : (items[group] ?? const []).fold(0, (sum, item) => sum + item.planned);
 
-  /// Tudo o que sai no mês, em dinheiro e no vale.
-  int get totalOut =>
-      MonthGroup.values.fold(tithe, (sum, group) => sum + totalOf(group));
+  /// Tudo o que foi gasto, em dinheiro e no vale.
+  int get totalSpent =>
+      MonthGroup.values.fold(0, (sum, group) => sum + spentOf(group));
 
-  /// O que o vale paga: o mercado, até o valor do vale.
-  int get voucherCovered {
-    final market = (items[MonthGroup.variable] ?? const [])
-        .where((item) => item.name == 'Mercado')
-        .fold(0, (sum, item) => sum + counted(item));
-    return math.min(voucher, market);
-  }
+  /// O que saiu da conta: o gasto menos o que o vale pagou.
+  int get wentOut => totalSpent - voucherSpent;
 
-  /// O que precisa sair do bolso.
-  int get outOfPocket => totalOut - voucherCovered;
-
-  /// A sobra; negativa quando o mês não fecha.
-  int get result => income - outOfPocket;
-
-  /// Se o mês fecha.
-  bool get closes => result >= 0;
-
-  /// O quanto da renda já está gasto, em percentual inteiro. Nulo sem
-  /// renda: proporção sobre zero não existe (RN-604).
-  int? get spentPercent =>
-      income == 0 ? null : (outOfPocket * 100 / income).round();
+  /// O que entrou menos o que saiu.
+  int get result => income - wentOut;
 
   static const List<MonthItem> _variable = [
     (name: 'Mercado', planned: 70000, spent: 74230),
@@ -103,10 +90,11 @@ class MonthSample {
     (name: 'Streaming', day: 22, cents: 3990, paid: false),
   ];
 
-  /// Outubro, no verde.
+  /// Outubro.
   static const october = MonthSample(
     income: 420000,
     voucher: 60000,
+    voucherSpent: 38520,
     items: {
       MonthGroup.fixed: _fixed,
       MonthGroup.subscription: _subscriptions,
@@ -117,17 +105,17 @@ class MonthSample {
     bills: _bills,
   );
 
-  /// O mesmo outubro com o conserto do carro: R$ 5.094,00 saindo, e faltam
-  /// R$ 294,00 para fechar.
+  /// Um mês em que o conserto do carro fez sair mais do que entrou.
   static const tight = MonthSample(
     income: 420000,
     voucher: 60000,
+    voucherSpent: 38520,
     items: {
       MonthGroup.fixed: _fixed,
       MonthGroup.subscription: _subscriptions,
       MonthGroup.variable: [
         ..._variable,
-        (name: 'Carro', planned: 0, spent: 160640),
+        (name: 'Carro', planned: 0, spent: 240640),
       ],
     },
     debt: 21200,

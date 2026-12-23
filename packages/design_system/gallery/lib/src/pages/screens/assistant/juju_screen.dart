@@ -33,9 +33,10 @@ class JujuScreen extends StatelessWidget {
   /// O nome que o leitor de tela diz antes de cada fala dela.
   static const speaker = 'Juju';
 
-  /// O mês de relance, igual ao do Início: a sobra de outubro.
+  /// O dinheiro de relance, igual ao do Painel.
   static String get overline =>
-      'Sobram ${BrlFormatter.format(HomeNumbers.leftover)} neste mês';
+      'Saldo ${BrlFormatter.format(HomeNumbers.balance)} · falta pagar '
+      '${BrlFormatter.format(HomeNumbers.toPay)}';
 
   @override
   Widget build(BuildContext context) {

@@ -3,63 +3,57 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
-/// Os números do Painel, como o app os mostra: num carrossel 3D, na ordem da
-/// planilha do dono — se o mês fecha, a renda, os gastos e o vale
-/// alimentação —, com o nome de cada página embaixo e o "Ver a conta" que
-/// leva ao Meu mês em todas elas.
+/// Os números do Painel, como o app os mostra: num carrossel 3D com o saldo
+/// real, o que falta pagar, o que fica depois e o vale alimentação, cada
+/// página com o nome embaixo. Todas levam a Meu dinheiro.
 ///
-/// O mês é outubro de alguém que recebe R$ 3.700,00 de salário e um freela
-/// de R$ 500,00, tem R$ 600,00 de vale e paga as contas do bolso. As contas
-/// fecham entre si: a sobra é a renda menos os gastos, e os gastos são o
-/// total que sai menos o que o vale cobre. O vale nunca
-/// entra em soma nenhuma do dinheiro (RN-111).
+/// O mês é outubro de alguém que recebeu R$ 3.700,00 de salário e R$ 500,00
+/// de um freela. As contas fecham entre si: o saldo é o que entrou menos o
+/// que saiu, e conta em aberto não mexe nele (ADR-034). O vale nunca entra
+/// em soma nenhuma do dinheiro (RN-111).
 abstract final class HomeNumbers {
-  /// A renda em dinheiro: salário e freela.
+  /// O que entrou em dinheiro: salário e freela.
   static const int income = 420000;
 
-  /// O vale do mês. Cobre o mercado inteiro, que passou de R$ 600,00.
+  /// O vale do mês.
   static const int voucher = 60000;
 
-  /// O total que sai: contas fixas, assinaturas, dia a dia e dízimo.
-  static const int totalOut = 348760;
+  /// O que ainda há no vale.
+  static const int voucherBalance = 21480;
 
-  /// O que precisa sair do bolso: o total menos o que o vale cobre.
-  static const int outOfPocket = totalOut - voucher;
+  /// O que já saiu da conta: o gasto do mês menos o que o vale pagou.
+  static const int wentOut = 212300;
 
-  /// A sobra de outubro: R$ 1.312,40.
-  static const int leftover = income - outOfPocket;
+  /// O saldo de agora.
+  static const int balance = income - wentOut;
 
-  /// No mês que não fecha, o total que sai.
-  static const int tightTotalOut = 509400;
+  /// O que falta pagar: internet, streaming, a parcela e o dízimo.
+  static const int toPay = 77180;
 
-  /// No mês que não fecha, os gastos em dinheiro: R$ 4.494,00.
-  static const int tightOutOfPocket = tightTotalOut - voucher;
+  /// O que fica depois de pagar tudo: R$ 1.305,20.
+  static const int afterBills = balance - toPay;
+
+  /// No mês do conserto do carro, o que já saiu.
+  static const int tightWentOut = wentOut + 160640;
+
+  /// No mês do conserto, o saldo de agora.
+  static const int tightBalance = income - tightWentOut;
 
   /// O que já saiu nos primeiros dias de uso, antes de haver plano.
   static const int firstSpent = 34250;
 
-  /// Os nomes das páginas quando há plano e o mês fecha.
-  static const sheetLabels = ['Sobra', 'Renda', 'Gastos', 'Vale'];
+  /// O saldo de quem acabou de informar o do banco.
+  static const int firstBalance = 125000;
 
-  /// Quando o mês não fecha, a primeira página muda de nome, como no app:
-  /// quem procura "Sobra" num mês sem sobra estranharia.
-  static const shortLabels = ['Falta', 'Renda', 'Gastos', 'Vale'];
+  /// Os nomes das páginas.
+  static const sheetLabels = ['Saldo', 'A pagar', 'Depois', 'Vale'];
 
-  /// Sem plano, só os gastos: não há renda nem resultado a mostrar.
-  static const noPlanLabels = ['Gastos'];
+  /// Sem contas cadastradas, só o saldo.
+  static const noPlanLabels = ['Saldo'];
 
-  static const _explain = 'Ver a conta';
-
-  static String _brl(int cents) => BrlFormatter.format(cents);
-
-  /// O cartão que [card] monta, com o "Ver a conta" levando ao Meu mês,
-  /// como no app.
-  static Widget _explained(CajuiStatCard Function(VoidCallback open) card) =>
-      Builder(builder: (context) => card(DemoNav.to(context, DemoRoute.month)));
-
-  /// A barra do quanto da renda já tem destino. Passar de 100% enche a
-  /// barra, sem alarme, como no app.
-  static double _fill(int percent) => (percent / 100).clamp(0.0, 1.0);
+  /// O cartão que [card] monta, levando a Meu dinheiro, como no app.
+  static Widget _open(CajuiStatCard Function(VoidCallback open) card) =>
+      Builder(builder: (context) => card(DemoNav.to(context, DemoRoute.money)));
 
   /// O carrossel com [pages], cada uma com o nome de [labels]. A chave
   /// guarda a página escolhida quando um aviso aparece acima, como no app.
@@ -68,122 +62,124 @@ abstract final class HomeNumbers {
     List<String> labels = sheetLabels,
   }) => CajuiCoverFlow(
     key: const ValueKey('numeros-do-mes'),
-    semanticLabel: 'Números do mês',
+    semanticLabel: 'Meu dinheiro',
     pageLabels: labels.take(pages.length).toList(),
     children: pages,
   );
 
-  /// O mês no verde. A sobra brilha; com [party], faz a festa ao aparecer,
-  /// como na primeira vez em que o mês fecha (escolha 5 do dono).
-  static List<Widget> closing({bool party = false}) => [
-    _explained(
+  /// O mês andando, com quatro contas em aberto.
+  static List<Widget> closing() => [
+    balanceCard(balance),
+    toPayCard(),
+    _open(
       (open) => CajuiStatCard(
-        key: ValueKey(('month-result', party)),
-        label: 'Sobra de outubro',
-        cents: leftover,
+        label: 'Depois de pagar tudo',
+        cents: afterBills,
         large: true,
-        tone: CajuiAmountTone.positive,
-        caption: 'Depois de pagar tudo · 69% da renda já está gasto',
-        meter: _fill(69),
-        glowing: true,
-        celebrate: party,
+        caption: 'É o que fica se você pagar as contas em aberto hoje.',
         onPressed: open,
-        actionLabel: _explain,
+        actionLabel: 'Ver a conta',
       ),
     ),
-    comesIn(income),
-    goesOut(totalOut),
     voucherCard(),
   ];
 
-  /// O mês que não fecha: a falta entra em silêncio, sem brilho, e a frase
-  /// diz o que fazer com ela (RN-1060).
-  static List<Widget> short() => [
-    _explained(
+  /// Tudo pago: o cartão "Falta pagar" chega a zero e faz a festa, uma vez
+  /// por mês.
+  static List<Widget> allPaid() => [
+    _open(
       (open) => CajuiStatCard(
-        label: 'Faltam para fechar outubro',
-        cents: tightOutOfPocket - income,
+        key: const ValueKey('to-pay-party'),
+        label: 'Falta pagar',
+        cents: 0,
+        large: true,
+        caption: 'Tudo pago neste mês.',
+        meter: 1,
+        celebrate: true,
+        onPressed: open,
+        actionLabel: 'Ver as contas',
+      ),
+    ),
+    balanceCard(afterBills),
+    voucherCard(),
+  ];
+
+  /// O saldo não cobre as contas: a falta entra em silêncio, sem brilho
+  /// (RN-1060).
+  static List<Widget> short() => [
+    balanceCard(tightBalance),
+    toPayCard(),
+    _open(
+      (open) => CajuiStatCard(
+        label: 'Faltam para pagar tudo',
+        cents: toPay - tightBalance,
         large: true,
         tone: CajuiAmountTone.shortfall,
-        caption: '107% da renda já está gasto. É a meta de corte do mês.',
-        meter: _fill(107),
+        caption: 'O saldo de hoje não cobre as contas em aberto.',
         onPressed: open,
-        actionLabel: _explain,
+        actionLabel: 'Ver a conta',
       ),
     ),
-    comesIn(income),
-    goesOut(tightTotalOut),
     voucherCard(),
   ];
 
-  /// Sem renda cadastrada, a proporção não existe: o cartão mostra um
-  /// travessão, e nunca 0% nem infinito (RN-604). Não há conta a mostrar,
-  /// e por isso é o único cartão sem "Ver a conta", como no app.
-  static List<Widget> noIncome() => [
-    const CajuiStatCard(
-      label: 'Sobrou ou faltou em outubro',
-      large: true,
-      caption: 'Cadastre sua renda em Minhas contas para ver se o mês fecha.',
-    ),
-    comesIn(0),
-    goesOut(totalOut),
-    voucherCard(),
-  ];
+  /// Sem contas cadastradas, só o saldo. O plano não é obrigatório
+  /// (RN-1050).
+  static List<Widget> noPlan() => [balanceCard(firstBalance)];
 
-  /// Sem plano, não há sobra a dizer: o número é o que já saiu, e a frase
-  /// diz onde se cadastra o resto. O plano não é obrigatório (RN-1050).
-  static List<Widget> noPlan() => [
-    _explained(
+  /// Antes de informar o saldo do banco, o número é parcial e a frase diz
+  /// o que falta fazer (RN-1131).
+  static List<Widget> notInformed() => [
+    _open(
       (open) => CajuiStatCard(
-        label: 'Gastos do mês',
-        cents: firstSpent,
+        label: 'Meu saldo',
+        cents: balance,
         large: true,
+        tone: CajuiAmountTone.positive,
         caption:
-            'Cadastre sua renda e suas contas em Minhas contas para ver se o '
-            'mês fecha.',
+            'Só o que entrou menos o que saiu neste mês. Informe o saldo do '
+            'banco para o número ficar certo.',
         onPressed: open,
-        actionLabel: _explain,
+        actionLabel: 'Informar o saldo',
       ),
     ),
+    toPayCard(),
   ];
 
-  /// A renda, em dinheiro.
-  static Widget comesIn(int cents) => _explained(
+  /// O saldo real.
+  static Widget balanceCard(int cents) => _open(
     (open) => CajuiStatCard(
-      label: 'Renda do mês',
+      label: 'Meu saldo',
       cents: cents,
       large: true,
-      caption: 'Em dinheiro: salários e o que mais entrou',
+      tone: CajuiAmountTone.positive,
+      caption: 'O que há na conta hoje. Conta só sai daqui quando você paga.',
+      glowing: true,
       onPressed: open,
-      actionLabel: _explain,
+      actionLabel: 'Ver meu dinheiro',
     ),
   );
 
-  /// Os gastos: o total previsto menos o que o vale paga.
-  static Widget goesOut(int total) => _explained(
+  /// O que falta pagar, com a barra das contas já pagas: três de sete.
+  static Widget toPayCard() => _open(
     (open) => CajuiStatCard(
-      label: 'Gastos do mês',
-      cents: total - voucher,
+      label: 'Falta pagar',
+      cents: toPay,
       large: true,
-      caption:
-          'Previsto para o mês todo, em dinheiro · o vale alimentação '
-          'cobre mais ${_brl(voucher)}',
+      caption: '4 contas em aberto · 1 venceu',
+      meter: 3 / 7,
       onPressed: open,
-      actionLabel: _explain,
+      actionLabel: 'Ver as contas',
     ),
   );
 
   /// O vale: outra moeda, rebaixada ao lado do dinheiro.
-  static Widget voucherCard() => _explained(
-    (open) => CajuiStatCard(
-      label: 'Vale alimentação do mês',
-      cents: voucher,
-      large: true,
-      tone: CajuiAmountTone.accent,
-      caption: '${_brl(voucher)} cobre o mercado · não se soma ao dinheiro',
-      sunken: true,
-      onPressed: open,
-      actionLabel: _explain,
-    ),
+  static Widget voucherCard() => const CajuiStatCard(
+    label: 'Saldo do vale',
+    cents: voucherBalance,
+    large: true,
+    tone: CajuiAmountTone.accent,
+    caption: 'O que ainda há no vale · não se soma ao dinheiro',
+    sunken: true,
   );
 }

@@ -51,13 +51,13 @@ class _ConversationPageState extends State<ConversationPage> {
         _specimen(
           'Da Juju',
           CajuiChatBubble(
-            'Sobram ${_brl(HomeNumbers.leftover)} neste mês.',
+            'Pagando tudo, ficam ${_brl(HomeNumbers.afterBills)}.',
             speaker: _juju,
           ),
         ),
         _specimen(
           'De quem usa',
-          const CajuiChatBubble('Quanto sobra neste mês?', fromUser: true),
+          const CajuiChatBubble('Quanto eu tenho agora?', fromUser: true),
         ),
         _specimen(
           'Respondendo',

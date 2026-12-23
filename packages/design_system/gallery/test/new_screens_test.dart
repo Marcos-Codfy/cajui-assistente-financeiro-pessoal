@@ -116,7 +116,7 @@ void main() {
         find.textContaining('nunca se soma ao dinheiro', skipOffstage: false),
         findsOneWidget,
       );
-      expect(anywhere('Renda do mês'), findsOneWidget);
+      expect(anywhere('Meu saldo'), findsOneWidget);
     });
   });
 }

@@ -43,6 +43,12 @@ enum DemoRoute {
   /// O "Recebi".
   income,
 
+  /// Meu dinheiro.
+  money,
+
+  /// "Paguei", numa conta.
+  payBill,
+
   /// O Meu mês.
   month,
 

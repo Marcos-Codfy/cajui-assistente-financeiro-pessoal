@@ -9,8 +9,8 @@ import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
-/// O Meu mês, nos estados que o app mostra: a aba da planilha do dono, com
-/// o que entra, o que sai em cada grupo e se o mês fecha.
+/// O Meu mês, nos estados que o app mostra: o que entrou, o que saiu e o
+/// gasto ao lado do previsto.
 class MonthPage extends StatelessWidget {
   /// Cria a página do Meu mês, aberta no estado [initialIndex].
   const new({this.initialIndex = 0, super.key});
@@ -24,9 +24,9 @@ class MonthPage extends StatelessWidget {
 
   /// O papel da tela no app.
   static const lead =
-      'A conta do mês por inteiro, como na planilha: o que entra, o que sai '
-      'em cada grupo — o previsto, o gasto e o que conta — e se sobra ou '
-      'falta. Os números são os mesmos do Painel. Daqui abrem Minhas contas, '
+      'O mês por inteiro: o que entrou, o que saiu, para onde foi e como '
+      'cada categoria está em relação ao previsto, que nunca é somado ao '
+      'que aconteceu. Daqui abrem Minhas contas, '
       'o salário, o vale, o "Recebi" e o Mês a mês.';
 
   @override
@@ -44,15 +44,14 @@ class MonthPage extends StatelessWidget {
   static List<ScreenVariant> variants() => [
     _month(
       'Com dados',
-      'RN-1005: em cada categoria conta o maior entre o previsto e o gasto. '
-          'O vale cobre o mercado e nunca se soma ao dinheiro (RN-111).',
+      'RN-1138: o valor é sempre o que aconteceu; o previsto vem ao lado, '
+          'em palavras. O vale nunca se soma ao dinheiro (RN-111).',
       MonthSample.october,
     ),
     short(),
     _month(
       'Sem plano',
-      'RN-1050: sem renda cadastrada não há sobra a dizer, e o já gasto '
-          'fica sem proporção (RN-604).',
+      'RN-1050: sem contas cadastradas, só o que já foi gasto.',
       MonthSample.noPlan,
     ),
     _loading(),
@@ -64,9 +63,8 @@ class MonthPage extends StatelessWidget {
   /// O mês que não fecha. É público porque a página da cor da falta mostra
   /// exatamente esta tela, nas duas versões.
   static ScreenVariant short() => _month(
-    'Mês que não fecha',
-    'RN-1060: a falta entra sem alarme, e a frase diz o que fazer com ela: '
-        'é a meta de corte do mês.',
+    'Saiu mais do que entrou',
+    'RN-1060: a diferença entra sem alarme, na cor de falta.',
     MonthSample.tight,
   );
 

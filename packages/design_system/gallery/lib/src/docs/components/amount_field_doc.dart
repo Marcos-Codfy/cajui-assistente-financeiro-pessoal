@@ -14,7 +14,7 @@ final ComponentDoc amountFieldDoc = ComponentDoc(
   exampleWidth: 360,
   example: (_) => const CajuiAmountField(
     label: 'Gastei',
-    helper: r'Sobra do mês depois: R$ 182,40',
+    helper: r'Saldo depois: R$ 182,40',
     onChanged: _typed,
   ),
   useWhen: const [
@@ -37,11 +37,11 @@ final ComponentDoc amountFieldDoc = ComponentDoc(
     ),
     (
       label: 'Com o efeito no apoio',
-      api: "helper: 'Sobra do mês depois: …'",
+      api: "helper: 'Saldo depois: …'",
       builder: (_) => const CajuiAmountField(
         label: 'Mercado',
         initialCents: 3840,
-        helper: r'Sobra do mês depois: R$ 144,00',
+        helper: r'Saldo depois: R$ 144,00',
         onChanged: _typed,
       ),
     ),
@@ -97,7 +97,7 @@ final ComponentDoc amountFieldDoc = ComponentDoc(
       type: 'String?',
       byDefault: null,
       meaning:
-          r'O efeito do valor, como "Sobra do mês depois: R$ 144,87". Somando, dá '
+          r'O efeito do valor, como "Saldo depois: R$ 144,87". Somando, dá '
           r'lugar ao total: "= R$ 47,00".',
     ),
     (
@@ -116,7 +116,7 @@ final ComponentDoc amountFieldDoc = ComponentDoc(
   code: r'''
 CajuiAmountField(
   label: 'Gastei',
-  helper: 'Sobra do mês depois: ${BrlFormatter.format(left)}',
+  helper: 'Saldo depois: ${BrlFormatter.format(left)}',
   error: form.amountError,
   onChanged: form.setCents,
 )''',
@@ -129,7 +129,7 @@ CajuiAmountField(
   ],
   rules: const [
     (
-      good: r'Use o apoio para o efeito do valor: "Sobra do mês depois: R$ 144,00".',
+      good: r'Use o apoio para o efeito do valor: "Saldo depois: R$ 144,00".',
       bad: 'Repetir no apoio o que o rótulo já diz: "Digite o valor".',
     ),
     (

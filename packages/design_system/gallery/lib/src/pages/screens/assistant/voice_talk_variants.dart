@@ -10,7 +10,7 @@ import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 /// A gallery acompanha cada mudança do app: a tela de voz em cada vez da
 /// conversa, e a escolha do desenho do orbe que fica em Ajustes.
 abstract final class VoiceTalkVariants {
-  static const _question = 'Quanto sobra neste mês?';
+  static const _question = 'Quanto eu tenho agora?';
 
   /// Os estados, na ordem do seletor.
   static List<ScreenVariant> all() => [
@@ -55,7 +55,7 @@ abstract final class VoiceTalkVariants {
       status: 'Falando',
       hint: 'Toque no orbe para interromper',
       spoken: _question,
-      answer: 'Sobram mil e duzentos reais neste mês.',
+      answer: 'Você tem dois mil e setenta e sete reais.',
     ),
   );
 

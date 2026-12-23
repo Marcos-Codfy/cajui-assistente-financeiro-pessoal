@@ -129,6 +129,7 @@ void main() {
         'homeWidget',
         'capture',
         'statement',
+        'money',
         'month',
         'debts',
         'assistant',
@@ -179,6 +180,8 @@ void main() {
       await _mount(
         tester,
         ScreenStatesPage(onOpen: (id, index) => opened.add((id, index))),
+        // Alta o bastante para montar a última seção, a da Juju.
+        size: const Size(1280, 12000),
       );
 
       expect(

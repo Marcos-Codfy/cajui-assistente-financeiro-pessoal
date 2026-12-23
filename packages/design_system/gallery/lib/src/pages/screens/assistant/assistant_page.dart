@@ -38,7 +38,7 @@ class AssistantPage extends StatelessWidget {
   static const String _juju = JujuScreen.speaker;
   static const _spoken = 'Gastei 35 no mercado';
   static const _question = 'Dá para jantar fora no sábado?';
-  static const _left = 'Quanto sobra neste mês?';
+  static const _left = 'Quanto eu tenho agora?';
   static const _where = 'Para onde foi o dinheiro deste mês?';
   static const _bills = 'O que falta pagar?';
   static const _paid = 'Paguei Internet';
@@ -116,8 +116,8 @@ class AssistantPage extends StatelessWidget {
       ),
       const ChatBubble(_question, fromUser: true),
       JujuAnswer(
-        'Dá. Sobram ${_brl(HomeNumbers.leftover)} neste mês; um jantar de '
-        '${_brl(9000)} ainda deixa ${_brl(HomeNumbers.leftover - 9000)} para '
+        'Dá. Pagando tudo, ficam ${_brl(HomeNumbers.afterBills)}; um jantar de '
+        '${_brl(9000)} ainda deixa ${_brl(HomeNumbers.afterBills - 9000)} para '
         'o resto de outubro.',
         link: 'Ver no Meu mês',
         last: true,

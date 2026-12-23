@@ -73,17 +73,17 @@ class _Detail extends StatelessWidget {
       onBack: () => Navigator.of(context).pop(),
       children: [
         const CajuiStatCard(
-          label: 'Sobra de outubro',
-          cents: HomeNumbers.leftover,
+          label: 'Meu saldo',
+          cents: HomeNumbers.balance,
           tone: CajuiAmountTone.positive,
           large: true,
         ),
         CajuiCard(
           child: Column(
             children: [
-              _line('Renda do mês', HomeNumbers.income),
-              _line('Gastos do mês', HomeNumbers.outOfPocket),
-              _line('Vale alimentação do mês', HomeNumbers.voucher),
+              _line('Entrou no mês', HomeNumbers.income),
+              _line('Saiu no mês', HomeNumbers.wentOut),
+              _line('Saldo do vale', HomeNumbers.voucherBalance),
             ],
           ),
         ),
