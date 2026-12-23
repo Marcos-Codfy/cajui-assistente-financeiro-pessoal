@@ -79,13 +79,17 @@ class CajuiBillRow extends StatelessWidget {
   Widget? _action() {
     final label = actionLabel;
     if (label == null) return null;
-    return CajuiButton(
-      label: label,
-      size: CajuiButtonSize.compact,
-      variant: status == CajuiBillStatus.paid
-          ? CajuiButtonVariant.ghost
-          : CajuiButtonVariant.secondary,
-      onPressed: onAction,
+    // O leitor de tela ouvia "Paguei" seis vezes, sem saber de qual conta.
+    return Semantics(
+      hint: title,
+      child: CajuiButton(
+        label: label,
+        size: CajuiButtonSize.compact,
+        variant: status == CajuiBillStatus.paid
+            ? CajuiButtonVariant.ghost
+            : CajuiButtonVariant.secondary,
+        onPressed: onAction,
+      ),
     );
   }
 

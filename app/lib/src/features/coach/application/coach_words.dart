@@ -94,10 +94,12 @@ abstract final class CoachWords {
       ? 'Antes: ${_brl(change.before)}'
       : 'Sem gasto no período anterior';
 
-  /// O ritmo do mês, dito como estimativa.
+  /// O ritmo do mês, dito como estimativa. "Na conta" porque a frase fica
+  /// embaixo do total gasto, e sem isso lia-se como previsão de gasto.
   static String pace(MonthPace pace) => pace.endsWith.isNegative
       ? 'Nesse ritmo, faltariam ${_brl(-pace.endsWith)} no fim do mês.'
-      : 'Nesse ritmo, o mês terminaria com ${_brl(pace.endsWith)}.';
+      : 'Nesse ritmo, sobrariam ${_brl(pace.endsWith)} na conta no fim '
+            'do mês.';
 
   /// Os dias sem lançamento, que podem ser só dias sem gasto.
   static String silent(int days) => days == 1

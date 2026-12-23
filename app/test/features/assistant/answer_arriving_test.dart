@@ -55,7 +55,7 @@ void main() {
 
     assistant.release();
     await settleAfterTap(tester);
-    expect(find.widgetWithText(CajuiChip, 'Pode'), findsOneWidget);
+    expect(find.widgetWithText(CajuiChip, 'Sim'), findsOneWidget);
     expect(find.bySemanticsLabel('Cajui está respondendo'), findsNothing);
   });
 

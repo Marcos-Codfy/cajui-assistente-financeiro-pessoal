@@ -1,3 +1,6 @@
+import 'package:server/src/ai/chat_message.dart';
+import 'package:server/src/assistant/talk_turn.dart';
+
 /// A **janela** da conversa (RN-959): só as trocas mais recentes acompanham
 /// cada pergunta. O que saiu da janela não é enviado nem resumido.
 ///
@@ -16,16 +19,23 @@ final class ConversationWindow {
   /// teto existe para a memória não crescer sem limite.
   final int maxSessions;
 
-  final Map<String, List<(String, String)>> _bySession = {};
+  final Map<String, List<TalkTurn>> _bySession = {};
 
   /// As trocas recentes da sessão [sessionId], da mais antiga para a mais
   /// nova.
-  List<(String question, String answer)> of(String sessionId) =>
+  List<TalkTurn> of(String sessionId) =>
       List.unmodifiable(_bySession[sessionId] ?? const []);
 
-  /// Acrescenta a troca à sessão [sessionId].
-  void add(String sessionId, String question, String answer) {
-    final talk = [...?_bySession.remove(sessionId), (question, answer)];
+  /// Acrescenta a troca à sessão [sessionId]. [written] é o que foi gravado
+  /// por causa da pergunta.
+  void add(
+    String sessionId,
+    String question,
+    String answer, {
+    List<ChatMessage> written = const [],
+  }) {
+    final turn = (question: question, written: written, answer: answer);
+    final talk = [...?_bySession.remove(sessionId), turn];
     if (talk.length > size) talk.removeAt(0);
     _bySession[sessionId] = talk;
     if (_bySession.length > maxSessions) {

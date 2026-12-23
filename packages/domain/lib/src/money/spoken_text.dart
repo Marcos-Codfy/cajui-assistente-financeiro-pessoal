@@ -26,6 +26,30 @@ abstract final class SpokenText {
   /// O marcador no começo da linha: "- ", "• ", "1. ".
   static final _bullet = RegExp(r'^\s*(?:[-•]|\d+\.)\s+', multiLine: true);
 
+  /// "08/12", "8/12/2026". A parcela "3/12" não é 3 de dezembro.
+  static final _date = RegExp(
+    r'(?<![\d/])(?<!parcelas? )(0?[1-9]|[12]\d|3[01])/(0[1-9]|1[0-2])(?:/(\d{4}))?(?![\d/])',
+    caseSensitive: false,
+  );
+
+  static const _months = [
+    'janeiro',
+    'fevereiro',
+    'março',
+    'abril',
+    'maio',
+    'junho',
+    'julho',
+    'agosto',
+    'setembro',
+    'outubro',
+    'novembro',
+    'dezembro',
+  ];
+
+  /// O travessão no meio da frase e os parênteses: para o ouvido, pausas.
+  static final _aside = RegExp(r'\s+[—–]\s+|\s*\(|\)');
+
   /// Emoji e símbolos pictográficos.
   static final _emoji = RegExp(
     r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]',
@@ -38,6 +62,8 @@ abstract final class SpokenText {
     var spoken = text.replaceAll(_bullet, '');
     spoken = spoken.replaceAllMapped(_money, _moneyWords);
     spoken = spoken.replaceAllMapped(_percent, _percentWords);
+    spoken = spoken.replaceAllMapped(_date, _dateWords);
+    spoken = spoken.replaceAllMapped(_aside, _pause);
     spoken = spoken.replaceAll(_markup, '').replaceAll(_emoji, '');
     // Cada linha é uma frase: a voz faz a pausa no ponto.
     return spoken
@@ -125,6 +151,23 @@ abstract final class SpokenText {
     final value = Money.fromCents(reais * 100 + cents);
     final words = MoneyWords.brl(value);
     return match.group(1) == null ? words : 'menos $words';
+  }
+
+  /// Vírgula onde a pessoa tomaria ar. O parêntese que fecha antes de outra
+  /// pontuação, ou no fim, não precisa de mais uma.
+  static String _pause(Match match) {
+    if (match[0] != ')') return ', ';
+    final rest = match.input.substring(match.end).trimLeft();
+    return rest.isEmpty || '.!?:;,'.contains(rest[0]) ? '' : ',';
+  }
+
+  static String _dateWords(Match match) {
+    final day = int.parse(match.group(1)!);
+    final said = day == 1 ? 'primeiro' : MoneyWords.number(day);
+    final month = _months[int.parse(match.group(2)!) - 1];
+    final year = match.group(3);
+    if (year == null) return '$said de $month';
+    return '$said de $month de ${MoneyWords.number(int.parse(year))}';
   }
 
   static String _percentWords(Match match) {

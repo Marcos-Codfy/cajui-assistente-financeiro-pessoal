@@ -1,5 +1,6 @@
 import 'package:server/src/assistant/amount_check.dart';
 import 'package:server/src/assistant/assistant_answer.dart';
+import 'package:server/src/assistant/claim_check.dart';
 
 /// Deixa sair, frase a frase, o texto que a IA vai escrevendo (BL-138,
 /// 07/12/2026), sem abrir mão da conferência de valores (RN-943).
@@ -10,6 +11,9 @@ import 'package:server/src/assistant/assistant_answer.dart';
 /// porta: dali em diante nada mais sai, e a resposta inteira, corrigida ou
 /// de formato fixo, chega no fim pelo caminho de sempre. Assim o que a Juju
 /// já falou nunca tem número errado.
+///
+/// "Lancei R$ 45,00" também espera: enquanto nada foi gravado nesta pergunta,
+/// a frase fica retida até a rodada acabar, e o laço decide (RN-1156).
 final class SpokenGate {
   /// Cria a porta. [known] é o conjunto vivo dos valores conhecidos: as
   /// ferramentas acrescentam nele, e a porta vê na hora. [_onReset] avisa
@@ -23,7 +27,11 @@ final class SpokenGate {
   final void Function()? _onReset;
   final _pending = StringBuffer();
   bool _closed = false;
+  bool _held = false;
+  bool _wrote = false;
   int _sentThisRound = 0;
+  final _spoken = <String>[];
+  bool _told = false;
 
   /// O fim de uma frase: ponto, exclamação ou interrogação seguidos de
   /// espaço, ou a quebra de linha. "R$ 1.240,50" não termina frase: depois
@@ -32,8 +40,37 @@ final class SpokenGate {
   /// procura (revisão de 07/12/2026).
   static final _end = RegExp(r'(?<!R\$[\s*_~`]*)(?:[.!?]+\s+|\n+)');
 
+  /// O que a IA diz quando não tem nada a acrescentar à confirmação.
+  static final _nothing = RegExp(
+    r'^(?:ok|pronto|certo)\W*$',
+    caseSensitive: false,
+  );
+
   /// Se a porta fechou por um valor sem origem.
   bool get isClosed => _closed;
+
+  /// Algo foi gravado nesta pergunta: dizer que gravou passou a ser verdade.
+  void recordWrite() => _wrote = true;
+
+  /// O servidor confirma na hora o que gravou (`WriteReceipt`). Dali em
+  /// diante, a IA repetir a confirmação não sai, e nada do que já se ouviu
+  /// volta atrás.
+  void tell(String receipt) {
+    if (_closed) return;
+    _told = true;
+    _send(receipt);
+  }
+
+  /// O que já se ouviu, quando inclui uma confirmação do servidor; senão,
+  /// `null`.
+  String? get told => _told ? _spoken.join(' ') : null;
+
+  /// A resposta inteira, com o texto [content] da última rodada: depois de
+  /// uma confirmação, é o que se ouviu, e mais o texto refeito, que não
+  /// passa pela porta.
+  String whole(String content) => _told
+      ? [..._spoken, if (_closed) AssistantAnswer.plain(content)].join(' ')
+      : content;
 
   /// Mais um pedaço do texto da IA.
   void add(String text) {
@@ -60,8 +97,12 @@ final class SpokenGate {
     final rest = _pending.toString();
     _pending.clear();
     if (answered && !_closed) _offer(rest);
-    if (!answered && _sentThisRound > 0) _onReset?.call();
+    if (!answered && !_told && _sentThisRound > 0) {
+      _spoken.clear();
+      _onReset?.call();
+    }
     _sentThisRound = 0;
+    _held = false;
   }
 
   /// Fecha a porta: a resposta vai ser refeita, e o que vier não sai mais
@@ -70,13 +111,23 @@ final class SpokenGate {
 
   void _offer(String sentence) {
     final plain = AssistantAnswer.plain(sentence);
-    if (plain.isEmpty) return;
+    if (plain.isEmpty || _held) return;
+    if (_told && (_nothing.hasMatch(plain) || ClaimCheck.isIn(plain))) return;
+    if (!_wrote && ClaimCheck.isIn(plain)) {
+      _held = true;
+      return;
+    }
     if (AssistantAnswer.isMarkup(plain) ||
         AmountCheck.unknownIn(plain, known).isNotEmpty) {
       _closed = true;
       return;
     }
     _sentThisRound++;
-    _onPiece(plain);
+    _send(plain);
+  }
+
+  void _send(String sentence) {
+    _spoken.add(sentence);
+    _onPiece(sentence);
   }
 }

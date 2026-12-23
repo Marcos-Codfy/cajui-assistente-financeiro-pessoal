@@ -1,3 +1,4 @@
+import 'package:design_system/src/app/cajui_system_bars.dart';
 import 'package:design_system/src/feedback/cajui_feedback.dart';
 import 'package:design_system/src/feedback/cajui_feedback_scope.dart';
 import 'package:design_system/src/motion/cajui_hero_scope.dart';
@@ -66,17 +67,17 @@ class CajuiAppSurface extends StatelessWidget {
       data: theme,
       child: CajuiFeedbackScope(
         feedback: feedback,
-        child: AnimatedContainer(
-          duration: CajuiDurations.base,
-          color: theme.colors.surface.base,
-          child: DefaultTextStyle(
-            style: theme.typography.body.copyWith(
-              color: theme.colors.text.primary,
-            ),
-            child: CajuiHeroScope(child: child),
-          ),
-        ),
+        child: CajuiSystemBars(child: _ground()),
       ),
     );
   }
+
+  Widget _ground() => AnimatedContainer(
+    duration: CajuiDurations.base,
+    color: theme.colors.surface.base,
+    child: DefaultTextStyle(
+      style: theme.typography.body.copyWith(color: theme.colors.text.primary),
+      child: CajuiHeroScope(child: child),
+    ),
+  );
 }

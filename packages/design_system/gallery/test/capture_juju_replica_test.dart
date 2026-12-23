@@ -98,7 +98,7 @@ void main() {
       await openGallery(tester, page: GalleryDestination.assistant);
       await pickVariant(tester, 'Pergunta de volta');
 
-      expect(chipAnywhere('Pode'), findsOneWidget);
+      expect(chipAnywhere('Sim'), findsOneWidget);
       expect(chipAnywhere('Não'), findsOneWidget);
     });
 

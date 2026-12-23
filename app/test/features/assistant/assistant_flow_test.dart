@@ -188,11 +188,11 @@ void main() {
 
     await _ask(tester, 'abate 800 da dívida');
     await _settle(tester);
-    await tester.tap(find.widgetWithText(CajuiChip, 'Pode'));
+    await tester.tap(find.widgetWithText(CajuiChip, 'Sim'));
     await _settle(tester);
 
-    expect(assistant.asked, ['abate 800 da dívida', 'Pode']);
-    expect(find.widgetWithText(CajuiChip, 'Pode'), findsNothing);
+    expect(assistant.asked, ['abate 800 da dívida', 'Sim']);
+    expect(find.widgetWithText(CajuiChip, 'Sim'), findsNothing);
   });
 
   testWidgets('BL-117 · desfazer o abatimento cancela o lançamento e devolve '

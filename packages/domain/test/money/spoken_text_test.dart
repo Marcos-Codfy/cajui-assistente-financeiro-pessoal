@@ -33,6 +33,28 @@ void main() {
     expect(SpokenText.of('Pronto 🎉\n\nLancei.'), 'Pronto. Lancei.');
   });
 
+  test('travessão e parênteses viram a pausa de uma vírgula', () {
+    expect(
+      SpokenText.of(r'Falta a luz — que venceu — e a fatura (R$ 8,00) do mês.'),
+      'Falta a luz, que venceu, e a fatura, oito reais, do mês.',
+    );
+    expect(
+      SpokenText.of(r'Falta a fatura (R$ 8,00). E a luz (R$ 9,00), hoje (sim)'),
+      'Falta a fatura, oito reais. E a luz, nove reais, hoje, sim.',
+    );
+  });
+
+  test('a data é dita com o mês, e o que não é data fica como está', () {
+    expect(SpokenText.of('Venceu em 08/12.'), 'Venceu em oito de dezembro.');
+    expect(SpokenText.of('Dia 01/03.'), 'Dia primeiro de março.');
+    expect(
+      SpokenText.of('Até 5/06/2027.'),
+      'Até cinco de junho de dois mil e vinte e sete.',
+    );
+    expect(SpokenText.of('Parcela 3/24 e 2/3.'), 'Parcela 3/24 e 2/3.');
+    expect(SpokenText.of('É a parcela 3/12.'), 'É a parcela 3/12.');
+  });
+
   test('auditoria · o hífen do marcador e do travessão não vira "menos"', () {
     expect(
       SpokenText.of(r'- R$ 120,00 no mercado'),

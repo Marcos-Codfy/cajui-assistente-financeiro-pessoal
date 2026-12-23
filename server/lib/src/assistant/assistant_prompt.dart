@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:domain/domain.dart';
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/assistant/assistant_context.dart';
+import 'package:server/src/assistant/talk_turn.dart';
 
 /// O que vai para a IA numa conversa (ADR-021).
 ///
@@ -23,8 +24,9 @@ abstract final class AssistantPrompt {
   /// (17/11/2026); para 10 com a correção que substitui em vez de lançar
   /// outro, a pergunta antes do lançamento repetido e os termos do app
   /// (27/11/2026); para 11 com o saldo real e o papel de quem acompanha:
-  /// opinião com motivo, próxima atitude, metas e combinados (23/12/2026).
-  static const version = 11;
+  /// opinião com motivo, próxima atitude, metas e combinados (23/12/2026);
+  /// para 12 quando ela disse que gravou sem gravar (23/12/2026).
+  static const version = 12;
 
   /// O pedido de nova tentativa, quando a resposta trouxe valores [cents] que
   /// não existem no resumo nem nas ferramentas (RN-943).
@@ -34,6 +36,15 @@ abstract final class AssistantPrompt {
       'Responda de novo usando só valores copiados do campo "reais" do '
       'resumo ou devolvidos pelas ferramentas. Se precisar de uma conta, '
       'chame calcular; se não tiver o número, responda sem ele.';
+
+  /// O pedido de nova tentativa, quando a resposta diz que gravou e nada foi
+  /// gravado (RN-1156). Serve também a quem só falava do passado: "já está
+  /// lançado" não afirma que acabou de fazer.
+  static const claimCorrection =
+      'Sua resposta diz que gravou algo, mas nenhuma ferramenta gravou nada '
+      'agora. Se a última mensagem pediu para gravar, chame a ferramenta '
+      'certa agora. Se isso já estava gravado antes, responda de novo com '
+      '"já está lançado", sem dizer que acabou de fazer.';
 
   /// O teto da mensagem de quem pergunta (RN-952).
   static const maxMessageLength = 1000;
@@ -65,6 +76,8 @@ COMO O DINHEIRO FUNCIONA NO CAJUI
   vez, quanto há no banco agora.
 
 COMO RESPONDER
+- O dinheiro é dela, e não seu: diga "você tem" ou "seu saldo", nunca "meu
+  saldo".
 - Pergunta simples, resposta simples: o número primeiro, em uma frase.
 - Quando ela pedir opinião, ajuda ou uma análise, siga três passos curtos: o
   fato com o número, o que ele significa, e uma próxima atitude só, concreta,
@@ -79,6 +92,9 @@ COMO RESPONDER
 - Use as lembranças sem anunciar que as tem.
 
 AS FERRAMENTAS, use sem cerimônia:
+- Só a ferramenta grava; dizer que gravou não grava. Cada pedido novo de
+  lançar, pagar, corrigir, receber ou anotar pede uma chamada nova, mesmo que
+  a conversa já tenha outras iguais.
 - Gastou ou comprou: lancar_despesa. Categoria mais provável do cadastro, a
   forma que ela disser (sem dizer, pix), a data que ela disser (sem dizer,
   hoje). Não peça confirmação; conte numa frase o que lançou. Pergunte só
@@ -129,7 +145,7 @@ OS NÚMEROS
 - Nas ferramentas os valores vão em centavos: R\$ 12,50 é 1250.
 
 AS PALAVRAS
-Use as do app: "meu saldo", "falta pagar", "sobra", "vale alimentação". Quando
+Use as do app: "saldo", "falta pagar", "sobra", "vale alimentação". Quando
 falta, "faltam R\$ X para fechar o mês". Nunca déficit, comprometimento,
 provisionamento nem palavra de banco.
 
@@ -146,7 +162,7 @@ orçamento.''';
   static List<ChatMessage> messages({
     required AssistantContext context,
     required Map<String, Object?> catalog,
-    required List<(String question, String answer)> window,
+    required List<TalkTurn> window,
     required String message,
   }) => [
     const ChatMessage.system(system),
@@ -154,8 +170,9 @@ orçamento.''';
     ChatMessage.system(
       'Resumo do mês, em centavos: ${jsonEncode(context.toJson())}',
     ),
-    for (final (question, answer) in window) ...[
+    for (final (:question, :written, :answer) in window) ...[
       ChatMessage.user(question),
+      ...written,
       ChatMessage.assistant(answer),
     ],
     ChatMessage.user(message),

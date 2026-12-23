@@ -138,19 +138,24 @@ class JujuSpeaker(
                 playback.offer(samples)
                 true
             }
+            val pace = speed * source.tuning.pace
             var texts = 0
+            var rest = 0
             while (turn.get() == mine) {
                 // A frase seguinte ainda pode estar a caminho do servidor; se
                 // nada chega no prazo, a fala termina no que já tem.
                 val text = queue.poll(WAIT_MS, TimeUnit.MILLISECONDS)
                 if (text == null || text === END) break
-                // Só a primeira frase é cortada na vírgula: das outras, o
-                // primeiro som já saiu.
-                val pieces = if (texts == 0) SpokenPieces.of(text) else listOf(text)
+                // O descanso entra antes do trecho seguinte, e não depois do
+                // último: assim a fala não demora a terminar.
+                playback.rest(rest)
+                val pieces = SpokenPieces.of(text, opening = texts == 0)
                 playback.mark(texts++)
-                for (piece in pieces) {
+                for ((index, piece) in pieces.withIndex()) {
                     if (turn.get() != mine) break
-                    engine.generateWithCallback(piece, sid = source.speaker, speed = speed, callback = sink)
+                    if (index > 0) playback.rest(rest)
+                    engine.generateWithCallback(piece.text, sid = source.speaker, speed = pace, callback = sink)
+                    rest = piece.restMs
                 }
             }
             playback.finish()

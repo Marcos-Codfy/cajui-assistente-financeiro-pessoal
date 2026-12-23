@@ -27,7 +27,11 @@ final class DeepSeekChatClient extends ChatClient {
     @visibleForTesting Uri? endpoint,
   }) : _http = httpClient ?? HttpClient(),
        _endpoint = endpoint ?? _official {
-    _http.connectionTimeout = const Duration(seconds: 5);
+    _http
+      ..connectionTimeout = const Duration(seconds: 5)
+      // Entre uma fala e outra passam mais que os 15 s do padrão, e abrir a
+      // conexão segura de novo custa uns 70 ms em cada pergunta.
+      ..idleTimeout = const Duration(minutes: 1);
   }
 
   /// O nome da credencial que o systemd entrega ao serviço.

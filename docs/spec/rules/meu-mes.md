@@ -84,6 +84,8 @@ Desde 23/12/2026 (ADR-034). Substitui as contas de "sobrou ou faltou" (RN-1005, 
 | RN-1153 | **"Posso comprar?"** responde com o saldo de agora, o que falta pagar e o que restaria depois da compra. Salário que não caiu não conta | — |
 | RN-1154 | O **ritmo** é a média diária do dia a dia, sem as contas fixas, e só aparece quando já há dias suficientes no mês. É estimativa, e é dito assim | — |
 | RN-1155 | Soma, diferença e média são feitas pelo servidor, a pedido da Juju. A IA não faz conta de cabeça, e a resposta só cita valor que veio de uma ferramenta, do contexto ou da pessoa (RN-943) | — |
+| RN-1156 | A Juju só diz que gravou quando algo foi gravado naquela pergunta. Dizendo sem gravar, a resposta volta ao modelo uma vez; insistindo, a pessoa lê que nada mudou | "Registrei seu salário" sem registro vira "Não consegui gravar isso, e nada mudou no app" |
+| RN-1157 | Na conversa por voz, quem confirma a gravação é o servidor, na hora, sem esperar a IA redigir. A IA só acrescenta o que falta, e repetir a confirmação não é falado | "Gastei 45 no mercado" → "Lancei R$ 45,00: Mercado." |
 
 ## Levar o mês para fora
 

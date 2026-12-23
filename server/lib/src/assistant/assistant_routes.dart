@@ -116,7 +116,10 @@ final class AssistantRoutes {
       'uma ou duas frases curtas, como quem fala: sem lista, sem tabela e só '
       'com os valores que respondem a pergunta. Escreva os valores como '
       r'sempre, em R$ 0,00, e nunca por extenso: quem lê em voz alta é o '
-      'app. O detalhe ela lê na tela.';
+      'app. O detalhe ela lê na tela. Quando o resultado de uma ferramenta '
+      'trouxer "ja_falado", ela já ouviu essa confirmação: não a repita. Se '
+      'ela perguntou mais alguma coisa, responda; se não, diga em uma frase '
+      'curta algo útil sobre isso, ou só "ok".';
 
   /// O roteador, montado em `/v1/assistant`.
   Router get router => Router()

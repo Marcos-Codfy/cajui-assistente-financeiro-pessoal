@@ -58,13 +58,13 @@ class JujuAnswer extends StatelessWidget {
     );
   }
 
-  /// "Pode" e "Não": ela propõe, e a pessoa confirma com um toque.
+  /// "Sim" e "Não": ela propõe, e a pessoa confirma com um toque.
   Widget _quickReplies() => Padding(
     padding: const EdgeInsets.only(top: CajuiSpacing.sm),
     child: Wrap(
       spacing: CajuiSpacing.sm,
       children: [
-        for (final answer in const ['Pode', 'Não'])
+        for (final answer in const ['Sim', 'Não'])
           CajuiChip(label: answer, selected: false, onSelected: (_) {}),
       ],
     ),

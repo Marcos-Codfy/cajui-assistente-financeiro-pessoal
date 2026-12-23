@@ -115,14 +115,14 @@ void main() {
         'pediu ferramenta, não', () {
       final answered = <String>[];
       SpokenGate(known: {}, onPiece: answered.add)
-        ..add('Lancei o mercado. Mais alguma')
+        ..add('Você gastou pouco. Mais alguma')
         ..endRound(answered: true);
       final tools = <String>[];
       SpokenGate(known: {}, onPiece: tools.add)
         ..add('Vou ver os lançamentos')
         ..endRound(answered: false);
 
-      expect(answered, ['Lancei o mercado.', 'Mais alguma']);
+      expect(answered, ['Você gastou pouco.', 'Mais alguma']);
       expect(tools, isEmpty);
     });
 

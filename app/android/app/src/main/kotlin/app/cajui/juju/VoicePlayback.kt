@@ -80,6 +80,20 @@ class VoicePlayback(
         queue.put(copy)
     }
 
+    /**
+     * Um descanso de [ms] entre dois trechos. Entra na fila antes de o
+     * trecho seguinte ser gerado: a geração corre enquanto ele toca. Se o
+     * som já acabou, porque a frase seguinte demorou a chegar, o silêncio já
+     * aconteceu, e não se acrescenta outro.
+     */
+    fun rest(ms: Int) {
+        if (ms > 0 && !isQuiet()) queue.put(FloatArray(track.sampleRate * ms / 1000))
+    }
+
+    /** Se tudo o que chegou já tocou. */
+    private fun isQuiet() = queue.isEmpty() &&
+        runCatching { track.playbackHeadPosition }.getOrDefault(0) >= written
+
     /** O texto [index] começa aqui: quando o som chegar neste ponto, [onMark]. */
     fun mark(index: Int) = queue.put(index)
 
