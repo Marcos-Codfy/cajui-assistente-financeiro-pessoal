@@ -1,6 +1,7 @@
 import 'package:domain/src/balance/balance_anchor.dart';
 import 'package:domain/src/balance/cash_movement.dart';
 import 'package:domain/src/calendar/budget_month.dart';
+import 'package:domain/src/calendar/day_range.dart';
 import 'package:domain/src/calendar/local_date.dart';
 import 'package:domain/src/money/money.dart';
 import 'package:meta/meta.dart';
@@ -48,7 +49,13 @@ final class RealBalance {
   static (Money, Money) flowIn(
     BudgetMonth month,
     Iterable<CashMovement> movements,
-  ) => _flow(movements.where((move) => month.contains(move.on)));
+  ) => flowOver(DayRange.ofMonth(month), movements);
+
+  /// Quanto entrou e quanto saiu de verdade nos dias de [range].
+  static (Money, Money) flowOver(
+    DayRange range,
+    Iterable<CashMovement> movements,
+  ) => _flow(movements.where((move) => range.contains(move.on)));
 
   /// O dinheiro na conta.
   final Money amount;

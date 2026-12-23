@@ -165,7 +165,7 @@ final class Finances {
   /// entrar (RN-1136).
   MoneyNow moneyOn(LocalDate today) => MoneyNow(
     today: today,
-    balance: RealBalance.of(_movements, today: today, anchor: money.anchor),
+    balance: RealBalance.of(movements, today: today, anchor: money.anchor),
     obligations: MonthObligations.current(this, today),
     expectedIncome: _stillExpectedIn(today.budgetMonth),
   );
@@ -173,11 +173,12 @@ final class Finances {
   /// Os identificadores dos movimentos de [day]: o que o saldo informado
   /// nesse dia já inclui (RN-1131).
   Set<String> movementsOn(LocalDate day) => {
-    for (final move in _movements)
+    for (final move in movements)
       if (move.on == day) move.id,
   };
 
-  List<CashMovement> get _movements => CashMovements.of(
+  /// Tudo o que moveu o dinheiro da conta (RN-1130).
+  List<CashMovement> get movements => CashMovements.of(
     entries: entries,
     reversals: reversals,
     receipts: receipts,
@@ -203,7 +204,7 @@ final class Finances {
 
   /// A linha de [month] no "Mês a mês": o que entrou e saiu de verdade.
   MonthRecord recordOf(BudgetMonth month) {
-    final (cameIn, wentOut) = RealBalance.flowIn(month, _movements);
+    final (cameIn, wentOut) = RealBalance.flowIn(month, movements);
     return MonthRecord(
       month: month,
       cameIn: cameIn,
