@@ -1,6 +1,7 @@
 import 'package:cajui/src/app/home_shell.dart';
 import 'package:cajui/src/core/appearance/appearance_controller.dart';
 import 'package:cajui/src/core/feedback/feedback_providers.dart';
+import 'package:cajui/src/core/feedback/undo_host.dart';
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/features/auth/application/household_key_presence.dart';
 import 'package:cajui/src/features/auth/presentation/key/key_page.dart';
@@ -40,7 +41,7 @@ class CajuiApp extends ConsumerWidget {
           dark: ref.watch(appearanceProvider),
         ),
         feedback: ref.watch(feedbackProvider),
-        child: child!,
+        child: UndoHost(child: child!),
       ),
       home: _home(ref),
     );

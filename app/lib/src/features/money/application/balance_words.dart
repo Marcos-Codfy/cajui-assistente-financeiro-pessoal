@@ -5,7 +5,21 @@ import 'package:domain/domain.dart';
 /// widget: o mesmo número nunca aparece com dois nomes.
 abstract final class BalanceWords {
   /// O nome do saldo.
-  static const balance = 'Meu saldo';
+  static const balance = 'Saldo';
+
+  /// O nome dele quando saiu mais do que havia.
+  static const negativeBalance = 'Saldo negativo';
+
+  /// O que entrou e saiu no mês, embaixo do saldo.
+  static String flowOf(MonthRecord record) =>
+      'Entrou ${MoneyFormat.brl(record.cameIn)} · '
+      'saiu ${MoneyFormat.brl(record.wentOut)}';
+
+  /// Quanto do que entrou já foi gasto.
+  static String spentShareOf(MonthRecord record) => switch (record.spentShare) {
+    final share? => '${(share * 100).round()}% do que entrou',
+    null => 'Nada entrou neste mês ainda.',
+  };
 
   /// O que o saldo inclui.
   static String balanceCaption(MoneyNow money) => money.balance.isInformed
@@ -28,23 +42,6 @@ abstract final class BalanceWords {
       1 => '$bills · 1 venceu',
       _ => '$bills · $late venceram',
     };
-  }
-
-  /// O nome do que fica depois de pagar tudo.
-  static String afterBillsLabel(MoneyNow money) => money.afterBills.isNegative
-      ? 'Faltam para pagar tudo'
-      : 'Depois de pagar tudo';
-
-  /// O salário que ainda deve cair e o que ele muda.
-  static String afterBillsCaption(MoneyNow money) {
-    final expected = money.expectedIncome;
-    if (!expected.isPositive) {
-      return money.afterBills.isNegative
-          ? 'O saldo de hoje não cobre as contas em aberto.'
-          : 'É o que fica se você pagar as contas em aberto hoje.';
-    }
-    return 'Ainda deve entrar ${MoneyFormat.brl(expected)} de salário, que só '
-        'conta quando cair.';
   }
 
   /// Quando [item] vence e como está, em palavras.

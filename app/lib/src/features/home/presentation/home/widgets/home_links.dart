@@ -59,7 +59,7 @@ abstract final class HomeLinks {
     _door(
       CajuiIconData.calendar,
       'Meu mês',
-      _monthLine(view.record),
+      'Para onde foi e a conta',
       () => context.coordinator(budgetCoordinatorProvider).openMonth(),
     ),
     _door(
@@ -82,10 +82,6 @@ abstract final class HomeLinks {
     String subtitle,
     VoidCallback open,
   ) => CajuiTile(icon: icon, title: title, subtitle: subtitle, onPressed: open);
-
-  static String _monthLine(MonthRecord record) =>
-      'Entrou ${_brl(record.cameIn.cents)} · saiu '
-      '${_brl(record.wentOut.cents)}';
 
   static String _cardsLine(HomeView view) => view.cardsNearLimit.isEmpty
       ? 'Limite usado no mês'
@@ -134,7 +130,7 @@ abstract final class HomeLinks {
     ?_voucher(context, view),
     _row(
       title: 'Mês a mês',
-      subtitle: 'Quanto entrou, saiu e sobrou em cada mês',
+      subtitle: 'O saldo de cada mês, e o que mudou',
       open: () =>
           context.coordinator(budgetCoordinatorProvider).openMonthHistory(),
     ),

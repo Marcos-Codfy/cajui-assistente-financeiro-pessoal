@@ -37,7 +37,7 @@ final FutureProvider<List<SetupStep>> setupStepsProvider =
         if (book.householdNames.names.isEmpty) SetupStep.names,
         if (!granted) SetupStep.notifications,
         if (placement == WidgetPlacement.absent) SetupStep.widget,
-        if (book.cards.any((card) => card.creditLimit == null))
+        if (book.activeCards.any((card) => card.creditLimit == null))
           SetupStep.cardLimits,
       ];
     });

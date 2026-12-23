@@ -5,21 +5,21 @@ import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 
-/// Os números do Início num carrossel 3D (`CajuiCoverFlow`): o saldo real,
-/// o que falta pagar, quanto fica depois e o vale alimentação (ADR-034).
+/// Os números do Início num carrossel 3D (`CajuiCoverFlow`): o saldo, o que
+/// falta pagar, os gastos do mês e o vale alimentação (ADR-034).
 ///
-/// São três perguntas, uma por página: quanto eu tenho, o que ainda devo
-/// pagar neste mês e se dá. Uma conta em aberto aparece na segunda e nunca
-/// mexe na primeira. Tocar num número abre Meu dinheiro, onde se diz
-/// "paguei". O tom é o do guia de voz: falta é "faltam R$ X", nunca alarme
-/// (RN-1060).
+/// Uma pergunta por página. Conta em aberto aparece na segunda e nunca mexe
+/// na primeira. O tom é o do guia de voz: falta é "faltam R$ X", nunca
+/// alarme (RN-1060).
 abstract final class HomeCards {
-  /// O carrossel de [view]. O mês com tudo pago entra em festa quando
-  /// [party]. A chave guarda a página escolhida quando um aviso aparece
-  /// acima.
+  /// O carrossel de [view]. [onBills] abre o que falta pagar, e [onMonth], o
+  /// mês, na conta ou em "Para onde foi". O mês com tudo pago entra em festa
+  /// quando [party]. A chave guarda a página escolhida quando um aviso
+  /// aparece acima.
   static Widget of(
     HomeView view, {
-    required VoidCallback onOpen,
+    required VoidCallback onBills,
+    required void Function({required bool statement}) onMonth,
     bool party = false,
   }) {
     final money = view.money;
@@ -31,34 +31,32 @@ abstract final class HomeCards {
       semanticLabel: 'Meu dinheiro',
       pageLabels: [
         'Saldo',
-        if (hasBills) ...['A pagar', 'Depois'],
+        if (hasBills) 'A pagar',
+        'Gastos',
         if (hasVoucher) 'Vale',
       ],
       children: [
-        _balance(money, onOpen),
-        if (hasBills) ...[
-          _toPay(money, onOpen, party: party),
-          _after(money, onOpen),
-        ],
+        _balance(view, () => onMonth(statement: true)),
+        if (hasBills) _toPay(money, onBills, party: party),
+        _spent(view.record, () => onMonth(statement: false)),
         if (hasVoucher) _voucher(view),
       ],
     );
   }
 
-  static Widget _balance(MoneyNow money, VoidCallback onOpen) {
-    final negative = money.balance.amount.isNegative;
+  static Widget _balance(HomeView view, VoidCallback onOpen) {
+    final balance = view.money.balance;
+    final negative = balance.amount.isNegative;
     return CajuiStatCard(
-      label: BalanceWords.balance,
-      cents: money.balance.amount.cents,
+      label: negative ? BalanceWords.negativeBalance : BalanceWords.balance,
+      cents: balance.amount.cents,
       large: true,
       tone: negative ? CajuiAmountTone.shortfall : CajuiAmountTone.positive,
-      caption: BalanceWords.balanceCaption(money),
+      caption: BalanceWords.flowOf(view.record),
       heroTag: MoneyPage.balanceTag,
-      glowing: money.balance.isInformed && !negative,
+      glowing: balance.isInformed && !negative,
       onPressed: onOpen,
-      actionLabel: money.balance.isInformed
-          ? 'Ver meu dinheiro'
-          : 'Informar o saldo',
+      actionLabel: 'Ver a conta',
     );
   }
 
@@ -80,18 +78,16 @@ abstract final class HomeCards {
     actionLabel: 'Ver as contas',
   );
 
-  static Widget _after(MoneyNow money, VoidCallback onOpen) {
-    final short = money.afterBills.isNegative;
-    return CajuiStatCard(
-      label: BalanceWords.afterBillsLabel(money),
-      cents: (short ? money.shortfall : money.afterBills).cents,
-      large: true,
-      tone: short ? CajuiAmountTone.shortfall : CajuiAmountTone.neutral,
-      caption: BalanceWords.afterBillsCaption(money),
-      onPressed: onOpen,
-      actionLabel: 'Ver a conta',
-    );
-  }
+  static Widget _spent(MonthRecord record, VoidCallback onOpen) =>
+      CajuiStatCard(
+        label: 'Gastos do mês',
+        cents: record.wentOut.cents,
+        large: true,
+        caption: BalanceWords.spentShareOf(record),
+        meter: record.spentShare,
+        onPressed: onOpen,
+        actionLabel: 'Para onde foi',
+      );
 
   /// A barra das contas já pagas: enche conforme a pessoa paga.
   static double _paidShare(MoneyNow money) =>

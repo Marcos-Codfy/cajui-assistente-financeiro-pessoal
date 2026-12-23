@@ -2,9 +2,11 @@ import 'package:domain/src/balance/balance_anchor.dart';
 import 'package:domain/src/balance/bill_payment.dart';
 import 'package:domain/src/balance/goal_deposit.dart';
 import 'package:domain/src/balance/money_fact.dart';
+import 'package:domain/src/balance/retired_kind.dart';
 import 'package:domain/src/card/credit_card.dart';
 import 'package:domain/src/card/settlement.dart';
 import 'package:domain/src/coach/coach_note.dart';
+import 'package:domain/src/debts/debt.dart';
 import 'package:domain/src/goals/goal_progress.dart';
 import 'package:domain/src/goals/savings_goal.dart';
 import 'package:domain/src/shared/edit_stamp.dart';
@@ -18,12 +20,15 @@ final class MoneyFacts {
   const new({
     this.anchor,
     this.cards = const [],
+    this.everyCard = const [],
     this.settlements = const [],
     this.billPayments = const [],
     this.debtPayments = const {},
     this.deposits = const [],
     this.goals = const [],
     this.notes = const [],
+    this.retiredCardIds = const {},
+    this.retiredDebtIds = const {},
   });
 
   /// Os fatos [facts], em qualquer ordem, com o que o livro já sabe dos
@@ -36,11 +41,18 @@ final class MoneyFacts {
     required Iterable<Settlement> settlements,
     required Map<String, String> debtPayments,
   }) {
+    final retiredCards = _retired(facts, RetiredKind.card);
     return MoneyFacts(
       anchor: BalanceAnchor.newest(
         facts.whereType<BalanceInformed>().map((fact) => fact.anchor),
       ),
-      cards: cards,
+      cards: [
+        for (final card in cards)
+          if (!retiredCards.contains(card.id)) card,
+      ],
+      everyCard: cards,
+      retiredCardIds: retiredCards,
+      retiredDebtIds: _retired(facts, RetiredKind.debt),
       settlements: _standing(settlements, facts),
       billPayments: _payments(facts),
       debtPayments: debtPayments,
@@ -72,6 +84,16 @@ final class MoneyFacts {
     ];
   }
 
+  /// Os itens do tipo [kind] cuja última palavra foi "apagar".
+  static Set<String> _retired(Iterable<MoneyFact> facts, RetiredKind kind) => {
+    for (final fact in _newest(
+      facts.whereType<ItemRetired>().where((fact) => fact.kind == kind),
+      (fact) => fact.itemId,
+      (fact) => fact.definedAt,
+    ))
+      if (!fact.isRestored) fact.itemId,
+  };
+
   static List<BillPayment> _payments(Iterable<MoneyFact> facts) => [
     for (final link in _newest(
       facts.whereType<BillLinked>(),
@@ -92,7 +114,7 @@ final class MoneyFacts {
   /// O último saldo que a pessoa informou; nulo se nunca informou.
   final BalanceAnchor? anchor;
 
-  /// Os cartões, de onde saem as faturas.
+  /// Os cartões em uso, de onde saem as faturas.
   final List<CreditCard> cards;
 
   /// As faturas pagas.
@@ -112,6 +134,25 @@ final class MoneyFacts {
 
   /// As anotações da Juju, na versão mais nova, inclusive as encerradas.
   final List<CoachNote> notes;
+
+  /// Todos os cartões, inclusive os apagados: a fatura paga em outubro
+  /// continua com nome e itens.
+  final List<CreditCard> everyCard;
+
+  /// Os cartões apagados (RN-350).
+  final Set<String> retiredCardIds;
+
+  /// As dívidas apagadas (RN-350).
+  final Set<String> retiredDebtIds;
+
+  /// As dívidas de [debts] que continuam no cadastro. A parcela de um cartão
+  /// apagado sai com ele, e volta com ele.
+  List<Debt> activeDebts(Iterable<Debt> debts) => [
+    for (final debt in debts)
+      if (!retiredDebtIds.contains(debt.id) &&
+          !retiredCardIds.contains(debt.cardId))
+        debt,
+  ];
 
   /// O andamento das metas abertas.
   List<GoalProgress> get openGoals => [

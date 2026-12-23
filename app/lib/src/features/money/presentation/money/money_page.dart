@@ -6,13 +6,12 @@ import 'package:cajui/src/features/money/application/balance_words.dart';
 import 'package:cajui/src/features/money/presentation/money/money_state.dart';
 import 'package:cajui/src/features/money/presentation/money/money_view_model.dart';
 import 'package:cajui/src/features/money/presentation/money/widgets/bills_section.dart';
-import 'package:cajui/src/features/money/presentation/money_coordinator.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Meu dinheiro: quanto há na conta, o que falta pagar e quanto fica depois
+/// Meu dinheiro: quanto há de saldo e o que falta pagar
 /// (RN-1136). É a tela em que se diz "paguei".
 class MoneyPage extends ConsumerWidget {
   /// Cria a tela.
@@ -42,15 +41,7 @@ class MoneyPage extends ConsumerWidget {
       children: [
         _balance(money),
         if (!state.readOnly) ...[gap, _inform(context, model, money)],
-        gap,
-        _after(money),
-        BillsSection(
-          state: state,
-          onPay: (item) => unawaited(
-            context.coordinator(moneyCoordinatorProvider).openPay(item),
-          ),
-          onUndo: (item) => unawaited(model.undo(item)),
-        ),
+        BillsSection(money: money),
       ],
     );
   }
@@ -64,18 +55,6 @@ class MoneyPage extends ConsumerWidget {
         : CajuiAmountTone.positive,
     caption: BalanceWords.balanceCaption(money),
     heroTag: balanceTag,
-  );
-
-  static Widget _after(MoneyNow money) => CajuiStatCard(
-    label: BalanceWords.afterBillsLabel(money),
-    cents: money.afterBills.isNegative
-        ? money.shortfall.cents
-        : money.afterBills.cents,
-    tone: money.afterBills.isNegative
-        ? CajuiAmountTone.shortfall
-        : CajuiAmountTone.neutral,
-    caption: BalanceWords.afterBillsCaption(money),
-    sunken: true,
   );
 
   Widget _inform(BuildContext context, MoneyViewModel model, MoneyNow money) =>

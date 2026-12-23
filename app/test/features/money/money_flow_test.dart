@@ -29,7 +29,9 @@ Future<MemoryLedgerJournal> _openMoney(
   await settleAfterTap(tester);
   await tester.tap(find.bySemanticsLabel('Painel'));
   await settleAfterTap(tester);
-  await tester.tap(find.bySemanticsLabel(RegExp('^Meu saldo')));
+  await tester.tap(find.text('A pagar'));
+  await settleAfterTap(tester);
+  await tester.tap(find.bySemanticsLabel(RegExp('^Falta pagar')));
   await settleAfterTap(tester);
   return journal;
 }
@@ -38,8 +40,8 @@ Finder _rowOf(String bill) =>
     find.ancestor(of: find.text(bill), matching: find.byType(CajuiBillRow));
 
 void main() {
-  testWidgets('RN-1133 · tocar em "Paguei" na conta, conferir e confirmar '
-      'leva a conta para "Já paguei"', (tester) async {
+  testWidgets('RN-1133 · tocar em "Paguei" já registra, com Desfazer na '
+      'mão', (tester) async {
     final journal = await _openMoney(tester);
     expect(find.text('Já paguei'), findsNothing);
 
@@ -47,11 +49,6 @@ void main() {
       find.descendant(of: _rowOf('Aluguel'), matching: find.text('Paguei')),
     );
     await settleAfterTap(tester);
-    expect(find.text('Paguei Aluguel'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(CajuiButton, 'Paguei').last);
-    await settleAfterTap(tester);
-
     expect(find.text('Já paguei'), findsOneWidget);
     expect(
       tester.widget<CajuiBillRow>(_rowOf('Aluguel')).status,
@@ -60,9 +57,29 @@ void main() {
     final facts = await journal.readAll();
     expect(facts.whereType<EntryRecorded>(), hasLength(1));
 
-    await tester.tap(find.text('Desfazer'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CajuiToast),
+        matching: find.text('Desfazer'),
+      ),
+    );
     await settleAfterTap(tester);
     expect(find.text('Já paguei'), findsNothing);
+  });
+
+  testWidgets('RN-1133 · tocar na conta abre o pagamento, para outro valor, '
+      'dia ou forma', (tester) async {
+    final journal = await _openMoney(tester);
+
+    await tester.tap(find.text('Aluguel'));
+    await settleAfterTap(tester);
+    expect(find.text('Paguei Aluguel'), findsOneWidget);
+    await tester.tap(find.widgetWithText(CajuiButton, 'Paguei').last);
+    await settleAfterTap(tester);
+
+    expect(find.text('Já paguei'), findsOneWidget);
+    final facts = await journal.readAll();
+    expect(facts.whereType<EntryRecorded>(), hasLength(1));
   });
 
   testWidgets('RN-1131 · informar o saldo do banco troca o número da '

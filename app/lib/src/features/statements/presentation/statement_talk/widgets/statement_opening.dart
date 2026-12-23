@@ -96,7 +96,9 @@ class StatementOpening {
       lines: resolved.lines,
       digest: digest,
       categoryOrder: [for (final category in book.categories) category.id],
-      cards: [for (final card in book.cards) (id: card.id, name: card.name)],
+      cards: [
+        for (final card in book.activeCards) (id: card.id, name: card.name),
+      ],
       history: [
         (
           juju: [StatementWords.summary(digest), ..._notes(reading)].join(' '),

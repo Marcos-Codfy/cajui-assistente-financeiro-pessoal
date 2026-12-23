@@ -60,9 +60,9 @@ void main() {
   ) async {
     await _openPanel(tester);
 
-    expect(find.text('Saldo'), findsOneWidget);
+    expect(find.text('Saldo'), findsWidgets);
     expect(find.text('A pagar'), findsOneWidget);
-    expect(find.text('Depois'), findsOneWidget);
+    expect(find.text('Gastos'), findsOneWidget);
     // Sem vale no plano, não há página do vale.
     expect(find.text('Vale'), findsNothing);
 
@@ -77,8 +77,10 @@ void main() {
   ) async {
     await _openPanel(tester);
 
+    await tester.tap(find.text('A pagar'));
+    await settleAfterTap(tester);
     await tester.tap(
-      find.bySemanticsLabel(RegExp('^Meu saldo.*Informar o saldo')),
+      find.bySemanticsLabel(RegExp('^Falta pagar.*Ver as contas')),
     );
     await settleAfterTap(tester);
 

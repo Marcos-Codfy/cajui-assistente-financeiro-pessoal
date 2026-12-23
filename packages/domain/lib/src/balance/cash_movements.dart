@@ -52,7 +52,7 @@ abstract final class CashMovements {
 
   static Iterable<CashMovement> _reversals(Iterable<Reversal> all) sync* {
     for (final reversal in all) {
-      if (!_leavesAccount(reversal.line)) continue;
+      if (!leavesAccount(reversal.line)) continue;
       yield CashMovement(
         id: 'reversal-${reversal.id}',
         on: reversal.occurredOn,
@@ -75,9 +75,11 @@ abstract final class CashMovements {
   /// Quanto de [entry] saiu da conta na hora: Pix, débito, boleto e
   /// dinheiro vivo.
   static Money paidNow(Entry entry) => entry.paymentLines
-      .where(_leavesAccount)
+      .where(leavesAccount)
       .fold(Money.zero, (sum, line) => sum + line.amount);
 
-  static bool _leavesAccount(PaymentLine line) =>
+  /// Se [line] tira dinheiro da conta na hora. O vale é outra moeda, e o
+  /// crédito só sai quando a fatura é paga.
+  static bool leavesAccount(PaymentLine line) =>
       line.tender == Tender.cash && !line.kind.isCreditCard;
 }

@@ -9,6 +9,7 @@ import 'package:cajui/src/features/home/presentation/home/home_view_model.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_actions.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_cards.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_links.dart';
+import 'package:cajui/src/features/home/presentation/home/widgets/home_next_bill.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_setup_card.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/month_celebration.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/sync_badge.dart';
@@ -25,7 +26,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// O Painel: o mês da planilha de relance e as portas para o resto.
 ///
-/// Responde primeiro se o mês fecha — a sobra, ou quanto falta. Um aviso
+/// Responde primeiro quanto há de saldo e qual é a próxima conta. Um aviso
 /// por vez, e só quando há o que fazer.
 class HomePage extends ConsumerWidget {
   /// Cria o Início.
@@ -71,7 +72,10 @@ class HomePage extends ConsumerWidget {
     child: HomeCards.of(
       state.view,
       party: _party(ref, state, visible: visible),
-      onOpen: () => context.coordinator(moneyCoordinatorProvider).openMoney(),
+      onBills: () => context.coordinator(moneyCoordinatorProvider).openMoney(),
+      onMonth: ({required statement}) => context
+          .coordinator(budgetCoordinatorProvider)
+          .openMonth(statement: statement),
     ),
   );
 
@@ -111,7 +115,11 @@ class HomePage extends ConsumerWidget {
         SyncBadge(status: sync.status, now: sync.now, onSync: model.syncNow),
       ..._notice(context, model, state),
       _cards(context, ref, state, visible: visible),
-      const SizedBox(height: CajuiSpacing.xl),
+      const SizedBox(height: CajuiSpacing.lg),
+      HomeNextBill(
+        money: state.view.money,
+        onAll: () => context.coordinator(moneyCoordinatorProvider).openMoney(),
+      ),
       if (!state.readOnly) _setup(model, state),
       ...HomeLinks.of(
         context,

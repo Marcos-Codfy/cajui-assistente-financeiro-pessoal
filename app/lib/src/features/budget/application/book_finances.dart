@@ -21,8 +21,8 @@ abstract final class BookFinances {
     entries: book.entries,
     reversals: book.reversals,
     receipts: book.receipts,
-    debts: book.debts,
-    debtVersions: _versions(book),
+    debts: book.activeDebts,
+    debtVersions: book.money.activeDebts(_versions(book)),
     debtOrder: book.debtOrder,
     money: book.money,
   );

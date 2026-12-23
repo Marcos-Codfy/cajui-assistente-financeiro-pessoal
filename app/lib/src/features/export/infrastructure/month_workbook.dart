@@ -1,3 +1,6 @@
+import 'package:cajui/src/features/export/infrastructure/account_sheet.dart';
+import 'package:cajui/src/features/export/infrastructure/cards_sheet.dart';
+import 'package:cajui/src/features/export/infrastructure/spending_sheet.dart';
 import 'package:cajui/src/features/export/infrastructure/summary_sheet.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_cell.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_sheet.dart';
@@ -5,10 +8,10 @@ import 'package:cajui/src/features/export/infrastructure/xlsx_style.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_writer.dart';
 import 'package:domain/domain.dart';
 
-/// O desenho da planilha do mês (RN-1090): a aba "Resumo", que explica o
-/// mês, e a aba "Lançamentos", uma linha por lançamento, com o título
-/// parado no alto, filtro em cada coluna, linhas listradas e os totais no
-/// fim.
+/// O desenho da planilha do mês (RN-1090): a conta, para onde foi, a próxima
+/// fatura de cada cartão, o resumo e os lançamentos, um por linha, com o
+/// título parado no alto, filtro em cada coluna, linhas listradas e os totais
+/// no fim.
 ///
 /// Só arruma o que o domínio já contou: nenhum número nasce aqui.
 abstract final class MonthWorkbook {
@@ -16,8 +19,11 @@ abstract final class MonthWorkbook {
   static String fileName(BudgetMonth month) =>
       'cajui-${CalendarWords.month(month)}-${month.year}.xlsx';
 
-  /// As duas abas de [month].
+  /// As abas de [month]. A dos cartões só existe com compra na fatura.
   static List<XlsxSheet> of(MonthExport month) => [
+    AccountSheet.of(month),
+    SpendingSheet.of(month),
+    if (month.statements.isNotEmpty) CardsSheet.of(month),
     SummarySheet.of(month),
     _entries(month),
   ];

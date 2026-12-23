@@ -110,4 +110,68 @@ void main() {
       isTrue,
     );
   });
+
+  group('RN-350 · apagar e desfazer', () {
+    final card = CreditCard.create(
+      id: 'c1',
+      name: 'Cartão',
+      closingDay: 14,
+      dueDay: 21,
+    ).valueOrNull!;
+    Debt debt(String id, {String? cardId}) => Debt.create(
+      id: id,
+      creditor: id,
+      kind: cardId == null ? DebtKind.loan : DebtKind.cardInstallment,
+      installmentAmount: const Money.fromCents(1000),
+      totalInstallments: 3,
+      paidInstallments: 0,
+      dueDay: 5,
+      firstMonth: _december,
+      cardId: cardId,
+    ).valueOrNull!;
+    ItemRetired retired(
+      RetiredKind kind,
+      String id,
+      int hour, {
+      bool back = false,
+    }) => ItemRetired(
+      kind: kind,
+      itemId: id,
+      definedAt: _at(hour),
+      isRestored: back,
+    );
+    MoneyFacts read(List<MoneyFact> facts) => MoneyFacts.of(
+      facts,
+      cards: [card],
+      settlements: const [],
+      debtPayments: const {},
+    );
+
+    test(
+      'o cartão apagado sai com as parcelas dele, e a outra dívida fica',
+      () {
+        final money = read([retired(RetiredKind.card, 'c1', 9)]);
+
+        expect(money.cards, isEmpty);
+        expect(
+          money.activeDebts([debt('tv', cardId: 'c1'), debt('moto')]).single.id,
+          'moto',
+        );
+      },
+    );
+
+    test('vale a última palavra, chegue na ordem que chegar', () {
+      final facts = [
+        retired(RetiredKind.debt, 'moto', 9),
+        retired(RetiredKind.debt, 'moto', 10, back: true),
+      ];
+      for (final order in [facts, facts.reversed.toList()]) {
+        expect(read(order).activeDebts([debt('moto')]), hasLength(1));
+      }
+    });
+
+    test('apagar uma dívida não apaga o cartão de mesmo identificador', () {
+      expect(read([retired(RetiredKind.debt, 'c1', 9)]).cards, hasLength(1));
+    });
+  });
 }

@@ -22,8 +22,12 @@ final class MonthReady extends MonthState {
     required this.categories,
     required this.cashSubtitle,
     required this.record,
+    required this.flow,
+    required this.previous,
+    required this.salaries,
+    required this.money,
     required this.bills,
-    required this.today,
+    this.readOnly = false,
   });
 
   /// O previsto e o gasto, por categoria.
@@ -41,6 +45,18 @@ final class MonthReady extends MonthState {
   /// Os vencimentos do mês, pagos e a pagar, por data.
   final List<Obligation> bills;
 
-  /// Hoje, para dizer qual conta a pagar já venceu.
-  final LocalDate today;
+  /// O que entrou e o que saiu, linha por linha.
+  final MonthFlow flow;
+
+  /// O mês anterior inteiro, para comparar cada grupo.
+  final MonthFlow previous;
+
+  /// Os salários: os que já caíram e os que faltam.
+  final List<SalaryOfMonth> salaries;
+
+  /// O saldo de hoje e o que falta pagar.
+  final MoneyNow money;
+
+  /// Consulta pela web: mostra, mas não grava (RN-906).
+  final bool readOnly;
 }

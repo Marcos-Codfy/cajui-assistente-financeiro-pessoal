@@ -94,6 +94,11 @@ final class Money implements Comparable<Money> {
     ];
   }
 
+  /// Quantos por cento de [whole] este valor é, arredondado; nulo quando
+  /// não há de que tirar a parte.
+  int? percentOf(Money whole) =>
+      whole.isPositive ? (cents * 100 / whole.cents).round() : null;
+
   @override
   int compareTo(Money other) => cents.compareTo(other.cents);
 

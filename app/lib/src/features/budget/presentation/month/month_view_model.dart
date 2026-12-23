@@ -2,7 +2,7 @@ import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/presentation/month/month_state.dart';
 import 'package:cajui/src/features/export/application/export_month.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
-import 'package:cajui/src/features/ledger/application/today_controller.dart';
+import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -24,11 +24,15 @@ class MonthViewModel extends Notifier<MonthState> {
       categories: finances.categories,
       cashSubtitle: _cashSubtitle(finances.plan),
       record: view.record,
+      flow: MonthFlow.of(finances, budget.month),
+      previous: MonthFlow.of(finances, budget.month.previous),
+      salaries: finances.salariesIn(budget.month),
+      money: view.money,
+      readOnly: !ref.watch(ledgerUplinkProvider).isPaired,
       bills: [
         for (final item in view.money.obligations)
           if (item.dueOn != null) item,
       ],
-      today: ref.watch(todayProvider),
     );
   }
 

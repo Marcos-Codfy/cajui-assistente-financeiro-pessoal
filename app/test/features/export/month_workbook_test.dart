@@ -1,5 +1,6 @@
 import 'package:cajui/src/features/export/infrastructure/month_workbook.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_cell.dart';
+import 'package:cajui/src/features/export/infrastructure/xlsx_sheet.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_style.dart';
 import 'package:cajui/src/features/ledger/application/default_catalog.dart';
 import 'package:domain/domain.dart';
@@ -42,9 +43,58 @@ MonthExport _export(List<Entry> entries) {
   );
 }
 
+XlsxSheet _summaryOf(MonthExport export) =>
+    MonthWorkbook.of(export).firstWhere((sheet) => sheet.name == 'Resumo');
+
+List<String> _texts(XlsxSheet sheet) => [
+  for (final row in sheet.rows)
+    if (row.first case XlsxText(:final text)) text,
+];
+
 void main() {
-  test('RN-1090 · o arquivo leva o nome do mês, e as abas são Resumo e '
-      'Lançamentos, com os totais no fim', () {
+  test('RN-1161 · na aba Conta, o que falta pagar vem depois do saldo', () {
+    final entries = [
+      _entry('padaria', 5, [_line('pix', PaymentMethodKind.pix, 5000)]),
+    ];
+    final finances = Finances(
+      categories: DefaultCatalog.emptyBook.categoriesById,
+      plans: const [],
+      entries: entries,
+    );
+    final account = MonthWorkbook.of(
+      MonthExport.of(
+        month: _october,
+        budget: finances.budgetFor(_october),
+        record: finances.recordOf(_october),
+        toPay: const Money.fromCents(9000),
+        entries: entries,
+        reversals: const [],
+        categories: finances.categories,
+        methodName: (id) => id,
+        flow: MonthFlow.of(finances, _october),
+        open: const [
+          Obligation(
+            kind: ObligationKind.bill,
+            id: 'luz',
+            name: 'Energia',
+            amount: Money.fromCents(9000),
+            month: _october,
+          ),
+        ],
+      ),
+    ).first;
+    final texts = _texts(account);
+
+    expect(account.name, 'Conta');
+    expect(texts.indexOf('Compra padaria'), greaterThan(0));
+    expect(
+      texts.indexOf('Energia'),
+      greaterThan(texts.indexOf('Saldo do mês')),
+    );
+  });
+
+  test('RN-1090 · o arquivo leva o nome do mês, e as abas vão da '
+      'conta aos lançamentos, com os totais no fim', () {
     final sheets = MonthWorkbook.of(
       _export([
         _entry('mercado', 3, [
@@ -58,7 +108,10 @@ void main() {
     final total = entries.last;
 
     expect(MonthWorkbook.fileName(_october), 'cajui-outubro-2026.xlsx');
-    expect([for (final sheet in sheets) sheet.name], ['Resumo', 'Lançamentos']);
+    expect(
+      [for (final sheet in sheets) sheet.name],
+      ['Conta', 'Para onde foi', 'Resumo', 'Lançamentos'],
+    );
     expect((entries.first.first as XlsxText).text, 'Data');
     expect(entries, hasLength(4), reason: 'título, duas linhas e o total');
     // 56 + 50 em dinheiro; os 30 do vale à parte (RN-111).
@@ -67,7 +120,7 @@ void main() {
   });
 
   test('o resumo abre com o nome do mês e traz os números do Meu mês', () {
-    final summary = MonthWorkbook.of(_export(const [])).first.rows;
+    final summary = _summaryOf(_export(const [])).rows;
 
     expect((summary.first.single as XlsxText).text, 'Outubro de 2026');
     expect([
@@ -90,7 +143,7 @@ void main() {
       methodName: (id) => id,
     );
 
-    Money valueOf(String label) => MonthWorkbook.of(export).first.rows
+    Money valueOf(String label) => _summaryOf(export).rows
         .firstWhere(
           (row) => switch (row.first) {
             XlsxText(:final text) => text == label,
@@ -107,12 +160,12 @@ void main() {
 
   test('o Resumo explica o mês: seções na ordem, com barra de proporção '
       'no ranking e na semana a semana', () {
-    final sheet = MonthWorkbook.of(
+    final sheet = _summaryOf(
       _export([
         _entry('mercado', 3, [_line('pix', PaymentMethodKind.pix, 5600)]),
         _entry('padaria', 12, [_line('pix', PaymentMethodKind.pix, 5000)]),
       ]),
-    ).first;
+    );
     final sections = [
       for (final row in sheet.rows)
         if (row.first case XlsxText(:final text, style: XlsxStyle.section))

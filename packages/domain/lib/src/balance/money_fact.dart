@@ -1,6 +1,7 @@
 import 'package:domain/src/balance/balance_anchor.dart';
 import 'package:domain/src/balance/bill_payment.dart';
 import 'package:domain/src/balance/goal_deposit.dart';
+import 'package:domain/src/balance/retired_kind.dart';
 import 'package:domain/src/coach/coach_note.dart';
 import 'package:domain/src/goals/savings_goal.dart';
 import 'package:meta/meta.dart';
@@ -101,4 +102,33 @@ final class CoachNoted extends MoneyFact {
 
   @override
   String get id => 'note-${MoneyFact._stamp(note.definedAt)}-${note.id}';
+}
+
+/// Um cartão ou uma dívida saiu do cadastro, ou voltou para ele (RN-350).
+///
+/// O que já foi lançado continua no histórico: some só o que ainda viria.
+final class ItemRetired extends MoneyFact {
+  /// Tira do cadastro o item [itemId]; com [isRestored], ele volta.
+  const new({
+    required this.kind,
+    required this.itemId,
+    required this.definedAt,
+    this.isRestored = false,
+  });
+
+  /// O tipo do item.
+  final RetiredKind kind;
+
+  /// O cartão ou a dívida.
+  final String itemId;
+
+  /// Se o item voltou ao cadastro.
+  final bool isRestored;
+
+  /// Quando foi dito. Para o mesmo item, vale o mais novo.
+  final DateTime definedAt;
+
+  @override
+  String get id =>
+      'retired-${kind.name}-${MoneyFact._stamp(definedAt)}-$itemId';
 }
