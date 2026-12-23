@@ -32,8 +32,8 @@ import io.flutter.plugin.common.MethodChannel
  * ouve é o reconhecedor do sistema, e o que chega aqui é texto e volume.
  *
  * O fim da fala também é decidido aqui, mais cedo que o reconhecedor
- * decidiria sozinho, quando já houve palavras e veio um segundo de
- * silêncio ([SpeechEnd], BL-142).
+ * decidiria sozinho, quando já houve palavras e veio um silêncio
+ * do tamanho que a frase pede ([SpeechEnd], BL-142).
  *
  * Enquanto a Juju fala, `guard` liga a escuta por cima da fala ([BargeIn],
  * BL-141): alguém falando de verdade vira o método `barge`.
@@ -203,7 +203,10 @@ class LiveVoiceChannel(
         const val RMS_FLOOR = -2f
         const val RMS_RANGE = 12f
 
-        /** De quanto em quanto tempo confere se a fala acabou. */
-        const val WATCH_MS = 150L
+        /**
+         * De quanto em quanto tempo confere se a fala acabou. É espera que
+         * se soma ao silêncio, e a conta é barata: duas comparações.
+         */
+        const val WATCH_MS = 50L
     }
 }
