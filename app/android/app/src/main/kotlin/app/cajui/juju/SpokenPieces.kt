@@ -29,10 +29,10 @@ object SpokenPieces {
     const val MIN_BREATH = 25
 
     /** O descanso no fim da frase; o modelo já deixa uns 0,15 s dele. */
-    const val SENTENCE_MS = 320
+    const val SENTENCE_MS = 260
 
     /** Depois de uma pergunta se espera um pouco mais. */
-    const val QUESTION_MS = 380
+    const val QUESTION_MS = 320
 
     /** Dois-pontos e ponto e vírgula: a pessoa espera o que vem. */
     const val COLON_MS = 200

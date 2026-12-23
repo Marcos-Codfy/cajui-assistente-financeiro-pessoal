@@ -32,9 +32,10 @@ data class VoiceTuning(
          * depuração mostrar o som exato que sai; a fala dela chega com pico
          * perto de 0,93, e só os picos raros acima de 0,95 são arredondados.
          *
-         * O passo é 8% mais calmo (23/12/2026): com os descansos, ela sai de
-         * 13,6 para uns 11 letras por segundo, o ritmo das gravações da Cla.
+         * O passo é 14% mais calmo (23/12/2026): com os descansos, a fala fica
+         * entre 10 e 12 letras por segundo, o ritmo das gravações da Cla. Só
+         * com 8%, frase cheia de valores ainda corria.
          */
-        val CLEAN = VoiceTuning(gain = 1.1f, cleanup = false, boostMb = 0, knee = 0.95f, pace = 0.92f)
+        val CLEAN = VoiceTuning(gain = 1.1f, cleanup = false, boostMb = 0, knee = 0.95f, pace = 0.86f)
     }
 }
