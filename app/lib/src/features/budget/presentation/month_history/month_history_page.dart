@@ -61,7 +61,7 @@ class MonthHistoryPage extends ConsumerWidget {
       bars: [
         for (final record in months)
           CajuiChartBar(
-            label: DateLabels.month(record.month).substring(0, 3),
+            label: DateLabels.shortMonth(record.month),
             title: DateLabels.month(record.month),
             cents: record.leftOver.cents,
             note: record.leftOver.isNegative ? 'Saldo negativo' : 'Saldo',

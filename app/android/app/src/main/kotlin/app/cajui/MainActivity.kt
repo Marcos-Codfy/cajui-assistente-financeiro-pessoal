@@ -14,6 +14,7 @@ import app.cajui.notifications.NoticeChannel
 import app.cajui.notifications.NoticeRouter
 import app.cajui.notifications.NotificationAccess
 import app.cajui.reminders.ReminderChannel
+import app.cajui.settings.BankLogoChannel
 import app.cajui.settings.SettingsChannel
 import app.cajui.reminders.ReminderPoster
 import app.cajui.voice.LiveVoiceChannel
@@ -112,6 +113,7 @@ class MainActivity : FlutterActivity() {
         NoticeChannel(applicationContext, channel, this)
         HomeChannel(applicationContext, messenger)
         SettingsChannel(applicationContext, messenger)
+        BankLogoChannel(applicationContext, messenger)
         ReminderChannel(applicationContext, messenger, this)
         MethodChannel(messenger, BackgroundEngine.BACKGROUND_CHANNEL).setMethodCallHandler { call, result ->
             if (call.method == "waitIdle") {

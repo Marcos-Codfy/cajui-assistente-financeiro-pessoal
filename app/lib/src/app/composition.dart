@@ -24,6 +24,8 @@ import 'package:cajui/src/features/auth/infrastructure/cajui_api.dart';
 import 'package:cajui/src/features/auth/infrastructure/http_code_exchange.dart';
 import 'package:cajui/src/features/auth/infrastructure/native_device_key_store.dart';
 import 'package:cajui/src/features/auth/infrastructure/no_device_key_store.dart';
+import 'package:cajui/src/features/cards/application/bank_logos.dart';
+import 'package:cajui/src/features/cards/infrastructure/native_bank_logos.dart';
 import 'package:cajui/src/features/demo/application/demo_book.dart';
 import 'package:cajui/src/features/demo/application/demo_seed.dart';
 import 'package:cajui/src/features/demo/infrastructure/demo_access_key.dart';
@@ -192,6 +194,7 @@ abstract final class Composition {
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
       // A saída do E-STORAGE-01: a tela de armazenamento do Android.
       storageSettingsProvider.overrideWithValue(const NativeStorageSettings()),
+      bankLogosProvider.overrideWithValue(const NativeBankLogos()),
       // Os lembretes de vencimento, nos alarmes do aparelho (RN-1081).
       reminderScheduleProvider.overrideWithValue(
         const NativeReminderSchedule(),

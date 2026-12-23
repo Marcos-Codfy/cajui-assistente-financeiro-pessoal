@@ -32,11 +32,11 @@ class DebtsService {
     required int paidInstallments,
     required int dueDay,
     required BudgetMonth firstMonth,
-    String? id,
+    Debt? replacing,
     String? note,
   }) async {
     final result = Debt.create(
-      id: id ?? 'debt-${ref.read(newIdProvider)()}',
+      id: replacing?.id ?? 'debt-${ref.read(newIdProvider)()}',
       creditor: creditor.trim(),
       kind: kind,
       installmentAmount: installmentAmount,
@@ -46,7 +46,9 @@ class DebtsService {
       firstMonth: firstMonth,
       note: note,
     );
-    if (result.valueOrNull case final debt?) await _save(debt);
+    if (result.valueOrNull case final debt?) {
+      await save(replacing == null ? debt : debt.keepingFrom(replacing));
+    }
     return result;
   }
 
@@ -59,10 +61,11 @@ class DebtsService {
     required Money balance,
     required Money monthlyPayment,
     required int dueDay,
+    Debt? replacing,
     String? note,
   }) async {
     final result = Debt.withBalance(
-      id: 'debt-${ref.read(newIdProvider)()}',
+      id: replacing?.id ?? 'debt-${ref.read(newIdProvider)()}',
       creditor: creditor.trim(),
       kind: kind,
       balance: balance,
@@ -71,7 +74,9 @@ class DebtsService {
       informedOn: ref.read(clockProvider).today(),
       note: note,
     );
-    if (result.valueOrNull case final debt?) await _save(debt);
+    if (result.valueOrNull case final debt?) {
+      await save(replacing == null ? debt : debt.keepingFrom(replacing));
+    }
     return result;
   }
 
@@ -92,7 +97,7 @@ class DebtsService {
       note: debt.note,
     ).valueOrNull;
     if (updated == null) return;
-    await _save(updated.keepingFrom(debt));
+    await save(updated.keepingFrom(debt));
   }
 
   /// Guarda o valor para quitar hoje que o credor informou (RN-511). O app
@@ -103,7 +108,7 @@ class DebtsService {
       amount: amount,
       quotedOn: ref.read(clockProvider).today(),
     );
-    await _save(debt.withPayoffQuote(quote));
+    await save(debt.withPayoffQuote(quote));
   }
 
   /// Volta a dívida [debtId] à versão de antes da última, carimbada agora:
@@ -118,14 +123,14 @@ class DebtsService {
         if (debt.id == debtId) debt,
     ]..sort((a, b) => at(a).compareTo(at(b)));
     if (versions.length < 2) return;
-    await _save(versions[versions.length - 2]);
+    await save(versions[versions.length - 2]);
   }
 
   /// Grava a versão [debt], carimbada (ADR-024): agora, ou logo depois da
   /// versão que o aparelho já tem, se o relógio daqui estiver atrás. Quem
   /// muda a dívida depois de ver a mudança do outro vence, mesmo com o
   /// relógio atrasado.
-  Future<void> _save(Debt debt) async {
+  Future<void> save(Debt debt) async {
     final now = ref.read(clockProvider).now();
     final book = await ref.read(ledgerProvider.future);
     final known = book.debtOf(debt.id)?.definedAt;

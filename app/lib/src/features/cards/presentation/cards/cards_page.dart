@@ -2,6 +2,8 @@ import 'package:cajui/src/core/motion/tilt_providers.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/cards/presentation/cards/cards_state.dart';
 import 'package:cajui/src/features/cards/presentation/cards/cards_view_model.dart';
+import 'package:cajui/src/features/cards/presentation/cards/widgets/card_plastic.dart';
+import 'package:cajui/src/features/cards/presentation/cards/widgets/card_row.dart';
 import 'package:cajui/src/features/cards/presentation/cards_coordinator.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -28,7 +30,8 @@ class CardsPage extends ConsumerWidget {
       cinematic: true,
       children: switch (state) {
         CardsEmpty() => const [_noCardsYet],
-        CardsWallet(:final lines) => [
+        CardsWallet(:final lines, :final toPay, :final next) => [
+          _totals(toPay, next),
           for (final line in lines)
             if (line.alert case final alert?) ...[
               CajuiNotice(
@@ -47,6 +50,24 @@ class CardsPage extends ConsumerWidget {
   /// Os cartões numa carteira 3D (ADR-028): saem do maço ao abrir a tela,
   /// param no alto ao rolar e abrem em leque ao puxar além do topo. Cada um
   /// leva junto a sua linha de uso, para o número não se separar dele.
+  static Widget _totals(Money toPay, Money next) => Padding(
+    padding: const EdgeInsets.only(bottom: CajuiSpacing.lg),
+    child: IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: CajuiStatCard(label: 'A pagar agora', cents: toPay.cents),
+          ),
+          const SizedBox(width: CajuiSpacing.md),
+          Expanded(
+            child: CajuiStatCard(label: 'Já na próxima', cents: next.cents),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _wallet(
     BuildContext context,
     List<CardLine> lines,
@@ -59,7 +80,10 @@ class CardsPage extends ConsumerWidget {
         Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [_plastic(context, line, tilt), _row(context, line)],
+          children: [
+            CardPlastic(line, tilt: tilt),
+            CardRow(line),
+          ],
         ),
     ],
   );
@@ -91,38 +115,4 @@ class CardsPage extends ConsumerWidget {
   /// mostrar o limite (escolha 2 do dono). Só com limite informado: sem ele
   /// não há o que mostrar no verso — e, no lugar, o convite para informar,
   /// senão ninguém descobre que o cartão existe (16/10/2026).
-  static Widget _plastic(BuildContext context, CardLine line, CajuiTilt? tilt) {
-    final card = line.card;
-    final usage = line.usage;
-    if (!line.hasLimit || usage == null) return _askLimit(context, card);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
-      child: CajuiCreditCard3D(
-        name: card.name,
-        detail: 'fecha dia ${card.closingDay} · vence dia ${card.dueDay}',
-        usedCents: usage.used.cents,
-        limitCents: usage.limit.cents,
-        tilt: tilt,
-        skin: CajuiCardSkin.of(card.skin),
-      ),
-    );
-  }
-
-  static Widget _askLimit(BuildContext context, CreditCard card) => CajuiButton(
-    label: 'Informe o limite do cartão',
-    icon: CajuiIconData.card,
-    variant: CajuiButtonVariant.ghost,
-    onPressed: () =>
-        context.coordinator(cardsCoordinatorProvider).openCardForm(card: card),
-  );
-
-  Widget _row(BuildContext context, CardLine line) => CajuiListRow(
-    leading: const CajuiIcon(CajuiIconData.card),
-    title: line.card.name,
-    subtitle: line.usageText,
-    trailing: const CajuiIcon(CajuiIconData.chevronRight),
-    semanticLabel: '${line.card.name}, ver a fatura',
-    onPressed: () =>
-        context.coordinator(cardsCoordinatorProvider).openStatement(line.card),
-  );
 }

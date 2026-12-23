@@ -1,61 +1,46 @@
+import 'package:cajui/src/features/debts/presentation/shared/debt_ring.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 
-/// Uma dívida na lista, como na planilha: para quem, quanto ainda devo,
-/// quanto pago por mês, de que tipo — e a posição na fila de quitação.
-///
-/// O número que vem primeiro é o que falta, nunca bronca (RN-541, RN-542).
+/// Uma dívida na lista: o anel do que já foi, o que falta e a parcela.
 class DebtRow extends StatelessWidget {
-  /// Cria a linha de [debt], que ainda deve [owed].
-  const new({
-    required this.debt,
-    required this.owed,
-    required this.onPressed,
-    this.position,
-    super.key,
-  });
+  /// Cria a linha de [progress]. [onPressed] abre a dívida.
+  const new({required this.progress, required this.onPressed, super.key});
 
-  /// A dívida.
-  final Debt debt;
+  /// O andamento.
+  final DebtProgress progress;
 
-  /// Quanto ainda se deve hoje, pelo calendário (RN-1030).
-  final Money owed;
-
-  /// A posição na ordem de quitação; nula para a quitada.
-  final int? position;
-
-  /// O que fazer ao tocar: abrir a dívida.
+  /// Abre a dívida.
   final VoidCallback onPressed;
 
-  static String _brl(Money amount) => BrlFormatter.format(amount.cents);
-
-  String get _type => switch (debt.type) {
-    DebtType.installments => 'Parcelado',
-    DebtType.overdue => 'Atrasado',
-    DebtType.revolving => 'Rotativo',
-  };
-
-  String get _headline {
-    if (owed.isZero) return 'Quitada';
-    final perMonth = debt.installmentAmount.isPositive
-        ? '${_brl(debt.installmentAmount)} por mês'
-        : 'sem parcela ainda';
-    return 'Devo ${_brl(owed)} · $perMonth';
+  String get _subtitle {
+    if (progress.isDone) return 'Quitada';
+    final debt = progress.debt;
+    final left = 'falta ${BrlFormatter.format(progress.left.cents)}';
+    if (!progress.isCountable) return left;
+    final when = progress.isPaidThisMonth
+        ? 'a deste mês está paga'
+        : 'vence dia ${debt.dueDay}';
+    return '${progress.paid} de ${debt.totalInstallments} pagas · $left · '
+        '$when';
   }
 
   @override
   Widget build(BuildContext context) {
-    final place = position == null ? '' : '$positionº · ';
-    final note = debt.note == null ? '' : ' · ${debt.note}';
-    final subtitle = '$place$_type · $_headline$note';
+    final debt = progress.debt;
     return Padding(
       padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
       child: CajuiListRow(
+        leading: progress.isCountable
+            ? DebtRing(done: progress.paid, total: debt.totalInstallments)
+            : const CajuiIcon(CajuiIconData.debt),
         title: debt.creditor,
-        subtitle: subtitle,
-        trailing: const CajuiIcon(CajuiIconData.chevronRight),
-        semanticLabel: '${debt.creditor}, $subtitle, abrir',
+        subtitle: _subtitle,
+        trailing: debt.installmentAmount.isPositive && !progress.isDone
+            ? CajuiAmountText(debt.installmentAmount.cents)
+            : const CajuiIcon(CajuiIconData.chevronRight),
+        semanticLabel: '${debt.creditor}, $_subtitle, abrir',
         onPressed: onPressed,
       ),
     );

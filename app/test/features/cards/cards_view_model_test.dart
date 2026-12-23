@@ -44,7 +44,7 @@ void main() {
     final line = (state as CardsWallet).lines.single;
     expect(line.hasLimit, isTrue);
     expect(line.usageText, startsWith('Usei '));
-    expect(line.usageText, contains('sobra '));
+    expect(line.usageText, contains('restam '));
     expect(line.usageText, endsWith('fecha dia 25 · vence dia 5'));
   });
 
@@ -70,7 +70,7 @@ void main() {
     final line = (state as CardsWallet).lines.single;
     expect(line.hasLimit, isFalse);
     expect(line.alert, isNull);
-    expect(line.usageText, isNot(contains('sobra')));
+    expect(line.usageText, isNot(contains('restam')));
     expect(line.usageText, startsWith('Usei '));
   });
 

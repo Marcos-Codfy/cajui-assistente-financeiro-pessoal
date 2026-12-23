@@ -48,15 +48,17 @@ void main() {
   });
 
   test('RN-510 RN-541 · o saldo é a soma das parcelas que faltam, e o '
-      'medidor conta desde o começo', () async {
+      'andamento conta desde o começo', () async {
     final id = await loan('Empréstimo Banco X');
     watch(id);
 
     final ready = state(id) as DebtDetailReady;
     final debt = ready.debt;
     expect(ready.owed.isPositive, isTrue);
-    expect(ready.meter, debt.paidInstallments / debt.totalInstallments);
-    expect(ready.caption, startsWith('No ritmo atual, quita em'));
+    expect(debt.totalInstallments, 12);
+    expect(ready.progress.paid, 5);
+    expect(ready.bill!.detail, 'Parcela 6 de 12');
+    expect(ready.caption, startsWith('Termina em'));
     expect(ready.canEdit, isTrue);
   });
 
@@ -84,7 +86,7 @@ void main() {
     );
     final id = created.valueOrNull!.id;
     watch(id);
-    expect((state(id) as DebtDetailReady).meter, isNull);
+    expect((state(id) as DebtDetailReady).progress.isCountable, isFalse);
 
     await model(id).updateBalance(Money.zero);
 

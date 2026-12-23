@@ -226,5 +226,26 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Os apps de banco cujo ícone aparece no cartão da pessoa
+             (BankLogoChannel). Sem isto o Android diz que não existem. -->
+        <package android:name="com.nu.production"/>
+        <package android:name="br.com.neon"/>
+        <package android:name="com.itau"/>
+        <package android:name="com.mercadopago.wallet"/>
+        <package android:name="br.com.intermedium"/>
+        <package android:name="com.c6bank.app"/>
+        <package android:name="com.picpay"/>
+        <package android:name="com.santander.app"/>
+        <package android:name="com.bradesco"/>
+        <package android:name="br.com.bb.android"/>
+        <package android:name="br.com.gabba.Caixa"/>
+        <package android:name="br.gov.caixa.tem"/>
+        <package android:name="br.com.uol.ps.myaccount"/>
+        <package android:name="br.com.bradesco.next"/>
+        <package android:name="com.btg.pactual.banking"/>
+        <package android:name="br.com.xp.carteira"/>
+        <package android:name="br.com.sicoobnet"/>
+        <package android:name="br.com.sicredimobi.smart"/>
+        <package android:name="br.com.digio"/>
     </queries>
 </manifest>

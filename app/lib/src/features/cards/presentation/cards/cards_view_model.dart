@@ -1,5 +1,8 @@
+import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
+import 'package:cajui/src/features/cards/application/statement_view.dart';
 import 'package:cajui/src/features/cards/presentation/cards/cards_state.dart';
+import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
@@ -15,32 +18,56 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 class CardsViewModel extends Notifier<CardsState> {
   @override
   CardsState build() {
-    final cards = ref.watch(ledgerProvider).value?.cards ?? const [];
+    final book = ref.watch(ledgerProvider).value;
     final canRegister = ref.watch(ledgerUplinkProvider).isPaired;
-    if (cards.isEmpty) return CardsEmpty(canRegister: canRegister);
+    if (book == null || book.activeCards.isEmpty) {
+      return CardsEmpty(canRegister: canRegister);
+    }
     final finances = ref.watch(financesProvider);
-    final month = ref.watch(todayProvider).budgetMonth;
+    final today = ref.watch(todayProvider);
+    final lines = [
+      for (final card in book.activeCards) _line(book, finances, card, today),
+    ];
     return CardsWallet(
       canRegister: canRegister,
-      lines: [for (final card in cards) _line(finances, card, month)],
+      lines: lines,
+      toPay: lines.fold(Money.zero, (sum, line) => sum + line.toPay),
+      next: lines.fold(Money.zero, (sum, line) => sum + line.next),
     );
   }
 
   static CardLine _line(
+    LedgerBook book,
     Finances? finances,
     CreditCard card,
-    BudgetMonth month,
+    LocalDate today,
   ) {
+    final month = today.budgetMonth;
     final usage = finances?.cardUsage(card, month);
     final planned = finances?.plannedOnCard(card, month) ?? Money.zero;
     final spent = finances?.spentOnCard(card, month) ?? Money.zero;
+    final [closed, open] = StatementView.current(book, card, today);
     return (
       card: card,
       usage: usage,
       hasLimit: usage != null && usage.limit.isPositive,
+      toPay: closed.openBalance,
+      next: open.openBalance,
+      statementText: _statementText(closed, open),
       usageText: _usageText(card, usage, planned: planned, spent: spent),
       alert: _alert(card, usage),
     );
+  }
+
+  static String _statementText(StatementView closed, StatementView open) {
+    final toPay = closed.openBalance;
+    final now = toPay.isPositive
+        ? '${BrlFormatter.format(toPay.cents)} a pagar até '
+              '${DateLabels.dayMonth(closed.cycle.dueOn)}'
+        : closed.paid.isPositive
+        ? 'Fatura paga'
+        : 'Nada a pagar agora';
+    return '$now · próxima ${BrlFormatter.format(open.openBalance.cents)}';
   }
 
   /// O uso do mês em texto; sem limite informado, os dias do cartão.
@@ -58,16 +85,16 @@ class CardsViewModel extends Notifier<CardsState> {
         : '';
     final used = 'Usei ${BrlFormatter.format(spent.cents)} este mês · ';
     if (usage == null) {
-      // Sem limite não há sobra, mas a compra no cartão aparece aqui, e não
+      // Sem limite não há o que restar, mas a compra no cartão aparece aqui, e não
       // só dentro da fatura.
       return '${spent.isPositive ? used : ''}$bills$days';
     }
-    // A sobra desconta as contas do mês no cartão: elas vão cair nele.
+    // O que resta desconta as contas do mês no cartão: elas vão cair nele.
     final left = usage.left - planned;
-    final sobra = left.isNegative
+    final free = left.isNegative
         ? 'passou ${BrlFormatter.format(-left.cents)}'
-        : 'sobra ${BrlFormatter.format(left.cents)}';
-    return '$used$bills$sobra · $days';
+        : 'restam ${BrlFormatter.format(left.cents)}';
+    return '$used$bills$free · $days';
   }
 
   /// O aviso do cartão que passou da metade ou de 80% do limite no mês

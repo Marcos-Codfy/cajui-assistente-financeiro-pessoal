@@ -1,51 +1,62 @@
 import 'package:cajui/src/features/cards/application/statement_view.dart';
-import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:domain/domain.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart';
 
-/// Uma fatura que tem compra, com o título que a tela mostra acima dela.
-typedef StatementPart = ({StatementView view, String title});
+/// Uma fatura na tela: o cálculo dela, o que tem dentro e a conta a pagar.
+typedef StatementPart = ({
+  StatementView view,
+  CardStatementOutlook outlook,
+  Obligation? bill,
+});
 
-/// Os estados da tela da fatura. A tela faz `switch` exaustivo sobre eles
-/// (ADR-002).
+/// O estado da tela da fatura.
 @immutable
 sealed class StatementState {
   const new();
 }
 
-/// O livro ainda está abrindo. [title] é o nome do cartão, que a tela já
-/// mostra no alto enquanto espera.
+/// O registro ainda está abrindo: a tela já diz de que cartão é.
 final class StatementLoading extends StatementState {
-  /// Cria o estado de carregamento.
+  /// Cria a espera de [title].
   const new(this.title);
 
   /// O nome do cartão.
   final String title;
 }
 
-/// A fatura pronta para desenhar.
+/// As faturas à vista.
 final class StatementReady extends StatementState {
-  /// Cria o estado com o que o domínio calculou.
+  /// Cria o estado.
   const new({
     required this.card,
-    required this.book,
     required this.limit,
-    required this.parts,
+    required this.closed,
+    required this.next,
+    required this.ahead,
+    required this.canEdit,
   });
 
-  /// A versão mais nova do cartão: alterado pela tela de edição, o nome e o
-  /// limite mudam aqui sem precisar voltar e abrir a fatura de novo.
+  /// O cartão, como está agora.
   final CreditCard card;
 
-  /// O livro, de onde a seção tira os nomes das categorias.
-  final LedgerBook book;
-
-  /// Quanto do limite está tomado (RN-305); `null` sem limite informado.
+  /// O uso do limite; nulo quando a pessoa não informou limite.
   final CardLimitUsage? limit;
 
-  /// As faturas com compra — a fechada e a aberta —, já com o título.
-  final List<StatementPart> parts;
+  /// A fatura que já fechou.
+  final StatementPart closed;
 
-  /// Se nenhuma das duas faturas tem compra ainda.
-  bool get nothingYet => parts.isEmpty;
+  /// A que ainda recebe compras.
+  final StatementPart next;
+
+  /// O que já está comprometido nas próximas faturas.
+  final List<CardCommitment> ahead;
+
+  /// Se este aparelho pode mudar o cartão: a consulta pela web só lê.
+  final bool canEdit;
+
+  /// Se o cartão ainda não tem nada para mostrar.
+  bool get nothingYet => closed.bill == null && next.outlook.isEmpty;
+
+  /// Se há parcela ou conta fixa nas próximas faturas.
+  bool get hasCommitment => ahead.any((month) => month.total.isPositive);
 }

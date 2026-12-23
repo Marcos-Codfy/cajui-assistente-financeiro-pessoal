@@ -84,8 +84,8 @@ void main() {
 
       // RN-1020: o uso do mês são as compras do mês no cartão.
       expect(
-        find.text(
-          'Usei R\$${_nbsp}800,00 este mês · sobra R\$${_nbsp}4.200,00 · '
+        find.textContaining(
+          'Usei R\$${_nbsp}800,00 este mês · restam R\$${_nbsp}4.200,00 · '
           'fecha dia 25 · vence dia 5',
         ),
         findsOneWidget,
@@ -125,7 +125,9 @@ void main() {
     await _openCards(tester, _card());
 
     expect(
-      find.text('Usei R\$${_nbsp}800,00 este mês · fecha dia 25 · vence dia 5'),
+      find.textContaining(
+        'Usei R\$${_nbsp}800,00 este mês · fecha dia 25 · vence dia 5',
+      ),
       findsOneWidget,
     );
     expect(find.byType(CajuiCreditCard3D), findsNothing);
@@ -160,7 +162,7 @@ void main() {
     );
 
     expect(
-      find.text(
+      find.textContaining(
         'Usei R\$${_nbsp}800,00 este mês · contas do mês R\$${_nbsp}21,90 · '
         'fecha dia 25 · vence dia 5',
       ),

@@ -46,32 +46,36 @@ void main() {
 
     expect(state(), isA<DebtsEmpty>());
     expect(state().canRegister, isTrue);
-    expect(state().owed, isNull);
   });
 
-  test('RN-540 · as abertas vêm numeradas pela fila, e o total fica à '
-      'parte', () async {
-    await start();
-    await loan('Empréstimo A');
-    await loan('Empréstimo B');
+  test(
+    'RN-540 · as abertas vêm na ordem da fila, com o total e o fim',
+    () async {
+      await start();
+      await loan('Empréstimo A');
+      await loan('Empréstimo B');
 
-    final listed = state() as DebtsListed;
-    expect(listed.open.map((line) => line.position), [1, 2]);
-    expect(listed.open.every((line) => line.owed.isPositive), isTrue);
-    expect(listed.paidOff, isEmpty);
-    expect(state().owed, isNotNull);
-  });
+      final listed = state() as DebtsListed;
+      final open = listed.overview.open;
+      expect(open.map((each) => each.debt.creditor), [
+        'Empréstimo A',
+        'Empréstimo B',
+      ]);
+      expect(listed.overview.done, isEmpty);
+      expect(listed.overview.left, open.first.left + open.last.left);
+      expect(listed.overview.freeIn, testToday.budgetMonth.addMonths(6));
+    },
+  );
 
-  test('RN-1030 · a dívida quitada sai da fila e vai para as quitadas, sem '
-      'número', () async {
+  test('RN-1030 · a dívida quitada sai da fila e vai para as '
+      'quitadas', () async {
     await start();
     await loan('Empréstimo quitado', total: 5);
 
     final listed = state() as DebtsListed;
-    expect(listed.open, isEmpty);
-    expect(listed.paidOff.single.position, isNull);
-    expect(listed.paidOff.single.owed, Money.zero);
-    expect(state().owed, isNull);
+    expect(listed.overview.open, isEmpty);
+    expect(listed.overview.done.single.left, Money.zero);
+    expect(listed.overview.freeIn, isNull);
   });
 
   test('a consulta pela web não oferece cadastrar', () async {

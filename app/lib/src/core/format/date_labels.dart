@@ -49,6 +49,10 @@ abstract final class DateLabels {
   static String month(BudgetMonth month) =>
       '${_months[month.month - 1]} de ${month.year}';
 
+  /// "set": o mês no pé de um gráfico, onde só cabem três letras.
+  static String shortMonth(BudgetMonth month) =>
+      _months[month.month - 1].substring(0, 3);
+
   /// A hora de [moment] no fuso da casa, como se fala: "9h05", "14h32".
   static String time(DateTime moment) {
     final local = moment.toUtc().add(BusinessTime.offset);

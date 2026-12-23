@@ -52,15 +52,16 @@ Future<MemoryLedgerJournal> _openDebts(WidgetTester tester) async {
 /// [paid] já pagas.
 Future<void> _loan(WidgetTester tester, String creditor, {int paid = 0}) async {
   await _tap(tester, find.text('Cadastrar dívida'));
-  await tester.enterText(_field('A quem você deve'), creditor);
+  await tester.enterText(_field('Para quem você deve'), creditor);
   await _settle(tester);
-  await tester.enterText(_field('Valor da parcela'), '21200');
+  await tester.enterText(_field('Valor de cada parcela'), '21200');
   await _settle(tester);
-  if (paid > 0) {
-    await _tap(tester, find.text('Quantas já foram pagas'));
-    await _tap(tester, find.text('$paid'));
+  for (var count = 0; count < paid; count++) {
+    await _tap(tester, find.bySemanticsLabel('Aumentar: Quantas já pagou'));
   }
-  await _tap(tester, find.text('Cadastrar'));
+  // Hoje é dia 20 e ela vence no dia 10: a deste mês está atrasada.
+  await _tap(tester, find.text('A próxima é deste mês'));
+  await _tap(tester, find.text('Guardar'));
 }
 
 void main() {
@@ -78,15 +79,13 @@ void main() {
 
     expect(find.text('Empréstimo Banco X'), findsOneWidget);
     expect(find.byType(CajuiCerradoArt), findsNothing);
-    // Cinco pagas no cadastro e a sexta venceu no dia 10: hoje, 20/09,
-    // faltam seis de R$ 212,00 (RN-1030).
+    // Cinco pagas no cadastro. A sexta venceu no dia 10 e só conta quando a
+    // pessoa disser que pagou (RN-1034).
     expect(
-      find.text(
-        '1º · Parcelado · Devo R\$${_nbsp}1.272,00 · '
-        'R\$${_nbsp}212,00 por mês',
-      ),
+      find.text('5 de 12 pagas · falta R\$${_nbsp}1.484,00 · vence dia 10'),
       findsOneWidget,
     );
+    expect(find.text('Livre das dívidas em'), findsOneWidget);
     expect((await journal.readAll()).whereType<DebtDefined>(), hasLength(1));
   });
 
@@ -96,14 +95,14 @@ void main() {
   ) async {
     final journal = await _openDebts(tester);
     await _tap(tester, find.text('Cadastrar dívida'));
-    await tester.enterText(_field('A quem você deve'), 'Conta de luz');
+    await tester.enterText(_field('Para quem você deve'), 'Conta de luz');
     await _settle(tester);
     await _tap(tester, find.text('Conta atrasada'));
     await tester.enterText(_field('Quanto ainda devo'), '380000');
     await _settle(tester);
     await tester.enterText(_field('Quanto pago por mês'), '20000');
     await _settle(tester);
-    await _tap(tester, find.text('Cadastrar'));
+    await _tap(tester, find.text('Guardar'));
 
     await _tap(tester, find.text('Conta de luz'));
     await _tap(tester, find.text('Atualizar quanto devo'));
@@ -138,5 +137,35 @@ void main() {
     final ordered = (await journal.readAll()).whereType<DebtOrdered>();
     expect(ordered, hasLength(1));
     expect(find.text('Quitar esta primeiro'), findsNothing);
+  });
+
+  testWidgets('RN-1034 · "Paguei" na dívida anda o anel, e Desfazer volta', (
+    tester,
+  ) async {
+    await _openDebts(tester);
+    await _loan(tester, 'Empréstimo Banco X', paid: 5);
+    await _tap(tester, find.text('Empréstimo Banco X'));
+    expect(find.bySemanticsLabel('5 de 12 parcelas pagas'), findsOneWidget);
+
+    await _tap(tester, find.text('Paguei'));
+    expect(find.bySemanticsLabel('6 de 12 parcelas pagas'), findsOneWidget);
+
+    await _tap(tester, find.text('Desfazer').last);
+    expect(find.bySemanticsLabel('5 de 12 parcelas pagas'), findsOneWidget);
+  });
+
+  testWidgets('RN-350 · corrigir abre com os dados dela; apagar fecha a tela '
+      'da dívida, e Desfazer devolve', (tester) async {
+    await _openDebts(tester);
+    await _loan(tester, 'Empréstimo Banco X', paid: 5);
+    await _tap(tester, find.text('Empréstimo Banco X'));
+
+    await _tap(tester, find.bySemanticsLabel('Corrigir dívida'));
+    expect(find.textContaining('Faltam 7 de 12'), findsOneWidget);
+    await _tap(tester, find.text('Apagar dívida'));
+    expect(find.text('Nenhuma dívida cadastrada'), findsOneWidget);
+
+    await _tap(tester, find.text('Desfazer'));
+    expect(find.text('Empréstimo Banco X'), findsOneWidget);
   });
 }
