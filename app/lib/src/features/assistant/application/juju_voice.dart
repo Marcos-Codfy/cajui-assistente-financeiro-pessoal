@@ -21,10 +21,9 @@ abstract interface class JujuVoice {
   /// Apaga a voz do aparelho.
   Future<void> remove();
 
-  /// Fala [text], já escrito para a voz (`SpokenText`), na velocidade
-  /// [speed] (1 é a normal). Com [open], a fala fica esperando mais frases
-  /// por [append], até [close]: a resposta ainda está chegando (BL-138).
-  Future<void> speak(String text, {double speed = 1, bool open = false});
+  /// Fala [text], já escrito para a voz (`SpokenText`). Com [open], a
+  /// fala fica esperando mais frases por [append], até [close]: a resposta ainda está chegando (BL-138).
+  Future<void> speak(String text, {bool open = false});
 
   /// Mais uma frase no fim da fala aberta.
   Future<void> append(String text);
@@ -70,11 +69,7 @@ final class _Mute implements JujuVoice {
   Future<void> remove() async {}
 
   @override
-  Future<void> speak(
-    String text, {
-    double speed = 1,
-    bool open = false,
-  }) async {}
+  Future<void> speak(String text, {bool open = false}) async {}
 
   @override
   Future<void> append(String text) async {}

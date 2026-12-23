@@ -1,8 +1,8 @@
 /// Para onde a resposta da Juju aponta, quando ela fala de números que o
 /// app mostra: um atalho logo abaixo leva lá, para conferir de onde saiu o
-/// número (16/10/2026 — a Juju já tinha dito outra sobra que a da tela).
+/// número (16/10/2026 — a Juju já tinha dito outro saldo que o da tela).
 enum AnswerLink {
-  /// O Meu mês: sobra, falta, o que entra e o que sai.
+  /// O Meu mês: saldo, falta, o que entra e o que sai.
   month,
 
   /// As dívidas: quanto ainda se deve.

@@ -87,7 +87,7 @@ class HomeSetupCard extends StatelessWidget {
         ),
         SetupStep.widget => (
           'Ponha o Cajui na tela inicial',
-          'A sobra do mês à vista, sem abrir o app',
+          'O saldo à vista, sem abrir o app',
           CajuiIconData.chart,
         ),
         SetupStep.cardLimits => (

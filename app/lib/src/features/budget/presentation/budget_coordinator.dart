@@ -22,7 +22,7 @@ final class BudgetCoordinator {
 
   final SceneNavigator _navigator;
 
-  /// O Meu mês: o que entra, o que sai e o que sobra.
+  /// O Meu mês: o que entra, o que sai e o saldo.
   Future<void> openMonth({bool statement = false}) =>
       _navigator.push<void>(MonthPage(startsOnStatement: statement));
 

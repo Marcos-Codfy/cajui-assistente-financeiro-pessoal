@@ -98,7 +98,7 @@ abstract final class CoachWords {
   /// embaixo do total gasto, e sem isso lia-se como previsão de gasto.
   static String pace(MonthPace pace) => pace.endsWith.isNegative
       ? 'Nesse ritmo, faltariam ${_brl(-pace.endsWith)} no fim do mês.'
-      : 'Nesse ritmo, sobrariam ${_brl(pace.endsWith)} na conta no fim '
+      : 'Nesse ritmo, você fecha com ${_brl(pace.endsWith)} na conta no fim '
             'do mês.';
 
   /// Os dias sem lançamento, que podem ser só dias sem gasto.

@@ -135,7 +135,7 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
             </intent-filter>
         </receiver>
-        <!-- O widget grande da tela inicial (4×2): a sobra do mês, as
+        <!-- O widget grande da tela inicial (4×2): o saldo, as
              próximas contas a vencer, e lançar, a câmera e a galeria a um
              toque. -->
         <receiver
@@ -149,7 +149,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/home_widget_info"/>
         </receiver>
-        <!-- O widget pequeno (2×1): só a sobra do mês. -->
+        <!-- O widget pequeno (2×1): só o saldo. -->
         <receiver
             android:name=".home.HomeWidgetSmall"
             android:exported="false"

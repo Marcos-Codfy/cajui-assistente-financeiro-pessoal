@@ -33,7 +33,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// o que gastou e ela lança; pergunte e ela responde com os números do mês
 /// na mão (ADR-021).
 ///
-/// No alto, o mês de relance — a sobra, ou quanto falta — e a câmera e a
+/// No alto, o mês de relance — o saldo — e a câmera e a
 /// galeria: o mais comum do dia fica a um olhar e a um toque, sem trocar de
 /// aba.
 class AssistantPage extends ConsumerStatefulWidget {

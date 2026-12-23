@@ -116,10 +116,9 @@ class JujuVoiceChannel(context: Context, messenger: BinaryMessenger) :
 
     private fun speak(call: MethodCall, result: MethodChannel.Result) {
         val text = call.argument<String>("text").orEmpty()
-        val speed = (call.argument<Double>("speed") ?: 1.0).toFloat().coerceIn(0.8f, 1.4f)
         val open = call.argument<Boolean>("open") ?: false
         choose(call)
-        if (selected(app).isInstalled && text.isNotBlank()) speaker(app).speak(text, speed, open)
+        if (selected(app).isInstalled && text.isNotBlank()) speaker(app).speak(text, open)
         result.success(null)
     }
 

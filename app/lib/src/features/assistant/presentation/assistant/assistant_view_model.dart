@@ -250,7 +250,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
   }
 
   /// Os números do mês como o Início mostra, feitos pelo domínio: vão junto
-  /// da pergunta para a Juju não dizer outra sobra (15/10/2026).
+  /// da pergunta para a Juju não dizer outro saldo (15/10/2026).
   MonthFigures? _month() {
     final finances = ref.read(financesProvider);
     if (finances == null) return null;

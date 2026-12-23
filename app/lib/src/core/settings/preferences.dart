@@ -23,7 +23,6 @@ final class Preferences {
     this.remindDueBills = true,
     this.setupDismissed = false,
     this.jujuSpeaks = false,
-    this.jujuFaster = false,
     this.voiceOrbLook,
     this.jujuBargeIn = false,
     this.jujuPersona,
@@ -39,7 +38,6 @@ final class Preferences {
     remindDueBills: json['remindDueBills'] as bool? ?? true,
     setupDismissed: json['setupDismissed'] as bool? ?? false,
     jujuSpeaks: json['jujuSpeaks'] as bool? ?? false,
-    jujuFaster: json['jujuFaster'] as bool? ?? false,
     voiceOrbLook: json['voiceOrbLook'] as String?,
     jujuBargeIn: json['jujuBargeIn'] as bool? ?? false,
     jujuPersona: json['jujuPersona'] as String?,
@@ -70,9 +68,6 @@ final class Preferences {
   /// o som: voz inesperada em lugar público constrange.
   final bool jujuSpeaks;
 
-  /// Se a voz da Juju fala um pouco mais rápido.
-  final bool jujuFaster;
-
   /// O desenho do orbe da conversa por voz, pelo nome (07/12/2026). `null`
   /// é quem nunca escolheu: vê o padrão do design system.
   final String? voiceOrbLook;
@@ -95,7 +90,6 @@ final class Preferences {
     bool? remindDueBills,
     bool? setupDismissed,
     bool? jujuSpeaks,
-    bool? jujuFaster,
     String? voiceOrbLook,
     bool? jujuBargeIn,
     String? jujuPersona,
@@ -107,7 +101,6 @@ final class Preferences {
     remindDueBills: remindDueBills ?? this.remindDueBills,
     setupDismissed: setupDismissed ?? this.setupDismissed,
     jujuSpeaks: jujuSpeaks ?? this.jujuSpeaks,
-    jujuFaster: jujuFaster ?? this.jujuFaster,
     voiceOrbLook: voiceOrbLook ?? this.voiceOrbLook,
     jujuBargeIn: jujuBargeIn ?? this.jujuBargeIn,
     jujuPersona: jujuPersona ?? this.jujuPersona,
@@ -122,7 +115,6 @@ final class Preferences {
     'remindDueBills': remindDueBills,
     'setupDismissed': setupDismissed,
     'jujuSpeaks': jujuSpeaks,
-    'jujuFaster': jujuFaster,
     'voiceOrbLook': ?voiceOrbLook,
     'jujuPersona': ?jujuPersona,
     'jujuBargeIn': jujuBargeIn,
@@ -138,7 +130,6 @@ final class Preferences {
       other.remindDueBills == remindDueBills &&
       other.setupDismissed == setupDismissed &&
       other.jujuSpeaks == jujuSpeaks &&
-      other.jujuFaster == jujuFaster &&
       other.voiceOrbLook == voiceOrbLook &&
       other.jujuBargeIn == jujuBargeIn;
 
@@ -151,7 +142,6 @@ final class Preferences {
     remindDueBills,
     setupDismissed,
     jujuSpeaks,
-    jujuFaster,
     voiceOrbLook,
     jujuBargeIn,
   );

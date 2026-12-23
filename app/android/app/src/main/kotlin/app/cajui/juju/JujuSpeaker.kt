@@ -57,10 +57,10 @@ class JujuSpeaker(
     private var loaded: VoiceSource? = null
 
     /**
-     * Fala [text] na velocidade [speed]; a fala anterior, se ainda soava,
+     * Fala [text]; a fala anterior, se ainda soava,
      * para. Com [open], a fala espera mais frases por [append] até [close].
      */
-    fun speak(text: String, speed: Float = SPEED, open: Boolean = false) {
+    fun speak(text: String, open: Boolean = false) {
         val mine = turn.incrementAndGet()
         val queue = LinkedBlockingQueue<String>().apply {
             put(text)
@@ -72,7 +72,7 @@ class JujuSpeaker(
         texts = queue
         main.removeCallbacks(release)
         silence()
-        worker.execute { runCatching { play(queue, mine, speed) } }
+        worker.execute { runCatching { play(queue, mine) } }
     }
 
     /** Mais uma frase no fim da fala aberta. */
@@ -111,7 +111,7 @@ class JujuSpeaker(
         main.post { onSpeaking(false) }
     }
 
-    private fun play(queue: LinkedBlockingQueue<String>, mine: Int, speed: Float) {
+    private fun play(queue: LinkedBlockingQueue<String>, mine: Int) {
         val asked = SystemClock.elapsedRealtime()
         val source = voice()
         val engine = engineFor(source)
@@ -138,7 +138,7 @@ class JujuSpeaker(
                 playback.offer(samples)
                 true
             }
-            val pace = speed * source.tuning.pace
+            val pace = SPEED * source.tuning.pace
             var texts = 0
             var rest = 0
             while (turn.get() == mine) {

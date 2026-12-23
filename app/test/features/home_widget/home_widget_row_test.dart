@@ -50,7 +50,7 @@ Future<void> _openSettings(WidgetTester tester, _Launcher launcher) async {
 
 void main() {
   testWidgets('ADR-025 · sem o widget na tela, um toque pede ao launcher, e '
-      'a linha passa a dizer que está lá', (tester) async {
+      'o convite some', (tester) async {
     final launcher = _Launcher(WidgetPlacement.absent);
     await _openSettings(tester, launcher);
 
@@ -59,18 +59,14 @@ void main() {
     await settleAfterTap(tester);
 
     expect(launcher.pins, 1);
-    expect(find.text('Na tela'), findsOneWidget);
+    expect(find.text('Widget na tela inicial'), findsNothing);
   });
 
-  testWidgets('com o widget já na tela, a linha só informa', (tester) async {
-    final launcher = _Launcher(WidgetPlacement.placed);
-    await _openSettings(tester, launcher);
+  testWidgets('com o widget já na tela, o convite nem aparece', (tester) async {
+    await _openSettings(tester, _Launcher(WidgetPlacement.placed));
 
-    await tester.tap(find.text('Widget na tela inicial'));
-    await settleAfterTap(tester);
-
-    expect(launcher.pins, 0);
-    expect(find.textContaining('Já está na tela inicial'), findsOneWidget);
+    expect(find.text('Automático'), findsOneWidget);
+    expect(find.text('Widget na tela inicial'), findsNothing);
   });
 
   testWidgets('launcher que não aceita o pedido: o caminho à mão', (

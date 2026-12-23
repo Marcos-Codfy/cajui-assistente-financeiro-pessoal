@@ -49,7 +49,7 @@ final class FakeVoice implements JujuVoice {
   Future<void> remove() async {}
 
   @override
-  Future<void> speak(String text, {double speed = 1, bool open = false}) async {
+  Future<void> speak(String text, {bool open = false}) async {
     spoken.add(text);
     opened = open;
     _events.add(true);
