@@ -48,16 +48,18 @@ final class CoachQueries {
         for (final change in report.categories.take(_maxCategories))
           _change(change),
       ],
-      'maiores_gastos': [
-        for (final entry in report.entries.take(_maxEntries))
-          {
-            'data': '${entry.occurredOn}',
-            'descricao': entry.description,
-            'valor': _brl(entry.amount),
-          },
-      ],
+      'maiores_gastos': _largest(report),
     };
   }
+
+  static List<Map<String, Object?>> _largest(PeriodReport report) => [
+    for (final entry in report.entries.take(_maxEntries))
+      {
+        'data': '${entry.occurredOn}',
+        'descricao': entry.description,
+        'valor': _brl(entry.amount),
+      },
+  ];
 
   /// O que acontece com o dinheiro se a compra de [args] for feita.
   Map<String, Object?> canBuy(Map<String, Object?> args) {

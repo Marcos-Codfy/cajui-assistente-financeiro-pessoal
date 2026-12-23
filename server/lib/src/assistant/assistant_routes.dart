@@ -14,6 +14,7 @@ import 'package:server/src/assistant/due_bills_listing.dart';
 import 'package:server/src/assistant/payment_choice.dart';
 import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/sheet_numbers.dart';
+import 'package:server/src/assistant/tracked_money.dart';
 import 'package:server/src/auth/authenticate.dart';
 import 'package:server/src/auth/session_scope.dart';
 import 'package:server/src/http/error_response.dart';
@@ -87,18 +88,8 @@ final class AssistantRoutes {
     'cartoes': [
       for (final card in state.cards.values) {'id': card.id, 'nome': card.name},
     ],
-    // Os salários da planilha, para "recebi o salário da Bia" cair no da
-    // Bia (registrar_renda com salario_id).
-    'salarios': [
-      for (final salary in ServerFinances.of(state).plan.salaries)
-        {
-          'id': salary.id,
-          'nome': salary.name,
-          'esperado_centavos': salary.expectedAmount.cents,
-          'dia': salary.expectedDay,
-        },
-    ],
-    'dividas': _debts,
+    'salarios': TrackedMoney.salaries(ServerFinances.of(state)),
+    'dividas': TrackedMoney.debts(ServerFinances.of(state), clock.today()),
     'formas_de_pagamento': PaymentChoice.options,
     ...CoachContext.tracked(
       ServerFinances.of(state),
@@ -106,24 +97,6 @@ final class AssistantRoutes {
       householdNames: HouseholdFacts.namesIn(state),
     ),
   };
-
-  /// As dívidas que a Juju pode abater (`abater_divida`), com o que ainda se
-  /// deve hoje. Parcela no cartão fica de fora: ela se paga pela fatura.
-  List<Map<String, Object?>> get _debts {
-    final today = clock.today();
-    return [
-      for (final debt in ServerFinances.of(state).debts)
-        if (debt.kind != DebtKind.cardInstallment)
-          {
-            'id': debt.id,
-            'credor': debt.creditor,
-            'ainda_deve_centavos': DebtCalendar.outstandingOn(
-              debt,
-              today,
-            ).cents,
-          },
-    ];
-  }
 
   /// O aviso que vai no cadastro quando a conversa vem da consulta pela web
   /// (RN-906). As instruções fixas não mudam — são o começo que a IA guarda
@@ -195,12 +168,7 @@ final class AssistantRoutes {
       context: _contextWith(question.month),
       catalog: {
         ..._catalog,
-        ...DueBillsListing.inContext(state, clock.today()),
-        ...CoachContext.now(
-          ServerFinances.of(state),
-          clock.today(),
-          householdNames: HouseholdFacts.namesIn(state),
-        ),
+        ..._today,
         if (readOnly) 'acesso': _consultOnly,
         if (question.voice) 'modo': _voiceMode,
       },
@@ -213,6 +181,17 @@ final class AssistantRoutes {
       trace: wires.trace,
     );
   }
+
+  /// O que muda a cada dia: as contas em aberto, o ritmo e a próxima
+  /// atitude.
+  Map<String, Object?> get _today => {
+    ...DueBillsListing.inContext(state, clock.today()),
+    ...CoachContext.now(
+      ServerFinances.of(state),
+      clock.today(),
+      householdNames: HouseholdFacts.namesIn(state),
+    ),
+  };
 
   /// Para a pergunta `requestId` deste aparelho e devolve o que ela já
   /// tinha gravado, para o app oferecer o Desfazer.

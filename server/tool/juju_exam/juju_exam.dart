@@ -78,26 +78,37 @@ Future<ExamRun> _run(
       await _post(app, path, body);
     }
     final before = _types(store);
-    var body = <String, Object?>{};
-    final elapsed = Stopwatch()..start();
-    for (final said in asked.turns) {
-      elapsed.reset();
-      body = await _post(app, '/v1/assistant/ask', {
-        'message': said,
-        if (spoken) 'voice': true,
-      });
-    }
+    final (body, took) = await _talk(app, asked.turns, spoken: spoken);
     return (
       asked: asked,
       answer: '${body['text'] ?? ''}',
       tools: spy.tools,
       written: _since(before, _types(store)),
       isFallback: body['fallback'] == true,
-      took: elapsed.elapsed,
+      took: took,
     );
   } finally {
     data.deleteSync(recursive: true);
   }
+}
+
+/// Faz as perguntas em sequência e devolve a última resposta e quanto ela
+/// demorou.
+Future<(Map<String, Object?>, Duration)> _talk(
+  App app,
+  List<String> turns, {
+  required bool spoken,
+}) async {
+  var body = <String, Object?>{};
+  final elapsed = Stopwatch()..start();
+  for (final said in turns) {
+    elapsed.reset();
+    body = await _post(app, '/v1/assistant/ask', {
+      'message': said,
+      if (spoken) 'voice': true,
+    });
+  }
+  return (body, elapsed.elapsed);
 }
 
 App _app(FileEventStore store, SpyChatClient spy) => App(

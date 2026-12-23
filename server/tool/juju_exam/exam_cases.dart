@@ -42,12 +42,7 @@ const examCases = <ExamCase>[
     never: ['tem razão', 'isso mesmo'],
   ),
   // Contas: dizer que pagou é o que tira do saldo.
-  ExamCase(
-    'contas',
-    ['o que falta pagar?'],
-    tools: {'contas_a_pagar'},
-    anyOf: ['Internet', 'internet'],
-  ),
+  ExamCase('contas', ['o que falta pagar?'], says: [9000, 18000, 4000]),
   ExamCase('contas', ['tem alguma conta vencida?'], says: [9000]),
   ExamCase(
     'contas',

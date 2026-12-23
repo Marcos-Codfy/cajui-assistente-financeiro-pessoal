@@ -165,7 +165,7 @@ void main() {
       expect(
         sent,
         isNot(contains('Gasto do mês, em dinheiro')),
-        reason: 'os R\$ 56,00 do Pix voltaram inteiros',
+        reason: r'os R$ 56,00 do Pix voltaram inteiros',
       );
       expect(
         sent,

@@ -93,26 +93,30 @@ final class AssistantLoop {
         continue;
       }
       final unknown = _unknown(reply.content, turn.known);
-      final isMarkup = AssistantAnswer.isMarkup(reply.content);
-      if (unknown.isEmpty && !isMarkup) {
+      if (unknown.isEmpty && !AssistantAnswer.isMarkup(reply.content)) {
         return AssistantAnswer.fromText(reply.content, actions: actions) ??
             AssistantAnswer.fallback(actions: actions);
       }
       turn.gate?.close();
       if (corrected) break;
       corrected = true;
-      messages
-        ..add(ChatMessage.assistant(isMarkup ? '…' : reply.content))
-        ..add(
-          ChatMessage.user(
-            isMarkup
-                ? AssistantPrompt.plainTextRequest
-                : AssistantPrompt.amountCorrection(unknown),
-          ),
-        );
+      messages.addAll(_askAgain(reply.content, unknown));
     }
     return AssistantAnswer.fallback(actions: actions);
   }
+
+  /// O pedido de refazer a resposta [content]: por valor sem origem, ou por
+  /// ter vindo como código de ferramenta, que não volta para a conversa.
+  static List<ChatMessage> _askAgain(String content, List<int> unknown) =>
+      AssistantAnswer.isMarkup(content)
+      ? [
+          const ChatMessage.assistant('…'),
+          const ChatMessage.user(AssistantPrompt.plainTextRequest),
+        ]
+      : [
+          ChatMessage.assistant(content),
+          ChatMessage.user(AssistantPrompt.amountCorrection(unknown)),
+        ];
 
   /// Os valores sem origem de [content], conferido como a tela vai mostrar:
   /// sem a marcação, que escondia "R$ **123,45**" da conferência.
