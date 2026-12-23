@@ -188,6 +188,9 @@ enum GalleryDestination {
   /// O saldo real, o que falta pagar e o "Paguei".
   money('Meu dinheiro', GalleryGroup.app, 'meu-dinheiro'),
 
+  /// O relatório, as metas e o que a Juju anotou.
+  coach('Acompanhamento', GalleryGroup.app, 'acompanhamento'),
+
   /// O Meu mês: a renda, cada grupo de contas e o resultado do mês.
   month('Meu mês', GalleryGroup.app, 'meu-mes'),
 

@@ -19,6 +19,7 @@ final class HomeView {
     required this.record,
     required this.owed,
     required this.hasPlan,
+    required this.nextStep,
     required this.entriesThisMonth,
     this.voucherBalance = Money.zero,
     this.hasDebts = false,
@@ -37,6 +38,7 @@ final class HomeView {
       owed: finances.owedOn(today),
       voucherBalance: book.voucher.balance,
       hasPlan: !finances.plan.isEmpty,
+      nextStep: NextStep.of(finances, today),
       hasDebts: finances.debts.isNotEmpty,
       entriesThisMonth: book.entries
           .where((entry) => entry.occurredOn.budgetMonth == month)
@@ -70,6 +72,9 @@ final class HomeView {
 
   /// Se há plano: salários, contas, vale ou dízimo.
   final bool hasPlan;
+
+  /// A próxima atitude (RN-1151).
+  final NextStep nextStep;
 
   /// Se há dívida cadastrada, mesmo quitada: "tudo quitado" não é "nenhuma
   /// dívida".

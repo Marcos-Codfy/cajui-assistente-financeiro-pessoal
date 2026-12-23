@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/coach/coach_blocks.dart';
 import 'package:gallery/src/pages/screens/home/home_actions.dart';
 import 'package:gallery/src/pages/screens/home/home_links.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
@@ -66,6 +67,7 @@ class HomePage extends StatelessWidget {
     _notInformed(),
     _short(),
     _toReview(),
+    _nextStep(),
     _readOnly(),
     _webEmpty(),
   ], selected: AppTabs.panel);
@@ -196,6 +198,14 @@ class HomePage extends StatelessWidget {
         onPressed: () {},
       ),
     ),
+  );
+
+  static ScreenVariant _nextStep() => _ready(
+    'Próxima atitude',
+    'RN-1151: uma só, a que mais importa hoje, com o motivo e o botão que '
+        'leva até ela. Sem nada para fazer, o aviso não aparece.',
+    HomeNumbers.closing(),
+    notice: CoachBlocks.nextStep(),
   );
 
   static ScreenVariant _readOnly() => _ready(

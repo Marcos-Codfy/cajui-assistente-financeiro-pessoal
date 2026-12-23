@@ -95,8 +95,8 @@ void main() {
     );
   });
 
-  test('"Paguei Aluguel", a sugestão do próprio app, lança a conta com o '
-      'valor dela; "para onde foi" mostra o gasto por categoria', () async {
+  test('"Paguei Aluguel", a sugestão do próprio app, marca a conta '
+      'como paga; "para onde foi" mostra o gasto por categoria', () async {
     final (container, juju, _, _) = await _demo(today);
     await container
         .read(ledgerSyncProvider)
@@ -105,7 +105,7 @@ void main() {
     final paid = await _ask(juju, 'Paguei Aluguel');
     final where = await _ask(juju, 'Para onde foi o dinheiro deste mês?');
 
-    expect(paid, startsWith('Lancei Aluguel'));
+    expect(paid, startsWith('Aluguel está paga'));
     expect(paid, contains('1.400,00'));
     expect(where, contains('Gasto em'));
   });

@@ -1,5 +1,6 @@
 import 'package:gallery/src/pages/screens/assistant/assistant_page.dart';
 import 'package:gallery/src/pages/screens/capture/capture_page.dart';
+import 'package:gallery/src/pages/screens/coach/coach_page.dart';
 import 'package:gallery/src/pages/screens/debts/debts_page.dart';
 import 'package:gallery/src/pages/screens/entries/entries_page.dart';
 import 'package:gallery/src/pages/screens/home/home_page.dart';
@@ -52,6 +53,7 @@ abstract final class ScreenCatalog {
       variants: StatementPage.variants,
     ),
     (id: 'money', title: MoneyPage.title, variants: MoneyPage.variants),
+    (id: 'coach', title: CoachPage.title, variants: CoachPage.variants),
     (id: 'month', title: MonthPage.title, variants: MonthPage.variants),
     (id: 'debts', title: DebtsPage.title, variants: DebtsPage.variants),
     (

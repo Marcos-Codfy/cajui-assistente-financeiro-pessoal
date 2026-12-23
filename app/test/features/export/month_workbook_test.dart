@@ -78,7 +78,7 @@ void main() {
 
   test('RN-1138 · conta em aberto aparece em "ainda falta pagar" e fica fora '
       'do que saiu', () {
-    final finances = Finances(categories: const {}, plans: const []);
+    const finances = Finances(categories: {}, plans: []);
     final export = MonthExport.of(
       month: _october,
       budget: finances.budgetFor(_october),
@@ -90,17 +90,16 @@ void main() {
       methodName: (id) => id,
     );
 
-    Money valueOf(String label) =>
-        (MonthWorkbook.of(export).first.rows
-                .firstWhere(
-                  (row) => switch (row.first) {
-                    XlsxText(:final text) => text == label,
-                    _ => false,
-                  },
-                )
-                .whereType<XlsxMoney>()
-                .first)
-            .amount;
+    Money valueOf(String label) => MonthWorkbook.of(export).first.rows
+        .firstWhere(
+          (row) => switch (row.first) {
+            XlsxText(:final text) => text == label,
+            _ => false,
+          },
+        )
+        .whereType<XlsxMoney>()
+        .first
+        .amount;
 
     expect(valueOf('Ainda falta pagar'), const Money.fromCents(120000));
     expect(valueOf('Saiu da conta'), Money.zero);

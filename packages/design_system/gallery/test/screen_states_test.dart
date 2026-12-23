@@ -130,6 +130,7 @@ void main() {
         'capture',
         'statement',
         'money',
+        'coach',
         'month',
         'debts',
         'assistant',

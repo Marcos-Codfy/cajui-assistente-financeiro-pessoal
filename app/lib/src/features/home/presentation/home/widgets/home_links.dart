@@ -2,6 +2,7 @@ import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
 import 'package:cajui/src/features/cards/presentation/cards_coordinator.dart';
+import 'package:cajui/src/features/coach/presentation/coach_coordinator.dart';
 import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
@@ -103,8 +104,28 @@ abstract final class HomeLinks {
     _ => 'Nenhuma dívida cadastrada',
   };
 
-  /// Minhas contas, o vale e o mês a mês, guardados no "Mais".
+  /// O acompanhamento: o relatório, as metas e o que a Juju anotou.
+  static List<Widget> _coach(BuildContext context) => [
+    _row(
+      title: 'Relatório',
+      subtitle: 'A semana e o mês, e o que mudou',
+      open: () => context.coordinator(coachCoordinatorProvider).openReport(),
+    ),
+    _row(
+      title: 'Metas',
+      subtitle: 'O que estou juntando e quanto falta',
+      open: () => context.coordinator(coachCoordinatorProvider).openGoals(),
+    ),
+    _row(
+      title: 'O que a Juju sabe',
+      subtitle: 'Combinados e lembranças, para conferir ou apagar',
+      open: () => context.coordinator(coachCoordinatorProvider).openNotes(),
+    ),
+  ];
+
+  /// O acompanhamento, minhas contas, o vale e o mês a mês, no "Mais".
   static List<Widget> _more(BuildContext context, HomeView view) => [
+    ..._coach(context),
     _row(
       title: 'Minhas contas',
       subtitle: 'Renda, contas do mês e o dízimo',

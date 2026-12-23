@@ -23,7 +23,8 @@ final class AssistantActionDone {
     debtId: json['debtId'] as String?,
   );
 
-  /// `recorded`, `cancelled` ou `income`.
+  /// O que foi: `recorded`, `cancelled`, `income`, `paidDown`, `balance`,
+  /// `settled`, `goal`, `saved` ou `note`.
   final String kind;
 
   /// O identificador do lançamento ou do recebimento.
@@ -35,9 +36,11 @@ final class AssistantActionDone {
   /// O valor, em centavos.
   final int amountCents;
 
-  /// Se dá para desfazer daqui: só o que foi lançado. Cancelar não se
-  /// desfaz (RN-208), e renda se corrige no plano.
-  bool get isUndoable => kind == 'recorded' || kind == 'paidDown';
+  static const _undoable = {'recorded', 'paidDown', 'settled', 'saved', 'note'};
+
+  /// Se dá para desfazer daqui. Cancelar não se desfaz (RN-208), renda se
+  /// corrige no plano, e saldo e meta têm tela própria.
+  bool get isUndoable => _undoable.contains(kind);
 
   /// A dívida que o lançamento abateu, no `paidDown`: desfazer devolve o
   /// saldo dela também (BL-117).

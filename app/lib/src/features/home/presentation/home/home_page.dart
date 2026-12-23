@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
+import 'package:cajui/src/features/coach/presentation/next_step_notice.dart';
 import 'package:cajui/src/features/home/presentation/home/home_state.dart';
 import 'package:cajui/src/features/home/presentation/home/home_view_model.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_actions.dart';
@@ -162,7 +163,8 @@ class HomePage extends ConsumerWidget {
   );
 
   /// O aviso que vem antes dos números — um só: comprovante esperando, ou a
-  /// sugestão de contas depois de um mês sem plano (RN-1050).
+  /// sugestão de contas depois de um mês sem plano (RN-1050) ou a próxima
+  /// atitude (RN-1151).
   List<Widget> _notice(
     BuildContext context,
     HomeViewModel model,
@@ -176,7 +178,7 @@ class HomePage extends ConsumerWidget {
         model,
         suggestion,
       ),
-      _ => null,
+      _ => NextStepNotice.of(context, state.view.nextStep),
     };
     if (notice == null) return const [];
     return [notice, const SizedBox(height: CajuiSpacing.lg)];

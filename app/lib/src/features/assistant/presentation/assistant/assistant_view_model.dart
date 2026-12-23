@@ -5,6 +5,7 @@ import 'package:cajui/src/features/assistant/application/assistant_action_done.d
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
 import 'package:cajui/src/features/assistant/application/assistant_question.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/assistant_undo.dart';
 import 'package:cajui/src/features/assistant/application/book_delivery.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
@@ -112,6 +113,11 @@ class AssistantViewModel extends Notifier<AssistantState> {
   /// desceu e não há como buscá-lo agora: nada foi desfeito.
   Future<bool> undo(AssistantActionDone action) async {
     await _refreshing;
+    if (AssistantUndo.handles(action)) {
+      final undo = ref.read(assistantUndoProvider);
+      if (await undo(action)) return true;
+      return await _refreshLater() && await undo(action);
+    }
     if (!_hasEntry(action.id)) {
       final arrived = await _refreshLater();
       // Em dia com o servidor e ainda sem ele: já foi cancelado antes.

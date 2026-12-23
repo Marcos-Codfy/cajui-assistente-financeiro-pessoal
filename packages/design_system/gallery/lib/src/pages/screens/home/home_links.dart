@@ -93,8 +93,28 @@ abstract final class HomeLinks {
     ),
   );
 
-  /// Minhas contas, o vale e o mês a mês, e a planilha por último.
+  /// O acompanhamento: o relatório, as metas e as anotações da Juju.
+  static List<Widget> get _coach => [
+    _row(
+      'Relatório',
+      'A semana e o mês, e o que mudou',
+      route: DemoRoute.report,
+    ),
+    _row(
+      'Metas',
+      'O que estou juntando e quanto falta',
+      route: DemoRoute.goals,
+    ),
+    _row(
+      'O que a Juju sabe',
+      'Combinados e lembranças, para conferir ou apagar',
+      route: DemoRoute.notes,
+    ),
+  ];
+
+  /// O acompanhamento, minhas contas, o vale, o mês a mês e a planilha.
   static List<Widget> _more({required bool voucher}) => [
+    ..._coach,
     _row(
       'Minhas contas',
       'Renda, contas do mês e o dízimo',

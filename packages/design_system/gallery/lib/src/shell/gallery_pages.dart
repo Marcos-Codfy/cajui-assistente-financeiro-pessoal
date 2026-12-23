@@ -41,6 +41,7 @@ import 'package:gallery/src/pages/patterns/errors_pattern_page.dart';
 import 'package:gallery/src/pages/patterns/forms_pattern_page.dart';
 import 'package:gallery/src/pages/screens/assistant/assistant_page.dart';
 import 'package:gallery/src/pages/screens/capture/capture_page.dart';
+import 'package:gallery/src/pages/screens/coach/coach_page.dart';
 import 'package:gallery/src/pages/screens/debts/debts_page.dart';
 import 'package:gallery/src/pages/screens/entries/entries_page.dart';
 import 'package:gallery/src/pages/screens/home/home_page.dart';
@@ -101,6 +102,8 @@ final Map<GalleryDestination, Widget Function(String? state)> _pages = {
       StatementPage(initialIndex: _at(StatementPage.variants, state) ?? 0),
   GalleryDestination.money: (state) =>
       MoneyPage(initialIndex: _at(MoneyPage.variants, state) ?? 0),
+  GalleryDestination.coach: (state) =>
+      CoachPage(initialIndex: _at(CoachPage.variants, state) ?? 0),
   GalleryDestination.month: (state) =>
       MonthPage(initialIndex: _at(MonthPage.variants, state) ?? 0),
   GalleryDestination.debts: (state) =>

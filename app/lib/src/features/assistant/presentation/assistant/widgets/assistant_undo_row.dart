@@ -59,7 +59,11 @@ class _AssistantUndoRowState extends State<AssistantUndoRow> {
       children: [
         Expanded(
           child: Text(
-            '${action.label} · ${BrlFormatter.format(action.amountCents)}',
+            // A anotação não tem valor.
+            action.amountCents == 0
+                ? action.label
+                : '${action.label} · '
+                      '${BrlFormatter.format(action.amountCents)}',
             style: theme.typography.caption.copyWith(
               color: theme.colors.text.muted,
             ),

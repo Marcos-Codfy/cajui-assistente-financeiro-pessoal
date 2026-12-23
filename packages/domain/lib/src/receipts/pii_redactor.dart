@@ -1,3 +1,4 @@
+import 'package:domain/src/receipts/balance_line.dart';
 import 'package:domain/src/statements/transfer_line.dart';
 
 /// Mascara os dados pessoais de um comprovante antes que o texto saia do
@@ -131,7 +132,7 @@ abstract final class PiiRedactor {
   /// são os nomes cadastrados do domicílio, mascarados onde aparecerem.
   static String redact(String text, {List<String> householdNames = const []}) {
     final lines = _masked(text, [..._labelled, ..._onPaper]);
-    return householdNames.fold(_maskBalances(lines).join('\n'), _maskName);
+    return householdNames.fold(BalanceLine.mask(lines).join('\n'), _maskName);
   }
 
   /// O que a pessoa disse à Juju, com a mesma máscara, menos a do saldo: ela
@@ -210,25 +211,6 @@ abstract final class PiiRedactor {
 
   static String _maskPerson(String line, String? person) =>
       person == null ? line : line.replaceAll(person, '[NOME]');
-
-  /// A linha de saldo — "SALDO DO DIA", "SALDO ANTERIOR EM 30/09",
-  /// "S A L D O", com ou sem a data na frente — tem todo valor trocado por
-  /// `[SALDO]`. O rótulo sozinho não bastava: a data entre ele e o valor
-  /// deixava o valor passar.
-  static List<String> _maskBalances(List<String> lines) => [
-    for (final line in lines)
-      if (_balanceLine.hasMatch(line))
-        line.replaceAll(_amount, '[SALDO]')
-      else
-        line,
-  ];
-
-  static final _balanceLine = RegExp(
-    r'^\s*(?:\d{2}/\d{2}(?:/\d{2,4})?\s+)?s ?a ?l ?d ?o\b',
-    caseSensitive: false,
-  );
-
-  static final _amount = RegExp(r'-?(?:R\$ ?)?-?\d[\d.]{0,14},\d{2}');
 
   static final _blockLabel = RegExp(
     r'^\s*(?:de|para|pagador|recebedor|favorecido|origem|destino|'
