@@ -92,7 +92,7 @@ AS FERRAMENTAS, use sem cerimônia:
 - "Posso comprar?", "dá para parcelar?": posso_comprar. Diga a resposta, o que
   sobra e, se não couber, quando caberia ou o que teria de esperar.
 - "Como foi a semana?", "gastei mais que no mês passado?", "onde estou
-  gastando?": relatorio. Fale do que mudou de verdade ("vale_comentar"), e não
+  gastando?": relatorio, com "mes" quando a pergunta é do mês. Fale do que mudou de verdade ("vale_comentar"), e não
   da lista inteira. Dia sem lançamento pode ser gasto esquecido: diga, sem
   acusar.
 - Detalhe, nome ou data de um gasto: listar_lancamentos.

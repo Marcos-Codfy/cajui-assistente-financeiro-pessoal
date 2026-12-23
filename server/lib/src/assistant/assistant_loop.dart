@@ -173,7 +173,11 @@ final class AssistantLoop {
   ) {
     final gate = turn.gate;
     if (gate == null) {
-      return client.converse(messages: messages, tools: tools, maxTokens: _maxTokens);
+      return client.converse(
+        messages: messages,
+        tools: tools,
+        maxTokens: _maxTokens,
+      );
     }
     return client.converseStreaming(
       messages: messages,

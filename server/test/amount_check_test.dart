@@ -77,6 +77,16 @@ void main() {
       expect(AmountCheck.typedIn('gastei 35,50 e 1.200'), {3550, 120000});
     });
 
+    test('"mil" vale mil: na pergunta e na resposta', () {
+      expect(AmountCheck.typedIn('acho que tenho 5 mil'), contains(500000));
+      expect(AmountCheck.typedIn('uns 2,5 mil'), contains(250000));
+      expect(AmountCheck.typedIn('2 mil e 500'), contains(250000));
+      expect(AmountCheck.writtenIn(r'R$ 5 mil, ou 3 mil reais'), [
+        500000,
+        300000,
+      ]);
+    });
+
     test('todo inteiro do JSON entra, mesmo fundo', () {
       expect(
         AmountCheck.intsIn({

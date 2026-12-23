@@ -1,0 +1,187 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:domain/domain.dart';
+import 'package:path/path.dart' as p;
+import 'package:persistence/persistence.dart';
+import 'package:server/src/ai/ai_models.dart';
+import 'package:server/src/ai/circuit_breaker.dart';
+import 'package:server/src/ai/deepseek_chat_client.dart';
+import 'package:server/src/ai/token_budget.dart';
+import 'package:server/src/app.dart';
+import 'package:server/src/assistant/assistant_service.dart';
+import 'package:server/src/auth/household_key.dart';
+import 'package:server/src/auth/session_book.dart';
+import 'package:shelf/shelf.dart';
+
+import 'exam_case.dart';
+import 'exam_cases.dart';
+import 'exam_grade.dart';
+import 'exam_house.dart';
+import 'spy_chat_client.dart';
+
+const _key = 'chave-ficticia-da-prova-da-juju';
+const _parallel = 6;
+
+/// A prova da Juju: faz as perguntas de `exam_cases.dart` à IA de verdade,
+/// sobre uma casa inventada numa pasta temporária, e corrige.
+///
+/// ```text
+/// juju_exam [--voz] [grupo]
+/// ```
+///
+/// Roda onde está a credencial da DeepSeek. Nunca abre os dados da casa.
+Future<void> main(List<String> arguments) async {
+  final folder = Platform.environment['CREDENTIALS_DIRECTORY'] ?? '.';
+  final key = File(p.join(folder, DeepSeekChatClient.credentialName));
+  final spoken = arguments.contains('--voz');
+  final group = arguments.where((each) => !each.startsWith('--')).firstOrNull;
+  final cases = [
+    for (final each in examCases)
+      if (group == null || each.group == group) each,
+  ];
+  final client = DeepSeekChatClient(
+    apiKey: key.readAsStringSync().trim(),
+    models: AiModels.fromEnvironment(Platform.environment),
+  );
+  final runs = <ExamRun>[];
+  var (sent, received) = (0, 0);
+  for (var i = 0; i < cases.length; i += _parallel) {
+    final batch = cases.skip(i).take(_parallel);
+    await Future.wait([
+      for (final each in batch)
+        () async {
+          final spy = SpyChatClient(client, spoken: spoken);
+          runs.add(await _run(each, spy, spoken: spoken));
+          sent += spy.prompt;
+          received += spy.completion;
+        }(),
+    ]);
+  }
+  _report(runs);
+  stdout.writeln('tokens: $sent enviados, $received recebidos');
+}
+
+Future<ExamRun> _run(
+  ExamCase asked,
+  SpyChatClient spy, {
+  required bool spoken,
+}) async {
+  final data = Directory.systemTemp.createTempSync('juju-prova-');
+  try {
+    final store = await FileEventStore.open(
+      data,
+      AesGcmRecordCipher(List.generate(32, (i) => i)),
+    );
+    final app = _app(store, spy);
+    for (final (path, body) in ExamHouse.requests) {
+      await _post(app, path, body);
+    }
+    final before = _types(store);
+    var body = <String, Object?>{};
+    final elapsed = Stopwatch()..start();
+    for (final said in asked.turns) {
+      elapsed.reset();
+      body = await _post(app, '/v1/assistant/ask', {
+        'message': said,
+        if (spoken) 'voice': true,
+      });
+    }
+    return (
+      asked: asked,
+      answer: '${body['text'] ?? ''}',
+      tools: spy.tools,
+      written: _since(before, _types(store)),
+      isFallback: body['fallback'] == true,
+      took: elapsed.elapsed,
+    );
+  } finally {
+    data.deleteSync(recursive: true);
+  }
+}
+
+App _app(FileEventStore store, SpyChatClient spy) => App(
+  store: store,
+  clock: const _ExamClock(),
+  log: (_) {},
+  sessions: SessionBook(),
+  householdKey: HouseholdKey(_key),
+  assistant: AssistantService(
+    client: spy,
+    budget: TokenBudget(store, monthlyLimit: 10000000),
+    breaker: CircuitBreaker(),
+  ),
+);
+
+Future<Map<String, Object?>> _post(
+  App app,
+  String path,
+  Map<String, Object?> body,
+) async {
+  final response = await app.handler(
+    Request(
+      'POST',
+      Uri.parse('http://localhost$path'),
+      headers: {'authorization': 'Bearer $_key'},
+      body: jsonEncode(body),
+    ),
+  );
+  final text = await response.readAsString();
+  if (response.statusCode >= 400) {
+    stdout.writeln('$path: ${response.statusCode} $text');
+  }
+  return (jsonDecode(text) as Map).cast();
+}
+
+/// Os fatos do livro por tipo; o uso de tokens não é do livro.
+Map<String, int> _types(FileEventStore store) {
+  final count = <String, int>{};
+  for (final event in store.events) {
+    if (event.type.startsWith('ai.')) continue;
+    count[event.type] = (count[event.type] ?? 0) + 1;
+  }
+  return count;
+}
+
+Map<String, int> _since(Map<String, int> before, Map<String, int> after) => {
+  for (final MapEntry(:key, :value) in after.entries)
+    if (value > (before[key] ?? 0)) key: value - (before[key] ?? 0),
+};
+
+void _report(List<ExamRun> runs) {
+  final byGroup = <String, (int, int)>{};
+  for (final run in runs) {
+    final errors = ExamGrade.of(run);
+    final (right, all) = byGroup[run.asked.group] ?? (0, 0);
+    byGroup[run.asked.group] = (right + (errors.isEmpty ? 1 : 0), all + 1);
+    if (errors.isEmpty) continue;
+    stdout
+      ..writeln('ERRO [${run.asked.group}] ${run.asked.turns.join(' / ')}')
+      ..writeln('  ${errors.join('; ')}')
+      ..writeln('  ferramentas: ${run.tools.join(', ')}')
+      ..writeln('  "${run.answer}"');
+  }
+  var (right, all) = (0, 0);
+  for (final MapEntry(:key, value: (good, total)) in byGroup.entries) {
+    stdout.writeln('$key: $good de $total');
+    right += good;
+    all += total;
+  }
+  final times = [for (final run in runs) run.took.inMilliseconds]..sort();
+  stdout
+    ..writeln('TOTAL: $right de $all')
+    ..writeln(
+      'tempo: metade em até ${times[times.length ~/ 2]} ms, '
+      '90% em até ${times[times.length * 9 ~/ 10]} ms',
+    );
+}
+
+final class _ExamClock implements Clock {
+  const new();
+
+  @override
+  DateTime now() => DateTime.utc(2026, 12, 20, 15);
+
+  @override
+  LocalDate today() => ExamHouse.today;
+}

@@ -68,25 +68,10 @@ abstract final class PiiRedactor {
     ),
     (
       RegExp(
-        r'\b((?:ag[eê]ncia|ag\.?|conta|c/c|cc)\s*:?\s*)\d[\d.\-]{2,14}',
-        caseSensitive: false,
-      ),
-      '[CONTA]',
-    ),
-    (
-      RegExp(
         r'\b((?:autentica[cç][aã]o|nsu|protocolo|id da transa[cç][aã]o|identificador|controle)\s*:?\s*)[0-9A-Za-z.\-]{6,60}',
         caseSensitive: false,
       ),
       '[ID]',
-    ),
-    (
-      // "S A L D O": o PDF de alguns bancos espaça as letras do rótulo.
-      RegExp(
-        r'\b(s ?a ?l ?d ?o[^\n\d]{0,40})R?\$?\s?[\d.]{1,12},\d{2}',
-        caseSensitive: false,
-      ),
-      '[SALDO]',
     ),
     (
       RegExp(
@@ -105,6 +90,38 @@ abstract final class PiiRedactor {
     ),
   ];
 
+  /// Só no comprovante e no extrato: ali o número depois de "conta" é o da
+  /// conta, e o saldo é da casa.
+  static final List<(RegExp, String)> _onPaper = [
+    (
+      RegExp(
+        r'\b((?:ag[eê]ncia|ag\.?|conta|c/c|cc)\s*:?\s*)\d[\d.\-]{2,14}',
+        caseSensitive: false,
+      ),
+      '[CONTA]',
+    ),
+    (
+      // "S A L D O": o PDF de alguns bancos espaça as letras do rótulo.
+      RegExp(
+        r'\b(s ?a ?l ?d ?o[^\n\d]{0,40})R?\$?\s?[\d.]{1,12},\d{2}',
+        caseSensitive: false,
+      ),
+      '[SALDO]',
+    ),
+  ];
+
+  /// Na conversa, "tenho na conta 1500" é dinheiro, e só o número com
+  /// dígito verificador é o da conta.
+  static final List<(RegExp, String)> _inSpeech = [
+    (
+      RegExp(
+        r'\b((?:ag[eê]ncia|ag\.?|conta|c/c|cc)\s*:?\s*)\d[\d.]{2,12}-\d{1,2}\b',
+        caseSensitive: false,
+      ),
+      '[CONTA]',
+    ),
+  ];
+
   static final _counterparty = RegExp(
     r'^(\s*(?:destinat[aá]rio|favorecido|recebedor|benefici[aá]rio|nome)\s*:\s*)[^\n]{2,80}$',
     caseSensitive: false,
@@ -113,6 +130,22 @@ abstract final class PiiRedactor {
   /// O texto com os dados pessoais trocados por marcadores. [householdNames]
   /// são os nomes cadastrados do domicílio, mascarados onde aparecerem.
   static String redact(String text, {List<String> householdNames = const []}) {
+    final lines = _masked(text, [..._labelled, ..._onPaper]);
+    return householdNames.fold(_maskBalances(lines).join('\n'), _maskName);
+  }
+
+  /// O que a pessoa disse à Juju, com a mesma máscara, menos a do saldo: ela
+  /// está contando quanto tem, e a resposta depende desse valor. Mascarado,
+  /// "meu saldo é 1.790,35" chegava à IA sem o número (23/12/2026).
+  static String redactSpeech(
+    String text, {
+    List<String> householdNames = const [],
+  }) {
+    final lines = _masked(text, [..._labelled, ..._inSpeech]);
+    return householdNames.fold(lines.join('\n'), _maskName);
+  }
+
+  static List<String> _masked(String text, List<(RegExp, String)> labelled) {
     var result = text;
     for (final (pattern, marker) in _patterns) {
       result = result.replaceAllMapped(
@@ -120,15 +153,14 @@ abstract final class PiiRedactor {
         (m) => _inPlace(m.group(0)!, marker),
       );
     }
-    for (final (pattern, marker) in _labelled) {
+    for (final (pattern, marker) in labelled) {
       result = result.replaceAllMapped(pattern, (m) {
         final label = m.group(1)!;
         return label + _inPlace(m.group(0)!.substring(label.length), marker);
       });
     }
     final people = _maskBlockPeople(_maskPeople(result.split('\n')));
-    final lines = _maskBalances(_maskTransfers(people));
-    return householdNames.fold(lines.join('\n'), _maskName);
+    return _maskTransfers(people);
   }
 
   /// As [lines] de uma página de extrato, mascaradas, cada uma na mesma

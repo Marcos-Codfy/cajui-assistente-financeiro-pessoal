@@ -190,7 +190,7 @@ final class AssistantService {
   /// A pergunta mascarada antes de ser guardada ou enviada (RN-952), sem os
   /// nomes da casa (RN-732).
   static String _masked(String message, List<String> householdNames) =>
-      PiiRedactor.redact(
+      PiiRedactor.redactSpeech(
         ReceiptText.clean(message),
         householdNames: householdNames,
       );

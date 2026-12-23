@@ -93,8 +93,8 @@ abstract final class CoachToolCatalog {
           'O relatório de um período, comparado com o anterior: entrou, saiu, '
           'gasto por categoria e quanto mudou, média por dia e maiores '
           'gastos. Use para "como foi a semana", "comparado com o mês '
-          'passado", "onde estou gastando mais". Sem argumentos, são os '
-          'últimos sete dias.',
+          'passado", "onde estou gastando mais". Para o mês, mande "mes"; sem '
+          'argumentos, são só os últimos sete dias.',
       parameters: {
         'type': 'object',
         'properties': {'mes': _month, 'de': _date, 'ate': _date},
@@ -121,7 +121,8 @@ abstract final class CoachToolCatalog {
       name: calculate,
       description:
           'Soma, média ou diferença de valores que já apareceram no resumo ou '
-          'nas ferramentas. Use sempre que precisar de uma conta.',
+          'nas ferramentas. Use sempre que precisar de uma conta. Nunca junte '
+          'vale com dinheiro.',
       parameters: {
         'type': 'object',
         'properties': {
