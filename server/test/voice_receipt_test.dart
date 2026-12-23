@@ -23,10 +23,7 @@ void main() {
   });
   const receipt = r'Lancei R$ 45,00: Mercado.';
 
-  Future<(List<String>, Map<String, Object?>, int)> talk(
-    ToolChatClient client, {
-    bool voice = true,
-  }) async {
+  Future<(TestApp, String)> house(ToolChatClient client) async {
     final server = await TestApp.start(
       assistant: (store) => AssistantService(
         client: client,
@@ -41,6 +38,14 @@ void main() {
       body: groceriesBody,
       token: token,
     );
+    return (server, token);
+  }
+
+  Future<(List<String>, Map<String, Object?>, int)> talk(
+    ToolChatClient client, {
+    bool voice = true,
+  }) async {
+    final (server, token) = await house(client);
     final (_, _, lines) = await server.callLines(
       '/v1/assistant/ask',
       body: {
