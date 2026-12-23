@@ -79,6 +79,11 @@ Desde 23/12/2026 (ADR-034). Substitui as contas de "sobrou ou faltou" (RN-1005, 
 | RN-1141 | Com prazo, a meta diz quanto falta guardar por mês, arredondado para cima | Faltam R$ 1.000 em 3 meses: R$ 333,34 por mês |
 | RN-1142 | Dinheiro guardado numa meta sai do saldo, porque deixou de estar disponível | — |
 | RN-1150 | A Juju guarda combinados (com data para cobrar) e o que a pessoa pede para lembrar. A pessoa vê e apaga tudo. São no máximo 30 abertos, de até 80 letras | "Segurar o delivery até domingo" |
+| RN-1151 | A **próxima atitude** é uma só, a mais urgente: conta vencida; saldo que não cobre as contas; saldo do banco por informar; combinado vencido; conta que vence logo; categoria que subiu; meta que cabe no saldo. Conta com um lançamento parecido vira pergunta, para ninguém pagar duas vezes (RN-1135) | Aluguel vencido e um gasto de aluguel sem ligação: "Aluguel já foi paga?" |
+| RN-1152 | O **relatório** compara o período com outro do mesmo tamanho: os últimos 7 dias com os 7 anteriores, ou do dia 1 até hoje com os mesmos dias do mês passado. Dinheiro e vale ficam separados (RN-111) | De 1 a 10 de outubro se compara com 1 a 10 de setembro |
+| RN-1153 | **"Posso comprar?"** responde com o saldo de agora, o que falta pagar e o que restaria depois da compra. Salário que não caiu não conta | — |
+| RN-1154 | O **ritmo** é a média diária do dia a dia, sem as contas fixas, e só aparece quando já há dias suficientes no mês. É estimativa, e é dito assim | — |
+| RN-1155 | Soma, diferença e média são feitas pelo servidor, a pedido da Juju. A IA não faz conta de cabeça, e a resposta só cita valor que veio de uma ferramenta, do contexto ou da pessoa (RN-943) | — |
 
 ## Levar o mês para fora
 

@@ -2,7 +2,7 @@
 
 - **Estado:** aceita em 2026-12-23
 - **Data:** 2026-12-23
-- **Substitui:** o cálculo de "sobrou ou faltou" da [ADR-023](ADR-023-modelo-da-planilha.md)
+- **Substitui:** o cálculo de "sobrou ou faltou" da [ADR-023](ADR-023-meu-mes.md)
 
 ## Contexto
 

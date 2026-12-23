@@ -59,8 +59,12 @@ Frases muito diferentes dessas ela não entende, e responde com exemplos. Para c
 
 ## O que o app faz
 
-- **Juju, a assistente:** você escreve "gastei 45 no mercado" e ela lança; pergunta "quanto sobra?" e ela responde
+- **Juju, a assistente:** você escreve "gastei 45 no mercado" e ela lança; pergunta "quanto eu tenho?" e ela responde
   com os seus números. Também corrige e cancela o que já foi lançado.
+- **Saldo real:** o número principal é o dinheiro que está na conta. Uma conta cadastrada só é descontada quando você
+  diz que pagou; até lá, aparece em "Falta pagar".
+- **Metas, combinados e relatório:** a Juju responde "posso comprar?", indica o próximo passo, lembra o que foi
+  combinado e resume a semana e o mês.
 - **Leitura da notificação do banco:** a notificação de compra aprovada vira lançamento sozinha, com "Desfazer".
 - **Comprovante por foto ou PDF:** o texto é lido no próprio aparelho, com OCR (reconhecimento de texto em imagem), e
   vira uma proposta de lançamento pronta para um toque.
