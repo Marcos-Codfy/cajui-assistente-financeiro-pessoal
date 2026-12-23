@@ -97,7 +97,7 @@ void main() {
         await phone.read(exportMonthProvider).call(_september);
         final home = phone.read(homeViewProvider)!;
 
-        expect(exporter.received.single.summary.first.amount.cents, 330000);
+        expect(exporter.received.single.record.cameIn, Money.zero);
         expect(home.budget.cashIncome, const Money.fromCents(330000));
       },
     );

@@ -6,7 +6,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
 
-/// O que o Início mostra, já respondido pelo domínio: o mês da planilha,
+/// O que o Início mostra, já respondido pelo domínio: o saldo real,
 /// quanto ainda se deve, os cartões que pedem atenção e a sugestão de
 /// contas. A tela só lê; nenhuma conta é feita aqui.
 @immutable
@@ -15,6 +15,8 @@ final class HomeView {
   const new({
     required this.today,
     required this.budget,
+    required this.money,
+    required this.record,
     required this.owed,
     required this.hasPlan,
     required this.entriesThisMonth,
@@ -30,6 +32,8 @@ final class HomeView {
     return HomeView(
       today: today,
       budget: finances.budgetFor(month),
+      money: finances.moneyOn(today),
+      record: finances.recordOf(month),
       owed: finances.owedOn(today),
       voucherBalance: book.voucher.balance,
       hasPlan: !finances.plan.isEmpty,
@@ -49,8 +53,14 @@ final class HomeView {
   /// O dia de hoje.
   final LocalDate today;
 
-  /// O mês corrente, como na planilha.
+  /// O previsto e o gasto do mês corrente, por categoria.
   final MonthBudget budget;
+
+  /// O saldo real, o que falta pagar e o que fica depois (RN-1136).
+  final MoneyNow money;
+
+  /// O que entrou e saiu de verdade no mês.
+  final MonthRecord record;
 
   /// Quanto ainda se deve, somando dívidas e parcelas de cartão.
   final Money owed;

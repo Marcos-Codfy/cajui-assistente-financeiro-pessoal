@@ -74,8 +74,8 @@ void main() {
 
     expect(sync.error, isNull);
     expect(sync.sent, greaterThan(0));
-    final said = await _ask(juju, 'quanto sobra este mês?');
-    expect(said, anyOf(contains('Sobra do mês'), contains('Faltam')));
+    final said = await _ask(juju, 'quanto eu tenho de saldo?');
+    expect(said, contains('Meu saldo agora'));
   });
 
   test('a Juju lança no servidor embutido e o gasto desce para o '

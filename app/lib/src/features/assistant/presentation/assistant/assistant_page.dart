@@ -15,7 +15,6 @@ import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
 import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:cajui/src/features/receipts/presentation/capture/capture_view_model.dart';
@@ -226,17 +225,15 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     return () => ref.read(jujuTalkProvider.notifier).toggle(index, reply.text);
   }
 
-  /// O mês de relance, com as palavras do Início: a sobra, ou quanto falta
-  /// para fechar (RN-1060). Sem plano, o que já saiu no mês (RN-1050).
+  /// O dinheiro de relance, com o mesmo número do Painel (RN-1136).
   static String? _month(HomeView? view) {
     if (view == null) return null;
     String brl(Money amount) => BrlFormatter.format(amount.cents);
-    final budget = view.budget;
-    if (!view.hasPlan) return 'Já saiu ${brl(budget.outOfPocket)} este mês';
-    if (!budget.closes) {
-      return 'Faltam ${brl(budget.shortfall)} para fechar o mês';
-    }
-    return 'Sobram ${brl(budget.result)} neste mês';
+    final money = view.money;
+    final balance = 'Saldo ${brl(money.balance.amount)}';
+    return money.toPay.isPositive
+        ? '$balance · falta pagar ${brl(money.toPay)}'
+        : balance;
   }
 
   /// Três coisas para dizer: a primeira conversa não começa diante de um
@@ -244,12 +241,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   List<String> _suggestions() => AssistantSuggestions.of(
     ref.watch(financesProvider),
     ref.watch(todayProvider).budgetMonth,
-    cardIds: _cardIds(),
   );
-
-  Set<String> _cardIds() => {
-    ...?ref.watch(ledgerProvider).value?.cards.map((card) => card.id),
-  };
 
   /// O que vale perguntar depois da última resposta: acompanha o assunto da
   /// conversa e não repete o que ela já teve (24/10/2026).
@@ -258,7 +250,6 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
       state.exchanges,
       ref.watch(financesProvider),
       ref.watch(todayProvider).budgetMonth,
-      cardIds: _cardIds(),
     );
     if (suggestions.isEmpty) return const [];
     return [_chips(suggestions, onAsk)];

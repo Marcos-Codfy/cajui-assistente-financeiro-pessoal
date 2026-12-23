@@ -19,7 +19,7 @@ BudgetLine _line(String id, int cents, LineGroup group, String category) =>
     ).valueOrNull!;
 
 /// Uma casa inventada: salário de R$ 3.000,00, aluguel de R$ 1.000,00 e
-/// mercado de R$ 800,00 — sobra de R$ 1.200,00.
+/// mercado de R$ 800,00.
 final BudgetDefined _plan = BudgetDefined(
   BudgetPlan(
     salaries: const [
@@ -60,28 +60,29 @@ void main() {
   ) async {
     await _openPanel(tester);
 
-    expect(find.text('Sobra'), findsOneWidget);
-    expect(find.text('Renda'), findsOneWidget);
-    expect(find.text('Gastos'), findsOneWidget);
+    expect(find.text('Saldo'), findsOneWidget);
+    expect(find.text('A pagar'), findsOneWidget);
+    expect(find.text('Depois'), findsOneWidget);
     // Sem vale no plano, não há página do vale.
     expect(find.text('Vale'), findsNothing);
 
-    await tester.tap(find.text('Renda'));
+    await tester.tap(find.text('A pagar'));
     await settleAfterTap(tester);
 
-    expect(find.text('Renda do mês'), findsOneWidget);
-    expect(find.textContaining('sai do bolso'), findsNothing);
+    expect(find.text('Falta pagar'), findsOneWidget);
   });
 
-  testWidgets('tocar no número abre a conta por trás dele, no Meu mês', (
+  testWidgets('tocar no número abre Meu dinheiro, onde se diz "paguei"', (
     tester,
   ) async {
     await _openPanel(tester);
 
-    await tester.tap(find.bySemanticsLabel(RegExp('^Sobra de .*Ver a conta')));
+    await tester.tap(
+      find.bySemanticsLabel(RegExp('^Meu saldo.*Informar o saldo')),
+    );
     await settleAfterTap(tester);
 
-    expect(find.text('Meu mês'), findsWidgets);
-    expect(find.text('Renda do mês'), findsWidgets);
+    expect(find.text('Meu dinheiro'), findsWidgets);
+    expect(find.text('Paguei'), findsOneWidget);
   });
 }

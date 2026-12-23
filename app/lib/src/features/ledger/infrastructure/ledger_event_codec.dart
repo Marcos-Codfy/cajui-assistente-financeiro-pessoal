@@ -95,6 +95,7 @@ final class LedgerEventCodec {
     HouseholdNamed() => householdNamed,
     IncomeCancelled() => incomeCancelled,
     AnswerLearned() => answerLearned,
+    MoneyFactKept(:final fact) => MoneyFactCodec.typeOf(fact),
   };
 
   static Map<String, Object?> _payloadOf(LedgerEvent event) => switch (event) {
@@ -110,10 +111,8 @@ final class LedgerEventCodec {
     StatementSettled(:final settlement) => CardCodec.encodeSettlement(
       settlement,
     ),
-    IncomeReceived(:final receipt) => _encodeReceipt(receipt),
+    IncomeReceived(:final receipt) => IncomeCodec.encode(receipt),
     DebtDefined(:final debt) => DebtCodec.encodeDebt(debt),
-    DebtInstallmentPaid(:final debtId, :final entryId) =>
-      DebtCodec.encodePayment((debtId: debtId, entryId: entryId)),
     MonthClosed(:final close) => MonthCloseCodec.encode(close),
     VoucherBalanceAdjusted(:final adjustment) => IncomeCodec.encodeAdjustment(
       id: adjustment.id,
@@ -121,18 +120,22 @@ final class LedgerEventCodec {
       on: adjustment.on,
       reason: adjustment.reason,
     ),
+    DebtInstallmentPaid() ||
     BudgetDefined() ||
     DebtOrdered() ||
     HouseholdNamed() ||
     IncomeCancelled() ||
-    AnswerLearned() => _planPayload(event),
+    AnswerLearned() ||
+    MoneyFactKept() => _planPayload(event),
   };
 
   /// O plano da planilha, a ordem das dívidas (ADR-023), os nomes da casa
-  /// (RN-1070), o recebimento desfeito (RN-1120) e a resposta lembrada
-  /// (RN-1116).
+  /// (RN-1070), o recebimento desfeito (RN-1120), a resposta lembrada
+  /// (RN-1116) e os fatos do saldo real (RN-1130).
   static Map<String, Object?> _planPayload(LedgerEvent event) =>
       switch (event) {
+        DebtInstallmentPaid(:final debtId, :final entryId) =>
+          DebtCodec.encodePayment((debtId: debtId, entryId: entryId)),
         BudgetDefined(:final plan) => BudgetPlanCodec.encode(plan),
         DebtOrdered(:final ids, :final definedAt) => DebtCodec.encodeOrdering((
           ids: ids,
@@ -142,26 +145,9 @@ final class LedgerEventCodec {
         IncomeCancelled(:final receiptId, :final on) =>
           IncomeCancellationCodec.encode((receiptId: receiptId, on: on)),
         AnswerLearned(:final answer) => LearnedAnswerCodec.encode(answer),
+        MoneyFactKept(:final fact) => MoneyFactCodec.encode(fact),
         _ => const {},
       };
-
-  static Map<String, Object?> _encodeReceipt(IncomeReceipt receipt) => {
-    'id': receipt.id,
-    'sourceId': receipt.sourceId,
-    'tender': receipt.tender.name,
-    'amountCents': receipt.amount.cents,
-    'receivedOn': '${receipt.receivedOn}',
-  };
-
-  static IncomeReceipt _decodeReceipt(Map<String, Object?> payload) {
-    return IncomeReceipt(
-      id: payload['id']! as String,
-      sourceId: payload['sourceId'] as String?,
-      tender: EntryCodec.named(Tender.values, payload['tender']! as String),
-      amount: Money.fromCents(payload['amountCents']! as int),
-      receivedOn: EntryCodec.parseDate(payload['receivedOn']! as String),
-    );
-  }
 
   /// O fato gravado com [id], [type] e [payload]; `null` para um tipo que
   /// esta versão do app não conhece — versão mais nova pode ter gravado
@@ -189,7 +175,7 @@ final class LedgerEventCodec {
       ),
       cardDefined => _decodeCard(id, payload),
       statementSettled => StatementSettled(CardCodec.decodeSettlement(payload)),
-      incomeReceived => IncomeReceived(_decodeReceipt(payload)),
+      incomeReceived => IncomeReceived(IncomeCodec.decode(payload)),
       debtDefined => DebtDefined(id: id, debt: DebtCodec.decodeDebt(payload)),
       debtInstallmentPaid => _decodePayment(payload),
       monthClosed => MonthClosed(MonthCloseCodec.decode(payload)),
@@ -218,7 +204,9 @@ final class LedgerEventCodec {
           answer: LearnedAnswerCodec.decode(payload),
         );
     }
-    return null;
+    return MoneyFactCodec.types.contains(type)
+        ? MoneyFactKept(MoneyFactCodec.decode(type, payload))
+        : null;
   }
 
   static DebtOrdered _decodeOrdering(Map<String, Object?> payload) {

@@ -14,6 +14,7 @@ import 'package:cajui/src/features/home/presentation/home/widgets/sync_badge.dar
 import 'package:cajui/src/features/home/presentation/home/widgets/web_empty_view.dart';
 import 'package:cajui/src/features/home_widget/presentation/widget_arrival.dart';
 import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
+import 'package:cajui/src/features/money/presentation/money_coordinator.dart';
 import 'package:cajui/src/features/receipts/presentation/shared/capture_tools.dart';
 import 'package:cajui/src/features/settings/presentation/settings_coordinator.dart';
 import 'package:design_system/design_system.dart';
@@ -69,8 +70,7 @@ class HomePage extends ConsumerWidget {
     child: HomeCards.of(
       state.view,
       party: _party(ref, state, visible: visible),
-      onExplain: () =>
-          context.coordinator(budgetCoordinatorProvider).openMonth(),
+      onOpen: () => context.coordinator(moneyCoordinatorProvider).openMoney(),
     ),
   );
 
@@ -128,13 +128,16 @@ class HomePage extends ConsumerWidget {
     onReturn: model.recheckSetup,
   );
 
-  /// Se o mês no verde está em festa; a primeira vez é anotada, para não
+  /// Se o mês com tudo pago está em festa; a primeira vez é anotada, para não
   /// repetir na próxima abertura (escolha 5 do dono).
   static bool _party(WidgetRef ref, HomeReady state, {required bool visible}) {
     final month = state.view.budget.month;
     final celebration = ref.watch(monthCelebrationProvider);
+    final money = state.view.money;
     final party =
-        state.view.budget.closes && celebration.party(month, visible: visible);
+        money.open.isEmpty &&
+        money.paid.isNotEmpty &&
+        celebration.party(month, visible: visible);
     if (party) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => celebration.mark(month),

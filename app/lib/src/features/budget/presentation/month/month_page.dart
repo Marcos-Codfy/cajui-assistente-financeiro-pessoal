@@ -12,10 +12,11 @@ import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// "Meu mês", como a aba da planilha do dono: o que entra, o que sai — em
-/// cada grupo, o que conta de cada categoria — e se o mês fecha.
+/// "Meu mês": o que entrou, o que saiu, para onde foi e como cada categoria
+/// está em relação ao previsto.
 ///
-/// Nada aqui é conta da tela: os números vêm prontos de `MonthBudget`.
+/// Só mostra o que aconteceu. O previsto aparece ao lado do gasto, com o
+/// nome dele, e nunca somado (RN-1138). Nada aqui é conta da tela.
 class MonthPage extends ConsumerWidget {
   /// Cria a tela.
   const new({super.key});
@@ -40,11 +41,10 @@ class MonthPage extends ConsumerWidget {
         depth: true,
         footer: _export(ref),
         children: [
-          ?_headline(ready.budget),
-          ..._comesIn(ready),
+          _headline(ready.record),
           ..._where(ready),
+          ..._comesIn(ready),
           ..._goesOut(ready.budget, ready.categories),
-          ..._closes(ready.budget),
         ],
       ),
     };
@@ -53,7 +53,7 @@ class MonthPage extends ConsumerWidget {
   /// Para onde foi — o anel; sem nada saindo, não há o que mostrar — e os
   /// vencimentos do mês.
   static List<Widget> _where(MonthReady ready) => [
-    if (ready.budget.totalOut.isPositive)
+    if (ready.budget.totalSpent.isPositive)
       MonthRing(budget: ready.budget, categories: ready.categories),
     MonthTimeline(bills: ready.bills, today: ready.today),
   ];
@@ -69,31 +69,21 @@ class MonthPage extends ConsumerWidget {
         unawaited(ref.read(monthViewModelProvider.notifier).export()),
   );
 
-  /// A etiqueta do número do mês: o do Início voa até aqui (escolha 3 do
-  /// dono), e o olho não precisa procurá-lo de novo.
-  static const String resultTag = 'month-result';
-
-  /// O número que veio voando do Início: a sobra, ou o que falta. Sem o que
-  /// entra cadastrado, não há número, e nada voa.
-  static Widget? _headline(MonthBudget budget) {
-    if (budget.spentPercent == null) return null;
-    final month = DateLabels.month(budget.month).split(' ').first;
-    return budget.closes
-        ? CajuiStatCard(
-            label: 'Sobra de $month',
-            cents: budget.result.cents,
-            tone: CajuiAmountTone.positive,
-            large: true,
-            heroTag: resultTag,
-          )
-        : CajuiStatCard(
-            label: 'Faltam para fechar $month',
-            cents: budget.shortfall.cents,
-            tone: CajuiAmountTone.shortfall,
-            large: true,
-            heroTag: resultTag,
-          );
+  /// A diferença entre o que entrou e o que saiu.
+  static Widget _headline(MonthRecord record) {
+    final spentMore = record.leftOver.isNegative;
+    return CajuiStatCard(
+      label: spentMore ? 'Saiu a mais do que entrou' : 'Entrou a mais',
+      cents: (spentMore ? -record.leftOver : record.leftOver).cents,
+      tone: spentMore ? CajuiAmountTone.shortfall : CajuiAmountTone.positive,
+      large: true,
+      caption:
+          'Entrou ${_brl(record.cameIn)} e saiu ${_brl(record.wentOut)} em '
+          'dinheiro',
+    );
   }
+
+  static String _brl(Money amount) => BrlFormatter.format(amount.cents);
 
   static Widget _row(
     String title,
@@ -109,7 +99,12 @@ class MonthPage extends ConsumerWidget {
 
   static List<Widget> _comesIn(MonthReady ready) => [
     const CajuiSectionTitle('Renda do mês'),
-    _row('Dinheiro', ready.budget.cashIncome, subtitle: ready.cashSubtitle),
+    _row('Já recebido', ready.record.cameIn),
+    _row(
+      'Previsto no mês',
+      ready.budget.cashIncome,
+      subtitle: ready.cashSubtitle,
+    ),
     _row(
       'Vale alimentação',
       ready.budget.voucher,
@@ -121,74 +116,48 @@ class MonthPage extends ConsumerWidget {
     MonthBudget budget,
     Map<String, Category> categories,
   ) => [
-    const CajuiSectionTitle('Contas e gastos do mês'),
+    const CajuiSectionTitle('Gasto e previsto'),
     ..._group('Contas fixas', Block.fixed, budget, categories),
     ..._group('Assinaturas', Block.subscription, budget, categories),
     ..._group('Gastos do dia a dia', Block.variable, budget, categories),
-    _row(
-      'Parcelas de dívida',
-      budget.debtInstallments,
-      subtitle: 'Vêm das dívidas cadastradas',
-      block: Block.debt,
-    ),
-    if (budget.tithe.isPositive) _row('Dízimo', budget.tithe),
-    _row('Total que sai', budget.totalOut),
+    ..._group('Dívidas', Block.debt, budget, categories),
+    if (budget.tithe.isPositive)
+      _row('Dízimo', budget.tithe, subtitle: 'previsto sobre a renda do mês'),
   ];
 
-  /// O total do grupo e, embaixo, cada categoria: o previsto, o gasto e o
-  /// que conta — o maior dos dois (RN-1005).
+  /// O gasto do grupo e, embaixo, cada categoria: o valor à direita é
+  /// sempre o que foi gasto; o previsto vem em palavras.
   static List<Widget> _group(
     String title,
     Block block,
     MonthBudget budget,
     Map<String, Category> categories,
-  ) {
-    String brl(Money amount) => BrlFormatter.format(amount.cents);
-    return [
-      _row(title, budget.totalOf(block), block: block),
-      for (final item in budget.itemsOf(block))
-        Padding(
-          // Recuada, e sem caixa à esquerda: a categoria é parte do grupo de
-          // cima, e não um item com ícone próprio.
-          padding: const EdgeInsets.only(left: CajuiSpacing.lg),
-          child: CajuiListRow(
-            title: categories[item.categoryId]?.name ?? 'Outra',
-            subtitle:
-                'previsto ${brl(item.planned)} · gasto ${brl(item.spent)}',
-            trailing: CajuiAmountText(item.counted.cents),
-          ),
-        ),
-    ];
-  }
-
-  static List<Widget> _closes(MonthBudget budget) {
-    final percent = budget.spentPercent;
-    return [
-      const CajuiSectionTitle('Sobrou ou faltou'),
-      _row('O vale paga parte do mercado', budget.voucherCovered),
-      // O mesmo número do "Gastos do mês" do Painel: o total menos o que o
-      // vale paga do mercado.
-      _row('Gastos do mês, em dinheiro', budget.outOfPocket),
-      _result(budget),
-      CajuiListRow(
-        title: 'Já está gasto',
-        subtitle: 'Da sua renda em dinheiro',
-        trailing: Text(percent == null ? '—' : '$percent%'),
-      ),
-    ];
-  }
-
-  /// Sobrou ou faltou, com a frase da planilha.
-  static Widget _result(MonthBudget budget) => CajuiListRow(
-    title: budget.closes ? 'Sobra' : 'Falta para o mês fechar',
-    subtitle: budget.closes
-        ? 'É quanto resta depois de pagar tudo'
-        : 'É a meta de corte do mês',
-    trailing: CajuiAmountText(
-      (budget.closes ? budget.result : budget.shortfall).cents,
-      tone: budget.closes
-          ? CajuiAmountTone.positive
-          : CajuiAmountTone.shortfall,
+  ) => [
+    _row(
+      title,
+      budget.spentOf(block),
+      subtitle: 'previsto ${_brl(budget.plannedOf(block))}',
+      block: block,
     ),
-  );
+    for (final item in budget.itemsOf(block))
+      Padding(
+        // Recuada, e sem caixa à esquerda: a categoria é parte do grupo de
+        // cima, e não um item com ícone próprio.
+        padding: const EdgeInsets.only(left: CajuiSpacing.lg),
+        child: CajuiListRow(
+          title: categories[item.categoryId]?.name ?? 'Outra',
+          subtitle: _against(item),
+          trailing: CajuiAmountText(item.spent.cents),
+        ),
+      ),
+  ];
+
+  static String _against(BudgetItem item) {
+    if (!item.planned.isPositive) return 'sem previsto';
+    final over = item.spent - item.planned;
+    final planned = 'previsto ${_brl(item.planned)}';
+    return over.isPositive
+        ? '$planned · passou ${_brl(over)}'
+        : '$planned · ainda cabe ${_brl(item.leftInPlan)}';
+  }
 }

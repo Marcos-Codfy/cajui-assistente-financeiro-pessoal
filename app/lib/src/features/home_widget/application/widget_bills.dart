@@ -5,8 +5,8 @@ import 'package:domain/domain.dart';
 /// As contas a vencer do widget grande: as próximas de "Minhas contas" que
 /// ainda não foram pagas, do vencimento mais cedo ao mais tarde.
 ///
-/// Quem diz o que está em aberto é o domínio (`DueBills`, RN-1080 e
-/// RN-1082) — a mesma resposta dos lembretes de vencimento, para o widget e
+/// Quem diz o que está em aberto é o domínio (`DueReminders`, RN-1080
+/// e RN-1082) — a mesma resposta dos lembretes de vencimento, para o widget e
 /// o lembrete nunca discordarem. Aqui só se escolhe a janela, a ordem e as
 /// palavras.
 abstract final class WidgetBills {
@@ -17,17 +17,14 @@ abstract final class WidgetBills {
   /// mês seguinte já aparecem, em vez de uma lista vazia.
   static const days = 30;
 
-  /// As contas a vencer de [finances] a partir de [today]. As pagas num dos
-  /// cartões de [cardIds] ficam de fora: quem vence é a fatura.
+  /// As contas a vencer de [finances] a partir de [today].
   static List<WidgetBill> upcoming(
     Finances finances, {
     required LocalDate today,
-    Set<String> cardIds = const {},
   }) {
-    final due = DueBills.within(
+    final due = DueReminders.itemsWithin(
       DueWindow.from(today, days: days),
       finances,
-      cardIds: cardIds,
     );
     return [
       for (final (_, bill) in _byDueDate(due).take(limit))

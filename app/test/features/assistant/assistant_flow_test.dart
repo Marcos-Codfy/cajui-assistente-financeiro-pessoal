@@ -78,10 +78,10 @@ void main() {
     ]);
     await _open(tester, assistant: assistant);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto sobra neste mês?'));
+    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
     await _settle(tester);
 
-    expect(assistant.asked, ['Quanto sobra neste mês?']);
+    expect(assistant.asked, ['Quanto eu tenho agora?']);
     expect(assistant.voices, [isFalse]);
     expect(find.text(r'Sobram R$ 920,00 neste mês.'), findsOneWidget);
   });
@@ -91,7 +91,7 @@ void main() {
     final assistant = ScriptedAssistant(const [AssistantAnswered('Certo.')]);
     await _open(tester, assistant: assistant, events: samplePlanEvents);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto sobra neste mês?'));
+    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
     await _settle(tester);
 
     final scope = ProviderScope.containerOf(
@@ -114,7 +114,7 @@ void main() {
     ]);
     await _open(tester, assistant: assistant, events: samplePlanEvents);
 
-    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto sobra neste mês?'));
+    await tester.tap(find.widgetWithText(CajuiChip, 'Quanto eu tenho agora?'));
     await _settle(tester);
     await tester.tap(find.text('Ver no Meu mês'));
     await _settle(tester);

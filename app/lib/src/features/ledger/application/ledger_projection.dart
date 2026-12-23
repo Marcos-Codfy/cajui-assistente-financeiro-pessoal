@@ -46,6 +46,8 @@ abstract final class LedgerProjection {
       // A resposta lembrada já ficou guardada com os fatos, e é deles que o
       // livro tira a memória (`LedgerBook.learnedAnswers`).
       AnswerLearned() => book,
+      // Também saem dos fatos guardados (`LedgerBook.money`).
+      MoneyFactKept() => book,
     };
   }
 

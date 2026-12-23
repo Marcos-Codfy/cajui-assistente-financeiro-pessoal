@@ -2,6 +2,7 @@ import 'package:cajui/src/app/cajui_app.dart';
 import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/storage/memory_event_store.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/month_celebration.dart';
+import 'package:cajui/src/features/ledger/application/default_catalog.dart';
 import 'package:cajui/src/features/ledger/application/ledger_event.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -38,6 +39,46 @@ BudgetDefined _plan(int salary) => BudgetDefined(
   ),
 );
 
+MoneyFactKept _informed(int cents) => MoneyFactKept(
+  BalanceInformed(
+    BalanceAnchor(
+      amount: Money.fromCents(cents),
+      on: LocalDate(2026, 9, 1),
+      definedAt: DateTime.utc(2026, 9),
+    ),
+  ),
+);
+
+EntryRecorded _rentEntry() => EntryRecorded(
+  Entry.create(
+    id: 'aluguel-pago',
+    description: 'Aluguel',
+    amount: const Money.fromCents(100000),
+    occurredOn: LocalDate(2026, 9, 10),
+    category: DefaultCatalog.emptyBook.categoryOf('rent'),
+    today: testToday,
+    paymentLines: [
+      DefaultCatalog.paymentMethods.first.line(const Money.fromCents(100000)),
+    ],
+  ).valueOrNull!,
+);
+
+/// O mês com a única conta dele paga.
+List<LedgerEvent> _allPaid() => [
+  _plan(300000),
+  _rentEntry(),
+  MoneyFactKept(
+    BillLinked(
+      const BillPayment(
+        billId: 'Aluguel',
+        month: BudgetMonth(2026, 9),
+        entryId: 'aluguel-pago',
+      ),
+      definedAt: DateTime.utc(2026, 9, 10),
+    ),
+  ),
+];
+
 Future<void> _openHome(WidgetTester tester, List<LedgerEvent> events) async {
   tester.view.physicalSize = const Size(400, 2000);
   tester.view.devicePixelRatio = 1;
@@ -53,12 +94,11 @@ Future<void> _openHome(WidgetTester tester, List<LedgerEvent> events) async {
   await settleAfterTap(tester);
 }
 
-/// O brilho do cartão do resultado do mês. Cada cartão do carrossel tem o
-/// seu, e só o da sobra se acende.
-CajuiGlow _glow(WidgetTester tester) => tester.widget<CajuiGlow>(
+/// O brilho do cartão de rótulo [label].
+CajuiGlow _glow(WidgetTester tester, String label) => tester.widget<CajuiGlow>(
   find.descendant(
     of: find.ancestor(
-      of: find.textContaining(RegExp('^(Sobra de|Faltam para fechar)')),
+      of: find.text(label),
       matching: find.byType(CajuiStatCard),
     ),
     matching: find.byType(CajuiGlow),
@@ -103,7 +143,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
-        overrides: testOverrides(journal: MemoryLedgerJournal([_plan(300000)])),
+        overrides: testOverrides(journal: MemoryLedgerJournal(_allPaid())),
         child: const CajuiApp(),
       ),
     );
@@ -114,7 +154,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Painel'));
     await settleAfterTap(tester);
 
-    expect(_glow(tester).celebrateOnAppear, isTrue);
+    expect(_glow(tester, 'Falta pagar').celebrateOnAppear, isTrue);
   });
 
   testWidgets('o pote e o pode gastar da semana saíram do Início (pedido do '
@@ -125,18 +165,26 @@ void main() {
     expect(find.textContaining('semana'), findsNothing);
   });
 
-  testWidgets('escolha 5 · o mês que fecha no verde brilha, com festa na '
-      'primeira vez à vista', (tester) async {
-    await _openHome(tester, [_plan(300000)]);
+  testWidgets('com tudo pago no mês, há festa na primeira vez à vista', (
+    tester,
+  ) async {
+    await _openHome(tester, _allPaid());
 
-    expect(_glow(tester).active, isTrue);
-    expect(_glow(tester).celebrateOnAppear, isTrue);
+    expect(find.text('Tudo pago neste mês.'), findsOneWidget);
+    expect(_glow(tester, 'Falta pagar').celebrateOnAppear, isTrue);
   });
 
-  testWidgets('RN-1060 · o mês em que falta não brilha', (tester) async {
-    await _openHome(tester, [_plan(80000)]);
+  testWidgets('com conta em aberto, não há festa; o saldo informado e '
+      'positivo brilha', (tester) async {
+    await _openHome(tester, [_plan(300000), _informed(50000)]);
 
-    expect(find.textContaining('Faltam para fechar'), findsOneWidget);
-    expect(_glow(tester).active, isFalse);
+    expect(_glow(tester, 'Falta pagar').celebrateOnAppear, isFalse);
+    expect(_glow(tester, 'Meu saldo').active, isTrue);
+  });
+
+  testWidgets('RN-1060 · saldo negativo não brilha', (tester) async {
+    await _openHome(tester, [_plan(300000), _informed(0), _rentEntry()]);
+
+    expect(_glow(tester, 'Meu saldo').active, isFalse);
   });
 }

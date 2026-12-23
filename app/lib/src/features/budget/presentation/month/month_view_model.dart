@@ -2,7 +2,6 @@ import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/budget/presentation/month/month_state.dart';
 import 'package:cajui/src/features/export/application/export_month.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,8 +15,7 @@ class MonthViewModel extends Notifier<MonthState> {
   MonthState build() {
     final view = ref.watch(homeViewProvider);
     final finances = ref.watch(financesProvider);
-    final book = ref.watch(ledgerProvider).value;
-    if (view == null || finances == null || book == null) {
+    if (view == null || finances == null) {
       return const MonthLoading();
     }
     final budget = view.budget;
@@ -25,12 +23,11 @@ class MonthViewModel extends Notifier<MonthState> {
       budget: budget,
       categories: finances.categories,
       cashSubtitle: _cashSubtitle(finances.plan),
-      // O que se paga no cartão fica de fora: vai na fatura.
-      bills: MonthBills.of(
-        finances,
-        budget.month,
-        cardIds: {for (final card in book.cards) card.id},
-      ),
+      record: view.record,
+      bills: [
+        for (final item in view.money.obligations)
+          if (item.dueOn != null) item,
+      ],
       today: ref.watch(todayProvider),
     );
   }
@@ -38,7 +35,7 @@ class MonthViewModel extends Notifier<MonthState> {
   static String _cashSubtitle(BudgetPlan plan) => plan.salaries.isEmpty
       ? 'Entradas do mês'
       : '${plan.salaries.map((salary) => salary.name).join(', ')} '
-            'e extras · é este que paga as contas';
+            'e extras, já recebidos ou por receber';
 
   /// Leva o mês para planilha (RN-1090): a garantia de que os números
   /// nunca ficam presos no app — o dono veio de uma planilha.

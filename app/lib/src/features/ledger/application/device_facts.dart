@@ -19,7 +19,8 @@ abstract final class DeviceFacts {
     DebtOrdered() ||
     HouseholdNamed() ||
     IncomeCancelled() ||
-    AnswerLearned() => true,
+    AnswerLearned() ||
+    MoneyFactKept() => true,
     _ => false,
   };
 
@@ -47,6 +48,11 @@ abstract final class DeviceFacts {
     ),
     BudgetDefined() || DebtOrdered() || HouseholdNamed() => _budget(event),
     IncomeCancelled() || AnswerLearned() => _statement(event),
+    MoneyFactKept(:final fact) => DeviceFact(
+      id: event.id,
+      type: MoneyFactCodec.typeOf(fact),
+      payload: MoneyFactCodec.encode(fact),
+    ),
     _ => null,
   };
 
@@ -122,7 +128,9 @@ abstract final class DeviceFacts {
           answer: LearnedAnswerCodec.decode(fact.payload),
         );
     }
-    return null;
+    return MoneyFactCodec.types.contains(fact.type)
+        ? MoneyFactKept(MoneyFactCodec.decode(fact.type, fact.payload))
+        : null;
   }
 
   static DebtOrdered _ordering(Map<String, Object?> payload) {

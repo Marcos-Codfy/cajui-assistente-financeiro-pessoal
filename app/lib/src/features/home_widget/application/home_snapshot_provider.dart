@@ -1,11 +1,10 @@
-import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:cajui/src/features/home_widget/application/home_snapshot.dart';
 import 'package:cajui/src/features/home_widget/application/widget_bill.dart';
 import 'package:cajui/src/features/home_widget/application/widget_bills.dart';
 import 'package:cajui/src/features/home_widget/application/widget_voucher.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
+import 'package:cajui/src/features/money/application/balance_words.dart';
 import 'package:cajui/src/features/review/application/review_providers.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,26 +19,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final homeSnapshotProvider = Provider<HomeSnapshot?>((ref) {
   final view = ref.watch(homeViewProvider);
   final finances = ref.watch(financesProvider);
-  final book = ref.watch(ledgerProvider).value;
-  if (view == null || finances == null || book == null) return null;
+  if (view == null || finances == null) return null;
   final review = ref.watch(reviewItemsProvider);
   return _HomeWords.of(
     view,
     reviewDates: [for (final entry in review) entry.occurredOn],
-    bills: WidgetBills.upcoming(
-      finances,
-      today: view.today,
-      cardIds: {for (final card in book.cards) card.id},
-    ),
+    bills: WidgetBills.upcoming(finances, today: view.today),
   );
 });
 
-/// As frases do widget. O "pode gastar por semana" saiu em 11/10/2026, e o
-/// número passou a ser o do mês.
-///
-/// Sem o valor da falta: o widget fica à vista de quem olha a tela do
-/// celular, e esse número mora dentro do app (no espírito da RN-843). Mês que
-/// não fecha mostra o que sai do bolso, e a frase manda abrir o app.
+/// As frases do widget: o saldo real e, embaixo, o que falta pagar, com as
+/// mesmas palavras do Painel (ADR-034).
 abstract final class _HomeWords {
   static HomeSnapshot of(
     HomeView view, {
@@ -61,25 +51,17 @@ abstract final class _HomeWords {
   }
 
   static (String, Money, String) _words(HomeView view) {
-    final budget = view.budget;
-    final month = DateLabels.month(budget.month).split(' ').first;
-    return switch (view) {
-      // Sem plano, o widget mostra o que já saiu, como o Início (RN-1050).
-      HomeView(hasPlan: false) => (
-        'Gastos do mês',
-        budget.outOfPocket,
-        'Com Minhas contas, aqui aparece a sobra do mês.',
-      ),
-      HomeView(budget: MonthBudget(closes: true)) => (
-        'Sobra de $month',
-        budget.result,
-        'Depois de pagar tudo, pelo que está lançado.',
-      ),
-      _ => (
-        'Gastos de $month',
-        budget.outOfPocket,
-        'O mês ainda não fecha. Abra o Cajui para ver o que fazer.',
-      ),
-    };
+    final money = view.money;
+    final bills = BalanceWords.toPayCaption(money);
+    // O negativo mora dentro do app: na tela do celular, quem olha de lado
+    // veria (RN-843).
+    if (money.balance.amount.isNegative) {
+      return (
+        'Falta pagar',
+        money.toPay,
+        '$bills. Abra o Cajuí para ver o saldo.',
+      );
+    }
+    return (BalanceWords.balance, money.balance.amount, bills);
   }
 }

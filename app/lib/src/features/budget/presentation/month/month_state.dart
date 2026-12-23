@@ -14,19 +14,23 @@ final class MonthLoading extends MonthState {
   const new();
 }
 
-/// O mês, com as contas já feitas pelo domínio (`MonthBudget`, `MonthBills`).
+/// O mês, com as contas já feitas pelo domínio (`MonthBudget`, `MoneyNow`).
 final class MonthReady extends MonthState {
   /// Cria o estado do mês [budget].
   const new({
     required this.budget,
     required this.categories,
     required this.cashSubtitle,
+    required this.record,
     required this.bills,
     required this.today,
   });
 
-  /// O mês: o que entra, o que sai e o que sobra.
+  /// O previsto e o gasto, por categoria.
   final MonthBudget budget;
+
+  /// O que entrou e saiu de verdade no mês.
+  final MonthRecord record;
 
   /// As categorias, para dar nome a cada linha.
   final Map<String, Category> categories;
@@ -35,7 +39,7 @@ final class MonthReady extends MonthState {
   final String cashSubtitle;
 
   /// Os vencimentos do mês, pagos e a pagar, por data.
-  final List<MonthBill> bills;
+  final List<Obligation> bills;
 
   /// Hoje, para dizer qual conta a pagar já venceu.
   final LocalDate today;

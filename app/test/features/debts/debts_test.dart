@@ -26,7 +26,7 @@ void main() {
 
   DebtsService debts() => container.read(debtsServiceProvider);
   Future<LedgerBook> book() => container.read(ledgerProvider.future);
-  MonthBudget month() => container.read(homeViewProvider)!.budget;
+  MoneyNow money() => container.read(homeViewProvider)!.money;
   Money dueIn(LedgerBook book, BudgetMonth month) =>
       DebtSchedule.dueIn(month, debts: book.debts, entries: book.entries);
 
@@ -84,14 +84,15 @@ void main() {
   });
 
   group('a parcela no plano (RN-504)', () {
-    test('RN-504 · a parcela do mês entra como compromisso e come a sobra '
-        'planejada', () async {
-      final before = month().result;
+    test('RN-504 RN-1134 · a parcela do mês entra em "falta pagar" e não mexe '
+        'no saldo', () async {
+      final before = money();
 
       await loan();
 
-      final after = month().result;
-      expect((before - after).cents, 21200);
+      final after = money();
+      expect((after.toPay - before.toPay).cents, 21200);
+      expect(after.balance.amount, before.balance.amount);
       expect(dueIn(await book(), testToday.budgetMonth).cents, 21200);
     });
 

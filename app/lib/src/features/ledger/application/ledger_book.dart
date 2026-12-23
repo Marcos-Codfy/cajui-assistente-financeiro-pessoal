@@ -100,6 +100,18 @@ final class LedgerBook {
       if (fact is IncomeCancelled) fact.receiptId,
   };
 
+  /// O saldo informado, o que foi pago, as metas e as anotações da Juju
+  /// (ADR-034), tirados dos fatos guardados.
+  late final MoneyFacts money = MoneyFacts.of(
+    [
+      for (final fact in facts)
+        if (fact is MoneyFactKept) fact.fact,
+    ],
+    cards: cards,
+    settlements: settlements,
+    debtPayments: debtPayments,
+  );
+
   /// Todas as respostas lembradas, na ordem em que chegaram (RN-1116).
   ///
   /// Saem dos fatos, todas, e não só as em vigor: a mais nova vence venha

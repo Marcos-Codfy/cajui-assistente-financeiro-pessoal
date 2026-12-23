@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 /// Não há linha de total: dinheiro e vale alimentação não se somam em lugar
 /// nenhum do Cajui (RN-111). Quem vê "R$ 640" quer saber de qual bolso saiu.
 /// O "O que é cada número?" explica por que este número não é o "Gastos" do
-/// Painel: aqui é o já lançado; lá, o previsto do mês inteiro.
+/// Painel: aqui é o já lançado; lá, o que falta pagar fica à parte.
 class MonthSpendingCard extends StatelessWidget {
   /// Cria o cartão com o gasto [spent].
   const new({required this.spent, super.key});
@@ -19,10 +19,9 @@ class MonthSpendingCard extends StatelessWidget {
 
   /// A explicação curta, no tom do guia de voz.
   static const String explanation =
-      'Aqui está o que já foi lançado neste mês. No Painel, "Gastos do mês" '
-      'é o previsto para o mês todo: conta as contas que ainda vão vencer e '
-      'o que a planilha reserva para o dia a dia. O vale alimentação é '
-      'outra moeda e nunca se soma ao dinheiro.';
+      'Aqui está o que já foi lançado neste mês. Conta que você ainda não '
+      'pagou não entra: ela fica em "Falta pagar", no Painel. O vale '
+      'alimentação é outra moeda e nunca se soma ao dinheiro.';
 
   @override
   Widget build(BuildContext context) {

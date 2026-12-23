@@ -8,22 +8,17 @@ abstract final class AssistantSuggestions {
   /// As de sempre: o que a Juju faz bem em qualquer mês.
   static const List<String> always = [
     'Gastei 35 no mercado',
-    'Quanto sobra neste mês?',
+    'Quanto eu tenho agora?',
     'Para onde foi o dinheiro deste mês?',
   ];
 
-  static const _left = 'Quanto sobra neste mês?';
+  static const _left = 'Quanto eu tenho agora?';
   static const _where = 'Para onde foi o dinheiro deste mês?';
   static const _bills = 'O que falta pagar?';
 
-  /// As sugestões de [month] em [finances] para a primeira conversa;
-  /// [cardIds] são os cartões.
-  static List<String> of(
-    Finances? finances,
-    BudgetMonth month, {
-    Set<String> cardIds = const {},
-  }) {
-    final open = _openBills(finances, month, cardIds);
+  /// As sugestões de [month] em [finances] para a primeira conversa.
+  static List<String> of(Finances? finances, BudgetMonth month) {
+    final open = _openBills(finances, month);
     if (open.isEmpty) return always;
     return [_bills, 'Paguei ${open.first}', _left];
   }
@@ -35,13 +30,12 @@ abstract final class AssistantSuggestions {
   static List<String> after(
     List<(String question, AssistantReply reply)> exchanges,
     Finances? finances,
-    BudgetMonth month, {
-    Set<String> cardIds = const {},
-  }) {
+    BudgetMonth month,
+  ) {
     if (exchanges.isEmpty) return const [];
     final (question, reply) = exchanges.last;
     if (reply is! AssistantAnswered || reply.isFallback) return const [];
-    final open = _openBills(finances, month, cardIds);
+    final open = _openBills(finances, month);
     final asked = {for (final (q, _) in exchanges) _key(q)};
     final pool = [
       ..._next(question, recorded: reply.actions.isNotEmpty),
@@ -77,14 +71,11 @@ abstract final class AssistantSuggestions {
 
   static String _key(String text) => text.toLowerCase().trim();
 
-  static List<String> _openBills(
-    Finances? finances,
-    BudgetMonth month,
-    Set<String> cardIds,
-  ) => finances == null
+  static List<String> _openBills(Finances? finances, BudgetMonth month) =>
+      finances == null
       ? const []
       : [
-          for (final bill in MonthBills.of(finances, month, cardIds: cardIds))
-            if (!bill.paid) bill.line.name,
+          for (final item in MonthObligations.of(finances, month))
+            if (item.open.isPositive) item.name,
         ];
 }
