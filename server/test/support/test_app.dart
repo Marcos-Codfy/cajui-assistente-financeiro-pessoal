@@ -37,10 +37,12 @@ final class TestApp {
 
   /// Sobe um servidor novo, com a chave da casa [key] — ou com
   /// [householdKey], quando o teste quer outra, e sem chave nenhuma com
-  /// [keyless]. [rateLimiter] permite apertar o limite; [seed] grava
+  /// [keyless]. [rateLimiter] e
+  /// [memberLimiter] permitem apertar os limites; [seed] grava
   /// eventos **antes** de o servidor subir, como um registro que já existia.
   static Future<TestApp> start({
     RateLimiter? rateLimiter,
+    RateLimiter? memberLimiter,
     AssistantService? Function(FileEventStore store)? assistant,
     HouseholdKey? householdKey,
     bool keyless = false,
@@ -62,6 +64,7 @@ final class TestApp {
       log: logs.add,
       sessions: SessionBook(),
       rateLimiter: rateLimiter,
+      memberLimiter: memberLimiter,
       assistant: assistant?.call(store),
       householdKey: keyless ? null : householdKey ?? HouseholdKey(key),
       totp: totp,
