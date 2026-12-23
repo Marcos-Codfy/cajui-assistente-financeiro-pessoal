@@ -81,6 +81,14 @@ void main() {
       'entrou, saiu, sobrou e quanto ainda devo, do primeiro mês até agora',
       () {
         final finances = household(
+          receipts: [
+            IncomeReceipt(
+              id: 'r1',
+              tender: Tender.cash,
+              amount: _brl(1000),
+              receivedOn: LocalDate(2026, 10, 5),
+            ),
+          ],
           entries: [
             spend(70000, category: 'groceries', on: LocalDate(2026, 9, 10)),
             spend(
@@ -99,9 +107,10 @@ void main() {
           const BudgetMonth(2026, 9),
         ]);
         final october_ = history.first;
-        expect(october_.cameIn, _brl(3300));
-        expect(october_.wentOut, _brl(2380));
-        expect(october_.leftOver, _brl(920));
+        // Só o que aconteceu: nem o salário esperado, nem conta em aberto.
+        expect(october_.cameIn, _brl(1000));
+        expect(october_.wentOut, _brl(150));
+        expect(october_.leftOver, _brl(850));
         expect(october_.stillOwed, _brl(1080));
       },
     );
@@ -114,7 +123,7 @@ void main() {
         ],
       ).recordOf(october).wentOut;
 
-      expect(after - before, _brl(300));
+      expect(after - before, _brl(900));
     });
 
     test('cada mês usa o plano que valia nele', () {
@@ -175,9 +184,9 @@ void main() {
     test('sem plano, o mês conta só o que aconteceu', () {
       final month = withoutPlan(LocalDate(2026, 10, 1)).budgetFor(october);
 
-      expect(month.dayToDay, _brl(523.40 + 10 + 30));
+      expect(month.spentOf(Block.variable), _brl(523.40 + 10));
+      expect(month.spentOf(Block.debt), _brl(30));
       expect(month.cashIncome, Money.zero);
-      expect(month.spentPercent, isNull);
     });
   });
 
@@ -223,7 +232,7 @@ void main() {
         plans: [plan],
       ).budgetFor(october);
       expect(month.debtInstallments, _brl(362));
-      expect(month.result, _brl(3200 - 1100 - 800 - 362));
+      expect(month.plannedOf(Block.variable), _brl(800));
     });
   });
 }

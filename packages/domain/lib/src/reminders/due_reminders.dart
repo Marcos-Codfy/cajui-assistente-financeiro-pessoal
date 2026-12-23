@@ -1,16 +1,14 @@
+import 'package:domain/src/balance/money_now.dart';
+import 'package:domain/src/balance/month_obligations.dart';
+import 'package:domain/src/balance/obligation.dart';
+import 'package:domain/src/balance/obligation_kind.dart';
 import 'package:domain/src/budget/finances.dart';
-import 'package:domain/src/budget/month_budget.dart';
-import 'package:domain/src/calendar/budget_month.dart';
 import 'package:domain/src/calendar/local_date.dart';
-import 'package:domain/src/card/credit_card.dart';
-import 'package:domain/src/card/settlement.dart';
-import 'package:domain/src/reminders/due_bills.dart';
-import 'package:domain/src/reminders/due_installments.dart';
 import 'package:domain/src/reminders/due_item.dart';
 import 'package:domain/src/reminders/due_reminder.dart';
-import 'package:domain/src/reminders/due_statements.dart';
 import 'package:domain/src/reminders/due_window.dart';
 import 'package:domain/src/reminders/reminder_moment.dart';
+import 'package:domain/src/reminders/reminder_target.dart';
 import 'package:domain/src/reminders/reminder_words.dart';
 
 /// Os lembretes de vencimento das próximas semanas (RN-840 a RN-849 e
@@ -29,46 +27,44 @@ abstract final class DueReminders {
   static const hour = 9;
 
   /// Os lembretes de [finances] a partir de [today], do mais cedo ao mais
-  /// tarde. [cards] e [settlements] são os cartões e o que já foi pago das
-  /// faturas, que o plano não guarda.
+  /// tarde. Conta que a pessoa marcou como paga não lembra mais.
   static List<DueReminder> upcoming(
     Finances finances, {
     required LocalDate today,
-    Iterable<CreditCard> cards = const [],
-    Iterable<Settlement> settlements = const [],
   }) {
-    final window = DueWindow.from(today, days: horizonDays);
-    final budgets = <BudgetMonth, MonthBudget>{};
-    MonthBudget budgetOf(BudgetMonth month) =>
-        budgets.putIfAbsent(month, () => finances.budgetFor(month));
+    final money = finances.moneyOn(today);
     return [
-      for (final item in _items(window, finances, cards, settlements))
+      for (final item in itemsWithin(
+        DueWindow.from(today, days: horizonDays),
+        finances,
+      ))
         for (final moment in ReminderMoment.values)
           if (!_fireOn(item, moment).isBefore(today))
-            _reminder(item, moment, budgetOf(item.dueOn.budgetMonth)),
+            _reminder(item, moment, money),
     ]..sort(_byTime);
   }
 
-  /// O que vence na janela e está em aberto, nos três calendários.
-  static List<DueItem> _items(
-    DueWindow window,
-    Finances finances,
-    Iterable<CreditCard> cards,
-    Iterable<Settlement> settlements,
-  ) => [
-    ...DueBills.within(
-      window,
-      finances,
-      cardIds: {for (final card in cards) card.id},
-    ),
-    ...DueInstallments.within(window, finances),
-    ...DueStatements.within(
-      window,
-      finances,
-      cards: cards,
-      settlements: settlements,
-    ),
+  /// O que vence em [window] e ainda não foi pago (RN-1080).
+  static List<DueItem> itemsWithin(DueWindow window, Finances finances) => [
+    for (final month in window.months)
+      for (final item in MonthObligations.of(finances, month))
+        if (item.dueOn case final due?
+            when item.open.isPositive && window.contains(due))
+          _item(item, due),
   ];
+
+  static DueItem _item(Obligation item, LocalDate due) => DueItem(
+    target: switch (item.kind) {
+      ObligationKind.bill || ObligationKind.tithe => ReminderTarget.bills,
+      ObligationKind.debt => ReminderTarget.debts,
+      ObligationKind.statement => ReminderTarget.cards,
+    },
+    id: item.id,
+    name: item.name,
+    amount: item.open,
+    dueOn: due,
+    detail: item.detail,
+  );
 
   static LocalDate _fireOn(DueItem item, ReminderMoment moment) =>
       item.dueOn.addDays(-moment.daysBefore);
@@ -76,7 +72,7 @@ abstract final class DueReminders {
   static DueReminder _reminder(
     DueItem item,
     ReminderMoment moment,
-    MonthBudget budget,
+    MoneyNow money,
   ) => DueReminder(
     id: '${item.eventKey}:${moment.daysBefore}',
     eventKey: item.eventKey,
@@ -84,12 +80,12 @@ abstract final class DueReminders {
     hour: hour,
     dueOn: item.dueOn,
     title: ReminderWords.title(item, moment),
-    text: ReminderWords.text(item, budget),
+    text: ReminderWords.text(item, money),
     publicTitle: ReminderWords.publicTitle(item, moment),
     publicText: ReminderWords.publicText,
     target: item.target,
-    // Mês com falta: um aviso por vencimento, nunca dois (RN-846).
-    oncePerEvent: !budget.closes,
+    // Saldo que não cobre: um aviso por vencimento, nunca dois (RN-846).
+    oncePerEvent: !ReminderWords.covers(money, item),
   );
 
   static int _byTime(DueReminder a, DueReminder b) {

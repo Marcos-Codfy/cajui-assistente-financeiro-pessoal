@@ -1,3 +1,9 @@
+import 'package:domain/src/balance/cash_movement.dart';
+import 'package:domain/src/balance/cash_movements.dart';
+import 'package:domain/src/balance/money_facts.dart';
+import 'package:domain/src/balance/money_now.dart';
+import 'package:domain/src/balance/month_obligations.dart';
+import 'package:domain/src/balance/real_balance.dart';
 import 'package:domain/src/budget/budget_plan.dart';
 import 'package:domain/src/budget/month_actuals.dart';
 import 'package:domain/src/budget/month_budget.dart';
@@ -29,8 +35,7 @@ import 'package:meta/meta.dart';
 @immutable
 final class Finances {
   /// Cria a visão. [plans] são todos os planos já definidos, para que cada
-  /// mês do histórico use o plano que valia nele; [excluded] são lançamentos
-  /// que contam pela dívida — o pagamento de parcela ligado a ela.
+  /// mês do histórico use o plano que valia nele.
   const new({
     required this.categories,
     required this.plans,
@@ -40,7 +45,7 @@ final class Finances {
     this.debts = const [],
     this.debtVersions = const [],
     this.debtOrder = const [],
-    this.excluded = const {},
+    this.money = const MoneyFacts(),
   });
 
   /// As categorias, por identificador.
@@ -71,8 +76,8 @@ final class Finances {
   /// A ordem de quitação, em identificadores.
   final List<String> debtOrder;
 
-  /// Lançamentos que não contam como gasto do mês.
-  final Set<String> excluded;
+  /// O saldo informado e o que já foi pago: contas, parcelas e faturas.
+  final MoneyFacts money;
 
   /// O plano que vale hoje: o mais novo.
   BudgetPlan get plan => _newest(plans) ?? BudgetPlan.empty;
@@ -134,7 +139,7 @@ final class Finances {
     return credited.isPositive ? credited : planFor(month).voucher;
   }
 
-  /// O mês [month] inteiro.
+  /// O previsto e o gasto de [month], por categoria.
   MonthBudget budgetFor(BudgetMonth month) => MonthBudget.of(
     month: month,
     plan: planFor(month),
@@ -143,28 +148,73 @@ final class Finances {
       month,
       entries: entries,
       reversals: reversals,
-      excluded: excluded,
     ),
     cashIncome: cashIncomeIn(month),
     voucher: voucherIn(month),
     debtInstallments: DebtSchedule.dueIn(
       month,
-      debts: _versions.forMonth(month),
+      debts: debtsFor(month),
       entries: entries,
     ),
   );
 
-  /// A linha de [month] no "Mês a mês".
-  MonthRecord recordOf(BudgetMonth month) => MonthRecord(
-    month: month,
-    cameIn: cashIncomeIn(month),
-    wentOut: budgetFor(month).outOfPocket,
-    stillOwed: DebtCalendar.owedAtEndOf(
-      month,
-      debts: _versions.on(month.lastDay),
-      entries: entries,
-    ),
+  /// As dívidas como valiam em [month].
+  List<Debt> debtsFor(BudgetMonth month) => _versions.forMonth(month);
+
+  /// O dinheiro de hoje: o saldo real, o que falta pagar e o que ainda deve
+  /// entrar (RN-1136).
+  MoneyNow moneyOn(LocalDate today) => MoneyNow(
+    today: today,
+    balance: RealBalance.of(_movements, today: today, anchor: money.anchor),
+    obligations: MonthObligations.current(this, today),
+    expectedIncome: _stillExpectedIn(today.budgetMonth),
   );
+
+  /// Os identificadores dos movimentos de [day]: o que o saldo informado
+  /// nesse dia já inclui (RN-1131).
+  Set<String> movementsOn(LocalDate day) => {
+    for (final move in _movements)
+      if (move.on == day) move.id,
+  };
+
+  List<CashMovement> get _movements => CashMovements.of(
+    entries: entries,
+    reversals: reversals,
+    receipts: receipts,
+    settlements: money.settlements,
+    deposits: money.deposits,
+  );
+
+  /// Os salários de [month] que ainda não foram registrados como recebidos.
+  Money _stillExpectedIn(BudgetMonth month) =>
+      planFor(month).salaries
+          .where((salary) => salary.isActiveIn(month))
+          .where(
+            (salary) => !receipts.any(
+              (r) =>
+                  month.contains(r.receivedOn) &&
+                  (r.sourceId == salary.id ||
+                      (r.isOneOff &&
+                          r.tender == Tender.cash &&
+                          salary.looksLike(r.amount, r.receivedOn))),
+            ),
+          )
+          .fold(Money.zero, (sum, salary) => sum + salary.expectedAmount);
+
+  /// A linha de [month] no "Mês a mês": o que entrou e saiu de verdade.
+  MonthRecord recordOf(BudgetMonth month) {
+    final (cameIn, wentOut) = RealBalance.flowIn(month, _movements);
+    return MonthRecord(
+      month: month,
+      cameIn: cameIn,
+      wentOut: wentOut,
+      stillOwed: DebtCalendar.owedAtEndOf(
+        month,
+        debts: _versions.on(month.lastDay),
+        entries: entries,
+      ),
+    );
+  }
 
   /// O "Mês a mês", do primeiro mês com algum fato até [until], o mais
   /// recente primeiro.

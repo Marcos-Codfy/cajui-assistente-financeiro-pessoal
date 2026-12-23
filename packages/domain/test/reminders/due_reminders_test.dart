@@ -98,18 +98,18 @@ void main() {
     });
   });
 
-  group('RN-841 RN-1085 · valor, data e o efeito sobre o mês', () {
-    test('conta, dois dias antes, mês com sobra', () {
+  group('RN-841 RN-1085 · valor, data e como fica o saldo', () {
+    test('conta, dois dias antes, saldo que cobre', () {
       final rent = ofEvent(
-        remindersOf(reminderFinances()),
+        remindersOf(reminderFinances(), money: informedBalance(1500)),
         'bills:Aluguel:2026-10-10',
       );
 
       expect(rent.first.title, 'Aluguel vence sábado, 10');
       expect(
         rent.first.text,
-        '${_brl(100000)}. Pelo que está lançado, outubro continua com '
-        'sobra de ${_brl(93000)} depois de pagar.',
+        '${_brl(100000)}. Depois de pagar, seu saldo fica em '
+        '${_brl(50000)}.',
       );
       expect(rent.last.title, 'Aluguel vence hoje');
       expect(rent.first.oncePerEvent, isFalse);
@@ -125,7 +125,17 @@ void main() {
       expect(carne.first.text, startsWith('Parcela 1 de 10, ${_brl(12000)}.'));
     });
 
-    test('a fatura lembra que as compras já contaram no mês delas', () {
+    test('sem saldo informado, a frase não fala dele', () {
+      final rent = ofEvent(
+        remindersOf(reminderFinances()),
+        'bills:Aluguel:2026-10-10',
+      );
+
+      expect(rent.first.text, '${_brl(100000)}.');
+      expect(rent.first.oncePerEvent, isFalse);
+    });
+
+    test('a fatura segue a regra de qualquer conta', () {
       final statement = ofEvent(
         remindersOf(
           reminderFinances(
@@ -139,26 +149,24 @@ void main() {
         [for (final r in statement) r.fireOn],
         [LocalDate(2026, 11, 3), LocalDate(2026, 11, 5)],
       );
-      expect(statement.first.title, 'Cartão Nubank: fatura vence quinta, 5');
-      expect(
-        statement.first.text,
-        '${_brl(30000)}. As compras já contam no mês em que foram feitas. '
-        'Pelo que está lançado, novembro continua com sobra de '
-        '${_brl(93000)} depois de pagar.',
-      );
+      expect(statement.first.title, 'Fatura Cartão Nubank vence quinta, 5');
+      expect(statement.first.text, '${_brl(30000)}.');
     });
   });
 
-  group('RN-842 RN-846 RN-1086 · pagar deixa o mês com falta', () {
-    final reminders = remindersOf(reminderFinances(firstSalary: 50000));
+  group('RN-842 RN-846 RN-1086 · o saldo não cobre', () {
+    final reminders = remindersOf(
+      reminderFinances(),
+      money: informedBalance(100),
+    );
 
     test('a conta diz quanto falta e aponta para Minhas contas', () {
       final rent = ofEvent(reminders, 'bills:Aluguel:2026-10-10').first;
 
       expect(
         rent.text,
-        '${_brl(100000)}. Pelo que está lançado, depois de pagar faltam '
-        '${_brl(24000)} para fechar outubro. Dá para rever em Minhas contas.',
+        '${_brl(100000)}. Faltam ${_brl(90000)} no saldo para pagar. '
+        'Dá para rever em Minhas contas.',
       );
     });
 
@@ -168,18 +176,24 @@ void main() {
       expect(carne.text, endsWith('Dá para rever em Minhas dívidas.'));
     });
 
-    test('com falta, cada vencimento avisa uma vez só', () {
-      expect(reminders.every((r) => r.oncePerEvent), isTrue);
+    test('o que o saldo não cobre avisa uma vez só; o que cobre, duas', () {
+      final cheap = ofEvent(reminders, 'bills:Nuvem:2026-10-12');
+
+      expect(
+        ofEvent(
+          reminders,
+          'bills:Aluguel:2026-10-10',
+        ).every((r) => r.oncePerEvent),
+        isTrue,
+      );
+      expect(cheap.every((r) => !r.oncePerEvent), isTrue);
     });
   });
 
   group('RN-843 RN-1085 · na tela bloqueada, nenhum nome e nenhum valor', () {
     test('conta, parcela e fatura', () {
       final reminders = remindersOf(
-        reminderFinances(
-          firstSalary: 50000,
-          entries: [onCard(30000, on: LocalDate(2026, 10, 1))],
-        ),
+        reminderFinances(entries: [onCard(30000, on: LocalDate(2026, 10, 1))]),
       );
       String publicOf(String key) => ofEvent(reminders, key).first.publicTitle;
 
@@ -219,7 +233,7 @@ void main() {
   test('RN-805 · nenhum lembrete usa termo proibido nem exclamação', () {
     final reminders = [
       ...remindersOf(reminderFinances()),
-      ...remindersOf(reminderFinances(firstSalary: 50000)),
+      ...remindersOf(reminderFinances(), money: informedBalance(100)),
     ];
 
     for (final reminder in reminders) {

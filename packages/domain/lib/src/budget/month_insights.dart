@@ -63,8 +63,8 @@ final class MonthInsights {
       categories: _ranking(rows),
       fixedBills: _shares(budget, planLines, Block.fixed),
       subscriptions: _shares(budget, planLines, Block.subscription),
-      fixedPercent: Percent.of(budget.fixedBills, budget.cashIncome),
-      subscriptionsPercent: Percent.of(budget.subscriptions, budget.cashIncome),
+      fixedPercent: _ofIncome(budget, Block.fixed),
+      subscriptionsPercent: _ofIncome(budget, Block.subscription),
       places: _places(rows),
       methods: _methods(rows),
       weeks: _weeks(rows, budget),
@@ -77,8 +77,7 @@ final class MonthInsights {
   /// As categorias com gasto, da que mais levou para a que menos levou.
   final List<CategoryShare> categories;
 
-  /// As contas fixas do plano, da maior para a menor. O total do grupo, com
-  /// o "use o maior" entre previsto e gasto, está em [fixedPercent].
+  /// As contas fixas do plano, da maior para a menor.
   final List<IncomeShare> fixedBills;
 
   /// As assinaturas do mês, da maior para a menor.
@@ -127,6 +126,10 @@ final class MonthInsights {
     ];
     return list..sort((a, b) => _bigger(a.cash, a.voucher, b.cash, b.voucher));
   }
+
+  /// Quanto o previsto de [block] leva da renda.
+  static int? _ofIncome(MonthBudget budget, Block block) =>
+      Percent.of(budget.plannedOf(block), budget.cashIncome);
 
   static List<IncomeShare> _shares(
     MonthBudget budget,

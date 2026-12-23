@@ -1,0 +1,132 @@
+import 'package:domain/src/balance/balance_anchor.dart';
+import 'package:domain/src/balance/bill_payment.dart';
+import 'package:domain/src/balance/goal_deposit.dart';
+import 'package:domain/src/balance/money_fact.dart';
+import 'package:domain/src/card/credit_card.dart';
+import 'package:domain/src/card/settlement.dart';
+import 'package:domain/src/coach/coach_note.dart';
+import 'package:domain/src/goals/goal_progress.dart';
+import 'package:domain/src/goals/savings_goal.dart';
+import 'package:domain/src/shared/edit_stamp.dart';
+import 'package:meta/meta.dart';
+
+/// O que os fatos do dinheiro dizem agora: o saldo informado, o que foi pago,
+/// as metas e as anotações da Juju (RN-1130).
+@immutable
+final class MoneyFacts {
+  /// Cria os fatos.
+  const new({
+    this.anchor,
+    this.cards = const [],
+    this.settlements = const [],
+    this.billPayments = const [],
+    this.debtPayments = const {},
+    this.deposits = const [],
+    this.goals = const [],
+    this.notes = const [],
+  });
+
+  /// Os fatos [facts], em qualquer ordem, com o que o livro já sabe dos
+  /// [cards], das faturas pagas ([settlements]) e das parcelas pagas
+  /// ([debtPayments]). Dois celulares com os mesmos fatos em ordem
+  /// diferente chegam ao mesmo resultado.
+  factory of(
+    Iterable<MoneyFact> facts, {
+    required List<CreditCard> cards,
+    required Iterable<Settlement> settlements,
+    required Map<String, String> debtPayments,
+  }) {
+    final undone = {
+      for (final fact in facts.whereType<SettlementUndone>()) fact.settlementId,
+    };
+    final links = _newest(
+      facts.whereType<BillLinked>(),
+      (link) => link.payment.entryId,
+      (link) => link.definedAt,
+    );
+    return MoneyFacts(
+      anchor: BalanceAnchor.newest(
+        facts.whereType<BalanceInformed>().map((fact) => fact.anchor),
+      ),
+      cards: cards,
+      settlements: [
+        for (final settlement in settlements)
+          if (!undone.contains(settlement.id)) settlement,
+      ],
+      billPayments: [
+        for (final link in links)
+          if (!link.isUndone) link.payment,
+      ],
+      debtPayments: debtPayments,
+      deposits: [
+        ...{
+          for (final fact in facts.whereType<GoalMoved>())
+            fact.deposit.id: fact.deposit,
+        }.values,
+      ],
+      goals: _newest(
+        facts.whereType<GoalDefined>().map((fact) => fact.goal),
+        (goal) => goal.id,
+        (goal) => goal.definedAt,
+      ),
+      notes: _newest(
+        facts.whereType<CoachNoted>().map((fact) => fact.note),
+        (note) => note.id,
+        (note) => note.definedAt,
+      ),
+    );
+  }
+
+  /// O último saldo que a pessoa informou; nulo se nunca informou.
+  final BalanceAnchor? anchor;
+
+  /// Os cartões, de onde saem as faturas.
+  final List<CreditCard> cards;
+
+  /// As faturas pagas.
+  final List<Settlement> settlements;
+
+  /// As contas pagas.
+  final List<BillPayment> billPayments;
+
+  /// As parcelas pagas: do lançamento para a dívida.
+  final Map<String, String> debtPayments;
+
+  /// O que foi guardado nas metas.
+  final List<GoalDeposit> deposits;
+
+  /// As metas, na versão mais nova de cada uma, inclusive as encerradas.
+  final List<SavingsGoal> goals;
+
+  /// As anotações da Juju, na versão mais nova, inclusive as encerradas.
+  final List<CoachNote> notes;
+
+  /// O andamento das metas abertas.
+  List<GoalProgress> get openGoals => [
+    for (final goal in goals)
+      if (!goal.isClosed) GoalProgress.of(goal, deposits),
+  ];
+
+  /// As anotações abertas.
+  List<CoachNote> get openNotes => [
+    for (final note in notes)
+      if (!note.isClosed) note,
+  ];
+
+  /// A versão mais nova de cada item, na ordem em que apareceram.
+  static List<T> _newest<T>(
+    Iterable<T> versions,
+    String Function(T) idOf,
+    DateTime Function(T) stampOf,
+  ) {
+    final newest = <String, T>{};
+    for (final version in versions) {
+      final current = newest[idOf(version)];
+      if (current == null ||
+          !EditStamp.isNewer(stampOf(current), stampOf(version))) {
+        newest[idOf(version)] = version;
+      }
+    }
+    return [...newest.values];
+  }
+}

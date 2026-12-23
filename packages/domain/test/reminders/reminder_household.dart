@@ -4,11 +4,6 @@ import '../support/household.dart';
 
 /// A casa dos lembretes: a mesma renda da casa de sempre, com as contas da
 /// planilha ganhando dia de vencimento.
-///
-/// Outubro de 2026, com o plano inteiro: entra 3.300,00; sai 1.350,00 de
-/// contas fixas, 70,00 de assinaturas, 1.000,00 de dia a dia, 120,00 do
-/// carnê e 330,00 de dízimo — 2.870,00 —, dos quais o vale cobre 500,00.
-/// Sobra de 3.300,00 − 2.370,00 = 930,00. Novembro, sem lançamento, igual.
 
 /// Quarta, 7 de outubro de 2026.
 final LocalDate reminderToday = LocalDate(2026, 10, 7);
@@ -101,23 +96,39 @@ Finances reminderFinances({
   List<Entry> entries = const [],
   List<Debt>? debts,
   int firstSalary = 180000,
+  MoneyFacts money = const MoneyFacts(),
 }) => Finances(
   categories: householdCategories,
   plans: [reminderPlan(firstSalary: firstSalary)],
   entries: entries,
   debts: debts ?? [carneDebt()],
+  money: money,
 );
 
-/// Os lembretes da casa em [today], com o cartão e [settlements].
+/// Os lembretes da casa em [today], com o cartão e o dinheiro [money].
 List<DueReminder> remindersOf(
   Finances finances, {
   LocalDate? today,
-  List<Settlement> settlements = const [],
+  MoneyFacts? money,
 }) => DueReminders.upcoming(
-  finances,
+  Finances(
+    categories: finances.categories,
+    plans: finances.plans,
+    entries: finances.entries,
+    debts: finances.debts,
+    money: money ?? MoneyFacts(cards: [nubank]),
+  ),
   today: today ?? reminderToday,
+);
+
+/// O cartão da casa e [reais] informados como saldo em 7 de outubro.
+MoneyFacts informedBalance(int reais) => MoneyFacts(
   cards: [nubank],
-  settlements: settlements,
+  anchor: BalanceAnchor(
+    amount: Money.fromCents(reais * 100),
+    on: reminderToday,
+    definedAt: DateTime.utc(2026, 10, 7, 12),
+  ),
 );
 
 /// Os lembretes do vencimento [eventKey].

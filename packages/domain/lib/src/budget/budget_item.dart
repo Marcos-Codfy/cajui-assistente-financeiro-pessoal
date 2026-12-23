@@ -2,8 +2,8 @@ import 'package:domain/src/ledger/block.dart';
 import 'package:domain/src/money/money.dart';
 import 'package:meta/meta.dart';
 
-/// Uma categoria do mês: o previsto em "Minhas contas", o gasto de verdade
-/// e o que conta, que é o maior dos dois — o "use o maior" da planilha.
+/// Uma categoria do mês: o previsto em "Minhas contas" e o gasto de verdade,
+/// lado a lado. Um nunca substitui o outro (RN-1138).
 @immutable
 final class BudgetItem {
   /// Cria o item.
@@ -25,10 +25,6 @@ final class BudgetItem {
 
   /// O gasto de verdade, nas duas moedas.
   final Money spent;
-
-  /// O que conta no mês: o maior entre o previsto e o gasto. Enquanto o mês
-  /// corre, a conta nunca fica abaixo do que se espera gastar.
-  Money get counted => spent > planned ? spent : planned;
 
   /// Quanto ainda cabe no previsto; zero quando o gasto já passou.
   Money get leftInPlan => (planned - spent).orZeroIfNegative;

@@ -5,6 +5,7 @@ import 'package:api_contract/src/household_codec.dart';
 import 'package:api_contract/src/income_cancellation_codec.dart';
 import 'package:api_contract/src/json_reader.dart';
 import 'package:api_contract/src/learned_answer_codec.dart';
+import 'package:api_contract/src/money_fact_codec.dart';
 import 'package:api_contract/src/month_close_codec.dart';
 import 'package:meta/meta.dart';
 
@@ -25,7 +26,7 @@ final class DeviceFact {
   const new({required this.id, required this.type, required this.payload});
 
   /// Lê o fato, recusando o que estiver fora do formato (`E-REQ-01`): campo
-  /// a mais, tipo que não é um dos quatro, conteúdo que o codec do tipo não
+  /// a mais, tipo que não está em [types], conteúdo que o codec do tipo não
   /// aceita. O conteúdo volta **normalizado** — só o que o codec conhece.
   factory read(Object? json) {
     final reader = JsonReader(json, allowed: const {'id', 'type', 'payload'});
@@ -81,6 +82,7 @@ final class DeviceFact {
     householdNamed,
     merchantLearned,
     incomeCancelled,
+    ...MoneyFactCodec.types,
   };
 
   /// O identificador do fato: o mesmo do registro do aparelho que o gravou.
@@ -120,7 +122,8 @@ final class DeviceFact {
         incomeCancelled => IncomeCancellationCodec.encode(
           IncomeCancellationCodec.decode(payload),
         ),
-        _ => _close(payload),
+        monthClosed => _close(payload),
+        _ => MoneyFactCodec.encode(MoneyFactCodec.decode(type, payload)),
       };
       return _bounded(normalized);
     } on Object {

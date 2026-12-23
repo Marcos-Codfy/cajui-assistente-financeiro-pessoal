@@ -49,9 +49,8 @@ String _name(String id) => switch (id) {
 MonthExport _export({
   List<Entry> entries = const [],
   List<Reversal> reversals = const [],
-  Set<String> excluded = const {},
 }) {
-  final finances = household(entries: entries, excluded: excluded);
+  final finances = household(entries: entries);
   return MonthExport.of(
     month: october,
     budget: finances.budgetFor(october),
@@ -59,7 +58,8 @@ MonthExport _export({
     reversals: reversals,
     categories: householdCategories,
     methodName: _name,
-    excluded: excluded,
+    record: finances.recordOf(october),
+    toPay: _brl(1450),
   );
 }
 
@@ -111,18 +111,19 @@ void main() {
       expect(row.on, LocalDate(2026, 10, 2));
     });
 
-    test('o resumo traz os números do Meu mês, com as palavras da planilha '
-        '(RN-1060)', () {
+    test('o resumo diz o que entrou, saiu e falta pagar, sem chamar previsão '
+        'de gasto (RN-1060, RN-1136)', () {
       final summary = {
-        for (final line in _export().summary) line.label: line.amount,
+        for (final line in _export(entries: [_bus]).summary)
+          line.label: line.amount,
       };
-      final month = household().budgetFor(october);
 
-      expect(summary['Renda do mês, em dinheiro'], month.cashIncome);
-      expect(summary['Total que sai'], month.totalOut);
-      expect(summary['Gastos do mês'], month.outOfPocket);
-      expect(summary['Sobra do mês'], month.result);
-      expect(summary.keys, isNot(contains('Faltam para fechar o mês')));
+      expect(summary['Entrou na conta'], Money.zero);
+      expect(summary['Saiu da conta'], _brl(50));
+      expect(summary['Saiu a mais do que entrou'], _brl(50));
+      expect(summary['Ainda falta pagar'], _brl(1450));
+      expect(summary['Gasto em contas fixas'], Money.zero);
+      expect(summary.keys, isNot(contains('Entrou a mais do que saiu')));
       expect(
         VoiceGuide.violations(summary.keys.join(' ')),
         isEmpty,
@@ -130,14 +131,7 @@ void main() {
       );
     });
 
-    test('o grupo de cada linha é o do Meu mês: a tarifa solta numa categoria '
-        'de dívida é dia a dia, e a parcela ligada à dívida é parcela', () {
-      final fee = spend(
-        3990,
-        id: 'anuidade',
-        category: 'interest-and-fees',
-        on: LocalDate(2026, 10, 8),
-      );
+    test('o que foi pago de dívida sai no grupo das dívidas', () {
       final installment = spend(
         12000,
         id: 'parcela',
@@ -145,23 +139,10 @@ void main() {
         on: LocalDate(2026, 10, 10),
       );
 
-      final rows = _export(
-        entries: [fee, installment],
-        excluded: {'parcela'},
-      ).rows;
-
       expect(
-        rows.firstWhere((r) => r.description == 'Compra anuidade').group,
-        'Dia a dia',
-      );
-      expect(
-        rows.firstWhere((r) => r.description == 'Compra parcela').group,
+        _export(entries: [installment]).rows.single.group,
         'Parcelas de dívida',
       );
-    });
-
-    test('RN-1016 · o Resumo traz o já está gasto: 2.380 ÷ 3.300 = 72%', () {
-      expect(_export().spentPercent, 72);
     });
   });
 }
