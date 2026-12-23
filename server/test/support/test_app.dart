@@ -37,9 +37,8 @@ final class TestApp {
 
   /// Sobe um servidor novo, com a chave da casa [key] — ou com
   /// [householdKey], quando o teste quer outra, e sem chave nenhuma com
-  /// [keyless]. [rateLimiter] e
-  /// [memberLimiter] permitem apertar os limites; [seed] grava
-  /// eventos **antes** de o servidor subir, como um registro que já existia.
+  /// [keyless]. [rateLimiter] e [memberLimiter] permitem apertar os
+  /// limites; [seed] grava eventos **antes** de o servidor subir, como um registro que já existia.
   static Future<TestApp> start({
     RateLimiter? rateLimiter,
     RateLimiter? memberLimiter,
@@ -50,12 +49,7 @@ final class TestApp {
     Future<void> Function(FileEventStore store)? seed,
     Directory? voices,
   }) async {
-    final data = Directory.systemTemp.createTempSync('cajui-server-');
-    addTearDown(() => data.deleteSync(recursive: true));
-    final store = await FileEventStore.open(
-      data,
-      AesGcmRecordCipher(List.generate(32, (i) => i)),
-    );
+    final (data, store) = await _emptyStore();
     await seed?.call(store);
     final logs = <String>[];
     final app = App(
@@ -71,6 +65,13 @@ final class TestApp {
       voices: voices,
     );
     return TestApp._(app, store, data, logs);
+  }
+
+  static Future<(Directory, FileEventStore)> _emptyStore() async {
+    final data = Directory.systemTemp.createTempSync('cajui-server-');
+    addTearDown(() => data.deleteSync(recursive: true));
+    final cipher = AesGcmRecordCipher(List.generate(32, (i) => i));
+    return (data, await FileEventStore.open(data, cipher));
   }
 
   /// Com o que o teste entra: a chave da casa, que lê e escreve (ADR-020).

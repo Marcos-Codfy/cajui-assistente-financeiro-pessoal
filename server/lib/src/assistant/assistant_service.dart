@@ -91,12 +91,7 @@ final class AssistantService {
     if (!budget.hasRoomIn(context.month)) return _failed(ErrorCode.ai03);
     if (!breaker.allowsCall) return _failed(ErrorCode.ai01);
     final question = _masked(message, householdNames);
-    final messages = AssistantPrompt.messages(
-      context: context,
-      catalog: catalog,
-      window: window.of(sessionId),
-      message: question,
-    );
+    final messages = _messages(sessionId, question, context, catalog);
     final known = _known(context, catalog, question);
     final measure = trace ?? AskTrace(voice: quick, stream: onPiece != null);
     return await _answer(sessionId, question, messages, (
@@ -109,6 +104,18 @@ final class AssistantService {
       trace: measure,
     ));
   }
+
+  List<ChatMessage> _messages(
+    String sessionId,
+    String question,
+    AssistantContext context,
+    Map<String, Object?> catalog,
+  ) => AssistantPrompt.messages(
+    context: context,
+    catalog: catalog,
+    window: window.of(sessionId),
+    message: question,
+  );
 
   /// A conversa, e o que fazer quando a IA não responde no meio dela.
   Future<AssistantOutcome> _answer(

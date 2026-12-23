@@ -195,14 +195,14 @@ final class App {
           Middlewares.rateLimit(
             _limiter,
             members: _memberLimiter,
-            memberOf: (request) => Authenticate.recognize(
-              request,
-              sessions,
-              householdKey,
-            )?.deviceId,
+            memberOf: _memberOf,
           ),
         )
         .addMiddleware(Authenticate.middleware(sessions, key: householdKey))
         .addHandler(routes.call);
   }
+
+  /// O aparelho que apresentou uma chave válida, ou `null`.
+  String? _memberOf(Request request) =>
+      Authenticate.recognize(request, sessions, householdKey)?.deviceId;
 }
