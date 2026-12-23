@@ -1,3 +1,4 @@
+import 'package:design_system/src/app/cajui_system_bars.dart';
 import 'package:design_system/src/feedback/cajui_feedback.dart';
 import 'package:design_system/src/feedback/cajui_feedback_scope.dart';
 import 'package:design_system/src/motion/cajui_hero_scope.dart';
@@ -6,7 +7,6 @@ import 'package:design_system/src/motion/motion_level_resolver.dart';
 import 'package:design_system/src/theme/cajui_theme.dart';
 import 'package:design_system/src/theme/cajui_theme_data.dart';
 import 'package:design_system/src/tokens/primitives/cajui_durations.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// O chão de um app do Cajui: entrega o tema e o retorno sensorial a tudo o
@@ -61,20 +61,13 @@ class CajuiAppSurface extends StatelessWidget {
     );
   }
 
-  /// A hora e os ícones do sistema na cor que se lê sobre o fundo. Sem isto
-  /// eles ficavam brancos sobre o creme, quase invisíveis (S22, 23/12/2026).
-  SystemUiOverlayStyle get _systemBars =>
-      theme.colors.brightness == Brightness.dark
-      ? SystemUiOverlayStyle.light
-      : SystemUiOverlayStyle.dark;
-
   @override
   Widget build(BuildContext context) {
     return CajuiTheme(
       data: theme,
       child: CajuiFeedbackScope(
         feedback: feedback,
-        child: AnnotatedRegion(value: _systemBars, child: _ground()),
+        child: CajuiSystemBars(child: _ground()),
       ),
     );
   }

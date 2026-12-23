@@ -73,22 +73,24 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     final motion = CajuiTheme.of(context).motionLevel;
     return CajuiTheme(
       data: CajuiThemeData.dark(motionLevel: motion),
-      child: ColoredBox(
-        color: CajuiDuskPalette.night,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(CajuiSpacing.lg),
-            child: Column(
-              children: [
-                _header(),
-                Expanded(child: Center(child: _orb(state))),
-                if (state is VoiceTalkDenied)
-                  _denied()
-                else
-                  VoiceTalkCaption(state: state),
-                const SizedBox(height: CajuiSpacing.xl),
-                _controls(state),
-              ],
+      child: CajuiSystemBars(
+        child: ColoredBox(
+          color: CajuiDuskPalette.night,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(CajuiSpacing.lg),
+              child: Column(
+                children: [
+                  _header(),
+                  Expanded(child: Center(child: _orb(state))),
+                  if (state is VoiceTalkDenied)
+                    _denied()
+                  else
+                    VoiceTalkCaption(state: state),
+                  const SizedBox(height: CajuiSpacing.xl),
+                  _controls(state),
+                ],
+              ),
             ),
           ),
         ),

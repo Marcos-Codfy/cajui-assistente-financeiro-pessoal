@@ -29,4 +29,28 @@ void main() {
       expect(region.value.statusBarIconBrightness, icons);
     });
   }
+
+  testWidgets('a tela que é sempre escura tem os ícones claros dela', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      CajuiTheme(
+        data: CajuiThemeData.light(),
+        child: CajuiSystemBars(
+          child: CajuiTheme(
+            data: CajuiThemeData.dark(),
+            child: const CajuiSystemBars(child: SizedBox.expand()),
+          ),
+        ),
+      ),
+    );
+
+    final regions = tester.widgetList<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+    );
+    expect(
+      [for (final region in regions) region.value.statusBarIconBrightness],
+      [Brightness.dark, Brightness.light],
+    );
+  });
 }

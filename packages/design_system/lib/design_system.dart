@@ -16,6 +16,7 @@ export 'src/app/cajui_app_surface.dart';
 export 'src/app/cajui_localizations.dart';
 export 'src/app/cajui_page_route.dart';
 export 'src/app/cajui_sheet_route.dart';
+export 'src/app/cajui_system_bars.dart';
 export 'src/components/amount/cajui_amount_text.dart';
 export 'src/components/amount/cajui_amount_tone.dart';
 export 'src/components/amount/cajui_rolling_amount.dart';
