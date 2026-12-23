@@ -12,7 +12,21 @@ final class ChatReply {
     required this.completionTokens,
     this.toolCalls = const [],
     this.truncated = false,
+    this.model,
+    this.cachedTokens,
+    this.firstByte,
   });
+
+  /// O modelo que respondeu, para a medida de tempo; nulo quando quem
+  /// responde não é um modelo.
+  final String? model;
+
+  /// Dos tokens de entrada, quantos o provedor já tinha em cache (RN-916);
+  /// nulo quando ele não informa.
+  final int? cachedTokens;
+
+  /// Quanto levou, desde o pedido, até o primeiro byte da resposta.
+  final Duration? firstByte;
 
   /// Se o modelo parou porque bateu no teto de tokens da resposta
   /// (`finish_reason` "length"): o texto acabou no meio, e um JSON cortado

@@ -202,7 +202,7 @@ void main() {
       );
       await tapVisible(tester, last);
 
-      expect(opened, [('home', 2), ('capture', 1), ('assistant', 13)]);
+      expect(opened, [('home', 2), ('capture', 1), ('assistant', 15)]);
     });
   });
 

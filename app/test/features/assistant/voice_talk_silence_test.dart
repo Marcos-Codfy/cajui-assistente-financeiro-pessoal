@@ -74,23 +74,22 @@ void main() {
     expect(voice.spoken, isEmpty);
   });
 
-  test('a pergunta feita logo depois de interromper espera a anterior '
-      'chegar, calada, e então vai', () async {
-    assistant.hold();
+  test('a pergunta feita logo depois de interromper sai na hora, e a '
+      'resposta da anterior, quando chega, é ignorada', () async {
+    final releaseFirst = assistant.hold();
     ear.say(const HeardFinal('Quanto sobra?'));
     await pumpEventQueue();
     await container.read(voiceTalkProvider.notifier).interrupt();
 
+    assistant.hold();
     ear.say(const HeardFinal('E a luz?'));
     await pumpEventQueue();
-    expect(state(), isA<VoiceTalkThinking>());
-    expect(assistant.asked, ['Quanto sobra?'], reason: 'a anterior não voltou');
-
-    assistant.release();
-    await pumpEventQueue();
-
     expect(assistant.asked, ['Quanto sobra?', 'E a luz?']);
+
+    releaseFirst();
+    await pumpEventQueue();
     expect(state().question, 'E a luz?');
+    expect(state().reply, isNot(contains('A luz vence')));
   });
 
   test('pausar enquanto ela pensa: a resposta chega e não fala', () async {

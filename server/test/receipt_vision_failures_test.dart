@@ -70,9 +70,11 @@ final class _PickyChat extends ChatClient {
 
 Future<AiReceiptClassifier> _classifier(
   ChatClient client,
-  CircuitBreaker breaker,
-) async => AiReceiptClassifier(
+  CircuitBreaker breaker, {
+  void Function(String)? warn,
+}) async => AiReceiptClassifier(
   client: client,
+  warn: warn,
   budget: await sampleBudget(),
   breaker: breaker,
   imageTimeout: const Duration(milliseconds: 20),
@@ -92,8 +94,25 @@ void main() {
       expect(proposal.category.candidates, contains('groceries'));
     });
 
-    test('recusa não é queda: o disjuntor, que é o mesmo do assistente, '
-        'continua fechado', () async {
+    test('a recusa da imagem deixa um aviso no registro, sem nada do '
+        'comprovante', () async {
+      final warnings = <String>[];
+      final classifier = await _classifier(
+        _PickyChat(),
+        CircuitBreaker(),
+        warn: warnings.add,
+      );
+
+      await classifier.classify(_request(_pix));
+
+      expect(warnings.single, contains('HTTP 400'));
+      for (final word
+          in _pix.split(RegExp(r'\s+')).where((w) => w.length > 6)) {
+        expect(warnings.single, isNot(contains(word)));
+      }
+    });
+
+    test('recusa não é queda: o disjuntor continua fechado', () async {
       final breaker = CircuitBreaker();
       final classifier = await _classifier(_PickyChat(), breaker);
 

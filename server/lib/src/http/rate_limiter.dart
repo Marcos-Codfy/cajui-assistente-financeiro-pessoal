@@ -32,12 +32,7 @@ final class RateLimiter {
   /// senão, **em quantos segundos** a janela vira — o que vai no
   /// `Retry-After` e no texto de `E-RATE-01`.
   int? retryAfterSeconds(String origin) {
-    final now = _now();
-    if (now.difference(_windowStart) >= window) {
-      _windowStart = now;
-      _counts.clear();
-      _total = 0;
-    }
+    final now = _turnWindow();
     final count = (_counts[origin] ?? 0) + 1;
     if (count > perOrigin || _total + 1 > global) {
       final left = window - now.difference(_windowStart);
@@ -46,5 +41,22 @@ final class RateLimiter {
     _counts[origin] = count;
     _total++;
     return null;
+  }
+
+  /// Se [origin] já gastou a cota dela nesta janela. Só pergunta: não conta.
+  bool isExhausted(String origin) {
+    _turnWindow();
+    return (_counts[origin] ?? 0) >= perOrigin;
+  }
+
+  /// O instante de agora, com a contagem zerada se a janela virou.
+  DateTime _turnWindow() {
+    final now = _now();
+    if (now.difference(_windowStart) >= window) {
+      _windowStart = now;
+      _counts.clear();
+      _total = 0;
+    }
+    return now;
   }
 }

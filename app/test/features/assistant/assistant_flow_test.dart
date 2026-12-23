@@ -123,9 +123,8 @@ void main() {
     expect(find.text('Ver no Meu mês'), findsNothing);
   });
 
-  testWidgets('RN-946 · a tela espera, e a resposta só aparece inteira', (
-    tester,
-  ) async {
+  testWidgets('RN-946 · até a primeira frase, a tela diz que está '
+      'esperando', (tester) async {
     final assistant = ScriptedAssistant(const [
       AssistantAnswered('Você gastou R\$${_nbsp}56,00 em dinheiro no mercado.'),
     ])..hold();

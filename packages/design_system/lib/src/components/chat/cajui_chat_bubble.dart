@@ -18,6 +18,7 @@ class CajuiChatBubble extends StatelessWidget {
     this.fromUser = false,
     this.thinking = false,
     this.streamed = false,
+    this.arriving = false,
     this.speaker = 'Cajui',
     super.key,
   });
@@ -36,6 +37,11 @@ class CajuiChatBubble extends StatelessWidget {
   /// ao reabrir a conversa, o histórico aparece pronto.
   final bool streamed;
 
+  /// A resposta ainda está chegando, e [text] vai crescer. O leitor de tela
+  /// continua ouvindo que a resposta está a caminho, e só lê o texto quando
+  /// ele estiver inteiro: anunciar a cada frase atropelaria a anterior.
+  final bool arriving;
+
   /// O nome que o leitor de tela diz antes da fala do assistente.
   final String speaker;
 
@@ -44,7 +50,7 @@ class CajuiChatBubble extends StatelessWidget {
   /// O que o leitor de tela diz. Na espera não há texto, então o balão diz
   /// o que está acontecendo — senão ele anunciaria um "Cajui:" vazio.
   String get _spokenLabel {
-    if (thinking) return '$speaker está respondendo';
+    if (thinking || arriving) return '$speaker está respondendo';
     return fromUser ? 'Você: $text' : '$speaker: $text';
   }
 

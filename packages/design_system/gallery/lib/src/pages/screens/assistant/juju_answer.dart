@@ -2,15 +2,22 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/assistant/chat_bubble.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_undo_row.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 
 /// Uma resposta da Juju, como o app a monta: a fala e, embaixo, o que ela
 /// fez com o "Desfazer" ao lado; ou, sem nada feito, o atalho para o número
-/// na tela dele e o "Pode"/"Não" quando ela termina perguntando.
-class JujuAnswer extends StatefulWidget {
+/// na tela dele e o "Pode"/"Não" quando ela pede confirmação.
+class JujuAnswer extends StatelessWidget {
   /// Cria a resposta [text].
-  const new(this.text, {this.done, this.link, this.last = false, super.key});
+  const new(
+    this.text, {
+    this.done,
+    this.link,
+    this.confirms = false,
+    super.key,
+  });
 
   /// O que ela disse.
   final String text;
@@ -23,29 +30,20 @@ class JujuAnswer extends StatefulWidget {
   /// com valor em reais aponta para algum lugar.
   final String? link;
 
-  /// Se é a última resposta: só ela ganha "Pode" e "Não", para pergunta
-  /// velha não ganhar botão.
-  final bool last;
-
-  @override
-  State<JujuAnswer> createState() => _JujuAnswerState();
-}
-
-class _JujuAnswerState extends State<JujuAnswer> {
-  /// Desfeito, o botão vira "Desfeito" e apaga: a linha fica como registro
-  /// do que aconteceu.
-  bool _undone = false;
+  /// Se é a última resposta e pede um sim ou um não: só ela ganha "Pode" e
+  /// "Não". "Qual das duas contas?" fica sem botão, porque nenhum dos dois
+  /// responde.
+  final bool confirms;
 
   @override
   Widget build(BuildContext context) {
-    final done = widget.done;
-    final link = widget.link;
-    final asks = widget.last && widget.text.trimRight().endsWith('?');
+    final done = this.done;
+    final link = this.link;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ChatBubble(widget.text, speaker: JujuScreen.speaker),
-        if (done != null) _undoRow(context, done),
+        ChatBubble(text, speaker: JujuScreen.speaker),
+        if (done != null) JujuUndoRow(done),
         if (done == null && link != null)
           Align(
             alignment: Alignment.centerLeft,
@@ -55,7 +53,7 @@ class _JujuAnswerState extends State<JujuAnswer> {
               onPressed: DemoNav.to(context, DemoRoute.month),
             ),
           ),
-        if (done == null && asks) _quickReplies(),
+        if (done == null && confirms) _quickReplies(),
       ],
     );
   }
@@ -71,29 +69,4 @@ class _JujuAnswerState extends State<JujuAnswer> {
       ],
     ),
   );
-
-  Widget _undoRow(BuildContext context, String done) {
-    final theme = CajuiTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              done,
-              style: theme.typography.caption.copyWith(
-                color: theme.colors.text.muted,
-              ),
-            ),
-          ),
-          CajuiButton(
-            label: _undone ? 'Desfeito' : 'Desfazer',
-            variant: CajuiButtonVariant.ghost,
-            size: CajuiButtonSize.compact,
-            onPressed: _undone ? null : () => setState(() => _undone = true),
-          ),
-        ],
-      ),
-    );
-  }
 }

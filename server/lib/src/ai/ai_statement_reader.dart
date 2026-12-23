@@ -49,6 +49,7 @@ final class AiStatementReader {
     required this.budget,
     required this.breaker,
     this.timeout = const Duration(seconds: 50),
+    this.warn,
     SuggestionCache? cache,
   }) : cache = cache ?? SuggestionCache();
 
@@ -58,8 +59,13 @@ final class AiStatementReader {
   /// O teto mensal de tokens, o mesmo do comprovante e da conversa.
   final TokenBudget budget;
 
-  /// O disjuntor, o mesmo das outras peças.
+  /// O disjuntor, só deste uso.
   final CircuitBreaker breaker;
+
+  /// Recebe um aviso, sem conteúdo nenhum, quando a IA recusa a imagem e a
+  /// leitura segue só com o texto: sem ele, a foto deixava de ser lida e
+  /// ninguém ficava sabendo.
+  final void Function(String line)? warn;
 
   /// O prazo de cada pergunta à IA. A página cortada faz duas — a inteira
   /// e as metades, juntas —, e o celular espera pelas duas.
@@ -134,6 +140,10 @@ final class AiStatementReader {
     if (request.image == null || page.lines.isEmpty) {
       return _failed(ErrorCode.ai04);
     }
+    warn?.call(
+      'IA: imagem de extrato recusada (HTTP ${error.status}); '
+      'seguiu só com o texto',
+    );
     return await read(
       StatementPageRequest(
         lines: page.lines,

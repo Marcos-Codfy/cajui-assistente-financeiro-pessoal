@@ -3,14 +3,19 @@ import 'dart:async';
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/application/assistant_question.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/book_delivery.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/assistant_turn.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/debts/application/debts_service.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
+import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
+import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// O ViewModel da conversa com o assistente (ADR-002).
@@ -18,140 +23,100 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// A conversa da tela vive só aqui, na memória: fechar o app a esquece.
 ///
 /// Toda pergunta vai ao servidor (ADR-021): é lá que o assistente vê o mês,
-/// pensa e age. Antes de perguntar, o livro sobe, para a resposta sair dos
-/// números de agora; depois de uma resposta em que ele lançou ou cancelou,
-/// o livro desce, para o que ele fez aparecer aqui — e dar para desfazer.
+/// pensa e age. A pergunta só espera o livro subir quando há lançamento que
+/// o servidor não tem ([BookDelivery]); a resposta aparece frase a frase, e
+/// o que ele lançou desce para cá depois, sem segurar a conversa.
 class AssistantViewModel extends Notifier<AssistantState> {
-  @override
-  AssistantState build() => const AssistantTalking();
+  AssistantTurn? _turn;
 
-  /// Pergunta [message]. Enquanto a resposta não chega, a tela espera: uma
-  /// segunda pergunta só depois da primeira resposta. Com [byVoice], a
-  /// pergunta foi falada, e a resposta volta falada (BL-135). Com
-  /// [voiceTalk], veio da tela de conversa por voz, e a resposta vem curta,
-  /// para o ouvido (BL-139); o ditado no campo continua com a resposta
-  /// inteira, porque ali a pessoa está lendo. Na conversa por voz a
-  /// resposta também vem aos pedaços (BL-138): cada frase vai para a voz e
-  /// para [onPiece] assim que chega.
+  /// A última pergunta, inteira, para [retry].
+  AssistantQuestion? _last;
+
+  /// O livro descendo depois de uma ação: o Desfazer espera por ele, porque
+  /// só se cancela aqui o que já chegou aqui.
+  Future<bool>? _refreshing;
+
+  @override
+  AssistantState build() {
+    // Nasce com a conversa para já saber o que o servidor tem na primeira
+    // pergunta.
+    ref.watch(bookDeliveryProvider);
+    return const AssistantTalking();
+  }
+
+  /// Pergunta [message]. Uma segunda pergunta só sai depois da primeira
+  /// resposta, ou de [stop]. Com [byVoice], a pergunta foi falada, e a
+  /// resposta volta falada (BL-135). Com [voiceTalk], veio da tela de
+  /// conversa por voz, e a resposta vem curta, para o ouvido (BL-139); o
+  /// ditado no campo continua com a resposta inteira, porque ali a pessoa
+  /// está lendo. A resposta vem aos pedaços (BL-138): cada frase vai para a
+  /// tela, para a voz e para [onPiece] assim que chega.
   Future<void> ask(
     String message, {
     bool byVoice = false,
     bool voiceTalk = false,
     void Function(String piece)? onPiece,
   }) async {
-    final current = state;
-    final question = message.trim();
-    final idle = current is AssistantTalking && !current.isWaiting;
-    if (!idle || question.isEmpty) return;
-    await _begin(current, question);
-    final epoch = ref.read(jujuTalkProvider.notifier).epoch;
-    final stream = voiceTalk
-        ? _stream((current.exchanges.length, epoch), byVoice, onPiece)
-        : null;
-    final reply = await ref
-        .read(assistantGatewayProvider)
-        .ask(
-          question,
-          month: _month(),
-          voice: voiceTalk,
-          onPiece: stream?.piece,
-          onReset: stream?.reset,
-        );
-    if (reply case AssistantAnswered(:final actions) when actions.isNotEmpty) {
-      await _refreshLedger();
-    }
-    _show(current.answered(question, reply), reply, (byVoice, epoch));
-  }
-
-  /// A resposta vai para a tela e, se for o caso, para a voz. A voz não
-  /// segura a conversa: a resposta já está na tela.
-  void _show(
-    AssistantTalking answered,
-    AssistantReply reply,
-    (bool, int) voice,
-  ) {
-    state = answered;
-    final (byVoice, epoch) = voice;
-    unawaited(
-      ref
-          .read(jujuTalkProvider.notifier)
-          .answered(
-            answered.exchanges.length - 1,
-            reply,
-            byVoice: byVoice,
-            epoch: epoch,
-          ),
+    final text = message.trim();
+    if (_talking.isWaiting || text.isEmpty) return;
+    final question = AssistantQuestion(
+      id: ref.read(newIdProvider)(),
+      text: text,
+      byVoice: byVoice,
+      voiceTalk: voiceTalk,
     );
+    await _send(question, onPiece);
   }
 
-  /// Espera a pergunta que está a caminho terminar; sem nenhuma, volta na
-  /// hora.
-  Future<void> idle() async {
-    bool busy() => switch (state) {
-      AssistantTalking(:final isWaiting) => isWaiting,
-    };
-    if (!busy()) return;
-    final done = Completer<void>();
-    final stopWatching = listenSelf((_, _) {
-      if (!busy() && !done.isCompleted) done.complete();
-    });
-    await done.future;
-    stopWatching();
+  /// Pergunta de novo a última pergunta, depois de uma falha: a mesma, com o
+  /// mesmo identificador. Se a primeira chegou a lançar e só a resposta se
+  /// perdeu, volta a resposta dela.
+  Future<void> retry() async {
+    final (current, last) = (_talking, _last);
+    if (last == null || current.isWaiting || current.exchanges.isEmpty) return;
+    state = current.withoutLast();
+    await _send(last, null);
   }
 
-  /// A pergunta sai: a nova cala a resposta anterior que ainda estava sendo
-  /// lida, a tela passa a esperar, e o livro sobe o que falta.
-  Future<void> _begin(AssistantTalking current, String question) async {
+  /// Para a resposta que está chegando: a tela solta na hora, a conexão é
+  /// fechada e o servidor não segue adiante. O que ele já tinha gravado
+  /// continua gravado, e o Desfazer aparece assim que ele responde o que
+  /// foi. Sem resposta a caminho, não faz nada.
+  Future<void> stop() async {
+    final (current, turn) = (_talking, _turn);
+    if (turn == null || !current.isWaiting) return;
+    turn.stop();
     unawaited(ref.read(jujuTalkProvider.notifier).stop());
-    state = current.asking(question);
-    await _syncLedger();
-  }
-
-  /// A resposta aos pedaços: cada frase vai para a voz e para quem
-  /// perguntou; o aviso de recomeço, para a voz contar do zero.
-  ///
-  /// [at] é a resposta e a vez da voz quando a pergunta saiu: se a Juju for
-  /// calada no caminho, o que chegar depois não fala mais.
-  ({void Function(String) piece, void Function() reset}) _stream(
-    (int, int) at,
-    bool byVoice,
-    void Function(String piece)? also,
-  ) {
-    final (index, epoch) = at;
-    final talk = ref.read(jujuTalkProvider.notifier);
-    return (
-      piece: (piece) {
-        unawaited(talk.piece(index, piece, byVoice: byVoice, epoch: epoch));
-        also?.call(piece);
-      },
-      reset: () => talk.forget(index, epoch: epoch),
+    final partial = current.partial;
+    state = current.answered(
+      turn.question.text,
+      AssistantStopped(partial: partial),
     );
-  }
-
-  /// O que o assistente gravou no servidor chega aqui: no celular, pela
-  /// descida; na consulta pela web, relendo o livro, que é o do servidor —
-  /// no lugar, sem voltar ao "carregando".
-  Future<void> _refreshLedger() async {
-    if (ref.read(ledgerUplinkProvider).isPaired) {
-      await _syncLedger();
-      return;
-    }
-    await ref.read(ledgerProvider.notifier).reload();
-  }
-
-  /// Sobe o que falta e traz o que o servidor tem, na mesma fila da
-  /// sincronização que acontece sozinha: duas ao mesmo tempo mandariam o
-  /// mesmo lançamento duas vezes. Falha aqui não interrompe a pergunta: o
-  /// assistente responde com o que o servidor já tinha.
-  Future<void> _syncLedger() async {
-    final book = ref.read(ledgerProvider).value;
-    if (book == null) return;
-    await ref.read(ledgerProvider.notifier).quietSync.request(book);
+    if (!turn.wasSent) return;
+    final actions = await ref
+        .read(assistantGatewayProvider)
+        .stop(turn.question.id);
+    if (!ref.mounted) return;
+    // Mesmo sem lista: um servidor que ainda não sabe parar pode ter
+    // gravado algo, e o livro conta.
+    unawaited(_refreshLater());
+    if (actions.isEmpty) return;
+    state = _talking.replacing(
+      turn.index,
+      AssistantStopped(partial: partial, actions: actions),
+    );
   }
 
   /// Desfaz o que o assistente lançou: cancela aqui, e o cancelamento sobe
-  /// na sequência (RN-208). O lançamento já desceu com a resposta.
-  Future<void> undo(AssistantActionDone action) async {
+  /// na sequência (RN-208). Devolve `false` quando o lançamento ainda não
+  /// desceu e não há como buscá-lo agora: nada foi desfeito.
+  Future<bool> undo(AssistantActionDone action) async {
+    await _refreshing;
+    if (!_hasEntry(action.id)) {
+      final arrived = await _refreshLater();
+      // Em dia com o servidor e ainda sem ele: já foi cancelado antes.
+      if (!_hasEntry(action.id)) return arrived;
+    }
     await ref
         .read(ledgerProvider.notifier)
         .cancel(action.id, reason: 'Desfeito na conversa com o assistente');
@@ -160,15 +125,122 @@ class AssistantViewModel extends Notifier<AssistantState> {
     if (debtId != null) {
       await ref.read(debtsServiceProvider).revertLatest(debtId);
     }
+    return true;
   }
 
-  /// Pergunta de novo a última pergunta, depois de uma falha.
-  Future<void> retry() async {
-    final current = state;
-    if (current is! AssistantTalking || current.exchanges.isEmpty) return;
-    final (question, _) = current.exchanges.last;
-    state = current.withoutLast();
-    await ask(question);
+  AssistantTalking get _talking => switch (state) {
+    final AssistantTalking talking => talking,
+  };
+
+  Future<void> _send(
+    AssistantQuestion question,
+    void Function(String piece)? also,
+  ) async {
+    final turn = _begin(question);
+    // Lido depois de [_begin], que cala a resposta anterior: é a vez da voz
+    // em que esta pergunta saiu.
+    final epoch = ref.read(jujuTalkProvider.notifier).epoch;
+    await ref.read(bookDeliveryProvider).deliver();
+    if (turn.isStopped || !ref.mounted) return;
+    turn.wasSent = true;
+    final stream = _stream(turn, epoch, also);
+    final reply = await ref
+        .read(assistantGatewayProvider)
+        .ask(
+          question.text,
+          month: _month(),
+          voice: question.voiceTalk,
+          onPiece: stream.piece,
+          onReset: stream.reset,
+          requestId: question.id,
+          cancel: turn.stopped,
+        );
+    if (turn.isStopped || !ref.mounted) return;
+    if (reply case AssistantAnswered(:final actions) when actions.isNotEmpty) {
+      unawaited(_refreshLater());
+    }
+    _show(turn, reply, epoch);
+  }
+
+  /// A pergunta sai: a nova cala a resposta anterior que ainda estava sendo
+  /// lida, e a tela passa a esperar.
+  AssistantTurn _begin(AssistantQuestion question) {
+    final current = _talking;
+    unawaited(ref.read(jujuTalkProvider.notifier).stop());
+    state = current.asking(question.text);
+    _last = question;
+    return _turn = AssistantTurn(question, index: current.exchanges.length);
+  }
+
+  /// A resposta vai para a tela e, se for o caso, para a voz. A voz não
+  /// segura a conversa: a resposta já está na tela.
+  void _show(AssistantTurn turn, AssistantReply reply, int epoch) {
+    state = _talking.answered(turn.question.text, reply);
+    unawaited(
+      ref
+          .read(jujuTalkProvider.notifier)
+          .answered(
+            turn.index,
+            reply,
+            byVoice: turn.question.byVoice,
+            epoch: epoch,
+          ),
+    );
+  }
+
+  /// A resposta aos pedaços: cada frase vai para a tela, para a voz e para
+  /// quem perguntou; o aviso de recomeço volta a tela aos três pontos e faz
+  /// a voz contar do zero.
+  ///
+  /// [epoch] é a vez da voz quando a pergunta saiu: se a Juju for calada no
+  /// caminho, o que chegar depois não fala mais.
+  ({void Function(String) piece, void Function() reset}) _stream(
+    AssistantTurn turn,
+    int epoch,
+    void Function(String piece)? also,
+  ) {
+    final talk = ref.read(jujuTalkProvider.notifier);
+    final byVoice = turn.question.byVoice;
+    return (
+      piece: (piece) {
+        if (turn.isStopped || !ref.mounted) return;
+        state = _talking.arriving(_joined(_talking.partial, piece));
+        unawaited(
+          talk.piece(turn.index, piece, byVoice: byVoice, epoch: epoch),
+        );
+        also?.call(piece);
+      },
+      reset: () {
+        if (turn.isStopped || !ref.mounted) return;
+        state = _talking.arriving('');
+        talk.forget(turn.index, epoch: epoch);
+      },
+    );
+  }
+
+  /// Item de lista entra na linha de baixo, como virá na resposta inteira.
+  static String _joined(String shown, String piece) {
+    if (shown.isEmpty) return piece;
+    return '$shown${SpokenText.startsList(piece) ? '\n' : ' '}$piece';
+  }
+
+  bool _hasEntry(String id) =>
+      ref.read(ledgerProvider).value?.entryOf(id) != null;
+
+  Future<bool> _refreshLater() => _refreshing = _refreshLedger();
+
+  /// O que o assistente gravou no servidor chega aqui: no celular, pela
+  /// descida, na mesma fila da sincronização que acontece sozinha; na
+  /// consulta pela web, relendo o livro, que é o do servidor, no lugar.
+  /// Diz se o livro ficou em dia.
+  Future<bool> _refreshLedger() async {
+    final ledger = ref.read(ledgerProvider.notifier);
+    if (!ref.read(ledgerUplinkProvider).isPaired) {
+      await ledger.reload();
+      return true;
+    }
+    final book = ref.read(ledgerProvider).value;
+    return book != null && await ledger.quietSync.request(book);
   }
 
   /// Os números do mês como o Início mostra, feitos pelo domínio: vão junto

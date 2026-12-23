@@ -15,7 +15,7 @@ class SpeechEndTest {
     }
 
     @Test
-    fun `0,65 s de silencio depois da ultima palavra fecha`() {
+    fun `sem saber se a frase acabou, 0,65 s de silencio fecha`() {
         val end = SpeechEnd()
         end.partial("quanto sobra", 1_000)
         end.level(0.7f, 1_200)
@@ -29,10 +29,31 @@ class SpeechEndTest {
         end.partial("quanto", 0)
         end.level(0.2f, 600)
         assertTrue("barulho baixo não conta como voz", end.done(650))
-        end.partial("quanto sobra neste", 650)
+        end.partial("quanto sobra", 650)
         end.level(0.6f, 1_000)
         assertFalse("voz alta adia", end.done(1_600))
         assertTrue(end.done(1_650))
+    }
+
+    @Test
+    fun `frase completa fecha antes, frase no meio espera mais`() {
+        val complete = SpeechEnd()
+        complete.partial("quanto sobra neste mês", 0)
+        assertFalse(complete.done(449))
+        assertTrue(complete.done(450))
+
+        val hanging = SpeechEnd()
+        hanging.partial("gastei 50 no", 0)
+        assertFalse(hanging.done(1_099))
+        assertTrue(hanging.done(1_100))
+    }
+
+    @Test
+    fun `o mesmo texto repetido nao adia o fim`() {
+        val end = SpeechEnd()
+        end.partial("quanto sobra", 0)
+        end.partial("quanto sobra", 600)
+        assertTrue(end.done(650))
     }
 
     @Test

@@ -1,10 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
-import 'package:server/src/ai/ai_statement_reader.dart';
-import 'package:server/src/ai/circuit_breaker.dart';
-import 'package:server/src/ai/token_budget.dart';
+import 'package:server/src/ai_pieces.dart';
 import 'package:server/src/app.dart';
-import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/auth/household_key.dart';
 import 'package:server/src/auth/session_book.dart';
 import 'package:server/src/demo/demo_chat_client.dart';
@@ -29,24 +26,14 @@ abstract final class DemoServer {
     EventStore store, {
     Clock clock = const SystemClock(),
   }) {
-    final budget = TokenBudget(store, monthlyLimit: 2000000);
-    final client = DemoChatClient();
-    final breaker = CircuitBreaker();
+    final ai = AiPieces.over(DemoChatClient(), store);
     final app = App(
       store: store,
       clock: clock,
       log: (_) {},
       sessions: SessionBook(),
-      assistant: AssistantService(
-        client: client,
-        budget: budget,
-        breaker: breaker,
-      ),
-      statementReader: AiStatementReader(
-        client: client,
-        budget: budget,
-        breaker: breaker,
-      ),
+      assistant: ai.assistant,
+      statementReader: ai.statements,
       householdKey: HouseholdKey(accessKey),
     );
     return app.handler;

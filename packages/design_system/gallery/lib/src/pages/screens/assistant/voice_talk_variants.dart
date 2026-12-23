@@ -29,18 +29,19 @@ abstract final class VoiceTalkVariants {
       mood: CajuiVoiceMood.listening,
       status: 'Ouvindo',
       hint: 'Pode falar',
-      spoken: 'Quanto sobra',
+      spoken: 'Quanto eu tenho',
     ),
   );
 
   static ScreenVariant _thinking() => _talk(
     'Voz · pensando',
     'A pergunta foi ouvida: um pop do card avisa, e os fios mudam de ritmo '
-        'enquanto ela pensa.',
+        'enquanto ela pensa. Se a primeira frase demora, ela diz "Deixa eu '
+        'ver.". Tocar no orbe cancela a pergunta e volta a ouvir.',
     const VoiceTalkReplica(
       mood: CajuiVoiceMood.thinking,
       status: 'Pensando',
-      hint: 'Um instante',
+      hint: 'Toque no orbe para interromper',
       spoken: _question,
     ),
   );

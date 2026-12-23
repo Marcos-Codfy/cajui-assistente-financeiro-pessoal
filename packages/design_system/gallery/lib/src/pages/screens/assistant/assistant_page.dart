@@ -6,6 +6,8 @@ import 'package:gallery/src/pages/screens/assistant/juju_answer.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_composer.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_failure.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_stopped.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_undo_row.dart';
 import 'package:gallery/src/pages/screens/assistant/statement_variants.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_talk_variants.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
@@ -66,6 +68,8 @@ class AssistantPage extends StatelessWidget {
     _askingBack(),
     _firstTalk(),
     _answering(),
+    _arriving(),
+    _stopped(),
     _failed('IA fora do ar', 'E-AI-01', AssistantFailures.aiDown),
     _failed('Muitas perguntas', 'E-AI-02', AssistantFailures.rateLimited),
     _failed('Tokens esgotados', 'E-AI-03', AssistantFailures.outOfTokens),
@@ -78,14 +82,14 @@ class AssistantPage extends StatelessWidget {
     String label,
     String note,
     List<Widget> children, {
-    bool canAsk = true,
+    bool answering = false,
     bool readOnly = false,
   }) => ScreenVariant(
     label: label,
     note: note,
     builder: (_) => JujuScreen(
       readOnly: readOnly,
-      footer: JujuComposer(enabled: canAsk),
+      footer: JujuComposer(answering: answering),
       children: children,
     ),
   );
@@ -120,7 +124,6 @@ class AssistantPage extends StatelessWidget {
         '${_brl(9000)} ainda deixa ${_brl(HomeNumbers.afterBills - 9000)} para '
         'o resto de outubro.',
         link: 'Ver no Meu mês',
-        last: true,
       ),
       _chips(const [_paid, _left, _where]),
     ],
@@ -128,14 +131,14 @@ class AssistantPage extends StatelessWidget {
 
   static ScreenVariant _askingBack() => _variant(
     'Pergunta de volta',
-    'Resposta que termina em "?" ganha "Pode" e "Não" — só a última, para '
-        'pergunta velha não ganhar botão.',
+    'Resposta que pede confirmação ganha "Pode" e "Não", e só a última. '
+        'Pergunta aberta, como "Qual das duas contas?", fica sem botão.',
     [
       const ChatBubble(_paid, fromUser: true),
       JujuAnswer(
         'Achei a conta Internet, de ${_brl(9990)}, que vence no dia 15. '
         'Marco como paga?',
-        last: true,
+        confirms: true,
       ),
       _chips(const [_left, _where, _bills]),
     ],
@@ -159,12 +162,40 @@ class AssistantPage extends StatelessWidget {
 
   static ScreenVariant _answering() => _variant(
     'Respondendo',
-    'Três pontos respirando, não girando. O campo espera a resposta.',
+    'Três pontos respirando, não girando. O campo continua livre, e o '
+        'microfone vira o botão de parar.',
     const [
       ChatBubble(_question, fromUser: true),
       ChatBubble('', thinking: true, speaker: _juju),
     ],
-    canAsk: false,
+    answering: true,
+  );
+
+  static ScreenVariant _arriving() => _variant(
+    'Resposta chegando',
+    'RN-946: cada frase aparece assim que é conferida. O leitor de tela só '
+        'anuncia a resposta quando ela está inteira.',
+    [
+      const ChatBubble(_left, fromUser: true),
+      ChatBubble(
+        'Você tem ${_brl(HomeNumbers.balance)} na conta hoje.',
+        streamed: true,
+        arriving: true,
+        speaker: _juju,
+      ),
+    ],
+    answering: true,
+  );
+
+  static ScreenVariant _stopped() => _variant(
+    'Resposta interrompida',
+    'Parar deixa o que já tinha chegado. O que ela já tinha lançado continua '
+        'lançado, com o "Desfazer".',
+    [
+      const ChatBubble(_spoken, fromUser: true),
+      const JujuStopped(),
+      JujuUndoRow('Mercado · ${_brl(3500)}'),
+    ],
   );
 
   /// A falha logo abaixo da frase. Um gasto dito ainda pode ser lançado
@@ -186,7 +217,6 @@ class AssistantPage extends StatelessWidget {
       const JujuAnswer(
         'No computador eu só consulto. Para lançar, use o app no celular — '
         'dá para digitar ou compartilhar o comprovante.',
-        last: true,
       ),
       _chips(const [_paid, _left, _where]),
     ],

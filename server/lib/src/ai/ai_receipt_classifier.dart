@@ -31,6 +31,7 @@ final class AiReceiptClassifier implements ReceiptClassifier {
     this.timeout = const Duration(seconds: 8),
     this.imageTimeout = const Duration(seconds: 35),
     this.categoryAccuracy = const {},
+    this.warn,
     SuggestionCache? cache,
   }) : cache = cache ?? SuggestionCache();
 
@@ -40,8 +41,13 @@ final class AiReceiptClassifier implements ReceiptClassifier {
   /// O teto mensal de tokens.
   final TokenBudget budget;
 
-  /// O disjuntor.
+  /// O disjuntor, só deste uso: foto que falha não cala a conversa.
   final CircuitBreaker breaker;
+
+  /// Recebe um aviso, sem conteúdo nenhum, quando a IA recusa a imagem e a
+  /// leitura segue só com o texto: sem ele, a foto deixava de ser lida e
+  /// ninguém ficava sabendo.
+  final void Function(String line)? warn;
 
   /// O prazo da IA só com texto (RNF-PERF-08): passado dele, valem as
   /// regras, e a resposta que chegar depois é descartada.
@@ -116,15 +122,15 @@ final class AiReceiptClassifier implements ReceiptClassifier {
       return await _unavailable(local, request, error);
     } on TimeoutException {
       // Foto leva mais tempo por natureza: prazo vencido lendo imagem não é
-      // sinal de IA fora do ar, e não desliga o assistente junto.
+      // sinal de IA fora do ar.
       if (!request.hasImages) breaker.recordFailure();
       return local.copyWith(warnings: ['E-AI-01']);
     }
   }
 
   /// A IA recusou o pedido, ou caiu. Recusa não é queda e não conta para o
-  /// disjuntor — que é o mesmo do assistente. Pedido com foto recusado tenta
-  /// uma vez só com o texto: o pedido de sempre, que a IA sabe responder.
+  /// disjuntor. Pedido com foto recusado tenta uma vez só com o texto: o
+  /// pedido de sempre, que a IA sabe responder.
   Future<EntryProposal> _unavailable(
     EntryProposal local,
     ClassificationRequest request,
@@ -137,6 +143,10 @@ final class AiReceiptClassifier implements ReceiptClassifier {
     if (!request.hasImages || request.text.trim().isEmpty) {
       return local.copyWith(warnings: ['E-AI-04']);
     }
+    warn?.call(
+      'IA: imagem de comprovante recusada (HTTP ${error.status}); '
+      'seguiu só com o texto',
+    );
     return await classify(request.withoutImages());
   }
 

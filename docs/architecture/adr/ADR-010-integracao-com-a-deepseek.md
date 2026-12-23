@@ -77,3 +77,19 @@ O domínio conhece duas portas, `ReceiptClassifier` e `Assistant`. A DeepSeek é
   - A leitura de extrato descarta linha cujo nome é só um mês.
   - "Pagamento da fatura", "pagamento fatura", "pgto da fatura" e "fatura paga" passam a ser reconhecidos pelas palavras da linha, e a palavra vence o que a IA disser (RN-756).
   - A Juju (prompt v9) não concorda com número que não está no resumo e, quando a pessoa estranhar o mês, procura o lançamento fora do padrão.
+
+## Atualização de 23/12/2026 — um modelo para cada uso
+
+Conferido na [página oficial](https://api-docs.deepseek.com/quick_start/pricing): `deepseek-v4-flash` é o nome antigo de `deepseek-flash`, que aceita imagem; `deepseek-v4-pro` não aceita. A foto ia para o `pro`, era recusada, e a leitura seguia só com o texto, sem aviso.
+
+| Uso | Modelo | Variável para trocar |
+|---|---|---|
+| Conversa escrita | `deepseek-v4-pro` | `AI_MODEL_CHAT` |
+| Conversa por voz | `deepseek-flash` | `AI_MODEL_SPOKEN` |
+| Pedido com imagem (comprovante e extrato) | `deepseek-flash` | `AI_MODEL_IMAGE` |
+| Comprovante e extrato só com texto | `deepseek-flash` | `AI_MODEL_EXTRACT` |
+
+- A escolha fica numa classe só, `AiModels`. A variável de ambiente é opcional.
+- Imagem recusada deixa um aviso no registro do servidor, sem conteúdo.
+- O disjuntor passou a ser um por uso (conversa, comprovante e extrato): foto que falha não interrompe a conversa. O orçamento de tokens continua um só.
+- Cada pergunta deixa uma linha de medidas no registro: modelo, tempo até o primeiro byte da IA, até a primeira frase e total, rodadas de ferramenta e tokens, com os que vieram do cache. Nada do que foi perguntado ou respondido entra nela.

@@ -5,6 +5,7 @@ import 'package:server/src/ai/chat_role.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
 import 'package:server/src/ai/tool_call.dart';
+import 'package:server/src/assistant/assistant_loop.dart';
 import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/auth/household_key.dart';
 import 'package:test/test.dart';
@@ -226,10 +227,7 @@ void main() {
         reason: 'última rodada sem ferramentas',
       );
       expect(client.offered.first, isNotEmpty);
-      expect(
-        client.conversations,
-        hasLength(AssistantService.maxToolRounds + 1),
-      );
+      expect(client.conversations, hasLength(AssistantLoop.maxToolRounds + 1));
     });
 
     test('a conversa de cada aparelho é a sua: o cabeçalho do aparelho '
