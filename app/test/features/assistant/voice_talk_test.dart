@@ -106,8 +106,29 @@ void main() {
     expect(ear.listens, listens + 1);
   });
 
-  test('duas escutas seguidas sem ninguém falar encerram a conversa', () async {
+  test('nunca ouviu nada: pausa e diz por quê, em vez de fechar calada, e '
+      'continuar volta a ouvir', () async {
     await started();
+    for (var i = 0; i < VoiceTalkViewModel.maxSilences; i++) {
+      ear.say(const HeardNothing());
+      await pumpEventQueue();
+    }
+
+    final paused = state() as VoiceTalkPaused;
+    expect(paused.problem, ErrorTexts.of(ErrorCode.voice03).message);
+    final before = ear.listens;
+    container.read(voiceTalkProvider.notifier).resume();
+    expect(state(), isA<VoiceTalkListening>());
+    expect(ear.listens, before + 1);
+  });
+
+  test('depois de uma pergunta, duas escutas seguidas sem ninguém falar '
+      'encerram a conversa', () async {
+    await started();
+    ear.say(const HeardFinal('Oi'));
+    await pumpEventQueue();
+    voice.finish();
+    await pumpEventQueue();
     ear.say(const HeardNothing());
     await pumpEventQueue();
     expect(state(), isA<VoiceTalkListening>());

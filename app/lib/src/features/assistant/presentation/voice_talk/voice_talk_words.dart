@@ -1,3 +1,5 @@
+import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
 import 'package:design_system/design_system.dart';
 
@@ -21,6 +23,14 @@ extension VoiceTalkWords on VoiceTalkState {
     VoiceTalkPaused() => 'Toque no orbe para continuar',
     _ => '',
   };
+
+  /// A pausa por um problema, com o texto do catálogo; a última pergunta e a
+  /// última resposta continuam na legenda.
+  VoiceTalkPaused pausedOn(ErrorCode code) => VoiceTalkPaused(
+    problem: ErrorTexts.of(code).message,
+    question: question,
+    reply: reply,
+  );
 
   /// O jeito do orbe.
   CajuiVoiceMood get mood => switch (this) {

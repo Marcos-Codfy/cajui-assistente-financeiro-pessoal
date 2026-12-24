@@ -17,6 +17,7 @@ abstract final class VoiceTalkVariants {
     _listening(),
     _thinking(),
     _speaking(),
+    _unheard(),
     _look(),
     _persona(),
   ];
@@ -57,6 +58,20 @@ abstract final class VoiceTalkVariants {
       hint: 'Toque no orbe para interromper',
       spoken: _question,
       answer: 'Você tem dois mil e setenta e sete reais.',
+    ),
+  );
+
+  static ScreenVariant _unheard() => _talk(
+    'Voz · não ouviu',
+    'Abriu e nenhuma palavra foi entendida: a conversa pausa e diz o que '
+        'conferir, em vez de fechar sem explicação.',
+    const VoiceTalkReplica(
+      mood: CajuiVoiceMood.idle,
+      status: 'Pausada',
+      hint: 'Toque no orbe para continuar',
+      answer:
+          'Não ouvi nada até agora. Confira se o microfone está liberado e '
+          'toque em continuar, ou saia e escreva a sua pergunta.',
     ),
   );
 

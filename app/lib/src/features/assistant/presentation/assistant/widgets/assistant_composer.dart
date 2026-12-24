@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
@@ -59,6 +61,9 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   bool _canTalk = false;
   bool _listening = false;
 
+  /// O último ditado voltou sem texto: a tela diz, em vez de ficar parada.
+  bool _heardNothing = false;
+
   bool get _canAsk => widget.onStop == null;
 
   @override
@@ -87,14 +92,20 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   Future<void> _dictate() async {
     if (_listening || !_canAsk) return;
     CajuiFeedbackScope.of(context).voiceTurn();
-    setState(() => _listening = true);
+    setState(() {
+      _listening = true;
+      _heardNothing = false;
+    });
     final heard = (await ref.read(speechInputProvider).listen())?.trim();
     if (!mounted) return;
     setState(() => _listening = false);
     // Desistiu, não falou ou o reconhecedor não entendeu: nada sai. Mandar
     // aqui levaria o rascunho que estava no campo, e a Juju o lançaria
     // sozinha sem a pessoa ter confirmado nada.
-    if (heard == null || heard.isEmpty) return;
+    if (heard == null || heard.isEmpty) {
+      setState(() => _heardNothing = true);
+      return;
+    }
     _text.text = heard;
     _send(spoken: true);
   }
@@ -122,7 +133,7 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
           : question,
     );
     _text.clear();
-    setState(() {});
+    setState(() => _heardNothing = false);
   }
 
   @override
@@ -130,7 +141,11 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [if (_listening) _listeningLine(context), _row()],
+      children: [
+        if (_listening) _listeningLine(context),
+        if (_heardNothing) _nothingLine(context),
+        _row(),
+      ],
     );
   }
 
@@ -151,6 +166,18 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
       ),
     );
   }
+
+  /// Falou e nada saiu, ou desistiu: nos dois casos nada foi enviado.
+  Widget _nothingLine(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        ErrorTexts.of(ErrorCode.voice04).message,
+        style: CajuiTheme.of(context).typography.label,
+      ),
+    ),
+  );
 
   /// O campo, com o microfone dentro, e a conversa por voz ao lado. Sem a
   /// seta de enviar (dono, 07/12/2026): a pergunta digitada vai pela tecla
@@ -199,7 +226,7 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     hint: 'Quanto eu tenho agora?',
     controller: _text,
     focusNode: _focus,
-    onChanged: (_) => setState(() {}),
+    onChanged: (_) => setState(() => _heardNothing = false),
     // Mandar pela tecla do teclado, sem procurar o botão.
     textInputAction: TextInputAction.send,
     onSubmitted: (_) => _send(),

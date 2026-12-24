@@ -153,6 +153,12 @@ enum ErrorCode {
   /// O reconhecedor de fala falhou no meio da conversa por voz.
   voice02('E-VOICE-02', ErrorClass.app, null),
 
+  /// A conversa por voz não ouviu nenhuma palavra desde que abriu.
+  voice03('E-VOICE-03', ErrorClass.app, null),
+
+  /// O ditado no campo de pergunta voltou sem texto.
+  voice04('E-VOICE-04', ErrorClass.app, null),
+
   /// Exceção não prevista dentro do app.
   app01('E-APP-01', ErrorClass.app, null);
 

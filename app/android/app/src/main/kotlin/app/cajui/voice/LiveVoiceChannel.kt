@@ -2,6 +2,7 @@ package app.cajui.voice
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -32,7 +33,8 @@ import io.flutter.plugin.common.MethodChannel
  * ouve é o reconhecedor do sistema, e o que chega aqui é texto e volume.
  *
  * Do Android 13 em diante o som vem do [MicrophoneFeed], para o reconhecedor
- * não apitar a cada troca de vez.
+ * não apitar a cada troca de vez. Se o deste aparelho não entende esse som,
+ * o [ListeningMode] passa a deixá-lo ouvir do jeito dele.
  *
  * O fim da fala também é decidido aqui, mais cedo que o reconhecedor
  * decidiria sozinho, quando já houve palavras e veio um silêncio
@@ -58,12 +60,15 @@ class LiveVoiceChannel(
     private var end = SpeechEnd()
     private val feed = MicrophoneFeed(::level)
 
-    /** O reconhecedor deste aparelho recusou o som pronto: ouve do jeito dele. */
-    private var refusesFeed = false
+    private val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val mode = ListeningMode(prefs.getBoolean(FEED_WORKS, false)) {
+        prefs.edit().putBoolean(FEED_WORKS, true).apply()
+    }
     private var isFed = false
     private val watch = object : Runnable {
         override fun run() {
             val ear = recognizer ?: return
+            if (mode.isStuck(SystemClock.elapsedRealtime())) return finish(null)
             if (end.done(SystemClock.elapsedRealtime())) {
                 feed.finish()
                 runCatching { ear.stopListening() }
@@ -72,6 +77,8 @@ class LiveVoiceChannel(
             main.postDelayed(this, WATCH_MS)
         }
     }
+
+    private val again = Runnable { listen() }
 
     init {
         channel.setMethodCallHandler(this)
@@ -129,16 +136,18 @@ class LiveVoiceChannel(
         release()
         val ear = SpeechRecognizer.createSpeechRecognizer(activity)
         recognizer = ear
-        ear.setRecognitionListener(Ear())
+        ear.setRecognitionListener(Ear(ear))
         val asked = intent()
-        isFed = !refusesFeed && feed.attach(asked)
+        isFed = mode.wantsFeed && feed.attach(asked)
         end = SpeechEnd()
+        mode.started(isFed, SystemClock.elapsedRealtime())
         ear.startListening(asked)
         main.postDelayed(watch, WATCH_MS)
     }
 
     private fun release() {
         main.removeCallbacks(watch)
+        main.removeCallbacks(again)
         feed.release()
         recognizer?.let {
             runCatching { it.cancel() }
@@ -157,8 +166,30 @@ class LiveVoiceChannel(
     }
 
     private fun level(level: Float) {
-        end.level(level, SystemClock.elapsedRealtime())
+        val now = SystemClock.elapsedRealtime()
+        end.level(level, now)
+        mode.level(level, now)
         send("level", level.toDouble())
+    }
+
+    /**
+     * A escuta acabou com [result]. Sem palavra nenhuma, pode ser o som
+     * pronto que este reconhecedor não lê: ouve de novo do jeito dele.
+     */
+    private fun finish(result: String?) {
+        release()
+        val said = end.settle(result)
+        if (said != null) {
+            mode.words()
+            return send("final", said)
+        }
+        if (mode.shouldSwitch()) return listenAgain()
+        send("nothing")
+    }
+
+    /** Ouve de novo depois de um respiro: o anterior ainda solta o microfone. */
+    private fun listenAgain() {
+        main.postDelayed(again, AGAIN_MS)
     }
 
     private fun send(type: String, value: Any? = null) {
@@ -175,41 +206,42 @@ class LiveVoiceChannel(
         // esse pedido como prazo para começar a falar, e fechava a escuta em
         // 0,7 s, antes de a pessoa abrir a boca (06/12/2026).
 
-    private inner class Ear : RecognitionListener {
+    /**
+     * Escuta [mine]. O reconhecedor largado ainda manda um erro atrasado ao
+     * se desligar, e ele derrubava a escuta nova: o que vem de um que já não
+     * é o da vez é ignorado.
+     */
+    private inner class Ear(private val mine: SpeechRecognizer) : RecognitionListener {
+        private val isLate get() = recognizer !== mine
+
         override fun onRmsChanged(rmsdB: Float) {
-            if (isFed) return
+            if (isFed || isLate) return
             // O reconhecedor manda de uns -2 dB (silêncio) a uns 10 (voz
             // alta); o orbe quer de 0 a 1.
             level(((rmsdB - RMS_FLOOR) / RMS_RANGE).coerceIn(0f, 1f))
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
-            text(partialResults)?.let {
+            if (isLate) return
+            text(partialResults)?.takeIf { it.isNotBlank() }?.let {
+                mode.words()
                 end.partial(it, SystemClock.elapsedRealtime())
                 send("partial", it)
             }
         }
 
         override fun onResults(results: Bundle?) {
-            finish(text(results))
+            if (!isLate) finish(text(results))
         }
 
         override fun onError(error: Int) {
+            if (isLate) return
             release()
             val quiet = error == SpeechRecognizer.ERROR_NO_MATCH ||
                 error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-            if (isFed && error in REFUSALS) {
-                refusesFeed = true
-                return listen()
-            }
             if (quiet) return finish(null)
+            if (mode.shouldSwitch(blamesFeed = error in REFUSALS)) return listenAgain()
             send("failed", error)
-        }
-
-        private fun finish(result: String?) {
-            release()
-            val said = end.settle(result)
-            if (said == null) send("nothing") else send("final", said)
         }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -232,6 +264,8 @@ class LiveVoiceChannel(
             SpeechRecognizer.ERROR_CLIENT,
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
         )
+        const val PREFS = "juju-ouvido"
+        const val FEED_WORKS = "som-pronto-funciona"
         const val RMS_FLOOR = -2f
         const val RMS_RANGE = 12f
 
@@ -240,5 +274,6 @@ class LiveVoiceChannel(
          * se soma ao silêncio, e a conta é barata: duas comparações.
          */
         const val WATCH_MS = 50L
+        const val AGAIN_MS = 250L
     }
 }

@@ -198,6 +198,14 @@ abstract final class ErrorTexts {
       'Não consegui ouvir agora. A conversa continua aqui; toque em continuar para tentar de novo.',
       actions: ['Continuar', 'Sair'],
     ),
+    ErrorCode.voice03 => const ErrorText(
+      'Não ouvi nada até agora. Confira se o microfone está liberado e toque em continuar, ou saia e escreva a sua pergunta.',
+      actions: ['Continuar', 'Sair'],
+    ),
+    ErrorCode.voice04 => const ErrorText(
+      'Não ouvi nenhuma pergunta, e nada foi enviado. Toque no microfone para falar de novo ou escreva aqui.',
+      actions: ['Falar de novo', 'Escrever'],
+    ),
     ErrorCode.app01 => const ErrorText(
       'O Cajui encontrou uma falha que ainda não tem nome. O que estava salvo continua salvo{fila}.',
       actions: ['Reabrir o app', 'Copiar o código'],
