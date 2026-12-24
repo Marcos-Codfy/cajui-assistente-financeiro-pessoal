@@ -30,14 +30,16 @@ A leitura tem duas partes: o pedido (gastar, receber, cancelar, corrigir, pergun
 
 ## Divisão dos dados
 
-O conjunto tem 660 frases inventadas, em português do dia a dia, com gírias, erros de digitação e frases longas. Cada uma tem o pedido certo; as de validação e de teste também têm os campos esperados, conferidos contra uma casa inventada com seis lançamentos (`server/test/demo/corpus/eval_house.dart`).
+O conjunto começou com 660 frases inventadas, em português do dia a dia, com gírias, erros de digitação e frases longas. Cada uma tem o pedido certo; as de validação e de teste também têm os campos esperados, conferidos contra uma casa inventada com seis lançamentos (`server/test/demo/corpus/eval_house.dart`).
 
 | Parte | Frases | Onde fica | Para que serve |
 |---|---|---|---|
-| Treino | 376 (162 até a rodada 3) | `server/lib/src/demo/nlp/intent_examples.dart` e `nlp/examples/` | o classificador aprende com elas ao subir |
+| Treino | 445 (162 até a rodada 3, 376 na rodada 4) | `server/lib/src/demo/nlp/intent_examples.dart` e `nlp/examples/` | o classificador aprende com elas ao subir |
 | Validação | 69 | `server/test/demo/corpus/validation_set.dart` | escolher pesos, limite e o que muda em cada rodada |
 | Teste | 68 | `server/test/demo/corpus/test_set.dart` | medida final da rodada 3; depois disso, só referência |
 | Teste novo | 147 | `server/test/demo/corpus/fresh_test_set*.dart` | medida final da rodada 4, rodada uma vez só |
+| Cadastro, validação | 26 | `server/test/demo/corpus/registry_phrases.dart` | ajustar os quatro pedidos de cadastro (rodada 5) |
+| Cadastro, teste | 30 | mesmo arquivo | medida final da rodada 5, rodada uma vez só |
 
 As frases de validação e de teste dizem o mesmo que as de treino com outras palavras, para medir se o classificador generaliza em vez de decorar. O teste foi escrito junto com as outras partes, antes de qualquer ajuste, e nada foi mudado olhando para ele. O teste novo foi escrito na rodada 4, antes das frases novas de treino, com outras vozes: a pessoa idosa e formal ("Boa tarde, minha filha. Como é que eu uso esse aplicativo?"), o jovem com gíria, quem digita sem acento e abrevia, e a frase longa com contexto.
 
@@ -50,6 +52,7 @@ cd server
 dart test test/demo/demo_eval_test.dart -r expanded
 DEMO_EVAL_SPLIT=test dart test test/demo/demo_eval_test.dart -r expanded
 DEMO_EVAL_SPLIT=fresh dart test test/demo/demo_eval_test.dart -r expanded
+DEMO_EVAL_SPLIT=registry dart test test/demo/registry_eval_test.dart -r expanded
 DEMO_EVAL_CURVE=1 dart test test/demo/learning_curve_test.dart -r expanded
 ```
 
@@ -64,6 +67,7 @@ A avaliação imprime acurácia, precisão, revocação e F1 por pedido, a matri
 | 2 | regras com metade do peso, limite 0,25; campos com busca gulosa, radical, Levenshtein e trigramas; lançamento citado | 99,4% | 88,4% | 11,0 | 100,0% |
 | 3 | TF-IDF por centroide, pedaços de 3 letras, alfa 0,3 | 98,7% | 90,5% | 8,2 | 100,0% |
 | 4 | treino de 162 para 376 frases, mesmo classificador | 97,3% | 91,5% | 5,8 | 100,0% |
+| 5 | quatro pedidos novos, de cadastro, e 69 frases de treino | 96,1% | 94,2% | 1,9 | 100,0% |
 
 Nas rodadas 1 a 3, as frases de treino não mudaram; na 4, só elas mudaram. Em todas, nenhuma frase de validação ou de teste, nem paráfrase próxima delas, entrou no treino, e nenhuma regra foi escrita para uma frase específica que falhou.
 
@@ -137,6 +141,19 @@ Escrito e commitado antes das frases novas de treino, com 147 frases e 86 campos
 O treino da rodada 3 também foi medido no teste novo, uma vez, só para separar o efeito das frases novas: 3,8 pontos de F1. Os pedidos mais fracos no teste novo são ajuda (63,2%), conceito (66,7%) e "não sei" (69,6%): frases de conversa curtas ("salve", "oi sumida kkk") se parecem entre si e com pergunta geral. Os campos ficaram em 93%, e não nos 100% da validação: o teste novo tem frases que a leitura de campos ainda não cobre bem.
 
 No teste antigo, que já tinha sido visto e agora é só referência, o F1 foi de 85,0% para 87,6% (de 10 para 8 erros), campos 100%.
+
+## Rodada 5: cadastrar pela conversa
+
+A Juju passou a cadastrar, corrigir, apagar e trazer de volta cartão, parcela no cartão, dívida e conta fixa ("cadastra o cartão Arara, fecha dia 3 e vence dia 10"). O classificador ganhou quatro pedidos: cadastrar, corrigir cadastro, apagar cadastro e desfazer. Os campos do cadastro são lidos em `server/lib/src/demo/registry/`.
+
+Nada é gravado de primeira. A frase vira uma proposta com o que foi entendido, e só o "sim" grava; assim, um pedido mal lido aparece na tela antes de mudar qualquer coisa.
+
+| Parte | Frases | Acurácia |
+|---|---|---|
+| Cadastro, validação | 26 | 100,0% |
+| Cadastro, teste (rodado uma vez) | 30 | 80,0% |
+
+A distância de 20 pontos diz que a validação de cadastro é pequena e otimista: o número que vale é o do teste. Os pedidos antigos não pioraram com os novos: o F1 da validação foi de 91,5% para 94,2%. O teste novo da rodada 4 não foi rodado de novo, para continuar sendo uma medida única.
 
 ## Resultado no teste
 
