@@ -31,6 +31,9 @@ import io.flutter.plugin.common.MethodChannel
  * conversa por voz. O Cajui continua sem gravar nem guardar áudio: quem
  * ouve é o reconhecedor do sistema, e o que chega aqui é texto e volume.
  *
+ * Do Android 13 em diante o som vem do [MicrophoneFeed], para o reconhecedor
+ * não apitar a cada troca de vez.
+ *
  * O fim da fala também é decidido aqui, mais cedo que o reconhecedor
  * decidiria sozinho, quando já houve palavras e veio um silêncio
  * do tamanho que a frase pede ([SpeechEnd], BL-142).
@@ -53,10 +56,16 @@ class LiveVoiceChannel(
     private val main = Handler(Looper.getMainLooper())
     private val barge = BargeIn(activity) { channel.invokeMethod("barge", null) }
     private var end = SpeechEnd()
+    private val feed = MicrophoneFeed(::level)
+
+    /** O reconhecedor deste aparelho recusou o som pronto: ouve do jeito dele. */
+    private var refusesFeed = false
+    private var isFed = false
     private val watch = object : Runnable {
         override fun run() {
             val ear = recognizer ?: return
             if (end.done(SystemClock.elapsedRealtime())) {
+                feed.finish()
                 runCatching { ear.stopListening() }
                 return
             }
@@ -121,13 +130,16 @@ class LiveVoiceChannel(
         val ear = SpeechRecognizer.createSpeechRecognizer(activity)
         recognizer = ear
         ear.setRecognitionListener(Ear())
-        ear.startListening(intent())
+        val asked = intent()
+        isFed = !refusesFeed && feed.attach(asked)
         end = SpeechEnd()
+        ear.startListening(asked)
         main.postDelayed(watch, WATCH_MS)
     }
 
     private fun release() {
         main.removeCallbacks(watch)
+        feed.release()
         recognizer?.let {
             runCatching { it.cancel() }
             runCatching { it.destroy() }
@@ -142,6 +154,11 @@ class LiveVoiceChannel(
     private fun keepAwake(on: Boolean) {
         val flag = WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
         if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+    }
+
+    private fun level(level: Float) {
+        end.level(level, SystemClock.elapsedRealtime())
+        send("level", level.toDouble())
     }
 
     private fun send(type: String, value: Any? = null) {
@@ -160,11 +177,10 @@ class LiveVoiceChannel(
 
     private inner class Ear : RecognitionListener {
         override fun onRmsChanged(rmsdB: Float) {
+            if (isFed) return
             // O reconhecedor manda de uns -2 dB (silêncio) a uns 10 (voz
             // alta); o orbe quer de 0 a 1.
-            val level = ((rmsdB - RMS_FLOOR) / RMS_RANGE).coerceIn(0f, 1f)
-            end.level(level, SystemClock.elapsedRealtime())
-            send("level", level.toDouble())
+            level(((rmsdB - RMS_FLOOR) / RMS_RANGE).coerceIn(0f, 1f))
         }
 
         override fun onPartialResults(partialResults: Bundle?) {
@@ -175,16 +191,25 @@ class LiveVoiceChannel(
         }
 
         override fun onResults(results: Bundle?) {
-            val heard = text(results)
-            release()
-            if (heard.isNullOrBlank()) send("nothing") else send("final", heard)
+            finish(text(results))
         }
 
         override fun onError(error: Int) {
             release()
             val quiet = error == SpeechRecognizer.ERROR_NO_MATCH ||
                 error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-            send(if (quiet) "nothing" else "failed", error)
+            if (isFed && error in REFUSALS) {
+                refusesFeed = true
+                return listen()
+            }
+            if (quiet) return finish(null)
+            send("failed", error)
+        }
+
+        private fun finish(result: String?) {
+            release()
+            val said = end.settle(result)
+            if (said == null) send("nothing") else send("final", said)
         }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -200,6 +225,13 @@ class LiveVoiceChannel(
     private companion object {
         const val NAME = "app.cajui/voice-live"
         const val REQUEST = 7302
+
+        /** Os erros de quem não aceita som pronto. */
+        val REFUSALS = setOf(
+            SpeechRecognizer.ERROR_AUDIO,
+            SpeechRecognizer.ERROR_CLIENT,
+            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS,
+        )
         const val RMS_FLOOR = -2f
         const val RMS_RANGE = 12f
 
