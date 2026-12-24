@@ -15,6 +15,15 @@ abstract final class BalanceWords {
       'Entrou ${MoneyFormat.brl(record.cameIn)} · '
       'saiu ${MoneyFormat.brl(record.wentOut)}';
 
+  /// De onde vem o saldo do Painel. Com o saldo do banco informado, ele parte
+  /// daquele número: mostrar só o que entrou e saiu daria uma conta que não
+  /// fecha.
+  static String originOf(MoneyNow money, MonthRecord record) =>
+      money.balance.isInformed
+      ? 'A partir do saldo que você informou em '
+            '${DateLabels.long(money.balance.since)}.'
+      : flowOf(record);
+
   /// Quanto do que entrou já foi gasto.
   static String spentShareOf(MonthRecord record) => switch (record.spentShare) {
     final share? => '${(share * 100).round()}% do que entrou',

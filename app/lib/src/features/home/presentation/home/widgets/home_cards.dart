@@ -52,7 +52,7 @@ abstract final class HomeCards {
       cents: balance.amount.cents,
       large: true,
       tone: negative ? CajuiAmountTone.shortfall : CajuiAmountTone.positive,
-      caption: BalanceWords.flowOf(view.record),
+      caption: BalanceWords.originOf(view.money, view.record),
       heroTag: MoneyPage.balanceTag,
       glowing: balance.isInformed && !negative,
       onPressed: onOpen,
