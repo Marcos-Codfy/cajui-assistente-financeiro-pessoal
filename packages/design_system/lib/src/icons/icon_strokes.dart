@@ -110,3 +110,100 @@ void drawInfo(Path p) {
     ..moveTo(12, 7.6)
     ..lineTo(12, 7.7);
 }
+
+/// Uma moldura com o sol e o morro: o "foto" que todo celular desenha.
+void drawImage(Path p) {
+  _roundedBox(p, _box(3, 4.5, 18, 15));
+  p
+    ..addOval(Rect.fromCircle(center: const Offset(8.5, 9.5), radius: 1.6))
+    ..moveTo(3.5, 17.5)
+    ..lineTo(9, 12.5)
+    ..lineTo(13, 16)
+    ..lineTo(15.5, 13.8)
+    ..lineTo(20.5, 18);
+}
+
+/// Corpo da câmera com a saliência do visor e a lente no meio: o gesto de
+/// fotografar, sem parecer o ícone de uma rede social.
+void drawCamera(Path p) {
+  p
+    ..addRRect(
+      RRect.fromRectAndRadius(_box(2.5, 7, 19, 13), const Radius.circular(3)),
+    )
+    ..moveTo(8.5, 7)
+    ..lineTo(9.8, 4.5)
+    ..lineTo(14.2, 4.5)
+    ..lineTo(15.5, 7)
+    ..addOval(Rect.fromCircle(center: const Offset(12, 13.5), radius: 3.6));
+}
+
+/// Cápsula do microfone, o arco que o abraça e o pé: a forma que todo mundo
+/// já reconhece, no mesmo traço dos outros.
+void drawMicrophone(Path p) {
+  p
+    ..addRRect(
+      RRect.fromRectAndRadius(_box(9, 2.5, 6, 11), const Radius.circular(3)),
+    )
+    ..addArc(
+      Rect.fromCircle(center: const Offset(12, 12), radius: 5),
+      0,
+      math.pi,
+    );
+  _line(p, 12, 17, 12, 20.5);
+  _line(p, 8.5, 20.5, 15.5, 20.5);
+}
+
+/// Menos: o traço do meio do "mais", na mesma largura.
+void drawMinus(Path p) => _line(p, 5, 12, 19, 12);
+
+/// Lápis na diagonal, com a ponta embaixo à esquerda.
+void drawPencil(Path p) {
+  p
+    ..moveTo(4, 20)
+    ..lineTo(5, 15.5)
+    ..lineTo(15.5, 5)
+    ..lineTo(19, 8.5)
+    ..lineTo(8.5, 19)
+    ..close();
+  _line(p, 13, 7.5, 16.5, 11);
+}
+
+/// Lixeira: a tampa com a alça, o balde e dois riscos.
+void drawTrash(Path p) {
+  _line(p, 4, 7, 20, 7);
+  p
+    ..moveTo(9, 7)
+    ..lineTo(9, 4)
+    ..lineTo(15, 4)
+    ..lineTo(15, 7)
+    ..moveTo(6, 7)
+    ..lineTo(7, 20.5)
+    ..lineTo(17, 20.5)
+    ..lineTo(18, 7);
+  _line(p, 10.5, 11, 10.5, 16.5);
+  _line(p, 13.5, 11, 13.5, 16.5);
+}
+
+/// Celular com uma onda de cada lado.
+void drawVibrate(Path p) {
+  _roundedBox(p, _box(8, 4, 8, 16), 2);
+  _line(p, 4.5, 9, 4.5, 15);
+  _line(p, 19.5, 9, 19.5, 15);
+}
+
+/// Dois círculos e o centro: o que se quer juntar.
+void drawTarget(Path p) {
+  const center = Offset(12, 12);
+  for (final radius in const [8.5, 4.5, 0.6]) {
+    p.addOval(Rect.fromCircle(center: center, radius: radius));
+  }
+}
+
+Rect _box(double l, double t, double w, double h) => Rect.fromLTWH(l, t, w, h);
+
+void _line(Path p, double x1, double y1, double x2, double y2) => p
+  ..moveTo(x1, y1)
+  ..lineTo(x2, y2);
+
+void _roundedBox(Path p, Rect rect, [double radius = 3]) =>
+    p.addRRect(RRect.fromRectAndRadius(rect, Radius.circular(radius)));

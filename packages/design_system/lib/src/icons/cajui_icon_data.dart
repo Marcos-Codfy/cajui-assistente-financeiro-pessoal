@@ -17,13 +17,13 @@ enum CajuiIconData {
   receipt(_receipt),
 
   /// Câmera: fotografar um comprovante de papel.
-  camera(_camera),
+  camera(drawCamera),
 
   /// Imagem: escolher do aparelho uma foto, um print ou um PDF.
-  image(_image),
+  image(drawImage),
 
   /// Microfone: ditar em vez de digitar.
-  microphone(_microphone),
+  microphone(drawMicrophone),
 
   /// Cartão de crédito: forma de pagamento.
   card(_card),
@@ -95,7 +95,22 @@ enum CajuiIconData {
   voiceWave(drawVoiceWave),
 
   /// Parar o que está em andamento.
-  stop(drawStop);
+  stop(drawStop),
+
+  /// Menos: tira um no contador.
+  minus(drawMinus),
+
+  /// Lápis: corrigir o que já foi guardado.
+  pencil(drawPencil),
+
+  /// Lixeira: apagar.
+  trash(drawTrash),
+
+  /// Celular vibrando: a resposta que se sente e não se ouve.
+  vibrate(drawVibrate),
+
+  /// Alvo: as metas.
+  target(drawTarget);
 
   new(this.build);
 
@@ -255,46 +270,4 @@ void _sliders(Path p) {
   p
     ..addOval(Rect.fromCircle(center: const Offset(9, 8), radius: 2.5))
     ..addOval(Rect.fromCircle(center: const Offset(15, 16), radius: 2.5));
-}
-
-/// Corpo da câmera com a saliência do visor e a lente no meio: o gesto de
-/// fotografar, sem parecer o ícone de uma rede social.
-/// Uma moldura com o sol e o morro: o "foto" que todo celular desenha.
-void _image(Path p) {
-  _roundedBox(p, _box(3, 4.5, 18, 15));
-  p
-    ..addOval(Rect.fromCircle(center: const Offset(8.5, 9.5), radius: 1.6))
-    ..moveTo(3.5, 17.5)
-    ..lineTo(9, 12.5)
-    ..lineTo(13, 16)
-    ..lineTo(15.5, 13.8)
-    ..lineTo(20.5, 18);
-}
-
-void _camera(Path p) {
-  p
-    ..addRRect(
-      RRect.fromRectAndRadius(_box(2.5, 7, 19, 13), const Radius.circular(3)),
-    )
-    ..moveTo(8.5, 7)
-    ..lineTo(9.8, 4.5)
-    ..lineTo(14.2, 4.5)
-    ..lineTo(15.5, 7)
-    ..addOval(Rect.fromCircle(center: const Offset(12, 13.5), radius: 3.6));
-}
-
-/// Cápsula do microfone, o arco que o abraça e o pé: a forma que todo mundo
-/// já reconhece, no mesmo traço dos outros.
-void _microphone(Path p) {
-  p
-    ..addRRect(
-      RRect.fromRectAndRadius(_box(9, 2.5, 6, 11), const Radius.circular(3)),
-    )
-    ..addArc(
-      Rect.fromCircle(center: const Offset(12, 12), radius: 5),
-      0,
-      math.pi,
-    );
-  _line(p, 12, 17, 12, 20.5);
-  _line(p, 8.5, 20.5, 15.5, 20.5);
 }

@@ -40,6 +40,7 @@ class CajuiCreditCard3D extends StatefulWidget {
     this.tilt,
     this.onFlip,
     this.skin = CajuiCardSkin.cajui,
+    this.logo,
     super.key,
   });
 
@@ -64,6 +65,10 @@ class CajuiCreditCard3D extends StatefulWidget {
 
   /// A cor do plástico, escolhida pela pessoa.
   final CajuiCardSkin skin;
+
+  /// O logo do banco, fornecido pelo app. Sem ele, o cartão de banco leva as
+  /// iniciais (`CajuiBankMark`).
+  final ImageProvider? logo;
 
   @override
   State<CajuiCreditCard3D> createState() => _CajuiCreditCard3DState();
@@ -225,6 +230,7 @@ class _CajuiCreditCard3DState extends State<CajuiCreditCard3D>
     detail: widget.detail,
     light: light,
     skin: widget.skin,
+    logo: widget.logo,
   );
 
   Widget _backFace(CardLimitUsage usage, Alignment light) =>

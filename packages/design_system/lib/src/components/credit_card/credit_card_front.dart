@@ -1,5 +1,7 @@
+import 'package:design_system/src/components/credit_card/cajui_bank_mark.dart';
 import 'package:design_system/src/components/credit_card/cajui_card_skin.dart';
 import 'package:design_system/src/components/credit_card/card_sheen.dart';
+import 'package:design_system/src/components/credit_card/card_skin_look.dart';
 import 'package:design_system/src/icons/cajui_icon.dart';
 import 'package:design_system/src/icons/cajui_icon_data.dart';
 import 'package:design_system/src/theme/cajui_theme.dart';
@@ -11,8 +13,8 @@ import 'package:flutter/widgets.dart';
 
 /// A frente do cartão: nome, chip e os dias de fechamento e vencimento.
 ///
-/// O fundo é o gradiente de ação, e o texto, o de cima de ação: um par que o
-/// teste de contraste já mede, inclusive com o brilho por baixo.
+/// O fundo é o gradiente da cor escolhida, e o texto, a tinta que se lê nela:
+/// o teste de contraste mede cada par, inclusive com o brilho por baixo.
 class CreditCardFront extends StatelessWidget {
   /// Cria a frente do cartão [name], com a linha [detail].
   const new({
@@ -20,6 +22,7 @@ class CreditCardFront extends StatelessWidget {
     required this.detail,
     required this.light,
     this.skin = CajuiCardSkin.cajui,
+    this.logo,
     super.key,
   });
 
@@ -34,6 +37,9 @@ class CreditCardFront extends StatelessWidget {
 
   /// A cor do plástico.
   final CajuiCardSkin skin;
+
+  /// O logo do banco, quando o app tem um.
+  final ImageProvider? logo;
 
   /// O raio de canto dos dois lados do cartão.
   static const radius = BorderRadius.all(CajuiRadius.lg);
@@ -53,14 +59,7 @@ class CreditCardFront extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: shadowOf(colors.brightness),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            skin.top ?? colors.action.primary,
-            skin.bottom ?? colors.action.primaryPressed,
-          ],
-        ),
+        gradient: skin.gradientIn(colors),
       ),
       child: ClipRRect(
         borderRadius: radius,
@@ -78,10 +77,7 @@ class CreditCardFront extends StatelessWidget {
   }
 
   Widget _content(CajuiThemeData theme) {
-    // O tom de sempre segue o tema; os do cerrado têm o texto claro deles.
-    final ink = skin == CajuiCardSkin.cajui
-        ? theme.colors.text.onAction
-        : CajuiCardSkin.ink;
+    final ink = skin.inkIn(theme.colors);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -97,7 +93,10 @@ class CreditCardFront extends StatelessWidget {
 
   Widget _title(CajuiThemeData theme, Color ink) {
     return Row(
+      spacing: CajuiSpacing.md,
       children: [
+        // Só banco tem marca: numa cor do cerrado ela repetiria o ícone.
+        if (skin.isBank || logo != null) CajuiBankMark(skin: skin, logo: logo),
         Expanded(
           child: Text(
             name,

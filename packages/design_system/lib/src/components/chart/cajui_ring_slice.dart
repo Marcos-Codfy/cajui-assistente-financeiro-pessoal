@@ -6,7 +6,12 @@ import 'package:flutter/foundation.dart';
 @immutable
 class CajuiRingSlice {
   /// Cria a fatia [label] de [cents] centavos, na cor [color].
-  const new({required this.label, required this.cents, required this.color});
+  const new({
+    required this.label,
+    required this.cents,
+    required this.color,
+    this.note,
+  });
 
   /// O nome: "Contas fixas".
   final String label;
@@ -16,4 +21,7 @@ class CajuiRingSlice {
 
   /// A cor do grupo, dos tokens de dados.
   final Color color;
+
+  /// Um texto pequeno embaixo do nome, na legenda: "novembro: R$ 310,00".
+  final String? note;
 }

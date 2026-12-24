@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart';
 /// movimento ao contrário: a câmera recua.
 ///
 /// As duas telas nunca aparecem juntas: a de trás some antes de a nova
-/// aparecer (ver `CameraMove`). Com movimento reduzido sobra só essa
+/// aparecer (ver `CameraMove`). Com movimento reduzido fica só essa
 /// passagem de opacidade: a troca continua perceptível, mas nada se desloca.
 class CajuiPageRoute<T> extends PageRouteBuilder<T> {
   /// Cria a rota para a tela montada por [builder].

@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart';
 /// A escala do gráfico: pixels por centavo e a altura de cada lado do zero.
 typedef _Scale = ({double pixelsPerCent, double above, double below});
 
-/// Mês a mês: uma barra por mês, para cima o que sobrou, para baixo o que
+/// Mês a mês: uma barra por mês, para cima o saldo, para baixo o que
 /// faltou, crescendo com mola ao aparecer.
 ///
 /// Um toque escolhe o mês, e o destaque em cima diz o valor por extenso —
@@ -39,7 +39,7 @@ class CajuiBarChart extends StatefulWidget {
   /// Os meses, da esquerda para a direita.
   final List<CajuiChartBar> bars;
 
-  /// O que o gráfico mostra: "Mês a mês: o que sobrou ou faltou".
+  /// O que o gráfico mostra: "Mês a mês: o saldo de cada um".
   final String semanticLabel;
 
   /// O mês em destaque. Sem escolha, o mais recente.
@@ -203,7 +203,7 @@ class _CajuiBarChartState extends State<CajuiBarChart>
   }
 
   /// Uma escala só para todas as barras: a linha do zero fica onde a maior
-  /// sobra e a maior falta cabem juntas na altura do gráfico.
+  /// barra para cima e a maior falta cabem juntas na altura do gráfico.
   _Scale _scale() {
     final cents = widget.bars.map((bar) => bar.cents);
     final up = math.max(0, cents.reduce(math.max));

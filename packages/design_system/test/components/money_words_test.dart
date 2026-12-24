@@ -15,12 +15,10 @@ List<String> _money(String text) {
 void main() {
   group('os valores em destaque na fala da Juju', () {
     test(r'o "R$" e o número ficam em destaque; o resto, não', () {
-      expect(_money(r'Sobram R$ 530,90 neste mês, e o vale cobre R$ 400,00.'), [
-        r'R$',
-        '530,90',
-        r'R$',
-        '400,00.',
-      ]);
+      expect(
+        _money(r'O saldo é R$ 530,90 neste mês, e o vale cobre R$ 400,00.'),
+        [r'R$', '530,90', r'R$', '400,00.'],
+      );
       expect(_money(r'Entra R$ 3.467,35.'), [r'R$', '3.467,35.']);
     });
 
@@ -33,7 +31,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        host(const CajuiChatBubble(r'Sobram R$ 530,90 neste mês.')),
+        host(const CajuiChatBubble(r'O saldo é R$ 530,90 neste mês.')),
       );
 
       final rich = tester

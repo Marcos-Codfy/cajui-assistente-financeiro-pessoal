@@ -121,10 +121,10 @@ void main() {
     });
 
     testWidgets('resposta refeita aproveita só o começo igual', (tester) async {
-      await tester.pumpWidget(_text('Sobram mil reais neste mês de outubro.'));
+      await tester.pumpWidget(_text('Faltam mil reais neste mês de outubro.'));
       await tester.pumpAndSettle();
 
-      await tester.pumpWidget(_text('Sobram dez reais neste mês de outubro.'));
+      await tester.pumpWidget(_text('Faltam dez reais neste mês de outubro.'));
       await tester.pump();
 
       expect(_alphas(tester).first, 1);

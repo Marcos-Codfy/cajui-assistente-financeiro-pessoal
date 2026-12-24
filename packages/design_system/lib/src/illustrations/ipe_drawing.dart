@@ -46,7 +46,7 @@ abstract final class IpeDrawing {
 
   /// O galho principal, de baixo para o alto, e dois ramos. Os ramos nascem
   /// em pontos da própria curva do galho (t = 0,35 e t = 0,5), para não
-  /// sobrar toco por fora dele.
+  /// aparecer toco por fora dele.
   static void _paintBranch(Canvas canvas, CerradoPalette palette) {
     final wood = Paint()
       ..color = palette.wood

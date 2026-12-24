@@ -188,7 +188,7 @@ void main() {
       expect(find.text('Em uso').hitTestable(), findsOneWidget);
     });
 
-    testWidgets('RNF-A11Y-05 o cartão é alvo de toque de sobra', (
+    testWidgets('RNF-A11Y-05 o cartão é alvo de toque com folga', (
       tester,
     ) async {
       await tester.pumpWidget(_card());

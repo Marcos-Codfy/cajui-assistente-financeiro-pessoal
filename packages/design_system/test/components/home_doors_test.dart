@@ -24,7 +24,7 @@ void main() {
       expect(opened, 1);
     });
 
-    testWidgets('a grade põe duas por linha, e a sobra fica sozinha', (
+    testWidgets('a grade põe duas por linha, e a ímpar fica sozinha', (
       tester,
     ) async {
       await tester.pumpWidget(

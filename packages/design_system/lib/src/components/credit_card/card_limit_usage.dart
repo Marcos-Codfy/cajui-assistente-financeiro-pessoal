@@ -47,7 +47,7 @@ class CardLimitUsage {
     return 'A maior parte do limite está livre';
   }
 
-  /// A cor da barra: a da sobra até a metade, a do cajuí até 80% e, daí em
+  /// A cor da barra: a do saldo até a metade, a do cajuí até 80% e, daí em
   /// diante, a da falta — barro ou vermelho, conforme a escolha do tema.
   Color fill(CajuiColors colors) {
     if (fraction >= near) return colors.shortfall;

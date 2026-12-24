@@ -1,20 +1,24 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:design_system/src/components/credit_card/cajui_card_skin.dart';
-import 'package:design_system/src/icons/cajui_icon.dart';
-import 'package:design_system/src/icons/cajui_icon_data.dart';
-import 'package:design_system/src/interaction/cajui_pressable.dart';
-import 'package:design_system/src/theme/cajui_theme.dart';
+import 'package:design_system/src/components/credit_card/card_skin_tile.dart';
 import 'package:design_system/src/tokens/primitives/cajui_spacing.dart';
-import 'package:design_system/src/tokens/semantic/cajui_colors.dart';
 import 'package:flutter/widgets.dart';
 
-/// Os tons do cerrado em bolinhas, para escolher a cor do cartão vendo a
-/// cor — e não lendo o nome dela numa lista, como era (16/10/2026).
+/// A cor do cartão, escolhida vendo a cor: os bancos primeiro, cada um com a
+/// marca, e depois as cores do Cajuí, todos com o nome embaixo.
 ///
-/// Cada bolinha tem o gradiente do tom; a escolhida ganha o anel e o visto.
-/// O leitor de tela ouve o nome do tom e se está escolhido.
-class CajuiCardSkinPicker extends StatelessWidget {
+/// São duas linhas que rolam de lado. Em grade aberta, a lista empurrava o
+/// resto do formulário para fora da tela do celular. Ao abrir, a cor
+/// escolhida já aparece à vista.
+class CajuiCardSkinPicker extends StatefulWidget {
   /// Cria o seletor com [selected] escolhido.
-  const new({required this.selected, required this.onChanged, super.key});
+  const new({
+    required this.selected,
+    required this.onChanged,
+    this.logoOf,
+    super.key,
+  });
 
   /// O tom escolhido.
   final CajuiCardSkin selected;
@@ -22,56 +26,90 @@ class CajuiCardSkinPicker extends StatelessWidget {
   /// Avisa o tom tocado.
   final ValueChanged<CajuiCardSkin> onChanged;
 
-  /// O diâmetro da bolinha; o toque vale um pouco além, pelo espaçamento.
-  static const double size = 44;
+  /// O logo de cada banco, quando o app tem um; nulo deixa as iniciais.
+  final ImageProvider? Function(CajuiCardSkin skin)? logoOf;
+
+  /// A ordem na tela: quem cadastra um cartão procura primeiro o banco.
+  static final List<CajuiCardSkin> order = [
+    ...CajuiCardSkin.values.where((skin) => skin.isBank),
+    ...CajuiCardSkin.values.where((skin) => !skin.isBank),
+  ];
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: CajuiSpacing.md,
-    runSpacing: CajuiSpacing.md,
-    children: [for (final skin in CajuiCardSkin.values) _swatch(context, skin)],
-  );
+  State<CajuiCardSkinPicker> createState() => _CajuiCardSkinPickerState();
+}
 
-  Widget _swatch(BuildContext context, CajuiCardSkin skin) {
-    final colors = CajuiTheme.of(context).colors;
-    final chosen = skin == selected;
-    final ink = skin == CajuiCardSkin.cajui
-        ? colors.text.onAction
-        : CajuiCardSkin.ink;
-    return CajuiPressable(
-      onPressed: () => onChanged(skin),
-      semanticLabel: skin.label,
-      selected: chosen,
-      radius: const BorderRadius.all(Radius.circular(size)),
-      builder: (context, _) => Container(
-        width: size,
-        height: size,
-        decoration: _disc(colors, skin, chosen: chosen),
-        child: chosen
-            ? Center(child: CajuiIcon(CajuiIconData.check, color: ink))
-            : null,
-      ),
-    );
+class _CajuiCardSkinPickerState extends State<CajuiCardSkinPicker> {
+  final Map<CajuiCardSkin, GlobalKey> _keys = {
+    for (final skin in CajuiCardSkin.values) skin: GlobalKey(),
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
   }
 
-  /// A bolinha: o gradiente do tom, com o anel quando escolhida.
-  static BoxDecoration _disc(
-    CajuiColors colors,
-    CajuiCardSkin skin, {
-    required bool chosen,
-  }) => BoxDecoration(
-    shape: BoxShape.circle,
-    gradient: LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [
-        skin.top ?? colors.action.primary,
-        skin.bottom ?? colors.action.primaryPressed,
-      ],
+  @override
+  void didUpdateWidget(CajuiCardSkinPicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected == widget.selected) return;
+    // A escolha também pode vir de fora: o app reconhece o banco pelo nome.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal());
+  }
+
+  /// Traz a escolhida para a vista rolando só esta faixa. O
+  /// `Scrollable.ensureVisible` rolaria também a tela em volta, tirando do
+  /// lugar o campo em que a pessoa está digitando.
+  void _reveal() {
+    final tile = _keys[widget.selected]?.currentContext;
+    if (!mounted || tile == null) return;
+    final box = tile.findRenderObject();
+    final position = Scrollable.maybeOf(tile)?.position;
+    if (box == null || position == null) return;
+    for (final edge in const [
+      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+    ]) {
+      position.ensureVisible(box, alignmentPolicy: edge);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ScrollConfiguration(
+    // No computador, arrastar com o mouse também rola: sem isso as cores do
+    // fim só seriam alcançadas por quem tem roda lateral.
+    behavior: ScrollConfiguration.of(context).copyWith(
+      scrollbars: false,
+      dragDevices: PointerDeviceKind.values.toSet(),
     ),
-    border: Border.all(
-      color: chosen ? colors.border.focusRing : colors.border.subtle,
-      width: chosen ? 3 : 1,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(vertical: CajuiSpacing.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CajuiSpacing.md,
+        children: [_row(0), _row(1)],
+      ),
     ),
+  );
+
+  /// Uma das duas linhas. A leitura é em coluna — em cima, embaixo, próxima
+  /// coluna —, para os primeiros da lista ficarem todos à esquerda.
+  Widget _row(int line) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: CajuiSpacing.xs,
+    children: [
+      for (final (index, skin) in CajuiCardSkinPicker.order.indexed)
+        if (index.isEven == (line == 0)) _tile(skin),
+    ],
+  );
+
+  Widget _tile(CajuiCardSkin skin) => CardSkinTile(
+    key: _keys[skin],
+    skin: skin,
+    logo: widget.logoOf?.call(skin),
+    selected: skin == widget.selected,
+    onPressed: () => widget.onChanged(skin),
   );
 }

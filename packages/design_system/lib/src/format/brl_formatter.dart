@@ -15,7 +15,7 @@ abstract final class BrlFormatter {
   /// Formata [cents] como "R$ 1.284,50".
   ///
   /// Com [hideZeroCents], omite os centavos quando são zero — o caso do
-  /// número-manchete: "Sobram R$ 412".
+  /// número-manchete: "Faltam R$ 412".
   static String format(int cents, {bool hideZeroCents = false}) {
     final sign = cents < 0 ? minus : '';
     final value = number(cents, hideZeroCents: hideZeroCents);

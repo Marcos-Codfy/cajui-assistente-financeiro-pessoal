@@ -8,8 +8,9 @@ import 'package:flutter/services.dart';
 
 /// A resposta de verdade: som e toque juntos, como um gesto só.
 ///
-/// Cada evento dispara os dois canais ao mesmo tempo, e cada canal obedece à
-/// sua preferência. O som nunca toca duas vezes igual: a velocidade varia um
+/// Quase todo evento dispara os dois canais ao mesmo tempo, e cada canal
+/// obedece à sua preferência. A exceção é o que acontece durante a fala ou se
+/// repete depressa, que só vibra. O som nunca toca duas vezes igual: a velocidade varia um
 /// pouco a cada disparo, porque repetição mecânica é o que transforma som
 /// gostoso em irritante.
 class SoundAndHapticFeedback implements CajuiFeedback {
@@ -119,11 +120,13 @@ class SoundAndHapticFeedback implements CajuiFeedback {
     _haptic(HapticFeedback.lightImpact);
   }
 
-  /// Igual ao carrossel: o pop do card e o pulso leve. A voz da Juju vem
-  /// logo depois, e um som maior por cima dela atrapalharia.
+  /// O tique de roda do sistema, o mais leve que existe: segurando o botão
+  /// são muitos por segundo, e o pulso de tecla viraria tremor.
   @override
-  void voiceTurn() {
-    _sound(CajuiSound.card);
-    _haptic(HapticFeedback.lightImpact);
-  }
+  void stepped() => _haptic(HapticFeedback.selectionClick);
+
+  /// Só a microvibração. Já houve um pop aqui, igual ao do carrossel; ele
+  /// competia com a voz da Juju e podia entrar no microfone recém-aberto.
+  @override
+  void voiceTurn() => _haptic(HapticFeedback.lightImpact);
 }

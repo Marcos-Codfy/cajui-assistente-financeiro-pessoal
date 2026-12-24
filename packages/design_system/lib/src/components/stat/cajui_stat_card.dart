@@ -13,7 +13,7 @@ import 'package:flutter/widgets.dart';
 /// ele já tomou.
 ///
 /// Não existe cartão "vermelho" nem cartão "verde": o tom é o **papel** do
-/// número — sobra, falta, moeda do vale —, e a leitura de bom ou ruim fica
+/// número — saldo, falta, moeda do vale —, e a leitura de bom ou ruim fica
 /// com a frase de apoio, que diz o que fazer com ele.
 class CajuiStatCard extends StatelessWidget {
   /// Cria o cartão do número [label].
@@ -57,7 +57,7 @@ class CajuiStatCard extends StatelessWidget {
   final bool sunken;
 
   /// Com isto, o valor voa para a tela que mostrar o mesmo número com a
-  /// mesma etiqueta (`CajuiHeroNumber`): o "Sobra" do Início vira o título
+  /// mesma etiqueta (`CajuiHeroNumber`): o "Saldo" do Início vira o título
   /// do Meu mês sem o olho perdê-lo.
   final Object? heroTag;
 

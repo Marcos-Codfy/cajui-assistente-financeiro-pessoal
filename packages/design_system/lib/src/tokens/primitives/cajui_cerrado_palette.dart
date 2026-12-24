@@ -47,6 +47,12 @@ abstract final class CajuiCerradoPalette {
   /// Céu, a ponta escura.
   static const ceuBottom = Color(0xFF1F4166);
 
+  /// Grafite: o cinza da pedra.
+  static const grafiteTop = Color(0xFF4B5563);
+
+  /// Grafite, a ponta escura.
+  static const grafiteBottom = Color(0xFF272D37);
+
   /// O texto e o chip sobre qualquer tom: o branco-papel.
   static const ink = Color(0xFFFFFBF5);
 }

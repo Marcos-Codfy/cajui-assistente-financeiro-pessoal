@@ -7,14 +7,14 @@ import '../support/host.dart';
 
 const _rs = 'R\$${BrlFormatter.nbsp}';
 
-/// Seis meses fictícios: dois em que faltou, quatro em que sobrou.
+/// Seis meses fictícios: dois em que faltou, quatro de saldo positivo.
 const _months = [
-  CajuiChartBar(label: 'mai', title: 'Maio', cents: 18400, note: 'Sobrou'),
+  CajuiChartBar(label: 'mai', title: 'Maio', cents: 18400, note: 'Saldo'),
   CajuiChartBar(label: 'jun', title: 'Junho', cents: -9650, note: 'Faltou'),
-  CajuiChartBar(label: 'jul', title: 'Julho', cents: 4200, note: 'Sobrou'),
+  CajuiChartBar(label: 'jul', title: 'Julho', cents: 4200, note: 'Saldo'),
   CajuiChartBar(label: 'ago', title: 'Agosto', cents: -2375, note: 'Faltou'),
-  CajuiChartBar(label: 'set', title: 'Setembro', cents: 22110, note: 'Sobrou'),
-  CajuiChartBar(label: 'out', title: 'Outubro', cents: 31200, note: 'Sobrou'),
+  CajuiChartBar(label: 'set', title: 'Setembro', cents: 22110, note: 'Saldo'),
+  CajuiChartBar(label: 'out', title: 'Outubro', cents: 31200, note: 'Saldo'),
 ];
 
 Widget _chart({
@@ -28,7 +28,7 @@ Widget _chart({
       width: width,
       child: CajuiBarChart(
         bars: bars,
-        semanticLabel: 'Mês a mês: o que sobrou ou faltou',
+        semanticLabel: 'Mês a mês: o saldo de cada um',
         onSelected: onSelected,
       ),
     ),
@@ -54,7 +54,7 @@ void main() {
         findsOneWidget,
       );
       final latest = tester.getSemantics(
-        find.bySemanticsLabel('Outubro: sobrou ${_rs}312,00'),
+        find.bySemanticsLabel('Outubro: saldo ${_rs}312,00'),
       );
       // Sem escolha, o destaque é o mês mais novo — e o leitor sabe disso.
       expect(latest, isSemantics(isSelected: true, isButton: true));
@@ -134,7 +134,7 @@ void main() {
               label: 'm$month',
               title: 'Mês $month',
               cents: month.isEven ? month * 1000 : -month * 500,
-              note: month.isEven ? 'Sobrou' : 'Faltou',
+              note: month.isEven ? 'Saldo' : 'Faltou',
             ),
         ];
         await tester.pumpWidget(_chart(bars: year, width: 288));

@@ -95,7 +95,7 @@ void main() {
       expect(DrumPose.of(top: 0, bottom: 60, extent: 640).isFlat, isTrue);
     });
 
-    test('bloco comprido fica plano enquanto sobra mais que a faixa', () {
+    test('bloco comprido fica plano enquanto resta mais que a faixa', () {
       // 900 de altura, 400 à vista: mais que os 204,8 da faixa.
       final pose = DrumPose.of(top: -500, bottom: 400, extent: 640);
 

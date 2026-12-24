@@ -40,5 +40,8 @@ class SilentFeedback implements CajuiFeedback {
   void pageTurned() {}
 
   @override
+  void stepped() {}
+
+  @override
   void voiceTurn() {}
 }

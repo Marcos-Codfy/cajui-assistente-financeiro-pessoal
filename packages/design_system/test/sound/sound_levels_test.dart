@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Quanto do som sobra no alto-falante do celular: o trecho mais alto de
+/// Quanto do som chega ao alto-falante do celular: o trecho mais alto de
 /// 30 ms, só acima de 400 Hz, em dBFS. Abaixo disso o alto-falante quase
 /// não toca — e era ali que estavam o clique do botão e a nota do aviso.
 double _heardDb(List<double> samples) {

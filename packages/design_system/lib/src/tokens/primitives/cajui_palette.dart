@@ -97,7 +97,7 @@ abstract final class CajuiPalette {
   static const dusk = Color(0xFF241B2E);
 
   // Vereda, barro, céu e o vermelho reservado.
-  /// Vereda: sobra, progresso, confirmação.
+  /// Vereda: saldo, progresso, confirmação.
   static const vereda = Color(0xFF2E6F57);
 
   /// Vereda clara, para o tema escuro.
