@@ -66,7 +66,7 @@ class NoticeChannel(
     }
 
     private fun rebind(result: MethodChannel.Result) {
-        ListenerKeeper.ensure(context)
+        ListenerKeeper.ensure(context, insist = true)
         result.success(null)
     }
 

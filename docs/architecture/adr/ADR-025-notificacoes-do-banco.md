@@ -54,3 +54,9 @@ Três coisas tornam isto delicado:
 - Kotlin: compila (`gradlew compileDebugKotlin`). **Não foi rodado em aparelho**: leitor de notificações, motor sem janela, widget e alarme só se conferem no celular, com notificações de verdade dos bancos.
 
 **Revisão de 11/10/2026:** com a saída do limite semanal (ADR-023, revisão), o widget passou a mostrar o número do mês: a sobra; sem plano, o que já saiu; e, no mês que não fecha, o que sai do bolso, nunca o valor da falta (RN-872 revista).
+
+## Atualização de 24/12/2026: manter o leitor ligado
+
+O leitor podia parar sem que o Android avisasse o app. A cada abertura, desbloqueio, reinício do celular e checagem de 15 minutos, o Cajui passa a perguntar ao sistema se o leitor ainda responde (`ListenerKeeper.isAnswering`). Parado, ele pede para religar e, 20 segundos depois, solta o vínculo antigo e pede um novo (`requestUnbind` e `requestRebind`, Android 14 em diante). Até o Android 13 continua o desliga e liga do componente, que no Android 16 se mostrou sem efeito e que, interrompido no meio, faz o sistema retirar o acesso dado pela pessoa; por isso o app religa o componente se o encontrar desligado.
+
+Depois de 25 minutos parado sai um aviso, uma vez por parada. Tudo foi conferido no S22 com quedas simuladas; no Poco, onde o defeito aparece, ainda não.

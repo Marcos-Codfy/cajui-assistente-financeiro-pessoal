@@ -26,14 +26,14 @@ class BankNotificationListener : NotificationListenerService() {
     private var unlockWatcher: BroadcastReceiver? = null
 
     override fun onListenerConnected() {
-        ListenerKeeper.connected(applicationContext)
+        ListenerKeeper.connected(this)
         watchUnlock()
-        catchUp()
+        sweep()
     }
 
     override fun onListenerDisconnected() {
         stopWatchingUnlock()
-        ListenerKeeper.disconnected(applicationContext)
+        ListenerKeeper.disconnected(this)
     }
 
     override fun onDestroy() {
@@ -50,18 +50,22 @@ class BankNotificationListener : NotificationListenerService() {
      * Passa pela gaveta: o que já passou é recusado pela fila. Só os
      * avisos dos últimos dois dias: ao ligar o acesso pela primeira vez, a
      * compra de semanas atrás esquecida na gaveta não vira lançamento.
+     *
+     * Devolve `false` quando o sistema não entrega a gaveta: é o sinal de
+     * que o vínculo caiu, mesmo sem ninguém ter avisado (BL-152).
      */
-    private fun catchUp() {
+    fun sweep(): Boolean {
         val drawer = try {
             activeNotifications
         } catch (failure: Exception) {
-            // Chamado fora da hora o sistema recusa: fica para a próxima.
+            // Leitor que o sistema já não reconhece é recusado aqui.
             null
-        } ?: return
+        } ?: return false
         val since = System.currentTimeMillis() - CATCH_UP_MS
         val anyNew = drawer.filter { it.postTime >= since }
             .fold(false) { found, sbn -> accept(sbn) || found }
         if (anyNew) NoticeRouter.kick(applicationContext)
+        return true
     }
 
     /** Põe na fila o que [sbn] avisa; `true` quando entrou algo novo. */
@@ -103,7 +107,11 @@ class BankNotificationListener : NotificationListenerService() {
     private fun watchUnlock() {
         if (unlockWatcher != null) return
         val watcher = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) = catchUp()
+            override fun onReceive(context: Context?, intent: Intent?) {
+                // Desbloquear é a hora em que a pessoa espera ver o gasto: se
+                // o leitor não responde, já religa.
+                ListenerKeeper.ensure(applicationContext)
+            }
         }
         ContextCompat.registerReceiver(
             this,

@@ -77,18 +77,40 @@ class NoticePoster(private val context: Context) {
         post(REVIEW_TAG, REVIEW_ID, notification)
     }
 
+    /**
+     * A leitura parou e o sistema não a religou (BL-152). Abrir o app já
+     * tenta de novo, então o toque basta.
+     */
+    fun stalled() {
+        val title = context.getString(R.string.stalled_title)
+        val text = context.getString(R.string.stalled_text)
+        val notification = base(READING_CHANNEL, title, text, hiddenTitle = title)
+            .setContentIntent(openApp(null, STALLED_ID))
+            .build()
+        post(STALLED_TAG, STALLED_ID, notification)
+    }
+
+    /** A leitura voltou: o aviso de parada perde o sentido. */
+    fun cancelStalled() = manager.cancel(STALLED_TAG, STALLED_ID)
+
     /** Tira o aviso do lançamento desfeito. */
     fun cancelRecorded(entryId: String) = manager.cancel(RECORDED_TAG, entryId.hashCode())
 
     /**
      * Na tela bloqueada, só "O Cajui lançou um gasto": o valor aparece
-     * depois do desbloqueio (no espírito da RN-843).
+     * depois do desbloqueio (no espírito da RN-843). [hiddenTitle] é o que
+     * aparece lá.
      */
-    private fun base(channel: String, title: String, text: String): NotificationCompat.Builder {
+    private fun base(
+        channel: String,
+        title: String,
+        text: String,
+        hiddenTitle: String = context.getString(R.string.notice_locked_title),
+    ): NotificationCompat.Builder {
         ensureChannels()
         val hidden = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_cajui)
-            .setContentTitle(context.getString(R.string.notice_locked_title))
+            .setContentTitle(hiddenTitle)
             .build()
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_cajui)
@@ -119,7 +141,7 @@ class NoticePoster(private val context: Context) {
     }
 
     /**
-     * Os dois canais nascem em prioridade baixa, sem som nem vibração: o
+     * Os canais nascem em prioridade baixa, sem som nem vibração: o
      * banco já tocou ao avisar a compra, e o resumo da semana não interrompe
      * ninguém (RN-825).
      */
@@ -128,20 +150,16 @@ class NoticePoster(private val context: Context) {
         // sem ele.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val system = context.getSystemService(NotificationManager::class.java) ?: return
-        system.createNotificationChannel(
-            NotificationChannel(
-                AUTO_CHANNEL,
-                context.getString(R.string.channel_auto),
-                NotificationManager.IMPORTANCE_LOW,
-            ),
+        val channels = mapOf(
+            AUTO_CHANNEL to R.string.channel_auto,
+            REVIEW_CHANNEL to R.string.channel_review,
+            READING_CHANNEL to R.string.channel_reading,
         )
-        system.createNotificationChannel(
-            NotificationChannel(
-                REVIEW_CHANNEL,
-                context.getString(R.string.channel_review),
-                NotificationManager.IMPORTANCE_LOW,
-            ),
-        )
+        channels.forEach { (id, name) ->
+            system.createNotificationChannel(
+                NotificationChannel(id, context.getString(name), NotificationManager.IMPORTANCE_LOW),
+            )
+        }
     }
 
     private companion object {
@@ -151,6 +169,9 @@ class NoticePoster(private val context: Context) {
         const val ASK_TAG = "cajui.ask"
         const val REVIEW_TAG = "cajui.review"
         const val REVIEW_ID = 7401
+        const val READING_CHANNEL = "cajui.reading"
+        const val STALLED_TAG = "cajui.stalled"
+        const val STALLED_ID = 7403
         const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     }
 }
