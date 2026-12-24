@@ -6,6 +6,9 @@ typedef MonthItem = ({String name, int planned, int spent});
 /// Uma conta com dia, na linha do tempo dos vencimentos.
 typedef MonthBill = ({String name, int day, int cents, bool paid});
 
+/// Uma linha da conta do mês: o que entrou ou saiu, e quando.
+typedef MonthLine = ({String name, String when, int cents});
+
 /// Um mês inventado, com as contas que o domínio faz no app refeitas aqui: a
 /// gallery não depende do domínio, mas os números de uma página precisam
 /// fechar com os das outras.
@@ -22,6 +25,8 @@ class MonthSample {
     this.debt = 0,
     this.tithe = 0,
     this.bills = const [],
+    this.cameIn = const [],
+    this.toPay = 0,
   });
 
   /// O que entrou em dinheiro. Zero quando nada foi registrado.
@@ -45,6 +50,12 @@ class MonthSample {
   /// As contas com dia.
   final List<MonthBill> bills;
 
+  /// O que entrou, linha por linha.
+  final List<MonthLine> cameIn;
+
+  /// O que ainda está em aberto.
+  final int toPay;
+
   /// O que já foi gasto no grupo [group].
   int spentOf(MonthGroup group) =>
       (items[group] ?? const []).fold(0, (sum, item) => sum + item.spent);
@@ -53,6 +64,28 @@ class MonthSample {
   int plannedOf(MonthGroup group) => group == MonthGroup.debt
       ? debt
       : (items[group] ?? const []).fold(0, (sum, item) => sum + item.planned);
+
+  /// As categorias de [group] que saíram da conta. O vale paga o mercado, e
+  /// essa parte não saiu do dinheiro.
+  List<MonthItem> cashItemsOf(MonthGroup group) => [
+    for (final item in items[group] ?? const <MonthItem>[])
+      if (_cash(item) > 0)
+        (name: item.name, planned: item.planned, spent: _cash(item)),
+  ];
+
+  int _cash(MonthItem item) =>
+      item.spent - (item.name == 'Mercado' ? voucherSpent : 0);
+
+  /// O que saiu da conta no grupo [group].
+  int cashOf(MonthGroup group) =>
+      cashItemsOf(group).fold(0, (sum, item) => sum + item.spent);
+
+  /// O que saiu da conta, linha por linha.
+  List<MonthLine> get cashOut => [
+    for (final group in MonthGroup.values)
+      for (final item in cashItemsOf(group))
+        (name: item.name, when: group.title, cents: item.spent),
+  ];
 
   /// Tudo o que foi gasto, em dinheiro e no vale.
   int get totalSpent =>
@@ -90,6 +123,11 @@ class MonthSample {
     (name: 'Streaming', day: 22, cents: 3990, paid: false),
   ];
 
+  static const List<MonthLine> _income = [
+    (name: 'Meu salário', when: 'dia 5', cents: 370000),
+    (name: 'Freela', when: 'dia 12', cents: 50000),
+  ];
+
   /// Outubro.
   static const october = MonthSample(
     income: 420000,
@@ -103,6 +141,8 @@ class MonthSample {
     debt: 21200,
     tithe: 42000,
     bills: _bills,
+    cameIn: _income,
+    toPay: 77180,
   );
 
   /// Um mês em que o conserto do carro fez sair mais do que entrou.
@@ -121,6 +161,8 @@ class MonthSample {
     debt: 21200,
     tithe: 42000,
     bills: _bills,
+    cameIn: _income,
+    toPay: 77180,
   );
 
   /// Os primeiros dias de uso, sem plano: só os R$ 342,50 que já saíram.
@@ -134,4 +176,7 @@ class MonthSample {
       ],
     },
   );
+
+  /// O primeiro dia do mês, antes de qualquer lançamento.
+  static const fresh = MonthSample(income: 0, voucher: 0, items: {});
 }

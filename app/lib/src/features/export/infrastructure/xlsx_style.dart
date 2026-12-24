@@ -55,7 +55,7 @@ enum XlsxStyle {
   /// Data na linha listrada.
   zebraDate,
 
-  /// A sobra do mês: negrito, em verde.
+  /// O saldo do mês: negrito, em verde.
   good,
 
   /// A falta do mês: negrito, em barro.

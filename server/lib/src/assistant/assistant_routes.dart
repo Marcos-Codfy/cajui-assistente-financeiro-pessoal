@@ -9,12 +9,9 @@ import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/assistant/assistant_stream.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
-import 'package:server/src/assistant/coach_context.dart';
-import 'package:server/src/assistant/due_bills_listing.dart';
-import 'package:server/src/assistant/payment_choice.dart';
+import 'package:server/src/assistant/context/assistant_catalog.dart';
 import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/sheet_numbers.dart';
-import 'package:server/src/assistant/tracked_money.dart';
 import 'package:server/src/auth/authenticate.dart';
 import 'package:server/src/auth/session_scope.dart';
 import 'package:server/src/http/error_response.dart';
@@ -74,29 +71,9 @@ final class AssistantRoutes {
     received: state.receivedIn(clock.today().budgetMonth),
   );
 
-  /// O que a IA pode citar nas ferramentas: as categorias e os cartões
-  /// pelos identificadores, e as formas de pagamento fixas.
-  Map<String, Object?> get _catalog => {
-    'categorias': [
-      for (final category in state.categories.values)
-        {
-          'id': category.id,
-          'nome': category.name,
-          'bloco': category.block.name,
-        },
-    ],
-    'cartoes': [
-      for (final card in state.cards.values) {'id': card.id, 'nome': card.name},
-    ],
-    'salarios': TrackedMoney.salaries(ServerFinances.of(state)),
-    'dividas': TrackedMoney.debts(ServerFinances.of(state), clock.today()),
-    'formas_de_pagamento': PaymentChoice.options,
-    ...CoachContext.tracked(
-      ServerFinances.of(state),
-      clock.today(),
-      householdNames: HouseholdFacts.namesIn(state),
-    ),
-  };
+  /// O cadastro que acompanha a pergunta, reaproveitado enquanto o livro não
+  /// muda.
+  late final _catalog = AssistantCatalog(state: state, clock: clock);
 
   /// O aviso que vai no cadastro quando a conversa vem da consulta pela web
   /// (RN-906). As instruções fixas não mudam — são o começo que a IA guarda
@@ -104,7 +81,8 @@ final class AssistantRoutes {
   /// pôde lançar.
   static const _consultOnly =
       'esta conversa vem da consulta pela web, que só lê. Você não lança, '
-      'não cancela, não registra renda e não muda categoria daqui; se a '
+      'não cancela, não registra renda, não muda categoria e não mexe no '
+      'cadastro daqui; se a '
       'pessoa pedir, diga numa frase que isso se faz no celular.';
 
   /// O aviso que vai no cadastro quando a pergunta vem da conversa por
@@ -162,39 +140,47 @@ final class AssistantRoutes {
     _Question question,
     AssistantService assistant,
     _Wires wires,
-  ) {
+  ) async {
     final session = Authenticate.sessionOf(request);
     final readOnly = session.scope == SessionScope.webReadOnly;
-    return assistant.ask(
-      sessionId: session.deviceId,
-      message: question.message,
-      context: _contextWith(question.month),
-      catalog: {
-        ..._catalog,
-        ..._today,
-        if (readOnly) 'acesso': _consultOnly,
-        if (question.voice) 'modo': _voiceMode,
-      },
-      tools: _tools(readOnly: readOnly),
-      householdNames: HouseholdFacts.namesIn(state),
-      onPiece: wires.onPiece,
-      onReset: wires.onReset,
-      quick: question.voice,
-      cancellation: wires.cancellation,
-      trace: wires.trace,
-    );
+    final id = readOnly ? null : session.deviceId;
+    final settled = await _settle(id, question, assistant, wires);
+    return settled ??
+        await assistant.ask(
+          sessionId: session.deviceId,
+          message: question.message,
+          context: _contextWith(question.month),
+          catalog: {
+            ..._catalog.now,
+            ...assistant.proposals.contextOf(id),
+            if (readOnly) 'acesso': _consultOnly,
+            if (question.voice) 'modo': _voiceMode,
+          },
+          tools: _tools(readOnly: readOnly),
+          householdNames: HouseholdFacts.namesIn(state),
+          onPiece: wires.onPiece,
+          onReset: wires.onReset,
+          quick: question.voice,
+          cancellation: wires.cancellation,
+          trace: wires.trace,
+        );
   }
 
-  /// O que muda a cada dia: as contas em aberto, o ritmo e a próxima
-  /// atitude.
-  Map<String, Object?> get _today => {
-    ...DueBillsListing.inContext(state, clock.today()),
-    ...CoachContext.now(
-      ServerFinances.of(state),
-      clock.today(),
-      householdNames: HouseholdFacts.namesIn(state),
-    ),
-  };
+  /// O sim ou o não a uma proposta. Sem [sessionId] é a sessão da web, que só
+  /// consulta: não há proposta que ela possa confirmar.
+  static Future<AssistantOutcome?> _settle(
+    String? sessionId,
+    _Question question,
+    AssistantService assistant,
+    _Wires wires,
+  ) async => sessionId == null
+      ? null
+      : await assistant.settle(
+          sessionId: sessionId,
+          message: question.message,
+          proposalId: question.proposalId,
+          onPiece: wires.onPiece,
+        );
 
   /// Para a pergunta `requestId` deste aparelho e devolve o que ela já
   /// tinha gravado, para o app oferecer o Desfazer.
@@ -222,11 +208,14 @@ final class AssistantRoutes {
 
   /// A pergunta, os números do mês que a tela mostra, já conferidos, se
   /// ela veio da conversa por voz, se a resposta vai aos pedaços (BL-138) e
-  /// o identificador que junta as repetições.
+  /// o identificador que junta as repetições. O `proposalId` vem do botão de
+  /// confirmar, e diz a qual proposta a pessoa respondeu (RN-1171).
   static _Question _questionOf(Object? raw) {
     final body = JsonReader(
       raw,
-      allowed: const {'message', 'month', 'voice', 'stream', 'requestId'},
+      allowed: const {
+        'message', 'month', 'voice', 'stream', 'requestId', 'proposalId', //
+      },
     );
     return (
       message: body.string(
@@ -237,6 +226,7 @@ final class AssistantRoutes {
       voice: body.boolean('voice', orElse: false),
       stream: body.boolean('stream', orElse: false),
       requestId: body.optionalString('requestId', maxLength: _maxRequestId),
+      proposalId: body.optionalString('proposalId', maxLength: _maxRequestId),
     );
   }
 
@@ -266,6 +256,7 @@ typedef _Question = ({
   bool voice,
   bool stream,
   String? requestId,
+  String? proposalId,
 });
 
 /// O que liga uma pergunta a quem a fez: por onde saem as frases, como ela

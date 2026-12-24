@@ -1,6 +1,7 @@
 import 'package:design_system/src/icons/cajui_icon.dart';
 import 'package:design_system/src/icons/cajui_icon_data.dart';
 import 'package:design_system/src/interaction/cajui_pressable.dart';
+import 'package:design_system/src/interaction/cajui_touch.dart';
 import 'package:design_system/src/theme/cajui_theme.dart';
 import 'package:design_system/src/tokens/primitives/cajui_durations.dart';
 import 'package:design_system/src/tokens/primitives/cajui_radius.dart';
@@ -22,6 +23,7 @@ class CajuiChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onSelected,
+    this.exclusive = false,
     super.key,
   });
 
@@ -34,6 +36,10 @@ class CajuiChip extends StatelessWidget {
   /// Chamado com o novo valor ao tocar. `null` desabilita.
   final ValueChanged<bool>? onSelected;
 
+  /// Se faz parte de uma escolha única (`CajuiChipRow`). O leitor de tela diz
+  /// "selecionado", e não "ligado": tocar de novo não desliga.
+  final bool exclusive;
+
   static const double _height = 36;
   static const _radius = BorderRadius.all(CajuiRadius.pill);
 
@@ -42,7 +48,9 @@ class CajuiChip extends StatelessWidget {
     final callback = onSelected;
     return CajuiPressable(
       onPressed: callback == null ? null : () => callback(!selected),
-      toggled: selected,
+      toggled: exclusive ? null : selected,
+      selected: exclusive ? selected : null,
+      touch: CajuiTouch.card,
       radius: _radius,
       semanticLabel: label,
       builder: _surface,
@@ -54,7 +62,8 @@ class CajuiChip extends StatelessWidget {
     final (background, foreground, outline) = _paint(theme.colors, states);
     return AnimatedContainer(
       duration: CajuiDurations.fast,
-      height: _height,
+      // Mínimo, e não altura fixa: a 200% de fonte o rótulo passa dos 36.
+      constraints: const BoxConstraints(minHeight: _height),
       padding: const EdgeInsets.symmetric(horizontal: CajuiSpacing.lg),
       decoration: BoxDecoration(
         color: background,

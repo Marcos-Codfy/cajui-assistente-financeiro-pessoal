@@ -60,7 +60,7 @@ class DoDontPage extends StatelessWidget {
     title: 'Vale-alimentação é outra moeda',
     why:
         'O vale só compra comida. Somado ao dinheiro, ele faz parecer que '
-        'sobra para o aluguel.',
+        'há mais para o aluguel do que há.',
     good: Column(
       children: [
         _row('Renda do mês', 'Em dinheiro: salário', 420000),

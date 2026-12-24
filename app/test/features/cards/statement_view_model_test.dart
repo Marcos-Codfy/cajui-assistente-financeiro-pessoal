@@ -1,6 +1,7 @@
 import 'package:cajui/src/features/cards/presentation/statement/statement_state.dart';
 import 'package:cajui/src/features/cards/presentation/statement/statement_view_model.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
+import 'package:cajui/src/features/money/application/bill_actions.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,8 +15,6 @@ void main() {
   late CreditCard card;
 
   StatementState state() => container.read(statementViewModelProvider(card));
-  StatementViewModel model() =>
-      container.read(statementViewModelProvider(card).notifier);
 
   void start(MemoryLedgerJournal journal) {
     container = ProviderContainer(overrides: testOverrides(journal: journal));
@@ -38,9 +37,8 @@ void main() {
 
     final ready = state() as StatementReady;
     expect(ready.nothingYet, isFalse);
-    final part = ready.parts.single;
-    expect(part.title, startsWith('Fatura aberta · fecha em'));
-    expect(part.view.statement.total, const Money.fromCents(80000));
+    expect(ready.closed.bill, isNull);
+    expect(ready.next.view.statement.total, const Money.fromCents(80000));
     expect(ready.limit, isNotNull);
   });
 
@@ -50,22 +48,25 @@ void main() {
 
     final ready = state() as StatementReady;
     expect(ready.nothingYet, isTrue);
-    expect(ready.parts, isEmpty);
+    expect(ready.hasCommitment, isFalse);
   });
 
   test('RN-340 · pagar a fatura é liquidação: nenhuma despesa nova', () async {
     start(cardJournal(card, purchases: [cardPurchase()]));
     final before = await container.read(ledgerProvider.future);
-    final part = (state() as StatementReady).parts.single;
+    final bill = (state() as StatementReady).next.bill!;
 
-    await model().settle(part.view, const Money.fromCents(80000));
+    await container.read(billActionsProvider).pay(bill);
 
     final after = await container.read(ledgerProvider.future);
     expect(after.settlements, hasLength(1));
     expect(after.settlements.single.amount, const Money.fromCents(80000));
     expect(after.entries, hasLength(before.entries.length));
-    final paid = (state() as StatementReady).parts.single;
+    final paid = (state() as StatementReady).next;
     expect(paid.view.openBalance, Money.zero);
+
+    await container.read(billActionsProvider).undo(paid.bill!);
+    expect((state() as StatementReady).next.bill!.isPaid, isFalse);
   });
 
   test(

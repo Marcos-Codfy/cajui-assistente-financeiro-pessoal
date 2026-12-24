@@ -5,7 +5,7 @@ import 'package:design_system/src/tokens/primitives/cajui_spacing.dart';
 import 'package:flutter/widgets.dart';
 
 /// O painel em si: alça, título e o conteúdo rolando, preso ao pé da tela
-/// e com no máximo quatro quintos dela — sempre sobra a tela de trás à
+/// e com no máximo quatro quintos dela — sempre aparece a tela de trás à
 /// vista, para ninguém se perder.
 class CajuiSheet extends StatelessWidget {
   /// Cria o painel [title] com [children].

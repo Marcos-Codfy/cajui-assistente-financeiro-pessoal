@@ -2,7 +2,7 @@ import 'package:meta/meta.dart';
 
 /// Como está a conversa do aparelho com o servidor, para o selo do Início
 /// (17/10/2026): responde de relance "o servidor tem tudo?", a dúvida que
-/// a Juju com outra sobra levantou.
+/// a Juju com outro saldo levantou.
 @immutable
 final class SyncStatus {
   /// O estado; o inicial é "ainda não conversou".

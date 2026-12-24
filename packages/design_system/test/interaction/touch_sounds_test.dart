@@ -32,8 +32,8 @@ void main() {
           children: [
             CajuiCard(
               onPressed: () {},
-              semanticLabel: 'Sobra',
-              child: const Text('Sobra'),
+              semanticLabel: 'Saldo',
+              child: const Text('Saldo'),
             ),
             CajuiListRow(
               title: 'Meu mês',
@@ -44,7 +44,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Sobra'));
+      await tester.tap(find.text('Saldo'));
       await tester.tap(find.text('Meu mês'));
 
       expect(feedback.calls, ['cardTapped', 'cardTapped']);

@@ -1,7 +1,7 @@
 import 'package:design_system/src/format/brl_formatter.dart';
 import 'package:flutter/foundation.dart';
 
-/// Uma barra do gráfico de mês a mês: um mês e o que sobrou ou faltou nele.
+/// Uma barra do gráfico de mês a mês: um mês e o saldo dele.
 @immutable
 class CajuiChartBar {
   /// Cria a barra do mês [title], com [cents] de saldo.
@@ -21,11 +21,11 @@ class CajuiChartBar {
   /// O saldo do mês, em centavos. Negativo quando faltou.
   final int cents;
 
-  /// A palavra antes do valor, no tom do guia de voz: "Sobrou", "Faltou",
+  /// A palavra antes do valor, no tom do guia de voz: "Saldo", "Faltou",
   /// "Fechou no zero". É ela, e não a cor, que diz o sentido do número.
   final String note;
 
-  /// O que o leitor de tela diz da barra: "Março: sobrou R$ 312,00".
+  /// O que o leitor de tela diz da barra: "Março: saldo R$ 312,00".
   String get spoken =>
       '$title: ${note.toLowerCase()} ${BrlFormatter.format(cents.abs())}';
 

@@ -52,6 +52,7 @@ final ComponentDoc chatDoc = ComponentDoc(
   ],
   avoidWhen: const [
     'Para um aviso do app fora da conversa: use o aviso (CajuiNotice).',
+    'Para confirmar um cadastro com vários dados: use o cartão de confirmação (CajuiProposalCard).',
     'Para pôr botões dentro do CajuiChatBubble: ele é lido inteiro e esconderia os botões do leitor de tela; use o CajuiChatPrompt.',
   ],
   variants: [
@@ -80,7 +81,7 @@ final ComponentDoc chatDoc = ComponentDoc(
       ),
     ),
     (
-      label: 'Lista com o que sobrou',
+      label: 'Lista com o que ficou de fora',
       api: "more: 'e mais 9'",
       builder: (_) => _sized(
         const CajuiChatPrompt(

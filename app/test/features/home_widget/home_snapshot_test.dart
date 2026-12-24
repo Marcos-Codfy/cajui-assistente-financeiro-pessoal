@@ -62,7 +62,7 @@ void main() {
     final snapshot = await snapshotOf(container);
     final money = container.read(homeViewProvider)!.money;
 
-    expect(snapshot.label, 'Meu saldo');
+    expect(snapshot.label, 'Saldo');
     expect(snapshot.amount, MoneyFormat.brl(money.balance.amount));
     expect(snapshot.caption, startsWith('${money.open.length} contas'));
     expect(snapshot.validUntil, LocalDate(2026, 9, 30));
@@ -106,7 +106,7 @@ void main() {
     () async {
       final snapshot = await snapshotOf(open(const []));
 
-      expect(snapshot.label, 'Meu saldo');
+      expect(snapshot.label, 'Saldo');
       expect(snapshot.amount, _brl(0));
       expect(snapshot.validUntil, LocalDate(2026, 9, 30));
     },

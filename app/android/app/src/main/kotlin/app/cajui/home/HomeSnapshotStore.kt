@@ -90,7 +90,7 @@ class HomeSnapshotStore(context: Context) {
 
     /**
      * Se o número ainda é deste mês. No dia 1, o do mês passado não vale
-     * mais, e mostrá-lo seria dizer uma sobra que já não existe.
+     * mais, e mostrá-lo seria dizer um saldo que já não existe.
      * Datas em ISO comparam como texto.
      */
     fun isCurrent(today: Calendar = Calendar.getInstance()): Boolean {

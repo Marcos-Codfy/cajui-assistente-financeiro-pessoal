@@ -179,12 +179,12 @@ void main() {
     await _openHome(tester, [_plan(300000), _informed(50000)]);
 
     expect(_glow(tester, 'Falta pagar').celebrateOnAppear, isFalse);
-    expect(_glow(tester, 'Meu saldo').active, isTrue);
+    expect(_glow(tester, 'Saldo').active, isTrue);
   });
 
   testWidgets('RN-1060 · saldo negativo não brilha', (tester) async {
     await _openHome(tester, [_plan(300000), _informed(0), _rentEntry()]);
 
-    expect(_glow(tester, 'Meu saldo').active, isFalse);
+    expect(_glow(tester, 'Saldo negativo').active, isFalse);
   });
 }

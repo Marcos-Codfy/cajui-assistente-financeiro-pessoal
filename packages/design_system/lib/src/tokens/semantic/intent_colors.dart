@@ -24,7 +24,7 @@ class IntentColors {
     required this.achievementSubtle,
   });
 
-  /// Sobra, progresso, confirmação.
+  /// Saldo, progresso, confirmação.
   final Color positive;
 
   /// Fundo sutil de [positive].

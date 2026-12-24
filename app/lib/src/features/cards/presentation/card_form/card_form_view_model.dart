@@ -1,6 +1,7 @@
 import 'package:cajui/src/core/errors/failure_presenter.dart';
 import 'package:cajui/src/features/cards/presentation/card_form/card_form_state.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
+import 'package:cajui/src/features/ledger/application/removal_actions.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -50,6 +51,21 @@ class CardFormViewModel extends Notifier<CardFormState> {
         dayProblem: FailurePresenter.present(failure).text.message,
       ),
     };
+  }
+
+  /// Apaga [card] do cadastro, com "Desfazer" na mão. As compras já feitas
+  /// nele continuam no histórico (RN-350).
+  Future<void> remove(CreditCard card) async {
+    if (state is CardFormSaving) return;
+    state = const CardFormSaving();
+    await ref
+        .read(removalActionsProvider)
+        .remove(
+          RetiredKind.card,
+          card.id,
+          message: '${card.name}: cartão apagado',
+        );
+    if (ref.mounted) state = const CardFormRemoved();
   }
 }
 

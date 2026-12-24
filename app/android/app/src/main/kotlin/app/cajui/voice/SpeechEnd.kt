@@ -18,7 +18,9 @@ class SpeechEnd(
     private val quietFor: (String) -> Long = SpeechPause::quietFor,
     private val loud: Float = LOUD,
 ) {
-    private var heard = ""
+    /** O último texto que chegou; vazio enquanto ninguém falou. */
+    var heard = ""
+        private set
     private var lastSound = 0L
 
     /** O volume de agora, de 0 a 1. */
@@ -35,6 +37,14 @@ class SpeechEnd(
         heard = text
         lastSound = now
     }
+
+    /**
+     * A frase que fica valendo. O reconhecedor às vezes mostra o texto
+     * enquanto a pessoa fala e, no fim, devolve o resultado vazio (S22,
+     * 23/12/2026): aí vale o que já tinha sido ouvido.
+     */
+    fun settle(result: String?): String? =
+        listOf(result, heard).firstOrNull { !it.isNullOrBlank() }
 
     /** Se já dá para fechar a escuta. */
     fun done(now: Long): Boolean =

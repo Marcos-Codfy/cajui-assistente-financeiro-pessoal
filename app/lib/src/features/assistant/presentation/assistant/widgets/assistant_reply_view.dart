@@ -4,8 +4,12 @@ import 'package:cajui/src/core/errors/error_text.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/answer_link.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
+import 'package:cajui/src/features/assistant/application/assistant_proposal.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/confirmation_ask.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_listen_button.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_proposal_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_quick_replies.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_undo_row.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -27,6 +31,7 @@ class AssistantReplyView extends StatefulWidget {
     this.onCapture,
     this.onLink,
     this.onQuickReply,
+    this.onProposal,
     this.onListen,
     this.speaking = false,
     super.key,
@@ -70,6 +75,9 @@ class AssistantReplyView extends StatefulWidget {
   /// Responde à pergunta da Juju com um toque ("Pode", "Não"); só a
   /// última resposta recebe, para pergunta velha não ganhar botão.
   final ValueChanged<String>? onQuickReply;
+
+  /// O sim ou o não do cartão de proposta; nulo quando a conversa já seguiu.
+  final ValueChanged<String>? onProposal;
 
   /// A frase do assistente para [code]. O catálogo traz, em alguns códigos,
   /// uma frase por tela; aqui vale a do assistente, e só a saída que faz
@@ -118,12 +126,12 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
 
   @override
   Widget build(BuildContext context) => switch (widget.reply) {
-    AssistantAnswered(:final text, :final actions) => Column(
+    AssistantAnswered(:final text, :final actions, :final proposal) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // A resposta nova chega palavra por palavra (escolha 7 do dono).
         CajuiChatBubble(text, streamed: true, arriving: widget.arriving),
-        if (!widget.arriving) ..._extras(context, text, actions),
+        if (!widget.arriving) ..._extras(context, text, actions, proposal),
       ],
     ),
     AssistantStopped(:final partial, :final actions) => Column(
@@ -146,11 +154,17 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
     BuildContext context,
     String text,
     List<AssistantActionDone> actions,
+    AssistantProposal? proposal,
   ) => [
-    ?_voice(context),
+    if (widget.onListen case final listen?)
+      AssistantListenButton(onPressed: listen, isSpeaking: widget.speaking),
     ..._undoRows(actions),
-    if (actions.isEmpty) ?_link(text),
-    if (actions.isEmpty) ?_quickReplies(text),
+    if (actions.isEmpty && proposal == null) ?_link(text),
+    if (proposal != null)
+      AssistantProposalView(proposal, onAnswer: widget.onProposal)
+    else if (actions.isEmpty)
+      ?_quickReplies(text),
+    ?_registryUndo(actions),
   ];
 
   List<Widget> _undoRows(List<AssistantActionDone> actions) => [
@@ -192,39 +206,6 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
     ),
   );
 
-  /// O alto-falante, e "Falando" com os pontos que respiram enquanto a Juju
-  /// fala esta resposta.
-  Widget? _voice(BuildContext context) {
-    final listen = widget.onListen;
-    if (listen == null) return null;
-    final theme = CajuiTheme.of(context);
-    return Row(
-      children: [
-        CajuiIconButton(
-          icon: CajuiIconData.sound,
-          semanticLabel: widget.speaking
-              ? 'Parar de falar'
-              : 'Ouvir a resposta',
-          onPressed: listen,
-        ),
-        if (widget.speaking) ...[
-          const SizedBox(width: CajuiSpacing.xs),
-          CajuiLoadingDots(
-            color: theme.colors.action.primary,
-            semanticLabel: 'Falando',
-          ),
-          const SizedBox(width: CajuiSpacing.sm),
-          Text(
-            'Falando · toque para parar',
-            style: theme.typography.caption.copyWith(
-              color: theme.colors.text.muted,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
   /// O texto da falha; depois de usada a saída, ou numa falha antiga, sem
   /// botão.
   ErrorText _failure(ErrorCode code, int? retryAfterSeconds) {
@@ -242,20 +223,24 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
   Widget? _quickReplies(String text) {
     final reply = widget.onQuickReply;
     if (reply == null || !ConfirmationAsk.isIn(text)) return null;
-    return Padding(
-      padding: const EdgeInsets.only(top: CajuiSpacing.sm),
-      child: Wrap(
-        spacing: CajuiSpacing.sm,
-        children: [
-          for (final answer in const ['Sim', 'Não'])
-            CajuiChip(
-              label: answer,
-              selected: false,
-              onSelected: (_) => reply(answer),
-            ),
-        ],
+    return AssistantQuickReplies(const [
+      (label: 'Sim', says: 'Sim'),
+      (label: 'Não', says: 'Não'),
+    ], onAnswer: reply);
+  }
+
+  /// O cadastro corrigido volta à versão de antes, e quem guarda as versões
+  /// é o servidor: o botão pede a ela, em vez de o app adivinhar.
+  Widget? _registryUndo(List<AssistantActionDone> actions) {
+    final reply = widget.onQuickReply;
+    final changed = actions.where((action) => action.isUndoneByAsking);
+    if (reply == null || changed.isEmpty) return null;
+    return AssistantQuickReplies([
+      (
+        label: 'Desfazer',
+        says: 'Desfaça a última mudança em ${changed.last.label}',
       ),
-    );
+    ], onAnswer: reply);
   }
 
   /// O atalho para conferir o número na tela dele.

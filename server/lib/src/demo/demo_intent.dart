@@ -39,6 +39,18 @@ enum DemoIntent {
   /// Pergunta sobre os números do mês.
   numbers,
 
+  /// Guardar no cadastro um cartão, parcela, dívida ou conta fixa.
+  registerItem,
+
+  /// Corrigir um item do cadastro: limite, dia, valor, nome.
+  correctItem,
+
+  /// Apagar um item do cadastro ou encerrar uma conta fixa.
+  removeItem,
+
+  /// Devolver um item apagado ou desfazer a última correção dele.
+  restoreItem,
+
   /// Nada que a demonstração reconheça, ou leitura sem confiança bastante.
   unknown,
 }

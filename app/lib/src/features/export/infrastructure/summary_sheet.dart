@@ -36,8 +36,8 @@ abstract final class SummarySheet {
       ..add(_kpi('Saiu da conta', month.record.wentOut))
       ..add(
         left.isNegative
-            ? _kpi('Saiu a mais do que entrou', -left, style: XlsxStyle.bad)
-            : _kpi('Entrou a mais do que saiu', left, style: XlsxStyle.good),
+            ? _kpi('Saldo do mês, negativo', -left, style: XlsxStyle.bad)
+            : _kpi('Saldo do mês', left, style: XlsxStyle.good),
       )
       ..add(_kpi('Ainda falta pagar', month.toPay));
     if (month.budget.voucher.isPositive) {

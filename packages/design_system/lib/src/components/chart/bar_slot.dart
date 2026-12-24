@@ -85,8 +85,8 @@ class BarSlot extends StatelessWidget {
     );
   }
 
-  /// A barra cresce a partir da linha do zero: para cima a sobra, para
-  /// baixo a falta. A sobra no tom dela; a falta no tom neutro — o mês que
+  /// A barra cresce a partir da linha do zero: para cima o saldo, para
+  /// baixo a falta. O saldo no tom dele; a falta no tom neutro — o mês que
   /// não fechou é fato, não bronca.
   Widget _bar(CajuiThemeData theme, {required bool up}) {
     final colors = theme.colors;

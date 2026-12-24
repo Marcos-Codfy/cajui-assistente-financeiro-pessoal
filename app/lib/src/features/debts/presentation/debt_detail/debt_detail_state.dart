@@ -1,59 +1,57 @@
 import 'package:domain/domain.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart';
 
-/// Os estados do detalhe de uma dívida. A tela faz `switch` exaustivo sobre
-/// eles (ADR-002).
+/// O estado da tela de uma dívida.
 @immutable
 sealed class DebtDetailState {
   const new();
 }
 
-/// O livro ainda está abrindo.
+/// O registro ainda está abrindo.
 final class DebtDetailLoading extends DebtDetailState {
-  /// Cria o estado de carregamento.
+  /// Cria a espera.
   const new();
 }
 
-/// A dívida foi apagada: não há mais o que mostrar, e a tela já está
-/// fechando.
+/// A dívida não existe mais: foi apagada, aqui ou no outro celular.
 final class DebtDetailGone extends DebtDetailState {
-  /// Cria o estado de dívida que não existe mais.
+  /// Cria a ausência.
   const new();
 }
 
-/// A dívida como está hoje, pronta para desenhar.
+/// A dívida à vista.
 final class DebtDetailReady extends DebtDetailState {
-  /// Cria o estado com o que o domínio calculou.
+  /// Cria o estado.
   const new({
-    required this.debt,
-    required this.owed,
+    required this.progress,
     required this.today,
     required this.caption,
     required this.canEdit,
     required this.isFirst,
-    this.meter,
+    this.bill,
   });
 
-  /// A dívida como está hoje: na parcelada, o calendário já venceu parcelas
-  /// que o cadastro não contava (RN-1030).
-  final Debt debt;
+  /// O andamento: quantas pagas, quanto falta e quando acaba.
+  final DebtProgress progress;
 
-  /// O saldo nominal — a soma das parcelas que faltam (RN-510).
-  final Money owed;
+  /// A parcela deste mês, para pagar ou desfazer; nula quando não há.
+  final Obligation? bill;
 
-  /// O dia de hoje, para a seção de quitar antes.
+  /// O dia de hoje.
   final LocalDate today;
 
-  /// A frase sob o saldo: quitada, sem parcela, ou quando quita no ritmo.
+  /// A frase embaixo do que ainda se deve.
   final String caption;
 
-  /// O medidor de quanto já foi pago, de 0 a 1 (RN-541); `null` quando a
-  /// dívida não tem começo e fim para medir.
-  final double? meter;
-
-  /// Se dá para mexer na dívida: a consulta pela web não grava.
+  /// Se este aparelho pode mudar a dívida: a consulta pela web só lê.
   final bool canEdit;
 
-  /// Se ela já é a primeira da fila de quitação — ou a fila está vazia.
+  /// Se já é a primeira da fila de quitação.
   final bool isFirst;
+
+  /// A dívida.
+  Debt get debt => progress.debt;
+
+  /// Quanto ainda se deve.
+  Money get owed => progress.left;
 }

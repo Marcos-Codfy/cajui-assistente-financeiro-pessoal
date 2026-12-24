@@ -96,7 +96,7 @@ final class MonthlySummary {
         : '${MoneyFormat.brl(gap.isNegative ? -gap : gap)} '
               '${gap.isNegative ? 'abaixo' : 'acima'} do plano';
     return 'Pelo que está lançado, $_month fecha com '
-        '${MoneyFormat.brl(projected)} de sobra, $versusPlan.';
+        '${MoneyFormat.brl(projected)} de saldo, $versusPlan.';
   }
 
   String get _blocks {

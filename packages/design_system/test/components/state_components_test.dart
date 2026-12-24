@@ -63,7 +63,7 @@ void main() {
           const SizedBox(
             width: 360,
             child: CajuiNotice(
-              what: 'Setembro fechou com sobra.',
+              what: 'Setembro fechou com saldo.',
               intent: CajuiNoticeIntent.positive,
             ),
           ),

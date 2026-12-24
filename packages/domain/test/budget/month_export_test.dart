@@ -120,10 +120,10 @@ void main() {
 
       expect(summary['Entrou na conta'], Money.zero);
       expect(summary['Saiu da conta'], _brl(50));
-      expect(summary['Saiu a mais do que entrou'], _brl(50));
+      expect(summary['Saldo do mês, negativo'], _brl(50));
       expect(summary['Ainda falta pagar'], _brl(1450));
       expect(summary['Gasto em contas fixas'], Money.zero);
-      expect(summary.keys, isNot(contains('Entrou a mais do que saiu')));
+      expect(summary.keys, isNot(contains('Saldo do mês')));
       expect(
         VoiceGuide.violations(summary.keys.join(' ')),
         isEmpty,

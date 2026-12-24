@@ -6,6 +6,7 @@ import 'package:server/src/demo/nlp/intent_examples.dart';
 import 'package:server/src/demo/nlp/naive_bayes_classifier.dart';
 import 'package:server/src/demo/nlp/rule_intent_classifier.dart';
 import 'package:server/src/demo/nlp/tf_idf_index.dart';
+import 'package:server/src/demo/registry/registry_phrase.dart';
 
 /// Os pesos e limites do conjunto, ajustados olhando só a validação.
 typedef EnsembleSettings = ({
@@ -71,14 +72,34 @@ final class EnsembleIntentClassifier implements IntentClassifier {
   final NaiveBayesClassifier<DemoIntent> _bayes;
   static const _rules = RuleIntentClassifier();
 
+  /// Um pedido de cadastro reconhecido pelas regras não vai a voto: elas
+  /// pedem a ação e o item juntos, e conhecem os nomes do cadastro. Os outros
+  /// dois votos só veem palavras, e para eles "apaga o Jabuti" é um gasto
+  /// chamado Jabuti.
   @override
   IntentGuess classify(String text, DemoCatalog catalog) {
-    final scores = this.scores(text, catalog);
-    final best = scores.entries.reduce((a, b) => b.value > a.value ? b : a);
+    final registry = RegistryPhrase.intentOf(text, catalog);
+    if (registry != null) return (intent: registry, confidence: 1);
+    final scores = this.scores(text, catalog).entries;
+    // Sem a regra, o cadastro só vale quando nenhum outro pedido serve:
+    // "torrei 120 no cartão" tem palavras de cadastro e é gasto.
+    final usual = _best(scores.where((s) => !_registry.contains(s.key)));
+    final best = usual.value < _settings.threshold ? _best(scores) : usual;
     return best.value < _settings.threshold
         ? (intent: DemoIntent.unknown, confidence: best.value)
         : (intent: best.key, confidence: best.value);
   }
+
+  static const Set<DemoIntent> _registry = {
+    DemoIntent.registerItem,
+    DemoIntent.correctItem,
+    DemoIntent.removeItem,
+    DemoIntent.restoreItem,
+  };
+
+  static MapEntry<DemoIntent, double> _best(
+    Iterable<MapEntry<DemoIntent, double>> scores,
+  ) => scores.reduce((a, b) => b.value > a.value ? b : a);
 
   /// A nota de cada pedido, entre 0 e 1: a média ponderada dos três votos.
   Map<DemoIntent, double> scores(String text, DemoCatalog catalog) {

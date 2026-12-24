@@ -7,7 +7,7 @@ typedef HelpTopic = ({String title, String text});
 /// Os assuntos, na ordem em que a pessoa encontra os números no Painel.
 const List<HelpTopic> helpTopics = [
   (
-    title: 'Meu saldo',
+    title: 'Saldo',
     text:
         'O dinheiro que há na conta: o saldo que você informou do banco, '
         'mais o que entrou, menos o que você já pagou. Conta cadastrada não '
@@ -21,9 +21,9 @@ const List<HelpTopic> helpTopics = [
         'pagar: o valor sai do saldo e a conta sai da lista.',
   ),
   (
-    title: 'Depois de pagar tudo',
+    title: 'Saldo depois das contas',
     text:
-        'Meu saldo menos o que falta pagar. Se o saldo não cobre as contas, '
+        'O saldo menos o que falta pagar. Se o saldo não cobre as contas, '
         'o Painel mostra quanto falta. O salário que ainda não caiu aparece '
         'à parte, sem entrar na conta.',
   ),

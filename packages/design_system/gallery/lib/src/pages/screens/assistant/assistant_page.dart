@@ -5,6 +5,7 @@ import 'package:gallery/src/pages/screens/assistant/chat_bubble.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_answer.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_composer.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_failure.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_proposal.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_stopped.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_undo_row.dart';
@@ -66,6 +67,8 @@ class AssistantPage extends StatelessWidget {
   static List<ScreenVariant> _chat() => AppTabs.wrap([
     _conversation(),
     _askingBack(),
+    _proposing(),
+    _deleting(),
     _firstTalk(),
     _answering(),
     _arriving(),
@@ -120,9 +123,9 @@ class AssistantPage extends StatelessWidget {
       ),
       const ChatBubble(_question, fromUser: true),
       JujuAnswer(
-        'Dá. Pagando tudo, ficam ${_brl(HomeNumbers.afterBills)}; um jantar de '
-        '${_brl(9000)} ainda deixa ${_brl(HomeNumbers.afterBills - 9000)} para '
-        'o resto de outubro.',
+        'Dá. O saldo é ${_brl(HomeNumbers.balance)} e faltam '
+        '${_brl(HomeNumbers.toPay)} em contas. Pagando tudo e jantando por '
+        '${_brl(9000)}, você fecha com ${_brl(HomeNumbers.afterBills - 9000)}.',
         link: 'Ver no Meu mês',
       ),
       _chips(const [_paid, _left, _where]),
@@ -141,6 +144,55 @@ class AssistantPage extends StatelessWidget {
         confirms: true,
       ),
       _chips(const [_left, _where, _bills]),
+    ],
+  );
+
+  static ScreenVariant _proposing() => _variant(
+    'Confirmar antes de guardar',
+    'Compra parcelada mexe em vários meses, então ela mostra o que entendeu '
+        'e espera. Só "Guardar" grava; "Corrigir" não grava nada.',
+    const [
+      ChatBubble(
+        'Comprei um celular em 10 vezes de 120 no cartão roxo',
+        fromUser: true,
+      ),
+      JujuProposal(
+        title: 'Entendi assim',
+        rows: [
+          (label: 'Compra', value: 'Celular'),
+          (label: 'Cartão', value: 'Cartão roxo'),
+          (label: 'Parcela', value: r'1 de 10 · R$ 120,00'),
+          (label: 'Termina em', value: 'agosto de 2027'),
+        ],
+        confirmLabel: 'Guardar',
+        saved: (
+          answer: 'Guardei. A primeira parcela já está na próxima fatura.',
+          done: 'Celular · Cartão roxo',
+        ),
+      ),
+    ],
+  );
+
+  static ScreenVariant _deleting() => _variant(
+    'Confirmar antes de apagar',
+    'Apagar usa o mesmo cartão, com o botão na cor de apagar. Depois, ainda '
+        'dá para desfazer.',
+    const [
+      ChatBubble('Apaga a geladeira do cartão', fromUser: true),
+      JujuProposal(
+        title: 'Vou apagar esta parcela',
+        rows: [
+          (label: 'Compra', value: 'Geladeira'),
+          (label: 'Cartão', value: 'Cartão roxo'),
+          (label: 'Parcela', value: r'4 de 10 · R$ 150,00'),
+        ],
+        confirmLabel: 'Apagar',
+        isDestructive: true,
+        saved: (
+          answer: 'Apaguei. As parcelas saíram da próxima fatura em diante.',
+          done: 'Geladeira · Cartão roxo',
+        ),
+      ),
     ],
   );
 

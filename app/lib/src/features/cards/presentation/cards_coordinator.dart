@@ -2,6 +2,7 @@ import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
 import 'package:cajui/src/features/cards/presentation/card_form/card_form_page.dart';
 import 'package:cajui/src/features/cards/presentation/cards/cards_page.dart';
+import 'package:cajui/src/features/cards/presentation/installment_form/installment_form_page.dart';
 import 'package:cajui/src/features/cards/presentation/statement/statement_page.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,9 +17,15 @@ final class CardsCoordinator {
   /// A carteira de cartões.
   Future<void> openCards() => _navigator.push<void>(const CardsPage());
 
-  /// O cadastro de um cartão; com [card], para alterá-lo.
-  Future<void> openCardForm({CreditCard? card}) =>
-      _navigator.push<void>(CardFormPage(card: card));
+  /// O cadastro de um cartão; com [card], para editá-lo. Responde `true`
+  /// quando o cartão foi apagado ali.
+  Future<bool> openCardForm({CreditCard? card}) async =>
+      await _navigator.push<bool>(CardFormPage(card: card)) ?? false;
+
+  /// Uma compra parcelada que já vinha em [card]; com [editing], para
+  /// corrigir.
+  Future<void> openInstallmentForm(CreditCard card, {Debt? editing}) =>
+      _navigator.push<void>(InstallmentFormPage(card: card, editing: editing));
 
   /// A fatura de [card].
   Future<void> openStatement(CreditCard card) =>

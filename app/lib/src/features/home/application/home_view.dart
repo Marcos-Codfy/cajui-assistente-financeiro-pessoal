@@ -45,7 +45,7 @@ final class HomeView {
           .length,
       suggestion: finances.suggestion(today),
       cardsNearLimit: [
-        for (final card in book.cards)
+        for (final card in book.activeCards)
           if (finances.cardUsage(card, month)?.alert == CardUsageAlert.high)
             card.name,
       ],

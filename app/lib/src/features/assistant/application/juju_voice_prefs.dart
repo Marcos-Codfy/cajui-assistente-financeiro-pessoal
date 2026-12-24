@@ -12,19 +12,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// pergunta foi falada), falar um pouco mais rápido e poder interrompê-la
 /// falando por cima (BL-141). A conversa contínua virou a tela de conversa
 /// por voz (06/12/2026). E de quem é a voz (BL-144).
-typedef JujuVoicePrefs = ({
-  bool always,
-  bool faster,
-  bool bargeIn,
-  JujuPersona persona,
-});
+typedef JujuVoicePrefs = ({bool always, bool bargeIn, JujuPersona persona});
 
 /// Guarda as escolhas da voz nas preferências, como o som. Todas nascem
 /// desligadas: voz inesperada em lugar público constrange.
 class JujuVoicePrefsController extends Notifier<JujuVoicePrefs> {
-  /// A velocidade de "um pouco mais rápido".
-  static const fasterSpeed = 1.15;
-
   /// Se a pessoa já escolheu a voz nesta abertura do app.
   bool _chosen = false;
 
@@ -35,7 +27,6 @@ class JujuVoicePrefsController extends Notifier<JujuVoicePrefs> {
     if (saved.jujuPersona == null) unawaited(Future.microtask(_adopt));
     return (
       always: saved.jujuSpeaks,
-      faster: saved.jujuFaster,
       bargeIn: saved.jujuBargeIn,
       persona: _offered(
         JujuPersona.of(saved.jujuPersona, fallback: offered.first),
@@ -66,21 +57,12 @@ class JujuVoicePrefsController extends Notifier<JujuVoicePrefs> {
     return offered.contains(persona) ? persona : offered.first;
   }
 
-  /// A velocidade da fala, pela escolha.
-  double get speed => state.faster ? fasterSpeed : 1;
-
   /// Liga ou desliga a fala de toda resposta. Desligar cala na hora a fala
   /// que estava tocando.
   void setAlways({required bool enabled}) {
     state = _with(always: enabled);
     if (!enabled) unawaited(ref.read(jujuVoiceProvider).stop());
     _save((p) => p.copyWith(jujuSpeaks: enabled));
-  }
-
-  /// Liga ou desliga a voz mais rápida.
-  void setFaster({required bool enabled}) {
-    state = _with(faster: enabled);
-    _save((p) => p.copyWith(jujuFaster: enabled));
   }
 
   /// Liga ou desliga a interrupção falando por cima (BL-141).
@@ -104,14 +86,8 @@ class JujuVoicePrefsController extends Notifier<JujuVoicePrefs> {
     _save((p) => p.copyWith(jujuPersona: persona.id));
   }
 
-  JujuVoicePrefs _with({
-    bool? always,
-    bool? faster,
-    bool? bargeIn,
-    JujuPersona? persona,
-  }) => (
+  JujuVoicePrefs _with({bool? always, bool? bargeIn, JujuPersona? persona}) => (
     always: always ?? state.always,
-    faster: faster ?? state.faster,
     bargeIn: bargeIn ?? state.bargeIn,
     persona: persona ?? state.persona,
   );

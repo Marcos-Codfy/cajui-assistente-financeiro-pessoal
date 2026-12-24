@@ -13,7 +13,7 @@ void main() {
 
   test('ADR-023 · as instruções falam com as palavras da planilha e proíbem '
       'as de banco', () {
-    expect(AssistantPrompt.version, 12);
+    expect(AssistantPrompt.version, 13);
     // O "pode gastar por semana" saiu do app em 11/10/2026: a Juju não fala
     // de um número que nenhuma tela mostra.
     expect(AssistantPrompt.system, isNot(contains('por semana')));
@@ -21,5 +21,7 @@ void main() {
     expect(AssistantPrompt.system, contains('mudar_categoria'));
     // 22/10/2026: o valor vem já escrito em "reais", e a Juju não faz conta.
     expect(AssistantPrompt.system, contains('Nunca converta centavos'));
+    // 23/12/2026: a palavra do app é "saldo".
+    expect(AssistantPrompt.system, isNot(matches(RegExp(r'\bsobram?\b'))));
   });
 }

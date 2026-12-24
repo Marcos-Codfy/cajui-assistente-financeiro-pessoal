@@ -1,35 +1,51 @@
 import 'package:domain/domain.dart';
 import 'package:meta/meta.dart';
 
-/// Os estados do "Mês a mês". A tela faz `switch` exaustivo sobre eles:
-/// estado novo sem desenho não compila (ADR-002).
+/// Os estados do "Mês a mês". A tela faz `switch` exaustivo sobre eles
+/// (ADR-002).
 @immutable
 sealed class MonthHistoryState {
   const new();
 }
 
-/// Ainda não há mês para mostrar: o livro está abrindo, ou não tem nenhum
-/// lançamento nem entrada.
+/// Ainda não há mês com movimento.
 final class MonthHistoryEmpty extends MonthHistoryState {
   /// Cria o estado vazio.
   const new();
 }
 
-/// Os meses, do mais novo ao mais antigo, já contados pelo domínio.
+/// Os meses, do mais novo ao mais antigo, com as contas feitas pelo domínio.
 final class MonthHistoryReady extends MonthHistoryState {
-  /// Cria o estado com os meses [history].
+  /// Cria o estado de [history].
   const new({
     required this.history,
     required this.current,
-    required this.showsChart,
+    required this.selected,
+    required this.streak,
+    required this.toPay,
   });
+
+  /// Quantos meses no positivo formam a meta (RN-1162).
+  static const goal = 3;
 
   /// Os meses, do mais novo ao mais antigo.
   final List<MonthRecord> history;
 
-  /// O mês de hoje, que ainda está acontecendo.
+  /// O mês de hoje, que ainda está correndo.
   final BudgetMonth current;
 
-  /// Se as barras aparecem: com um mês só, não há o que comparar.
-  final bool showsChart;
+  /// O mês escolhido no gráfico, com o que dizer dele.
+  final MonthFeedback selected;
+
+  /// Quantos meses seguidos fecharam no positivo.
+  final int streak;
+
+  /// O que falta pagar no mês de hoje.
+  final Money toPay;
+
+  /// Um mês só não tem com o que comparar.
+  bool get showsChart => history.length > 1;
+
+  /// Se o mês escolhido ainda está correndo.
+  bool get isRunning => selected.record.month == current;
 }

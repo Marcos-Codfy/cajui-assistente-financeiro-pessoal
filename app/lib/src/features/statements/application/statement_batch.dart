@@ -142,7 +142,8 @@ class StatementBatch {
     final account =
         byKind(PaymentMethodKind.debit) ?? byKind(PaymentMethodKind.pix);
     if (line.paymentKind == PaymentMethodKind.creditCard) {
-      final single = book.cards.length == 1 ? book.cards.single.id : null;
+      final cards = book.activeCards;
+      final single = cards.length == 1 ? cards.single.id : null;
       return byId(cardId ?? single) ?? account;
     }
     return StatementImport.methodFor(line, book) ?? account;

@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// do contexto é montado no servidor (RN-915), a chave da IA existe só lá
 /// (RN-907), e é lá que o assistente lança e cancela quando a pessoa pede
 /// (ADR-021). Os números vão junto porque o servidor só conhece o que já
-/// sincronizou, e a Juju dizia uma sobra diferente da tela (15/10/2026).
+/// sincronizou, e a Juju dizia um saldo diferente da tela (15/10/2026).
 abstract interface class AssistantGateway {
   /// Pergunta [message] e espera a resposta inteira. [month] são os números
   /// do mês como a tela mostra; nulo enquanto o registro não abriu. Com
@@ -23,6 +23,9 @@ abstract interface class AssistantGateway {
   /// [requestId] identifica a pergunta: repetir com o mesmo devolve o mesmo
   /// resultado, sem lançar de novo. Quando [cancel] completa, o pedido é
   /// interrompido de verdade, e não só esquecido pela tela.
+  ///
+  /// [proposalId] vai com o sim ou o não de um botão: a resposta vale só
+  /// para aquela proposta (RN-1170).
   Future<AssistantReply> ask(
     String message, {
     MonthFigures? month,
@@ -30,6 +33,7 @@ abstract interface class AssistantGateway {
     void Function(String piece)? onPiece,
     void Function()? onReset,
     String? requestId,
+    String? proposalId,
     Future<void>? cancel,
   });
 

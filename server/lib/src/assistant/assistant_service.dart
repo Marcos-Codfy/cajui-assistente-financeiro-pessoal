@@ -19,6 +19,8 @@ import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/coach_context.dart';
 import 'package:server/src/assistant/conversation_window.dart';
+import 'package:server/src/assistant/proposal/proposal.dart';
+import 'package:server/src/assistant/proposal/proposal_desk.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 
 /// O que saiu de uma pergunta: a resposta, ou o erro do catálogo. Sem
@@ -41,9 +43,11 @@ final class AssistantService {
     required this.budget,
     required this.breaker,
     ConversationWindow? window,
+    ProposalDesk? proposals,
     this.timeout = const Duration(seconds: 40),
     this.deadline = const Duration(seconds: 45),
-  }) : window = window ?? ConversationWindow();
+  }) : window = window ?? ConversationWindow(),
+       proposals = proposals ?? ProposalDesk();
 
   /// O cliente da IA.
   final ChatClient client;
@@ -56,6 +60,9 @@ final class AssistantService {
 
   /// A janela da conversa de cada sessão.
   final ConversationWindow window;
+
+  /// As mudanças no cadastro que esperam o sim (RN-1170).
+  final ProposalDesk proposals;
 
   /// Quanto esperar por cada chamada à IA.
   final Duration timeout;
@@ -89,12 +96,11 @@ final class AssistantService {
     AskCancellation? cancellation,
     AskTrace? trace,
   }) async {
-    if (!budget.hasRoomIn(context.month)) return _failed(ErrorCode.ai03);
-    if (!breaker.allowsCall) return _failed(ErrorCode.ai01);
+    if (_blocked(context.month) case final error?) return _failed(error);
     final question = _masked(message, householdNames);
     final known = _known(sessionId, context, catalog, question);
-    final talk = _messages(sessionId, question, context, catalog);
     final measure = trace ?? AskTrace(voice: quick, stream: onPiece != null);
+    final talk = _messages(sessionId, question, context, catalog);
     return await _answer(sessionId, question, talk, (
       context: context,
       tools: tools,
@@ -104,7 +110,40 @@ final class AssistantService {
       cancellation: cancellation ?? AskCancellation(),
       trace: measure,
       written: <ChatMessage>[],
+      proposals: <Proposal>[],
     ));
+  }
+
+  /// Trata [message] como o sim ou o não da proposta aberta de [sessionId]
+  /// (RN-1171); `null` quando não é nenhum dos dois, e a pergunta segue para
+  /// [ask]. Não passa pela IA, e por isso vale mesmo com ela fora do ar. O
+  /// botão do app diz a qual proposta respondeu em [proposalId].
+  Future<AssistantOutcome?> settle({
+    required String sessionId,
+    required String message,
+    String? proposalId,
+    void Function(String piece)? onPiece,
+  }) async {
+    final done = await proposals.settle(
+      sessionId,
+      message,
+      proposalId: proposalId,
+    );
+    if (done == null) return null;
+    final (:answer, :written) = done;
+    window.add(
+      sessionId,
+      _masked(message, const []),
+      answer.text,
+      written: written,
+    );
+    onPiece?.call(answer.text);
+    return (answer: answer, error: null, retryAfterSeconds: null);
+  }
+
+  ErrorCode? _blocked(BudgetMonth month) {
+    if (!budget.hasRoomIn(month)) return ErrorCode.ai03;
+    return breaker.allowsCall ? null : ErrorCode.ai01;
   }
 
   List<ChatMessage> _messages(
@@ -129,6 +168,11 @@ final class AssistantService {
     final actions = <AssistantAction>[];
     try {
       final answer = await _loop.run(messages, turn, actions);
+      if (answer.proposal case final proposal?) {
+        proposals.open(sessionId, proposal);
+      } else {
+        proposals.answered(sessionId, answer.text);
+      }
       window.add(sessionId, question, answer.text, written: turn.written);
       return (answer: answer, error: null, retryAfterSeconds: null);
     } on AskCancelled {

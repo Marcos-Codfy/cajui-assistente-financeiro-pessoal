@@ -122,4 +122,10 @@ final class PaymentChoice {
       .replaceAll('ç', 'c')
       .replaceAll(RegExp(r'^(no|na|em|pelo|pela|por|com)\s+'), '')
       .replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Os cartões em que se pode lançar em [finances]: o apagado continua no
+  /// livro por causa das compras antigas, e não recebe compra nova (RN-350).
+  static Map<String, CreditCard> activeOf(Finances finances) => {
+    for (final card in finances.money.cards) card.id: card,
+  };
 }

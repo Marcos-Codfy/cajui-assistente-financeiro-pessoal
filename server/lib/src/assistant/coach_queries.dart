@@ -80,7 +80,7 @@ final class CoachQueries {
       'saldo_agora': _brl(money.balance.amount),
       'saldo_depois_da_compra': _brl(check.balanceAfter),
       'falta_pagar_neste_mes': _brl(money.toPay),
-      'sobra_depois_das_contas': _brl(check.afterBills),
+      'saldo_depois_das_contas': _brl(check.afterBills),
       if (check.shortfall.isPositive)
         'faltaria_para_as_contas': _brl(check.shortfall),
       if (money.expectedIncome.isPositive)

@@ -5,8 +5,7 @@ import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
-import 'package:design_system/design_system.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -31,8 +30,18 @@ void main() {
     ]);
   });
 
-  testWidgets('BL-140 · dois pops por vez: quando o microfone abre e quando '
-      'a pergunta é ouvida; quando ela começa a falar, nenhum', (tester) async {
+  testWidgets('a troca de vez só vibra: nenhum som quando o microfone abre, '
+      'quando a pergunta é ouvida nem quando ela fala', (tester) async {
+    final vibrations = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          vibrations.add(call.arguments);
+        }
+        return null;
+      },
+    );
     final player = MutePlayer();
     final preferences = EventStorePreferences(MemoryEventStore());
     await preferences.update((saved) => saved.copyWith(soundEnabled: true));
@@ -56,34 +65,20 @@ void main() {
     await settleAfterTap(tester);
     player.played.clear();
 
-    // O toque no botão tem o som dele; aqui contam só os pops da conversa.
-    List<CajuiSound> pops() => [
-      for (final sound in player.played)
-        if (sound == CajuiSound.card) sound,
-    ];
     await tester.tap(find.bySemanticsLabel('Conversar por voz'));
     await settleAfterTap(tester);
-    expect(pops(), hasLength(1), reason: 'microfone abriu');
+    // O toque no botão tem o som dele; daqui em diante é a conversa.
+    player.played.clear();
+    vibrations.clear();
 
-    // A resposta fica presa: o pop de "entendi" tem de vir antes dela.
-    assistant.hold();
     ear.say(const HeardFinal('Quanto sobra?'));
     await settleAfterTap(tester);
-    // Com a resposta demorando, ela só reage, e a reação não toca nada.
-    expect(voice.spoken, ['Deixa eu ver.']);
-    expect(pops(), hasLength(2), reason: 'ouviu a pergunta');
-
-    assistant.release();
-    await settleAfterTap(tester);
-    expect(voice.appended, isNotEmpty, reason: 'ela falou a resposta');
-    expect(
-      pops(),
-      hasLength(2),
-      reason: 'ouviu a pergunta; começar a falar não toca nada',
-    );
+    expect(voice.spoken, isNotEmpty, reason: 'ela falou a resposta');
+    expect(vibrations, hasLength(1), reason: 'ouviu a pergunta');
 
     voice.finish();
     await settleAfterTap(tester);
-    expect(pops(), hasLength(3), reason: 'o microfone abriu de novo');
+    expect(vibrations, hasLength(2), reason: 'o microfone abriu de novo');
+    expect(player.played, isEmpty);
   });
 }

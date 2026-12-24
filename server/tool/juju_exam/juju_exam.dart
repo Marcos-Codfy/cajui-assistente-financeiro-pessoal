@@ -18,6 +18,7 @@ import 'exam_case.dart';
 import 'exam_cases.dart';
 import 'exam_grade.dart';
 import 'exam_house.dart';
+import 'registry_cases.dart';
 import 'spy_chat_client.dart';
 
 const _key = 'chave-ficticia-da-prova-da-juju';
@@ -37,7 +38,7 @@ Future<void> main(List<String> arguments) async {
   final spoken = arguments.contains('--voz');
   final group = arguments.where((each) => !each.startsWith('--')).firstOrNull;
   final cases = [
-    for (final each in examCases)
+    for (final each in const [...examCases, ...registryCases])
       if (group == null || each.group == group) each,
   ];
   final client = DeepSeekChatClient(

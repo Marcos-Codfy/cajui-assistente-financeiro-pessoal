@@ -1,5 +1,8 @@
+import 'package:domain/src/balance/month_flow.dart';
+import 'package:domain/src/balance/obligation.dart';
 import 'package:domain/src/budget/budget_line.dart';
 import 'package:domain/src/budget/export_row.dart';
+import 'package:domain/src/budget/export_statement.dart';
 import 'package:domain/src/budget/month_budget.dart';
 import 'package:domain/src/budget/month_insights.dart';
 import 'package:domain/src/budget/month_record.dart';
@@ -32,13 +35,18 @@ final class MonthExport {
     required this.insights,
     required this.record,
     required this.toPay,
+    required this.flow,
+    required this.open,
+    required this.statements,
   });
 
   /// O mês [month] de [budget], com os lançamentos de [entries] que caem
   /// nele e os estornos de [reversals] que voltaram nele. [methodName] dá o
   /// nome de cada forma de pagamento pelo identificador. [record] é o que
   /// entrou e saiu de verdade, e [toPay], o que ainda falta pagar do mês.
-  /// [planLines] são as linhas do plano do mês, para a aba do resumo.
+  /// [planLines] são as linhas do plano do mês, para a aba do resumo;
+  /// [flow], a conta linha por linha; [open], as contas em aberto; e
+  /// [statements], a próxima fatura de cada cartão.
   factory of({
     required BudgetMonth month,
     required MonthBudget budget,
@@ -49,6 +57,9 @@ final class MonthExport {
     required MonthRecord record,
     required Money toPay,
     List<BudgetLine> planLines = const [],
+    MonthFlow flow = const MonthFlow.empty(),
+    List<Obligation> open = const [],
+    List<ExportStatement> statements = const [],
   }) {
     final rows = _Rows(categories, methodName, budget);
     final lines = _lines(month, rows, entries, reversals);
@@ -57,15 +68,20 @@ final class MonthExport {
       budget: budget,
       record: record,
       toPay: toPay,
+      flow: flow,
+      open: open,
+      statements: statements,
       summary: _summary(budget, record, toPay),
       rows: lines,
-      insights: MonthInsights.of(
-        budget: budget,
-        rows: lines,
-        planLines: planLines,
-      ),
+      insights: _insights(budget, lines, planLines),
     );
   }
+
+  static MonthInsights _insights(
+    MonthBudget budget,
+    List<ExportRow> rows,
+    List<BudgetLine> planLines,
+  ) => MonthInsights.of(budget: budget, rows: rows, planLines: planLines);
 
   /// O mês.
   final BudgetMonth month;
@@ -88,6 +104,15 @@ final class MonthExport {
 
   /// O que o mês ainda tem a pagar.
   final Money toPay;
+
+  /// A conta do mês, linha por linha.
+  final MonthFlow flow;
+
+  /// As contas que ainda faltam pagar.
+  final List<Obligation> open;
+
+  /// A próxima fatura de cada cartão que já tem compra.
+  final List<ExportStatement> statements;
 
   /// O total da coluna do dinheiro.
   Money get cashTotal => rows.fold(Money.zero, (sum, row) => sum + row.cash);
@@ -130,9 +155,9 @@ final class MonthExport {
     (label: 'Entrou na conta', amount: record.cameIn),
     (label: 'Saiu da conta', amount: record.wentOut),
     if (record.leftOver.isNegative)
-      (label: 'Saiu a mais do que entrou', amount: -record.leftOver)
+      (label: 'Saldo do mês, negativo', amount: -record.leftOver)
     else
-      (label: 'Entrou a mais do que saiu', amount: record.leftOver),
+      (label: 'Saldo do mês', amount: record.leftOver),
     (label: 'Ainda falta pagar', amount: toPay),
     if (budget.voucher.isPositive)
       (label: 'Vale alimentação do mês', amount: budget.voucher),

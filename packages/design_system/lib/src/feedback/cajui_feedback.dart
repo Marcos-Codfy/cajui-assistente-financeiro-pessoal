@@ -28,7 +28,7 @@ abstract interface class CajuiFeedback {
   /// erro no Cajui.
   void notice();
 
-  /// Uma conquista: dívida quitada, o mês que fechou com sobra.
+  /// Uma conquista: dívida quitada, o mês que fechou no positivo.
   void achievement();
 
   /// Um lançamento acabou de entrar: a semente caindo.
@@ -40,8 +40,12 @@ abstract interface class CajuiFeedback {
   /// Um carrossel encaixou numa página nova: o pop do card.
   void pageTurned();
 
+  /// Um passo a mais num controle que está sendo segurado, como o número do
+  /// contador correndo. Só se sente: som a cada passo viraria metralhadora.
+  void stepped();
+
   /// A vez mudou na conversa por voz: o microfone abriu, a pergunta foi
-  /// ouvida, ou a Juju começou a falar. É o mesmo pop do card que assenta no carrossel (pedido do
-  /// dono, 06/12/2026): o som que a pessoa já conhece do saldo.
+  /// ouvida, ou a Juju começou a falar. É só um toque na mão, sem som: um pop
+  /// ali competia com a fala e podia entrar no microfone aberto.
   void voiceTurn();
 }

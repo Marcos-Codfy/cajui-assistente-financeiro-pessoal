@@ -19,7 +19,7 @@ import 'package:flutter/widgets.dart';
 /// as vizinhas girando para longe.
 ///
 /// Feito para poucos blocos irmãos que a pessoa folheia — os números do mês
-/// no alto do Início: sobra, o que entra, o que sai, o vale. Arrasta-se de
+/// no alto do Início: saldo, a pagar, gastos e vale. Arrasta-se de
 /// lado (o arrasto vertical continua rolando a tela), e a página **encaixa**
 /// com mola (`CajuiSprings.page`), com o pop do card e o pulso de tecla do
 /// retorno sensorial. Um gesto rápido passa uma página só, como num livro.

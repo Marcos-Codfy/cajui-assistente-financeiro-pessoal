@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/host.dart';
 
-const _closed = r'Setembro fechou com R$ 221,10 sobrando';
+const _closed = r'Setembro fechou com saldo de R$ 221,10';
 
 Widget _glow({
   required bool active,

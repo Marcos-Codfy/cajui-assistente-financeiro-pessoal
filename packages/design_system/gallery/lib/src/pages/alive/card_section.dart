@@ -52,7 +52,8 @@ class CardSection extends StatelessWidget {
           'como luz de teto. Um toque vira o cartão e mostra o limite: a '
           'barra muda de tom na metade e nos 80%, e a frase descreve o fato, '
           'sem alarme. Cartão é forma de pagamento — nada aqui diz "gasto". '
-          'A pessoa escolhe a cor do plástico entre os tons do cerrado.',
+          'A pessoa escolhe a cor do plástico: a do banco, com as iniciais '
+          'dele, ou um tom do cerrado.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -83,7 +84,8 @@ class CardSection extends StatelessWidget {
     );
   }
 
-  /// Um tom do cerrado, no mesmo cartão, para comparar só a cor.
+  /// Uma cor de banco ou um tom do cerrado, no mesmo cartão, para comparar
+  /// só a cor.
   Widget _skin(CajuiCardSkin skin) => GallerySpecimen(
     state: skin.label,
     width: 320,

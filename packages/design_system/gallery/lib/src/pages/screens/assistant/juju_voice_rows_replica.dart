@@ -49,7 +49,7 @@ class _JujuVoiceRowsReplicaState extends State<JujuVoiceRowsReplica> {
     ),
     _persona(
       'Dora',
-      'A outra opção, que baixa sem precisar do servidor',
+      'Fala no próprio celular, sem depender do servidor',
       chosen: !_cla,
     ),
   ];

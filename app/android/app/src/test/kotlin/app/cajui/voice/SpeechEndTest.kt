@@ -1,5 +1,7 @@
 package app.cajui.voice
 
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -61,5 +63,15 @@ class SpeechEndTest {
         val end = SpeechEnd()
         end.partial("  ", 0)
         assertFalse(end.done(5_000))
+    }
+
+    @Test
+    fun `resultado final vazio nao joga fora o que ja foi ouvido`() {
+        val end = SpeechEnd()
+        assertNull(end.settle(null))
+        end.partial("qual e o meu saldo", 0)
+        assertEquals("qual e o meu saldo", end.settle(null))
+        assertEquals("qual e o meu saldo", end.settle(" "))
+        assertEquals("Qual o saldo?", end.settle("Qual o saldo?"))
     }
 }

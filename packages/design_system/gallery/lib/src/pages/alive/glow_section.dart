@@ -12,7 +12,7 @@ class GlowSection extends StatefulWidget {
 }
 
 class _GlowSectionState extends State<GlowSection> {
-  /// Valores fictícios de setembro: com falta e com sobra.
+  /// Valores fictícios de setembro: com falta e com saldo.
   static const int _short = -2375;
   static const int _spare = 22110;
   bool _green = false;
@@ -22,7 +22,7 @@ class _GlowSectionState extends State<GlowSection> {
     return GallerySection(
       title: 'Mês no verde',
       description:
-          'Quando o mês passa a fechar com sobra, um halo cresce, faíscas de '
+          'Quando o mês passa a fechar com saldo, um halo cresce, faíscas de '
           'capim dourado sobem uma vez e tudo assenta num brilho calmo. '
           'Quando falta, nada brilha e nada toca: a frase diz o que fazer. Fora '
           'do nível completo de movimento, o halo só aparece.',
@@ -67,7 +67,7 @@ class _GlowSectionState extends State<GlowSection> {
     final muted = theme.colors.text.muted;
     final cents = _green ? _spare : _short;
     final sentence = _green
-        ? 'Sobraram ${BrlFormatter.format(_spare)} em setembro.'
+        ? 'Setembro fechou com saldo de ${BrlFormatter.format(_spare)}.'
         : 'Faltam ${BrlFormatter.format(-_short)} para fechar setembro.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

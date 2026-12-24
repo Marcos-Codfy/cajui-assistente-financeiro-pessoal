@@ -59,6 +59,32 @@ void main() {
     expect(calls.single.$2, containsPair('requestId', 'p1'));
   });
 
+  test('RN-1170 · a proposta chega com as linhas, e o botão responde a '
+      'ela pelo id', () async {
+    answer = (request, _) => reply(request, {
+      'answer': {
+        'text': 'Posso guardar?',
+        'actions': <Object?>[],
+        'proposta': {
+          'id': 'p-1',
+          'titulo': 'Cartão novo',
+          'linhas': [
+            {'rotulo': 'Vencimento', 'valor': 'dia 10'},
+          ],
+          'acao': 'guardar',
+        },
+      },
+    });
+
+    final got = await gateway.ask('Sim', proposalId: 'p-0', onPiece: (_) {});
+
+    expect(calls.single.$2, containsPair('proposalId', 'p-0'));
+    final proposal = (got as AssistantAnswered).proposal!;
+    expect(proposal.id, 'p-1');
+    expect(proposal.lines, [(label: 'Vencimento', value: 'dia 10')]);
+    expect(proposal.isRemoval, isFalse);
+  });
+
   test('servidor de antes recusa o campo que não conhece: vai de novo sem '
       'ele, uma vez só', () async {
     answer = (request, body) => body.containsKey('requestId')

@@ -17,13 +17,16 @@ import 'package:server/src/assistant/assistant_context.dart';
 import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/claim_check.dart';
+import 'package:server/src/assistant/proposal/proposal.dart';
+import 'package:server/src/assistant/proposal/proposal_answer.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
 import 'package:server/src/assistant/write_receipt.dart';
 
 /// O que acompanha uma pergunta pelo laço inteiro: o mês, as ferramentas,
 /// os valores que a resposta pode citar, a porta das frases (aos pedaços), o
-/// pedido de parar, as medidas e o que foi gravado, para o histórico.
+/// pedido de parar, as medidas, o que foi gravado, para o histórico, e o que
+/// espera o sim da pessoa.
 typedef AskTurn = ({
   AssistantContext context,
   AssistantTools tools,
@@ -33,6 +36,7 @@ typedef AskTurn = ({
   AskCancellation cancellation,
   AskTrace trace,
   List<ChatMessage> written,
+  List<Proposal> proposals,
 });
 
 /// O defeito de uma resposta: diz que gravou sem gravar, ou cita valores sem
@@ -96,15 +100,15 @@ final class AssistantLoop {
     final elapsed = Stopwatch()..start();
     _Flaw? flaw;
     // A resposta refeita ganha uma volta a mais que as das ferramentas.
-    for (
-      var round = 0;
-      round <= maxToolRounds + (flaw == null ? 0 : 1);
-      round++
-    ) {
+    int last() => maxToolRounds + (flaw == null ? 0 : 1);
+    for (var round = 0; round <= last(); round++) {
       // Na última rodada, sem ferramentas: o modelo responde com o que tem.
       final offered = round < maxToolRounds ? turn.tools.offered : <ChatTool>[];
       final reply = await _call(messages, offered, turn, elapsed);
-      if (await _runTools(reply, messages, turn, actions)) continue;
+      if (await _runTools(reply, messages, turn, actions)) {
+        if (turn.proposals.isEmpty) continue;
+        return _proposed(turn, actions);
+      }
       final again = flaw != null;
       flaw = _flawOf(reply.content, turn, wrote: actions.isNotEmpty);
       if (flaw == null) return _answer(_whole(reply.content, turn), actions);
@@ -117,6 +121,17 @@ final class AssistantLoop {
         ? AssistantAnswer.notSaved
         : AssistantAnswer.fallback(actions: actions);
   }
+
+  /// Com uma proposta, a conversa para aqui: a próxima fala é da pessoa.
+  static AssistantAnswer _proposed(
+    AskTurn turn,
+    List<AssistantAction> actions,
+  ) => ProposalAnswer.of(
+    turn.proposals,
+    actions,
+    gate: turn.gate,
+    isVoice: turn.quick,
+  );
 
   static String _whole(String content, AskTurn turn) =>
       turn.gate?.whole(content) ?? content;
@@ -175,6 +190,7 @@ final class AssistantLoop {
     for (final call in reply.toolCalls) {
       turn.cancellation.check();
       final outcome = await turn.tools.run(call, known: turn.known);
+      if (outcome.proposal case final proposal?) turn.proposals.add(proposal);
       if (outcome.action case final action?) {
         actions.add(action);
         turn.gate?.recordWrite();

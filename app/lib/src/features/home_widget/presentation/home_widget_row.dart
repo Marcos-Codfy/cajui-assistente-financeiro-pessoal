@@ -56,19 +56,14 @@ class _HomeWidgetRowState extends ConsumerState<HomeWidgetRow>
 
   @override
   Widget build(BuildContext context) => switch (_placement) {
-    WidgetPlacement.unavailable => const SizedBox.shrink(),
+    // Já está lá: um convite do que já foi feito só ocupa lugar.
+    WidgetPlacement.unavailable ||
+    WidgetPlacement.placed => const SizedBox.shrink(),
     WidgetPlacement.absent => _row(
       context,
-      subtitle: 'A sobra do mês na tela do celular, sem abrir o app.',
+      subtitle: 'O saldo na tela do celular, sem abrir o app.',
       status: 'Pôr na tela',
       onPressed: _pin,
-    ),
-    WidgetPlacement.placed => _row(
-      context,
-      subtitle:
-          'Já está na tela inicial. Para tirar, toque e segure nele e '
-          'escolha remover.',
-      status: 'Na tela',
     ),
     WidgetPlacement.manual => _row(
       context,

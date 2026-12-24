@@ -29,3 +29,9 @@ final class DebtFormSaved extends DebtFormState {
   /// Cria o estado final.
   const new();
 }
+
+/// Apagada: a tela fecha, e a da dívida, embaixo, fecha junto.
+final class DebtFormRemoved extends DebtFormState {
+  /// Cria o fim por apagar.
+  const new();
+}

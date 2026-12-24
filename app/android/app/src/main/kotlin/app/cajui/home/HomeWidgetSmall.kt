@@ -6,7 +6,7 @@ import android.content.Context
 
 /**
  * O widget pequeno da tela inicial (2×1): só o número do mês, para quem
- * quer a sobra à vista sem ceder meia tela. O toque abre o app pela mesma
+ * quer o saldo à vista sem ceder meia tela. O toque abre o app pela mesma
  * chegada do grande; os atalhos e as contas ficam no grande.
  *
  * É outro provedor, e não o grande encolhido: assim os dois aparecem

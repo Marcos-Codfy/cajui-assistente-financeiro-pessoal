@@ -14,7 +14,7 @@ its own server and design system. Fixed cost: **R$ 0.00 a month**.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/extrato-pela-juju.png" />
-  <img src="docs/media/demo.webp" width="320" alt="A 40-second Cajui demo with made-up data: a shared statement opens in the conversation with Juju, who sums up the movements and checks them block by block before recording; then the dashboard with what is left this month, the month view and the card wallet." />
+  <img src="docs/media/demo.webp" width="320" alt="A 35-second Cajui demo with made-up data: Juju records an expense and adds a card after a yes; the dashboard shows the balance and marks a bill as paid; then the month view with its chart, the cards and the debts." />
 </picture>
 
 <sub>Recorded on the real app, with a made-up household. No number belongs to anyone.</sub>
@@ -51,7 +51,8 @@ techniques and calls the same server tools, under the same rules (details in
 
 - "gastei 12 na padaria", then "era 15" or "cancela o último"
 - "paguei 300 no cartão Ipê em 3x ontem", "paguei aluguel", "recebi 2400 do salário do Beto"
-- "quanto sobra este mês?", "o que falta pagar?", "quanto gastei no mercado?"
+- "qual meu saldo?", "o que falta pagar?", "quanto gastei no mercado?"
+- "cadastra o cartão Arara, fecha dia 3 e vence dia 10": she shows what she understood and saves only after your "sim"
 - **Gallery:** a receipt (photo or PDF) becomes a ready proposal; a PDF statement opens the block-by-block conversation
 
 Sentences far from these get examples back. To build the demo yourself: `.\scripts\apk-demo.ps1`.
@@ -59,12 +60,17 @@ Sentences far from these get examples back. To build the demo yourself: `.\scrip
 ## What the app does
 
 - **Juju, the assistant:** you write "gastei 45 no mercado" (I spent 45 at the grocery store) and she records it; ask
-  "how much is left?" and she answers with your numbers. She also corrects and cancels past entries.
+  "what is my balance?" and she answers with your numbers. She also corrects and cancels past entries.
 - **Bank notification reading:** an approved-purchase notification becomes an entry on its own, with "Undo".
 - **Receipt by photo or PDF:** the text is read on the phone itself, with OCR (text recognition in images), and becomes
   an entry proposal one tap away.
 - **Statements through the conversation:** reads the bank's PDF page by page, flags what was already recorded and
   checks it block by block before saving, with "Undo all".
+- **Cards:** the bank's color and icon, the closed bill, the next one and the installments still to come. A credit
+  purchase leaves the balance only when the bill is paid.
+- **Debts:** what is left, when it ends and how much comes back to the month. Fix, remove and undo on screen or by
+  talking to Juju.
+- **Where the money went:** a chart by type of expense and the full month statement, also exported as a spreadsheet.
 
 ## Real app and demo
 
@@ -74,6 +80,7 @@ the person wrote and where the server runs.
 | Feature                       | Real app                                                           | Demo (APK)                                             |
 | ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
 | Talking to Juju               | Generative AI (DeepSeek V4) with tool calling                      | Classical NLP, no generative AI                        |
+| Add a card, debt or bill      | The AI builds a proposal; the server saves only after a "yes"       | Same proposal, same "yes"                              |
 | Record, correct and cancel    | The AI picks the server tool and fills in the fields               | The classifier picks the same tool                     |
 | Bank notification             | Becomes an entry, with "Undo"                                      | Same                                                   |
 | Receipt by photo or PDF       | On-device OCR (ML Kit); the AI organises the data read             | On-device OCR; local rules organise the data           |
@@ -95,7 +102,7 @@ Training was measured against sentences the classifier had never seen, so it gen
 was built and measured: [`docs/demo-juju-nlp.md`](docs/demo-juju-nlp.md) (in Portuguese).
 
 <p align="center">
-  <img src="docs/media/o-mes-na-mao.png" width="860" alt="Three screens: the home screen with the carousel of what is left this month; the month view, with cash and voucher kept apart; and the card wallet." />
+  <img src="docs/media/o-mes-na-mao.png" width="860" alt="Three screens: the dashboard with the balance; the month view, with a chart of where the money went; and the cards." />
 </p>
 
 ## How it was built

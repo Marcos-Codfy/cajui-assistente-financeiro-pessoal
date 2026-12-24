@@ -2,8 +2,12 @@ import 'package:api_contract/api_contract.dart';
 import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
 import 'package:server/src/assistant/assistant_action.dart';
+import 'package:server/src/assistant/debt_paydown.dart';
 import 'package:server/src/assistant/entry_rules.dart';
+import 'package:server/src/assistant/memory/category_memory.dart';
+import 'package:server/src/assistant/money_fact_writer.dart';
 import 'package:server/src/assistant/payment_choice.dart';
+import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/tool_args.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
 import 'package:server/src/assistant/tool_refusal.dart';
@@ -40,6 +44,7 @@ final class EntryRevisions {
     final category = _category(args);
     final revised = _revised(entry, categoryId: category.id);
     await _save(revised);
+    await _learn(entry, category.id);
     return ToolOutcome.done({
       'ok': true,
       'id': entry.id,
@@ -80,6 +85,14 @@ final class EntryRevisions {
     }, action: _corrected(entry, amountCents: cents));
   }
 
+  /// Da próxima vez, o mesmo lugar já entra na categoria certa (RN-1174).
+  /// Parcela de dívida é categoria do app, e não uma escolha sobre o lugar.
+  Future<void> _learn(Entry entry, String categoryId) async {
+    if (entry.categoryId == DebtPaydown.categoryId) return;
+    final writer = MoneyFactWriter(state: state, store: store, clock: clock);
+    await CategoryMemory(writer).learn(entry.description, categoryId);
+  }
+
   /// O que foi corrigido. Sem isto, se a IA se perdesse depois de gravar, a
   /// resposta fixa diria que nada foi feito.
   static AssistantAction _corrected(Entry entry, {int? amountCents}) =>
@@ -110,7 +123,10 @@ final class EntryRevisions {
   PaymentChoice? _choice(Map<String, Object?> args) {
     final raw = ToolArgs.text(args, 'forma');
     if (raw == null) return null;
-    return PaymentChoice.parse(raw, cards: state.cards) ??
+    return PaymentChoice.parse(
+          raw,
+          cards: PaymentChoice.activeOf(ServerFinances.of(state)),
+        ) ??
         (throw ToolRefusal(
           'forma de pagamento desconhecida: "$raw"; use '
           '${PaymentChoice.options} ou o id de um cartão do cadastro',

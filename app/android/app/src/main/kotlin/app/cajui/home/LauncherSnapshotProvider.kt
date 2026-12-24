@@ -9,7 +9,7 @@ import android.net.Uri
 
 /**
  * Entrega ao launcher do dono (`dev.marcos.launcher`) o número do widget
- * grande, para o card "Sobra do mês" do Painel dele. O Android não deixa
+ * grande, para o card do saldo do Painel dele. O Android não deixa
  * um app ler as preferências de outro: este provedor é a porta, e só de
  * leitura.
  *

@@ -100,14 +100,14 @@ void main() {
       'aparece em "falta pagar"', (tester) async {
     await _openHome(tester, [_plan(), _salary(300000)]);
 
-    expect(find.text('Meu saldo'), findsOneWidget);
+    expect(find.text('Ver a conta ›'), findsOneWidget);
     expect(find.text(_brl('3.000,00')), findsOneWidget);
     expect(find.text('Falta pagar'), findsOneWidget);
-    expect(find.text(_brl('1.000,00')), findsOneWidget);
+    // No número da página e na próxima conta, embaixo.
+    expect(find.text(_brl('1.000,00')), findsNWidgets(2));
     expect(find.text('1 conta em aberto'), findsOneWidget);
-    // Mercado é gasto do dia a dia, e não conta: só o aluguel é descontado.
-    expect(find.text('Depois de pagar tudo'), findsOneWidget);
-    expect(find.text(_brl('2.000,00')), findsOneWidget);
+    // Nada desconta a conta antes de ela ser paga.
+    expect(find.text(_brl('2.000,00')), findsNothing);
   });
 
   testWidgets('RN-1130 · todo gasto tira do saldo na hora, mesmo dentro do '
@@ -121,22 +121,37 @@ void main() {
     expect(find.text(_brl('2.950,00')), findsOneWidget);
   });
 
-  testWidgets('RN-1060 · saldo que não cobre as contas diz quanto falta, sem '
-      'alarme', (tester) async {
+  testWidgets('RN-1133 · "Paguei" na próxima conta baixa o saldo ali mesmo, '
+      'e Desfazer devolve', (tester) async {
+    await _openHome(tester, [_plan(), _salary(300000)]);
+
+    await tester.tap(find.text('Paguei'));
+    await settleAfterTap(tester);
+    expect(find.text(_brl('2.000,00')), findsWidgets);
+    expect(find.text('Tudo pago neste mês.'), findsOneWidget);
+
+    await tester.tap(find.text('Desfazer'));
+    await settleAfterTap(tester);
+    expect(find.text(_brl('3.000,00')), findsWidgets);
+    expect(find.text('Paguei'), findsOneWidget);
+  });
+
+  testWidgets('RN-1060 · saldo que não cobre as contas não vira alarme', (
+    tester,
+  ) async {
     await _openHome(tester, [_plan(), _salary(70000)]);
 
-    expect(find.text('Faltam para pagar tudo'), findsOneWidget);
-    expect(find.text(_brl('300,00')), findsOneWidget);
+    expect(find.text(_brl('700,00')), findsWidgets);
     expect(find.textContaining('déficit'), findsNothing);
     expect(find.textContaining('!'), findsNothing);
   });
 
-  testWidgets('RN-1050 · sem plano, o Início mostra só o saldo, pede o do '
-      'banco e não cobra o plano', (tester) async {
+  testWidgets('RN-1050 · sem plano, o Início mostra o saldo e os gastos, '
+      'e não cobra o plano', (tester) async {
     await _openHome(tester, [_bakery(4500, testToday)]);
 
-    expect(find.text('Meu saldo'), findsOneWidget);
-    expect(find.textContaining('Informe o saldo do banco'), findsOneWidget);
+    expect(find.text('Saldo negativo'), findsOneWidget);
+    expect(find.text('Gastos do mês'), findsOneWidget);
     expect(find.text('Falta pagar'), findsNothing);
     expect(find.text('Usar como minhas contas'), findsNothing);
   });

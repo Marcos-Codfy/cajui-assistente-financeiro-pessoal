@@ -201,7 +201,9 @@ void main() {
     });
   });
 
-  testWidgets('a vez na conversa toca o pop do card', (tester) async {
+  testWidgets('a vez na conversa passa pelo evento próprio dela', (
+    tester,
+  ) async {
     final feedback = RecordingFeedback();
     await tester.pumpWidget(
       host(

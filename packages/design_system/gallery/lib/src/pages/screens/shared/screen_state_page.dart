@@ -12,7 +12,7 @@ import 'package:gallery/src/shell/gallery_pager.dart';
 /// Todas as telas usam esta mesma página, para que conferir um estado seja
 /// sempre o mesmo gesto: escolher o estado, olhar o aparelho, ler a nota.
 /// Em tela larga, os estados ficam ao lado do aparelho, na área que antes
-/// sobrava vazia; em tela estreita, viram uma linha só, para o aparelho
+/// ficava vazia; em tela estreita, viram uma linha só, para o aparelho
 /// aparecer logo abaixo do título.
 class ScreenStatePage extends StatefulWidget {
   /// Cria a página da tela [title] com os estados [variants], aberta no

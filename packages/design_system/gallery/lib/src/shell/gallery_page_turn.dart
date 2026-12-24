@@ -85,7 +85,10 @@ class _Turn extends StatelessWidget {
         borderRadius: _radius,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(CajuiSpacing.md),
+        padding: const EdgeInsets.symmetric(
+          horizontal: CajuiSpacing.xs,
+          vertical: CajuiSpacing.md,
+        ),
         child: Row(
           mainAxisAlignment: forward
               ? MainAxisAlignment.end
@@ -99,7 +102,8 @@ class _Turn extends StatelessWidget {
     );
   }
 
-  /// "PRÓXIMA" pequeno em cima, o nome da página embaixo.
+  /// "PRÓXIMA" pequeno em cima, o nome da página embaixo. O nome usa o corpo
+  /// menor para "Acompanhamento" caber no celular sem partir no meio.
   Widget _words(CajuiThemeData theme, String where) => Column(
     crossAxisAlignment: forward
         ? CrossAxisAlignment.end
@@ -114,8 +118,9 @@ class _Turn extends StatelessWidget {
       Text(
         destination.title,
         textAlign: forward ? TextAlign.end : TextAlign.start,
-        style: theme.typography.bodyStrong.copyWith(
+        style: theme.typography.label.copyWith(
           color: theme.colors.text.primary,
+          fontWeight: theme.typography.bodyStrong.fontWeight,
         ),
       ),
     ],

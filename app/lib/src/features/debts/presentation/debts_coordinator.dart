@@ -3,6 +3,7 @@ import 'package:cajui/src/core/navigation/scene_navigator.dart';
 import 'package:cajui/src/features/debts/presentation/debt_detail/debt_detail_page.dart';
 import 'package:cajui/src/features/debts/presentation/debt_form/debt_form_page.dart';
 import 'package:cajui/src/features/debts/presentation/debts/debts_page.dart';
+import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Para onde levam as telas das dívidas (ADR-031).
@@ -20,7 +21,8 @@ final class DebtsCoordinator {
       _navigator.push<void>(DebtDetailPage(debtId: debtId));
 
   /// O cadastro de uma dívida nova.
-  Future<void> openDebtForm() => _navigator.push<void>(const DebtFormPage());
+  Future<bool> openDebtForm({DebtProgress? editing}) async =>
+      await _navigator.push<bool>(DebtFormPage(editing: editing)) ?? false;
 
   /// Fecha a tela atual.
   void close() => _navigator.pop();

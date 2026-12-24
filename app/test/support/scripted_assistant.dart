@@ -34,6 +34,9 @@ class ScriptedAssistant implements AssistantGateway {
   /// O identificador que veio com cada pergunta.
   final List<String?> requestIds = [];
 
+  /// A proposta que cada pergunta respondeu.
+  final proposalIds = <String?>[];
+
   /// As perguntas que o app mandou parar.
   final List<String> stopped = [];
 
@@ -60,11 +63,13 @@ class ScriptedAssistant implements AssistantGateway {
     void Function(String piece)? onPiece,
     void Function()? onReset,
     String? requestId,
+    String? proposalId,
     Future<void>? cancel,
   }) async {
     final turn = asked.length;
     asked.add(message);
     requestIds.add(requestId);
+    proposalIds.add(proposalId);
     unawaited(cancel?.then((_) => cancels++));
     months.add(month);
     voices.add(voice);

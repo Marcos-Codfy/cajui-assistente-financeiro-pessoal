@@ -1,3 +1,4 @@
+import 'package:cajui/src/features/debts/presentation/debt_form/debt_draft.dart';
 import 'package:cajui/src/features/debts/presentation/debt_form/debt_form_state.dart';
 import 'package:cajui/src/features/debts/presentation/debt_form/debt_form_view_model.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
@@ -7,29 +8,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/test_scope.dart';
 
-DebtDraft _installments({int paid = 0, int total = 12, int amount = 15000}) => (
-  creditor: 'Loja do Bairro',
-  kind: DebtKind.loan,
-  byBalance: false,
-  amountCents: amount,
-  balanceCents: 0,
-  totalInstallments: total,
-  paidInstallments: paid,
-  dueDay: 10,
-  nextIsThisMonth: true,
-  note: null,
-);
+DebtDraft _installments({int paid = 0, int total = 12, int amount = 15000}) =>
+    DebtDraft(
+      creditor: 'Loja do Bairro',
+      amountCents: amount,
+      totalInstallments: total,
+      paidInstallments: paid,
+      nextIsThisMonth: true,
+    );
 
-DebtDraft _byBalance({int balance = 90000, int payment = 0}) => (
+DebtDraft _byBalance({int balance = 90000, int payment = 0}) => DebtDraft(
   creditor: 'Conta atrasada',
   kind: DebtKind.overdueBill,
-  byBalance: true,
   amountCents: payment,
   balanceCents: balance,
-  totalInstallments: 0,
-  paidInstallments: 0,
-  dueDay: 10,
-  nextIsThisMonth: true,
   note: '  combinado por mensagem  ',
 );
 
@@ -100,5 +92,31 @@ void main() {
     await Future.wait([first, second]);
 
     expect(await debts(), hasLength(1));
+  });
+
+  test('a prévia diz quantas faltam, quanto e quando acaba', () {
+    final preview = form().preview(_installments(paid: 3))!;
+
+    expect(preview.installmentsLeft, 9);
+    expect(preview.left, const Money.fromCents(135000));
+    expect(preview.endsIn, testToday.budgetMonth.addMonths(8));
+    expect(form().preview(_installments(amount: 0)), isNull);
+  });
+
+  test('RN-350 · corrigir troca a mesma dívida, sem criar outra', () async {
+    await form().save(_installments(paid: 3));
+    final saved = (await debts()).single;
+
+    await form().save(
+      DebtDraft.correcting(
+        DebtProgress.of(saved, today: testToday),
+        testToday,
+      ).copyWith(creditor: 'Loja nova', amountCents: 20000),
+    );
+
+    final corrected = (await debts()).single;
+    expect(corrected.id, saved.id);
+    expect(corrected.creditor, 'Loja nova');
+    expect(corrected.installmentAmount, const Money.fromCents(20000));
   });
 }

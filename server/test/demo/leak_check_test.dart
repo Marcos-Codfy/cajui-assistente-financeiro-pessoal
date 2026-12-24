@@ -5,6 +5,7 @@ import 'package:server/src/demo/nlp/intent_examples.dart';
 import 'package:test/test.dart';
 
 import 'corpus/fresh_test_set.dart';
+import 'corpus/registry_phrases.dart';
 import 'corpus/test_set.dart';
 import 'corpus/validation_set.dart';
 
@@ -17,7 +18,13 @@ import 'corpus/validation_set.dart';
 /// medir se a Juju generaliza.
 void main() {
   final heldOut = {
-    for (final phrase in [...validationSet, ...testSet, ...freshTestSet])
+    for (final phrase in [
+      ...validationSet,
+      ...testSet,
+      ...freshTestSet,
+      ...registryValidationSet,
+      ...registryTestSet,
+    ])
       phrase.text: _trigrams(phrase.text),
   };
   // Só as frases da rodada 4 em diante. Das de antes, seis frases curtas

@@ -35,11 +35,12 @@ class CajuiCreditCard3D extends StatefulWidget {
   const new({
     required this.name,
     required this.detail,
-    required this.usedCents,
-    required this.limitCents,
+    this.usedCents = 0,
+    this.limitCents,
     this.tilt,
     this.onFlip,
     this.skin = CajuiCardSkin.cajui,
+    this.logo,
     super.key,
   });
 
@@ -53,8 +54,8 @@ class CajuiCreditCard3D extends StatefulWidget {
   /// O que está em uso do limite, em centavos.
   final int usedCents;
 
-  /// O limite, em centavos. Maior que zero.
-  final int limitCents;
+  /// O limite, em centavos, maior que zero. Sem ele o cartão não vira.
+  final int? limitCents;
 
   /// A inclinação do aparelho, lida pelo app. Sem ela, só o dedo inclina.
   final CajuiTilt? tilt;
@@ -64,6 +65,10 @@ class CajuiCreditCard3D extends StatefulWidget {
 
   /// A cor do plástico, escolhida pela pessoa.
   final CajuiCardSkin skin;
+
+  /// O logo do banco, fornecido pelo app. Sem ele, o cartão de banco leva as
+  /// iniciais (`CajuiBankMark`).
+  final ImageProvider? logo;
 
   @override
   State<CajuiCreditCard3D> createState() => _CajuiCreditCard3DState();
@@ -117,6 +122,10 @@ class _CajuiCreditCard3DState extends State<CajuiCreditCard3D>
   @override
   void didUpdateWidget(CajuiCreditCard3D oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_back && !_turns) {
+      _back = false;
+      _flip.value = 0;
+    }
     if (oldWidget.tilt == widget.tilt) return;
     oldWidget.tilt?.removeListener(_onSensor);
     widget.tilt?.addListener(_onSensor);
@@ -152,6 +161,9 @@ class _CajuiCreditCard3DState extends State<CajuiCreditCard3D>
     _clock.wake();
   }
 
+  /// Sem limite informado não há verso para mostrar.
+  bool get _turns => widget.limitCents != null;
+
   void _toggle() {
     setState(() => _back = !_back);
     if (_alive) unawaited(_back ? _flip.forward() : _flip.reverse());
@@ -162,9 +174,11 @@ class _CajuiCreditCard3DState extends State<CajuiCreditCard3D>
   Widget build(BuildContext context) {
     final usage = CardLimitUsage(
       usedCents: widget.usedCents,
-      limitCents: widget.limitCents,
+      limitCents: widget.limitCents ?? 1,
     );
-    final spoken = _back
+    final spoken = !_turns
+        ? '${widget.name}, ${widget.detail}.'
+        : _back
         ? 'Limite do ${widget.name}: ${usage.spoken}. Toque para voltar.'
         : '${widget.name}, ${widget.detail}. '
               'Toque para ver o limite.';
@@ -172,7 +186,7 @@ class _CajuiCreditCard3DState extends State<CajuiCreditCard3D>
       constraints: const BoxConstraints(maxWidth: _maxWidth),
       child: LayoutBuilder(
         builder: (context, constraints) => CajuiPressable(
-          onPressed: _toggle,
+          onPressed: _turns ? _toggle : null,
           touch: CajuiTouch.card,
           semanticLabel: spoken,
           radius: CreditCardFront.radius,
@@ -225,6 +239,8 @@ class _CajuiCreditCard3DState extends State<CajuiCreditCard3D>
     detail: widget.detail,
     light: light,
     skin: widget.skin,
+    logo: widget.logo,
+    turns: _turns,
   );
 
   Widget _backFace(CardLimitUsage usage, Alignment light) =>

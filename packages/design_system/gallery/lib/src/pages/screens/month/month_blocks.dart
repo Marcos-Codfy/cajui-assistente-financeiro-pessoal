@@ -1,36 +1,12 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/month/month_group.dart';
-import 'package:gallery/src/pages/screens/month/month_ring.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
 
-/// Os blocos do Meu mês, na ordem do app: entrou e saiu, para onde foi, os
-/// vencimentos, a renda e o gasto ao lado do previsto.
+/// Os blocos do Meu mês que vêm depois da conta: os vencimentos e o gasto ao
+/// lado do previsto.
 abstract final class MonthBlocks {
   static String _brl(int cents) => BrlFormatter.format(cents);
-
-  /// A tela inteira do mês [sample].
-  static List<Widget> of(MonthSample sample) => [
-    _headline(sample),
-    if (sample.totalSpent > 0) MonthRing(sample),
-    ..._timeline(sample),
-    ..._comesIn(sample),
-    ..._goesOut(sample),
-  ];
-
-  /// A diferença entre o que entrou e o que saiu.
-  static Widget _headline(MonthSample sample) {
-    final spentMore = sample.result < 0;
-    return CajuiStatCard(
-      label: spentMore ? 'Saiu a mais do que entrou' : 'Entrou a mais',
-      cents: sample.result.abs(),
-      tone: spentMore ? CajuiAmountTone.shortfall : CajuiAmountTone.positive,
-      large: true,
-      caption:
-          'Entrou ${_brl(sample.income)} e saiu ${_brl(sample.wentOut)} em '
-          'dinheiro',
-    );
-  }
 
   static Widget _row(
     String title,
@@ -44,18 +20,8 @@ abstract final class MonthBlocks {
     trailing: CajuiAmountText(cents),
   );
 
-  static List<Widget> _comesIn(MonthSample sample) => [
-    const CajuiSectionTitle('Renda do mês'),
-    _row('Já recebido', sample.income),
-    _row(
-      'Vale alimentação',
-      sample.voucher,
-      subtitle: 'Não é dinheiro: só compra comida',
-    ),
-  ];
-
   /// As contas com dia, pagas e a pagar. Sem conta com dia, o bloco some.
-  static List<Widget> _timeline(MonthSample sample) => [
+  static List<Widget> timeline(MonthSample sample) => [
     if (sample.bills.isNotEmpty) ...[
       const CajuiSectionTitle('Vencimentos do mês'),
       CajuiTimeline(
@@ -76,12 +42,22 @@ abstract final class MonthBlocks {
     ],
   ];
 
-  static List<Widget> _goesOut(MonthSample sample) => [
-    const CajuiSectionTitle('Gasto e previsto'),
-    for (final group in MonthGroup.values) ..._group(sample, group),
-    if (sample.tithe > 0)
-      _row('Dízimo', sample.tithe, subtitle: 'previsto sobre a renda do mês'),
-  ];
+  /// O previsto ao lado do gasto, por categoria, fechado ao abrir.
+  static Widget plan(MonthSample sample) => CajuiDisclosure(
+    title: 'Previsto e gasto por categoria',
+    children: [
+      _row('Renda prevista', sample.income),
+      if (sample.voucher > 0)
+        _row(
+          'Vale alimentação',
+          sample.voucher,
+          subtitle: 'Não é dinheiro: só compra comida',
+        ),
+      for (final group in MonthGroup.values) ..._group(sample, group),
+      if (sample.tithe > 0)
+        _row('Dízimo', sample.tithe, subtitle: 'previsto sobre a renda do mês'),
+    ],
+  );
 
   /// O gasto do grupo e, recuada embaixo, cada categoria. O valor à direita
   /// é sempre o gasto; o previsto vem em palavras (RN-1138).

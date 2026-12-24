@@ -6,8 +6,8 @@ import android.content.ComponentName
 import android.content.Context
 
 /**
- * O widget grande da tela inicial (ADR-025, 4×2): o número do mês — a
- * sobra, ou o que já saiu —, as próximas contas a vencer, e o lançar à mão,
+ * O widget grande da tela inicial (ADR-025, 4×2): o saldo de hoje
+ * ou o que já saiu, as próximas contas a vencer, e o lançar à mão,
  * a câmera e a galeria a um toque.
  *
  * É de vidro sobre a aurora (pedido do dono, 12/10). O nome da classe é o

@@ -114,27 +114,16 @@ void main() {
     expect(voice.warms, 2);
   });
 
-  test('voz mais rápida vai com a velocidade de 1,15', () async {
-    voice.state = JujuVoiceState.ready;
-    prefs().setFaster(enabled: true);
-
-    await talk().toggle(0, 'Oi.');
-
-    expect(voice.speeds.single, JujuVoicePrefsController.fasterSpeed);
-  });
-
   test('desligar "fala sempre" cala na hora, e as escolhas ficam '
       'guardadas', () async {
     prefs()
       ..setAlways(enabled: true)
-      ..setFaster(enabled: true)
       ..setAlways(enabled: false);
     await pumpEventQueue();
 
     expect(voice.stops, 1);
     final saved = Preferences.fromJson(preferences.current.toJson());
     expect(saved.jujuSpeaks, isFalse);
-    expect(saved.jujuFaster, isTrue);
   });
 
   test('baixar: a linha de Ajustes acompanha até a voz ficar pronta, e a '
@@ -163,7 +152,6 @@ void main() {
 final class _FakeVoice implements JujuVoice {
   JujuVoiceState state = JujuVoiceState.absent;
   final spoken = <String>[];
-  final speeds = <double>[];
   int installs = 0;
   int stops = 0;
   int warms = 0;
@@ -187,9 +175,8 @@ final class _FakeVoice implements JujuVoice {
   Future<void> remove() async => state = JujuVoiceState.absent;
 
   @override
-  Future<void> speak(String text, {double speed = 1, bool open = false}) async {
+  Future<void> speak(String text, {bool open = false}) async {
     spoken.add(text);
-    speeds.add(speed);
     _events.add(true);
   }
 

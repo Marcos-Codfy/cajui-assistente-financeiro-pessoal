@@ -1,13 +1,18 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/debts/debt_detail.dart';
+import 'package:gallery/src/pages/screens/debts/debt_form.dart';
+import 'package:gallery/src/pages/screens/debts/debt_sample.dart';
 import 'package:gallery/src/pages/screens/debts/debts_blocks.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
+import 'package:gallery/src/pages/screens/shared/form_actions.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
-/// As dívidas, nos estados que o app mostra: a lista "Minhas dívidas" e,
-/// ao tocar numa linha, a dívida por inteiro.
+/// As dívidas, nos estados que o app mostra: a lista "Minhas dívidas", a
+/// dívida por inteiro e o cadastro.
 class DebtsPage extends StatelessWidget {
   /// Cria a página das dívidas, aberta no estado [initialIndex].
   const new({this.initialIndex = 0, super.key});
@@ -21,12 +26,12 @@ class DebtsPage extends StatelessWidget {
 
   /// O papel da tela no app.
   static const lead =
-      'Só o que se paga em mais de um mês, na ordem de quitação: quanto '
-      'ainda devo e quanto sai por mês. O total fica no pé, e não em '
-      'destaque.';
+      'O que se paga em mais de um mês e quando acaba: as parcelas pagas à '
+      'parte, com quantas já foram, e as que vêm dentro dos cartões, só para '
+      'acompanhar.';
 
   static const _screenTitle = 'Minhas dívidas';
-  static const _overline = 'Só o que você paga em mais de um mês';
+  static const _overline = 'O que você paga em mais de um mês';
 
   @override
   Widget build(BuildContext context) {
@@ -40,13 +45,17 @@ class DebtsPage extends StatelessWidget {
 
   /// Os estados, na ordem do seletor. Ficam fora do `build` para que a
   /// vitrine de estados mostre exatamente os mesmos, lado a lado.
-  static List<ScreenVariant> variants() => [..._lists(), ..._details()];
+  static List<ScreenVariant> variants() => [
+    ..._lists(),
+    ..._details(),
+    ..._forms(),
+  ];
 
   static List<ScreenVariant> _lists() => [
     _list(
       'Com dívidas',
-      'RN-540: a fila de quitação, o total no pé com as parcelas de cartão '
-          'e as quitadas embaixo.',
+      'RN-540: o destaque é quando a pessoa fica livre. A parcela que já vem '
+          'na fatura aparece à parte, para não ser contada duas vezes.',
       DebtsBlocks.list(),
     ),
     CommonVariants.loading(_screenTitle),
@@ -70,36 +79,32 @@ class DebtsPage extends StatelessWidget {
   static List<ScreenVariant> _details() => [
     _detail(
       'Uma dívida por inteiro',
-      'RN-510 e RN-533: o saldo nominal em destaque, como está e a '
-          'simulação de terminar antes, sem juros.',
-      DebtsBlocks.loan,
-      [
-        DebtsBlocks.owedCard(
-          owed: 339200,
-          meter: 8 / 24,
-          caption: 'No ritmo atual, quita em janeiro de 2028',
-        ),
-        ...DebtsBlocks.facts(perMonth: 21200, dueDay: 10, paid: 8, total: 24),
-        ...DebtsBlocks.payoff(),
-      ],
+      'RN-510 e RN-533: marcar a parcela do mês avança o anel e diminui o que '
+          'falta. "Terminar antes" só mostra o valor que muda o prazo.',
+      DebtSample.loan,
     ),
     _detail(
       'Dívida quitada',
-      'A quitada fica no histórico, com o medidor cheio e sem "terminar '
-          'antes".',
-      DebtsBlocks.phone,
-      _paidOff,
+      'A quitada fica no histórico, com o anel inteiro e sem parcela a pagar.',
+      DebtSample.phone,
     ),
   ];
 
-  /// A quitada: o medidor cheio, e nada de "terminar antes".
-  static List<Widget> get _paidOff => [
-    DebtsBlocks.owedCard(
-      owed: 0,
-      meter: 1,
-      caption: 'Quitada. Fica no histórico.',
+  /// Cadastrar, corrigir e apagar.
+  static List<ScreenVariant> _forms() => [
+    _form(
+      'Cadastrar dívida',
+      'Dívida antiga também entra: basta dizer quantas já foram pagas. A '
+          'prévia mostra quanto falta e em que mês termina.',
+      const DebtForm(),
+      ready: false,
     ),
-    ...DebtsBlocks.facts(perMonth: 12000, dueDay: 15, paid: 10, total: 10),
+    _form(
+      'Corrigir dívida',
+      'Aberta pelo lápis do detalhe. Apagar volta para a lista e deixa '
+          'desfazer.',
+      const DebtForm(debt: DebtSample.loan),
+    ),
   ];
 
   static ScreenVariant _list(
@@ -122,20 +127,36 @@ class DebtsPage extends StatelessWidget {
     ),
   );
 
-  /// A dívida aberta pela lista. A parcelada não tem botão de ação: a
-  /// parcela cai sozinha a cada vencimento (RN-1030).
-  static ScreenVariant _detail(
+  static ScreenVariant _detail(String label, String note, DebtSample debt) =>
+      ScreenVariant(
+        label: label,
+        note: note,
+        builder: (context) => CajuiScreen(
+          title: debt.creditor,
+          overline: debt.kind,
+          onBack: DemoNav.pop(context),
+          trailing: CajuiIconButton(
+            icon: CajuiIconData.pencil,
+            semanticLabel: 'Corrigir dívida',
+            onPressed: DemoNav.to(context, DemoRoute.editDebt),
+          ),
+          children: [DebtDetail(debt)],
+        ),
+      );
+
+  static ScreenVariant _form(
     String label,
     String note,
-    String creditor,
-    List<Widget> children,
-  ) => ScreenVariant(
+    Widget form, {
+    bool ready = true,
+  }) => ScreenVariant(
     label: label,
     note: note,
     builder: (context) => CajuiScreen(
-      title: creditor,
+      title: label,
       onBack: DemoNav.pop(context),
-      children: children,
+      footer: FormActions.save(ready: ready),
+      children: [form],
     ),
   );
 }

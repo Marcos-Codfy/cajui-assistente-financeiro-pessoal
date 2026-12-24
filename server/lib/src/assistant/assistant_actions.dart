@@ -3,9 +3,12 @@ import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
 import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/entry_rules.dart';
+import 'package:server/src/assistant/memory/category_memory.dart';
+import 'package:server/src/assistant/money_fact_writer.dart';
 import 'package:server/src/assistant/payment_choice.dart';
 import 'package:server/src/assistant/repeat_guard.dart';
 import 'package:server/src/assistant/salary_choice.dart';
+import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/tool_args.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
 import 'package:server/src/assistant/tool_refusal.dart';
@@ -33,13 +36,16 @@ final class AssistantActions {
   /// De onde vem o dia de hoje.
   final Clock clock;
 
+  CategoryMemory get _memory =>
+      CategoryMemory(MoneyFactWriter(state: state, store: store, clock: clock));
+
   /// O teto da descrição de um lançamento, o mesmo da tela (RN-775).
   static const maxDescription = 60;
 
   /// Lança a despesa descrita em [args].
   Future<ToolOutcome> record(Map<String, Object?> args) async {
-    final category = _category(args);
     final choice = _choice(args);
+    final category = _category(args, choice);
     final request = _requestFor(args, category, choice);
     _guard(request, args);
     await _append(
@@ -194,8 +200,18 @@ final class AssistantActions {
     state.apply(event);
   }
 
-  Category _category(Map<String, Object?> args) {
-    final id = ToolArgs.required(args, 'categoria_id');
+  /// A categoria do gasto: a que a pessoa disse; senão, a que a casa já deu a
+  /// esse lugar; só então a que a IA escolheu (RN-1174).
+  Category _category(Map<String, Object?> args, PaymentChoice choice) {
+    final isSaid = ToolArgs.flag(args, 'categoria_dita');
+    final place = ToolArgs.text(args, 'descricao', maxLength: maxDescription);
+    final learned = isSaid || place == null
+        ? null
+        : _memory.categoryFor(
+            place,
+            voucher: choice.kind == PaymentMethodKind.mealVoucher,
+          );
+    final id = learned ?? ToolArgs.required(args, 'categoria_id');
     return state.categories[id] ??
         (throw ToolRefusal(
           'categoria desconhecida: "$id"; use um destes ids: '
@@ -205,7 +221,10 @@ final class AssistantActions {
 
   PaymentChoice _choice(Map<String, Object?> args) {
     final raw = ToolArgs.text(args, 'forma') ?? 'pix';
-    return PaymentChoice.parse(raw, cards: state.cards) ??
+    return PaymentChoice.parse(
+          raw,
+          cards: PaymentChoice.activeOf(ServerFinances.of(state)),
+        ) ??
         (throw ToolRefusal(
           'forma de pagamento desconhecida: "$raw"; use '
           '${PaymentChoice.options} ou o id de um cartão do cadastro',

@@ -67,6 +67,26 @@ Future<void> _drag(WidgetTester tester, Offset step) async {
 }
 
 void main() {
+  testWidgets('sem limite informado, o cartão não vira nem convida a virar', (
+    tester,
+  ) async {
+    var flips = 0;
+    await tester.pumpWidget(
+      host(
+        CajuiCreditCard3D(
+          name: 'Cartão Ipê',
+          detail: 'fecha dia 25 · vence dia 5',
+          onFlip: (_) => flips++,
+        ),
+      ),
+    );
+    await tester.tap(find.byType(CajuiCreditCard3D), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(flips, 0);
+    expect(find.text('Toque para ver o limite'), findsNothing);
+  });
+
   final light = CajuiThemeData.light();
   final reduced = CajuiThemeData.light(motionLevel: MotionLevel.reduced);
 
@@ -188,7 +208,7 @@ void main() {
       expect(find.text('Em uso').hitTestable(), findsOneWidget);
     });
 
-    testWidgets('RNF-A11Y-05 o cartão é alvo de toque de sobra', (
+    testWidgets('RNF-A11Y-05 o cartão é alvo de toque com folga', (
       tester,
     ) async {
       await tester.pumpWidget(_card());

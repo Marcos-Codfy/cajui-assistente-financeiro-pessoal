@@ -58,8 +58,9 @@ void main() {
         body: {'message': 'paguei 500 do empréstimo'},
         token: token,
       );
-      // O resultado da ferramenta, que o modelo lê: 1.272 − 500 = 772.
-      expect(_said(client, 1), contains('"ainda_deve_centavos":77200'));
+      // O resultado da ferramenta, que o modelo lê: a parcela de setembro
+      // venceu e não foi paga, então se devem sete: 1.484 − 500 = 984.
+      expect(_said(client, 1), contains('"ainda_deve_centavos":98400'));
       expect(_said(client, 1), contains('Banco do bairro · abatimento'));
       // O celular recebe a ação que sabe devolver o saldo no Desfazer.
       expect(body['actions'], [containsPair('kind', 'paidDown')]);
@@ -70,8 +71,8 @@ void main() {
 
       await askJuju(server, token, 'quanto eu devo?');
       // A pergunta seguinte já sai com o saldo novo no contexto.
-      expect(_said(client, 2), contains('"cents":77200'));
-      expect(_said(client, 2), isNot(contains('"cents":127200')));
+      expect(_said(client, 2), contains('"cents":98400'));
+      expect(_said(client, 2), isNot(contains('"cents":148400')));
     });
 
     test('valor acima do que se deve é recusado, e nada é gravado', () async {
@@ -113,7 +114,7 @@ void main() {
       await askJuju(server, token, 'o que eu devo?');
 
       expect(_said(client, 0), contains('"credor":"Banco do bairro"'));
-      expect(_said(client, 0), contains('"ainda_deve_centavos":127200'));
+      expect(_said(client, 0), contains('"ainda_deve_centavos":148400'));
     });
   });
 }

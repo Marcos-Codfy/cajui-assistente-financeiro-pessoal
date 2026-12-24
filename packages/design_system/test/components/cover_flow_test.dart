@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/host.dart';
 
-const _pages = ['Sobra do mês', 'Entra', 'Sai', 'Vale'];
+const _pages = ['Saldo do mês', 'Entra', 'Sai', 'Vale'];
 
 Widget _flow({
   CajuiThemeData? theme,
@@ -94,7 +94,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(_flow());
 
-      // A posição vem antes do conteúdo: "Página 1 de 4, Sobra do mês".
+      // A posição vem antes do conteúdo: "Página 1 de 4, Saldo do mês".
       for (var i = 0; i < _pages.length; i++) {
         expect(
           find.bySemanticsLabel('Página ${i + 1} de 4\n${_pages[i]}'),
@@ -140,7 +140,7 @@ void main() {
       final pages = <int>[];
       await tester.pumpWidget(_flow(feedback: feedback, onPage: pages.add));
 
-      await tester.drag(find.text('Sobra do mês'), const Offset(-160, 0));
+      await tester.drag(find.text('Saldo do mês'), const Offset(-160, 0));
       await tester.pumpAndSettle();
 
       expect(pages, [1]);
@@ -153,7 +153,7 @@ void main() {
       await tester.pumpWidget(_flow(onPage: pages.add));
 
       await tester.fling(
-        find.text('Sobra do mês'),
+        find.text('Saldo do mês'),
         const Offset(-300, 0),
         4000,
       );
@@ -168,7 +168,7 @@ void main() {
       final pages = <int>[];
       await tester.pumpWidget(_flow(onPage: pages.add));
 
-      await tester.drag(find.text('Sobra do mês'), const Offset(200, 0));
+      await tester.drag(find.text('Saldo do mês'), const Offset(200, 0));
       await tester.pumpAndSettle();
 
       expect(pages, isEmpty);
@@ -211,7 +211,7 @@ void main() {
           onPage: pages.add,
         ),
       );
-      await tester.drag(find.text('Sobra do mês'), const Offset(-160, 0));
+      await tester.drag(find.text('Saldo do mês'), const Offset(-160, 0));
       await tester.pump();
 
       for (final slide in tester.widgetList<Transform>(
@@ -237,7 +237,7 @@ void main() {
         _flow(
           textScale: 2,
           pages: [
-            'Sobra',
+            'Saldo',
             'O que entra no mês, somando o salário e os extras do mês',
           ],
         ),
@@ -249,7 +249,7 @@ void main() {
       expect(_stage(tester).height, greaterThanOrEqualTo(tallest));
     });
 
-    testWidgets('RNF-A11Y-05 os pontos são alvo de toque de sobra', (
+    testWidgets('RNF-A11Y-05 os pontos são alvo de toque com folga', (
       tester,
     ) async {
       await tester.pumpWidget(_flow());

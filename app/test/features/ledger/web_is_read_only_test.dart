@@ -15,6 +15,9 @@ Future<void> _openAsWeb(WidgetTester tester, {required bool web}) async {
   tester.view.physicalSize = const Size(400, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  tester.view.physicalSize = const Size(390, 1800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
       overrides: testOverrides(

@@ -1,16 +1,17 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/month/history_variants.dart';
-import 'package:gallery/src/pages/screens/month/month_blocks.dart';
+import 'package:gallery/src/pages/screens/month/month_group.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
+import 'package:gallery/src/pages/screens/month/month_view.dart';
 import 'package:gallery/src/pages/screens/month/my_bills_variants.dart';
 import 'package:gallery/src/pages/screens/month/voucher_income_variants.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
-/// O Meu mês, nos estados que o app mostra: o que entrou, o que saiu e o
-/// gasto ao lado do previsto.
+/// O Meu mês, nos estados que o app mostra: para onde foi o dinheiro e a
+/// conta do mês.
 class MonthPage extends StatelessWidget {
   /// Cria a página do Meu mês, aberta no estado [initialIndex].
   const new({this.initialIndex = 0, super.key});
@@ -24,10 +25,9 @@ class MonthPage extends StatelessWidget {
 
   /// O papel da tela no app.
   static const lead =
-      'O mês por inteiro: o que entrou, o que saiu, para onde foi e como '
-      'cada categoria está em relação ao previsto, que nunca é somado ao '
-      'que aconteceu. Daqui abrem Minhas contas, '
-      'o salário, o vale, o "Recebi" e o Mês a mês.';
+      'Só o que aconteceu, em duas partes: para onde foi o dinheiro, num '
+      'anel em que cada fatia se abre, e a conta, com o que entrou, o que '
+      'saiu e o saldo. O previsto fica à parte e nunca é somado.';
 
   @override
   Widget build(BuildContext context) {
@@ -42,33 +42,62 @@ class MonthPage extends StatelessWidget {
   /// Os estados, na ordem do seletor. Ficam fora do `build` para que a
   /// vitrine de estados mostre exatamente os mesmos, lado a lado.
   static List<ScreenVariant> variants() => [
-    _month(
-      'Com dados',
-      'RN-1138: o valor é sempre o que aconteceu; o previsto vem ao lado, '
-          'em palavras. O vale nunca se soma ao dinheiro (RN-111).',
-      MonthSample.october,
-    ),
+    ..._main(),
     short(),
-    _month(
-      'Sem plano',
-      'RN-1050: sem contas cadastradas, só o que já foi gasto.',
-      MonthSample.noPlan,
-    ),
+    ..._little(),
     _loading(),
     ...MyBillsVariants.all(),
     ...VoucherIncomeVariants.all(),
     ...HistoryVariants.all(),
   ];
 
+  /// O mês andando: as duas partes e a fatia aberta.
+  static List<ScreenVariant> _main() => [
+    _month(
+      'Com dados',
+      'Abre em "Para onde foi". Tocar uma fatia a destaca e mostra o que ela '
+          'tem; o saldo é a última. Conta em aberto não entra no anel.',
+      const MonthView(MonthSample.october),
+    ),
+    _month(
+      'Fatia aberta',
+      'O meio do anel passa a dizer o nome, a parte e o valor da fatia. '
+          'Tocar de novo volta ao total.',
+      const MonthView(MonthSample.october, selected: MonthGroup.variable),
+    ),
+    _month(
+      'A conta',
+      'RN-1138: o que entrou, o que saiu e o saldo, linha por linha. O que '
+          'falta pagar vem depois, porque ainda não saiu do saldo. O vale '
+          'nunca se soma ao dinheiro (RN-111).',
+      const MonthView(MonthSample.october, startsOnStatement: true),
+    ),
+  ];
+
+  /// O mês com pouco ou nada dentro.
+  static List<ScreenVariant> _little() => [
+    _month(
+      'Sem plano',
+      'RN-1050: sem contas cadastradas, só o que já foi gasto. Sem nada '
+          'entrando, a porcentagem é do que saiu.',
+      const MonthView(MonthSample.noPlan),
+    ),
+    _month(
+      'Nada saiu ainda',
+      'O primeiro dia do mês não é erro: a tela diz quando o anel aparece.',
+      const MonthView(MonthSample.fresh),
+    ),
+  ];
+
   /// O mês que não fecha. É público porque a página da cor da falta mostra
   /// exatamente esta tela, nas duas versões.
   static ScreenVariant short() => _month(
     'Saiu mais do que entrou',
-    'RN-1060: a diferença entra sem alarme, na cor de falta.',
-    MonthSample.tight,
+    'RN-1060: o saldo negativo entra sem alarme, na cor de falta.',
+    const MonthView(MonthSample.tight, startsOnStatement: true),
   );
 
-  static ScreenVariant _month(String label, String note, MonthSample sample) =>
+  static ScreenVariant _month(String label, String note, Widget view) =>
       ScreenVariant(
         label: label,
         note: note,
@@ -78,7 +107,7 @@ class MonthPage extends StatelessWidget {
           onBack: DemoNav.pop(context),
           depth: true,
           footer: _export,
-          children: MonthBlocks.of(sample),
+          children: [view],
         ),
       );
 

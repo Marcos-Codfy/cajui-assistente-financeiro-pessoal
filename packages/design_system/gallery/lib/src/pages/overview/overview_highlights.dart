@@ -47,7 +47,7 @@ class OverviewHighlights extends StatelessWidget {
   static const double _cardWidth = 296;
 
   /// Quando não cabem dois lado a lado, cada cartão ocupa a coluna inteira:
-  /// com a largura fixa, no celular sobrava uma faixa vazia à direita.
+  /// com a largura fixa, no celular aparecia uma faixa vazia à direita.
   @override
   Widget build(BuildContext context) {
     final pager = GalleryPager.maybeOf(context);

@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
 
-/// A "Chave de API", que abre de Ajustes no celular.
+/// A "Chave de acesso", que abre de Ajustes no celular.
 ///
 /// A chave mostrada é inventada: a de verdade nunca sai do celular nem do
 /// servidor.
@@ -24,7 +24,7 @@ abstract final class AccessKeyVariants {
     _missing(),
   ];
 
-  static const _title = 'Chave de API';
+  static const _title = 'Chave de acesso';
   static const _sample = 'cj_exemplo_4f9a27c1e8b3d605';
 
   static Widget _muted(BuildContext context, String text) {
@@ -82,7 +82,7 @@ abstract final class AccessKeyVariants {
       children: [
         _muted(
           context,
-          'Este app foi montado sem a chave de API: ele funciona sozinho, '
+          'Este app foi montado sem a chave de acesso: ele funciona sozinho, '
           'sem servidor. O APK de uso vem com ela.',
         ),
       ],

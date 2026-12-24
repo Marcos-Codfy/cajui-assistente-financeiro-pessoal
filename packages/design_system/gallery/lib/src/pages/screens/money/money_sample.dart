@@ -27,7 +27,7 @@ abstract final class MoneySample {
     ),
     (
       name: 'Banco Sol',
-      when: 'parcela 7 de 12 · vence dia 25',
+      when: 'parcela 7 de 10 · vence dia 25',
       cents: 21200,
       status: CajuiBillStatus.open,
     ),
@@ -43,22 +43,39 @@ abstract final class MoneySample {
   static const List<MoneyBill> _paid = [
     (
       name: 'Aluguel',
-      when: 'paga',
+      when: 'venceu dia 5',
       cents: 110000,
       status: CajuiBillStatus.paid,
     ),
-    (name: 'Luz', when: 'paga', cents: 16540, status: CajuiBillStatus.paid),
-    (name: 'Música', when: 'paga', cents: 2190, status: CajuiBillStatus.paid),
+    (
+      name: 'Luz',
+      when: 'venceu dia 10',
+      cents: 16540,
+      status: CajuiBillStatus.paid,
+    ),
+    (
+      name: 'Música',
+      when: 'venceu dia 8',
+      cents: 2190,
+      status: CajuiBillStatus.paid,
+    ),
   ];
 
   /// O mesmo outubro com tudo pago.
   static final List<MoneyBill> allPaid = [
-    for (final bill in october)
-      (
-        name: bill.name,
-        when: 'paga',
-        cents: bill.cents,
-        status: CajuiBillStatus.paid,
-      ),
+    for (final bill in october) _settled(bill),
   ];
+
+  /// Outubro logo depois de marcar a internet como paga.
+  static final List<MoneyBill> internetPaid = [
+    _settled(october.first),
+    ...october.skip(1),
+  ];
+
+  static MoneyBill _settled(MoneyBill bill) => (
+    name: bill.name,
+    when: bill.when,
+    cents: bill.cents,
+    status: CajuiBillStatus.paid,
+  );
 }

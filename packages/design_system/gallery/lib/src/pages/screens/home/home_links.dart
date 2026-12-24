@@ -11,29 +11,21 @@ import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 ///
 /// Os textos são os do app; os números, os do mês de [HomeNumbers].
 abstract final class HomeLinks {
-  /// O que as dívidas somam: 16 parcelas de R$ 212,00 do empréstimo e 6 de
+  /// O que as dívidas somam: 4 parcelas de R$ 212,00 do empréstimo e 7 de
   /// R$ 150,00 da geladeira, as mesmas da tela de dívidas.
-  static const int owed = 429200;
+  static const int owed = 189800;
 
   static String _brl(int cents) => BrlFormatter.format(cents);
 
-  /// As portas do Painel. [wentOut] e [income] vão para o ladrilho do
-  /// Meu mês; [entries] é quantos lançamentos o mês tem; sem [voucher], a
+  /// As portas do Painel. [entries] é quantos lançamentos o mês tem; sem [voucher], a
   /// linha do vale some, como some no app para quem não tem.
   static List<Widget> of({
-    int income = HomeNumbers.income,
-    int wentOut = HomeNumbers.wentOut,
     int entries = 47,
     bool voucher = true,
     bool debts = true,
   }) => [
     CajuiTileGrid(
-      children: _doors(
-        income: income,
-        wentOut: wentOut,
-        entries: entries,
-        debts: debts,
-      ),
+      children: _doors(entries: entries, debts: debts),
     ),
     const SizedBox(height: CajuiSpacing.sm),
     CajuiDisclosure(
@@ -43,12 +35,7 @@ abstract final class HomeLinks {
   ];
 
   /// As quatro portas da grade, cada uma com a tela que abre.
-  static List<Widget> _doors({
-    required int income,
-    required int wentOut,
-    required int entries,
-    required bool debts,
-  }) => [
+  static List<Widget> _doors({required int entries, required bool debts}) => [
     _door(
       CajuiIconData.receipt,
       'Lançamentos',
@@ -58,7 +45,7 @@ abstract final class HomeLinks {
     _door(
       CajuiIconData.calendar,
       'Meu mês',
-      'Entrou ${_brl(income)} · saiu ${_brl(wentOut)}',
+      'Para onde foi e a conta',
       DemoRoute.month,
     ),
     _door(
@@ -128,7 +115,7 @@ abstract final class HomeLinks {
       ),
     _row(
       'Mês a mês',
-      'Quanto entrou, saiu e sobrou em cada mês',
+      'O saldo de cada mês, e o que mudou',
       route: DemoRoute.history,
     ),
     _spreadsheet,

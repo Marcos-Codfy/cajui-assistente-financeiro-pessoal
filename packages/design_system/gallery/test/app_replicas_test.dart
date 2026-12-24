@@ -2,13 +2,11 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart' show DefaultMaterialLocalizations;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gallery/src/pages/screens/home/home_links.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
 import 'package:gallery/src/pages/screens/money/money_sample.dart';
 import 'package:gallery/src/pages/screens/month/month_page.dart';
 import 'package:gallery/src/pages/screens/month/month_sample.dart';
 import 'package:gallery/src/pages/screens/shortfall/shortfall_compare_page.dart';
-import 'package:gallery/src/shell/gallery_destination.dart';
 
 import 'support/gallery_harness.dart';
 
@@ -52,16 +50,6 @@ Future<void> _month(WidgetTester tester, String label) => _mount(
   ),
 );
 
-/// Os textos de todos os estados da tela aberta, um por um.
-Future<List<String>> _allStates(WidgetTester tester) async {
-  final texts = <String>[];
-  for (final label in variantLabels(tester)) {
-    await pickVariant(tester, label);
-    texts.addAll(treeTexts(tester));
-  }
-  return texts;
-}
-
 void main() {
   group('os números de uma página fecham com os das outras', () {
     test('RN-1136 o que entrou e saiu no Meu mês dá o saldo do Painel', () {
@@ -87,130 +75,76 @@ void main() {
   });
 
   group('Meu mês: a tela', () {
-    testWidgets('com dados mostra a renda nas duas moedas, os grupos e a '
-        'diferença entre o que entrou e o que saiu', (tester) async {
+    testWidgets('abre em "Para onde foi", com uma fatia por grupo e o saldo '
+        'por último', (tester) async {
       await _month(tester, 'Com dados');
 
-      for (final text in const [
-        'Meu mês',
-        'Entrou a mais',
-        'Renda do mês',
-        'Já recebido',
-        'Vale alimentação',
-        'Gasto e previsto',
-        'Contas fixas',
-        'Assinaturas',
-        'Gastos do dia a dia',
-        'Dízimo',
-        'Vencimentos do mês',
-        'Para onde foi',
-        'Levar para planilha',
-      ]) {
-        expect(anywhere(text), findsWidgets, reason: text);
-      }
+      final ring = tester.widget<CajuiRingChart>(find.byType(CajuiRingChart));
+      expect(ring.slices.last.label, 'Saldo do mês');
+      expect(
+        ring.slices.fold(0, (sum, slice) => sum + slice.cents),
+        HomeNumbers.income,
+      );
+      expect(anywhere('Total que entrou'), findsNothing);
     });
 
-    testWidgets('o mês em que saiu mais do que entrou diz quanto, sem '
-        'exclamação', (tester) async {
+    testWidgets('tocar na fatia mostra o que ela tem; tocar de novo volta à '
+        'dica', (tester) async {
+      await _month(tester, 'Com dados');
+      const hint = 'Toque em uma fatia para ver o que tem dentro.';
+      expect(anywhere(hint), findsOneWidget);
+      final fixed = find.textContaining('Contas fixas · ', skipOffstage: false);
+
+      await tapVisible(tester, fixed);
+      expect(anywhere('Aluguel'), findsOneWidget);
+      expect(anywhere(hint), findsNothing);
+
+      await tapVisible(tester, fixed);
+      expect(anywhere(hint), findsOneWidget);
+    });
+
+    testWidgets('trocar a base para "Do que saiu" tira o saldo do anel', (
+      tester,
+    ) async {
+      await _month(tester, 'Com dados');
+      await tapVisible(tester, anywhere('Do que saiu'));
+
+      final ring = tester.widget<CajuiRingChart>(find.byType(CajuiRingChart));
+      expect(ring.total, HomeNumbers.wentOut);
+      expect(
+        ring.slices.map((slice) => slice.label),
+        isNot(contains('Saldo do mês')),
+      );
+    });
+
+    testWidgets('RN-1138 a conta: marcar uma conta desce o saldo e o total '
+        'em aberto', (tester) async {
+      await _month(tester, 'A conta');
+      CajuiStatCard card() => tester.widget(find.byType(CajuiStatCard));
+      expect(card().cents, HomeNumbers.balance);
+      expect(anywhere(_brl(HomeNumbers.toPay)), findsOneWidget);
+
+      await tapVisible(tester, anywhere('Paguei').first);
+
+      expect(card().cents, HomeNumbers.balance - 9990);
+      expect(anywhere(_brl(HomeNumbers.toPay - 9990)), findsOneWidget);
+    });
+
+    testWidgets('o mês em que saiu mais do que entrou mostra o saldo '
+        'negativo, sem exclamação', (tester) async {
       await _month(tester, 'Saiu mais do que entrou');
 
-      expect(anywhere('Saiu a mais do que entrou'), findsOneWidget);
+      expect(anywhere('Saldo do mês, negativo'), findsOneWidget);
       expect(treeTexts(tester).where((text) => text.contains('!')), isEmpty);
     });
 
-    testWidgets('sem plano, não há vencimentos', (tester) async {
-      await _month(tester, 'Sem plano');
-
-      expect(anywhere('Vencimentos do mês'), findsNothing);
-    });
-  });
-
-  group('Fatura', () {
-    testWidgets('o título é o cartão, com o limite livre e as duas faturas', (
+    testWidgets('sem nada lançado, a tela diz quando o anel aparece', (
       tester,
     ) async {
-      await openGallery(tester, page: GalleryDestination.statement);
+      await _month(tester, 'Nada saiu ainda');
 
-      expect(anywhere('Cartão roxo'), findsOneWidget);
-      expect(anywhere('FECHA DIA 28 · VENCE DIA 5'), findsOneWidget);
-      expect(anywhere('Limite livre'), findsOneWidget);
-      expect(
-        anywhere('Fatura fechada · vence em 5 de outubro'),
-        findsOneWidget,
-      );
-      expect(
-        anywhere('compras à vista ${_brl(109000)} · parcelas ${_brl(15000)}'),
-        findsOneWidget,
-      );
-      expect(
-        anywhere('parcela 5 de 10 · ainda comprometido ${_brl(90000)}'),
-        findsOneWidget,
-      );
-      expect(anywhere('compras à vista nesta fatura'), findsWidgets);
-      await scrollPhoneTo(tester, find.text('Alterar cartão'));
-      expect(find.text('Alterar cartão'), findsOneWidget);
-    });
-
-    testWidgets('nenhum estado oferece o que o app não tem, e o pago é só '
-        'texto', (tester) async {
-      await openGallery(tester, page: GalleryDestination.statement);
-      final texts = await _allStates(tester);
-
-      for (final gone in const [
-        'Reservado para a fatura',
-        'Procurar o que falta',
-        'Foi para o rotativo',
-        'Parcelei a fatura',
-      ]) {
-        expect(texts.where((text) => text.contains(gone)), isEmpty);
-      }
-      expect(texts, contains('Paga: ${_brl(124000)}.'));
-      expect(
-        texts,
-        contains('Pago ${_brl(40000)}. Em aberto: ${_brl(84000)}.'),
-      );
-      expect(texts, contains('Nenhuma compra neste cartão'));
-    });
-  });
-
-  group('Dívidas', () {
-    testWidgets('RN-540 a lista na ordem de quitação e o total só no pé', (
-      tester,
-    ) async {
-      await openGallery(tester, page: GalleryDestination.debts);
-
-      expect(anywhere('Minhas dívidas'), findsWidgets);
-      expect(
-        anywhere(
-          '1º · Parcelado · Devo ${_brl(339200)} · ${_brl(21200)} '
-          'por mês',
-        ),
-        findsOneWidget,
-      );
-      expect(
-        anywhere(
-          'Quanto ainda devo, com as parcelas de cartão: '
-          '${_brl(HomeLinks.owed)}',
-        ),
-        findsOneWidget,
-      );
-      expect(anywhere('Quitadas'), findsOneWidget);
-      expect(anywhere('Cadastrar dívida'), findsOneWidget);
-    });
-
-    testWidgets('a web não cadastra, e a quitada fica no histórico', (
-      tester,
-    ) async {
-      await openGallery(tester, page: GalleryDestination.debts);
-      final texts = await _allStates(tester);
-
-      expect(texts, contains('Quitada. Fica no histórico.'));
-      for (final gone in const ['Sai por mês em dívidas', 'Já paguei']) {
-        expect(texts.where((text) => text.contains(gone)), isEmpty);
-      }
-
-      await pickVariant(tester, 'Consulta pela web');
-      expect(anywhere('Cadastrar dívida'), findsNothing);
+      expect(find.byType(CajuiRingChart), findsNothing);
+      expect(find.byType(CajuiEmptyState), findsOneWidget);
     });
   });
 
@@ -219,6 +153,6 @@ void main() {
   ) async {
     await _mount(tester, const ShortfallComparePage());
 
-    expect(anywhere('Saiu a mais do que entrou'), findsNWidgets(2));
+    expect(anywhere('Saldo do mês, negativo'), findsNWidgets(2));
   });
 }

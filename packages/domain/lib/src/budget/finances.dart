@@ -19,9 +19,11 @@ import 'package:domain/src/debts/debt_calendar.dart';
 import 'package:domain/src/debts/debt_order.dart';
 import 'package:domain/src/debts/debt_schedule.dart';
 import 'package:domain/src/debts/debt_versions.dart';
+import 'package:domain/src/debts/debts_overview.dart';
 import 'package:domain/src/income/income_receipt.dart';
 import 'package:domain/src/income/income_source.dart';
 import 'package:domain/src/income/month_income.dart';
+import 'package:domain/src/income/salary_of_month.dart';
 import 'package:domain/src/ledger/category.dart';
 import 'package:domain/src/ledger/entry.dart';
 import 'package:domain/src/ledger/reversal.dart';
@@ -188,19 +190,16 @@ final class Finances {
 
   /// Os salários de [month] que ainda não foram registrados como recebidos.
   Money _stillExpectedIn(BudgetMonth month) =>
-      planFor(month).salaries
-          .where((salary) => salary.isActiveIn(month))
-          .where(
-            (salary) => !receipts.any(
-              (r) =>
-                  month.contains(r.receivedOn) &&
-                  (r.sourceId == salary.id ||
-                      (r.isOneOff &&
-                          r.tender == Tender.cash &&
-                          salary.looksLike(r.amount, r.receivedOn))),
-            ),
-          )
-          .fold(Money.zero, (sum, salary) => sum + salary.expectedAmount);
+      salariesIn(month)
+          .where((salary) => !salary.hasArrived)
+          .fold(Money.zero, (sum, salary) => sum + salary.amount);
+
+  /// Os salários de [month]: os que já caíram e os que faltam.
+  List<SalaryOfMonth> salariesIn(BudgetMonth month) => SalaryOfMonth.all(
+    month,
+    sources: planFor(month).salaries,
+    receipts: receipts,
+  );
 
   /// A linha de [month] no "Mês a mês": o que entrou e saiu de verdade.
   MonthRecord recordOf(BudgetMonth month) {
@@ -245,10 +244,9 @@ final class Finances {
     debtOrder,
   );
 
-  /// Quanto ainda se deve no fim de [day]: o saldo das dívidas nesse dia —
-  /// o mesmo de cada linha da lista — e as parcelas de cartão a vencer.
-  Money owedOn(LocalDate day) =>
-      DebtCalendar.owedOn(day, debts: _versions.on(day), entries: entries);
+  /// Quanto ainda se deve em [day]: o mesmo total da tela Dívidas, para a
+  /// porta do Início e a Juju não dizerem outro número (RN-1035).
+  Money owedOn(LocalDate day) => DebtsOverview.of(this, day).left;
 
   /// O uso de [card] em [month]; nulo sem limite informado.
   CardMonthUsage? cardUsage(CreditCard card, BudgetMonth month) =>

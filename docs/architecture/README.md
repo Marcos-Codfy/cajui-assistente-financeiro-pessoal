@@ -66,6 +66,7 @@ Arquitetura limpa, organizada por feature, em quatro camadas — `domain`, `appl
 | [032](adr/ADR-032-injecao-e-factory-de-cena.md) | Injeção com Riverpod e o papel da factory de cena dividido entre o coordinator (monta a tela) e o provider do ViewModel (entrega as dependências) | aceita |
 | [033](adr/ADR-033-pasta-por-tela.md) | Uma pasta por tela dentro de `presentation`: View, ViewModel e estado juntos, componentes da tela em `widgets/`, os compartilhados em `shared/` | aceita |
 | [034](adr/ADR-034-saldo-real.md) | O saldo real no centro: conta só sai do saldo quando a pessoa diz que pagou | aceita |
+| [035](adr/ADR-035-cadastro-pela-conversa.md) | Cadastro pela conversa com proposta e "sim"; saldo e falta pagar respondidos no celular | aceita |
 
 As 16 foram aceitas em 2026-09-20, no checkpoint da Fase 4. Toda ADR nasce como *proposta* e vira *aceita* num checkpoint. Decisão que mudar depois ganha ADR nova, que substitui a antiga — a antiga não é apagada.
 

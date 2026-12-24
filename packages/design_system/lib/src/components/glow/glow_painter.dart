@@ -24,7 +24,7 @@ class GlowPainter extends CustomPainter {
   /// Em que ponto está a festa, de 0 a 1; `null` sem festa.
   final double? bloom;
 
-  /// A cor do halo: a da sobra.
+  /// A cor do halo: a do saldo.
   final Color halo;
 
   /// A cor das faíscas: o capim dourado.

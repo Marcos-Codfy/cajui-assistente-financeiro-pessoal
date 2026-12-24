@@ -16,7 +16,7 @@ void main() {
               width: 320,
               child: CajuiTextField(
                 label: 'Sua pergunta',
-                hint: 'Quanto sobra neste mês?',
+                hint: 'Qual é o saldo do mês?',
                 trailing: trailing,
               ),
             ),

@@ -1,43 +1,52 @@
 import 'package:domain/domain.dart';
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart';
 
-/// Um cartão como a carteira desenha: o cartão, o uso do mês que o domínio
-/// calculou e as frases já prontas. A tela não faz conta nenhuma: a sobra
-/// que desconta as contas do mês chega pronta em `usageText`.
+/// Um cartão na carteira: o plástico, a fatura a pagar e a próxima.
 typedef CardLine = ({
   CreditCard card,
   CardMonthUsage? usage,
   bool hasLimit,
+  Money toPay,
+  Money next,
+  String statementText,
   String usageText,
   CardAlert? alert,
 });
 
-/// O aviso de limite de um cartão (RN-1020): o que aconteceu e, quando
-/// passou de 80%, quanto foi usado de quanto.
+/// O aviso de limite de um cartão: o fato e, quando ajuda, o detalhe.
 typedef CardAlert = ({String what, String? meaning});
 
-/// Os estados da tela de cartões. A tela faz `switch` exaustivo sobre eles
-/// (ADR-002).
+/// O estado da carteira.
 @immutable
 sealed class CardsState {
   const new({required this.canRegister});
 
-  /// Se dá para cadastrar cartão: a consulta pela web não grava.
+  /// Se este aparelho pode cadastrar: a consulta pela web só lê.
   final bool canRegister;
 }
 
-/// Nenhum cartão cadastrado — ou o livro ainda abrindo, que dá no mesmo
-/// para quem olha: a lista começa vazia e se enche quando ele chega.
+/// Nenhum cartão ainda.
 final class CardsEmpty extends CardsState {
-  /// Cria o estado vazio.
+  /// Cria o vazio.
   const new({required super.canRegister});
 }
 
-/// A carteira, com um ou mais cartões.
+/// Os cartões da pessoa.
 final class CardsWallet extends CardsState {
-  /// Cria a carteira com [lines], na ordem do cadastro.
-  const new({required this.lines, required super.canRegister});
+  /// Cria a carteira.
+  const new({
+    required this.lines,
+    required this.toPay,
+    required this.next,
+    required super.canRegister,
+  });
 
-  /// Os cartões, cada um com o seu uso do mês.
+  /// Um cartão por linha.
   final List<CardLine> lines;
+
+  /// Quanto falta pagar das faturas que já fecharam.
+  final Money toPay;
+
+  /// Quanto já está nas próximas.
+  final Money next;
 }

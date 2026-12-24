@@ -45,7 +45,7 @@ class CameraPage extends StatelessWidget {
       title: 'Nível de movimento',
       description:
           'No leve, sem giro: a tela nova só desliza de baixo, e a aba só '
-          'desliza de lado. No reduzido, sobra a passagem de opacidade — a '
+          'desliza de lado. No reduzido, fica só a passagem de opacidade — a '
           'troca continua perceptível, e nada se desloca.',
       child: MotionLevelChips(),
     ),

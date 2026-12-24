@@ -1,5 +1,6 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
+import 'package:cajui/src/features/assistant/application/assistant_proposal.dart';
 import 'package:meta/meta.dart';
 
 /// O que voltou de uma pergunta ao assistente.
@@ -11,7 +12,12 @@ sealed class AssistantReply {
 /// A resposta inteira, já conferida pelo servidor (RN-943).
 final class AssistantAnswered extends AssistantReply {
   /// Cria a resposta [text], com o que foi feito em [actions].
-  const new(this.text, {this.actions = const [], this.isFallback = false});
+  const new(
+    this.text, {
+    this.actions = const [],
+    this.isFallback = false,
+    this.proposal,
+  });
 
   /// O texto. É mostrado como texto puro: nenhum endereço vira link (RN-948).
   final String text;
@@ -21,6 +27,9 @@ final class AssistantAnswered extends AssistantReply {
 
   /// Se é a resposta de formato fixo, sem texto da IA.
   final bool isFallback;
+
+  /// O cadastro que espera o sim da pessoa, quando há um.
+  final AssistantProposal? proposal;
 }
 
 /// A pessoa parou a resposta no meio: fica o que já tinha aparecido, e o que

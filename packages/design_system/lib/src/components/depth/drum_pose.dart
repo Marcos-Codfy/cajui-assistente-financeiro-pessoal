@@ -14,7 +14,7 @@ import 'package:flutter/widgets.dart';
 /// curva: o que entra por baixo vem deitado e menor, e assenta conforme sobe;
 /// o que sai por cima recua, encolhe e é coberto pelo seguinte.
 ///
-/// Item mais alto que a faixa da borda só curva quando sobra dele menos que
+/// Item mais alto que a faixa da borda só curva quando resta dele menos que
 /// a faixa: um bloco comprido continua plano enquanto está sendo lido.
 abstract final class DrumPose {
   /// Quanto o item que entra fica para trás, como fração da faixa: é a

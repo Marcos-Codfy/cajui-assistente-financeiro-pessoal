@@ -238,6 +238,7 @@ final class _SilentGateway implements AssistantGateway {
     void Function(String piece)? onPiece,
     void Function()? onReset,
     String? requestId,
+    String? proposalId,
     Future<void>? cancel,
   }) async => const AssistantFailed(ErrorCode.net01);
 

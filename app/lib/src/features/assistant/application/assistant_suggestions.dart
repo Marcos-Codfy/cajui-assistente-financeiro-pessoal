@@ -50,8 +50,8 @@ abstract final class AssistantSuggestions {
     }.take(3).toList();
   }
 
-  /// O que vem depois de [question]: quem viu a sobra quer saber para onde
-  /// foi; quem viu para onde foi, quanto sobra; quem lançou, como ficou o mês.
+  /// O que vem depois de [question]: quem viu o saldo quer saber para onde
+  /// foi; quem viu para onde foi, quanto ficou; quem lançou, como ficou o mês.
   static List<String> _next(String question, {required bool recorded}) {
     final text = question.toLowerCase();
     if (recorded) return const [_left, _bills];

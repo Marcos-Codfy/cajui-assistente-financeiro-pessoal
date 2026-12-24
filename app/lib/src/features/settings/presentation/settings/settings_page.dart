@@ -41,25 +41,26 @@ class SettingsPage extends ConsumerWidget {
     WidgetRef ref,
     SettingsReady state,
   ) => [
+    const CajuiSectionTitle('Aparência e toque'),
+    ..._appearance(ref, state),
+    ..._feedback(ref, state),
+    if (state.isPhone) ...[
+      const CajuiSectionTitle('Juju'),
+      const JujuVoiceRow(),
+      const CajuiSectionTitle('Automático'),
+      const BankNotificationsRow(),
+      const DueRemindersRow(),
+      const HomeWidgetRow(),
+    ],
+    const CajuiSectionTitle('Casa e ajuda'),
+    if (state.isPhone) HouseholdNamesRow(count: state.householdNamesCount),
+    _access(context, ref, state),
     _opens(
       title: 'Como o Cajui conta',
       subtitle: 'O que é cada número: renda, gastos, vale e cartão',
       onPressed: () =>
           context.coordinator(settingsCoordinatorProvider).openHelp(),
     ),
-    _access(context, ref, state),
-    const BankNotificationsRow(),
-    const JujuVoiceRow(),
-    // Na web a linha sai, mas o lugar fica: a entrada encenada conta os
-    // blocos pela posição.
-    if (state.isPhone)
-      HouseholdNamesRow(count: state.householdNamesCount)
-    else
-      const SizedBox.shrink(),
-    const DueRemindersRow(),
-    const HomeWidgetRow(),
-    ..._appearance(ref, state),
-    ..._feedback(ref, state),
   ];
 
   /// A chave de acesso aparece só no celular: na consulta, o que o
@@ -70,7 +71,7 @@ class SettingsPage extends ConsumerWidget {
   Widget _access(BuildContext context, WidgetRef ref, SettingsReady state) {
     if (state.isPhone) {
       return _opens(
-        title: 'Chave de API',
+        title: 'Chave de acesso',
         subtitle: 'Para entrar na consulta pela web de outro computador',
         onPressed: () =>
             context.coordinator(settingsCoordinatorProvider).openHouseholdKey(),

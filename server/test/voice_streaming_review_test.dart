@@ -58,6 +58,25 @@ void main() {
     expect(resets, 1);
   });
 
+  test('depois da confirmação, a frase que a IA repete a cada rodada sai uma '
+      'vez só', () {
+    final out = <String>[];
+    final gate = SpokenGate(known: {}, onPiece: out.add)
+      ..recordWrite()
+      ..tell('Corrigi: Pizzaria.')
+      ..add('Lazer subiu no mês. ')
+      ..endRound(answered: false)
+      ..add('Lazer subiu no mês. Delivery caiu. ')
+      ..endRound(answered: true);
+
+    expect(out, [
+      'Corrigi: Pizzaria.',
+      'Lazer subiu no mês.',
+      'Delivery caiu.',
+    ]);
+    expect(gate.told, out.join(' '));
+  });
+
   test('a rota manda o recomeço como linha própria', () async {
     final client = ToolChatClient([
       const ChatReply(

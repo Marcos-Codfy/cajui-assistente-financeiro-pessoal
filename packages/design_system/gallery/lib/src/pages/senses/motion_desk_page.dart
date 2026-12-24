@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/depth/motion_level_chips.dart';
+import 'package:gallery/src/pages/senses/action_effects.dart';
 import 'package:gallery/src/pages/senses/curve_track.dart';
 import 'package:gallery/src/shell/gallery_page.dart';
 import 'package:gallery/src/shell/gallery_section.dart';
@@ -53,7 +54,12 @@ class _MotionDeskPageState extends State<MotionDeskPage> {
       lead:
           'Macio, próximo, natural: nada bate, nada pisca. Todo efeito nasce '
           'com a sua versão parada — troque o nível e rode de novo para ver.',
-      sections: [_levelChooser(context), _curves(), _effects(context)],
+      sections: [
+        _levelChooser(context),
+        _curves(),
+        const ActionEffects(),
+        _effects(context),
+      ],
     );
   }
 
@@ -81,7 +87,8 @@ class _MotionDeskPageState extends State<MotionDeskPage> {
     return GallerySection(
       title: 'Curvas e durações',
       description:
-          'Nada passa de 600 ms. A mola ultrapassa o destino e volta: é o que '
+          'Nada passa de 600 ms, fora o fio que conta o tempo do "Desfazer". '
+          'A mola ultrapassa o destino e volta: é o que '
           'faz o toque parecer físico.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -4,8 +4,8 @@ import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 
-/// Lançar o que saiu e, ao lado, à vista, registrar o que entrou: a renda
-/// avulsa e o saldo moravam escondidos em Minhas contas (16/10/2026).
+/// Registrar o que entrou, à esquerda, e lançar o que saiu, à direita, no
+/// alcance do polegar: gastar é o que mais se lança (23/12/2026).
 ///
 /// Os rótulos são curtos de propósito, e de mesma largura: "Novo lançamento" e
 /// "Entrou dinheiro" não cabiam lado a lado na largura do celular e saíam
@@ -36,13 +36,13 @@ class HomeActions extends StatelessWidget {
           context.coordinator(budgetCoordinatorProvider).openIncome(),
     );
     if (MediaQuery.textScalerOf(context).scale(1) > _stackFrom) {
-      return Column(spacing: CajuiSpacing.sm, children: [spent, received]);
+      return Column(spacing: CajuiSpacing.sm, children: [received, spent]);
     }
     return Row(
       spacing: CajuiSpacing.sm,
       children: [
-        Expanded(child: spent),
         Expanded(child: received),
+        Expanded(child: spent),
       ],
     );
   }

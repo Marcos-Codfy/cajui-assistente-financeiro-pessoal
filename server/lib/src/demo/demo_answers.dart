@@ -115,13 +115,15 @@ abstract final class DemoAnswers {
       '• "era 15" ou "cancela o último"\n'
       '• "paguei 300 no cartão Ipê em 3x ontem"\n'
       '• "recebi o salário de 3200"\n'
+      '• "cadastra o cartão Arara, fecha dia 3 e vence dia 10"\n'
       '• "quanto eu tenho agora?"\n'
       '• "o que falta pagar?"';
 
   /// Oi, ajuda.
   static ChatReply help(DemoTurn turn) => turn.say(
     'Oi, eu sou a Juju. Lanço gastos e entradas, corrijo e cancelo '
-    'lançamentos e respondo sobre os números do mês.\n$examples',
+    'lançamentos, cuido de cartões, parcelas, dívidas e contas fixas, e '
+    'respondo sobre os números do mês.\n$examples',
   );
 
   /// "o que é sobra?": o trecho da ajuda [topic] que a responde ou, sem

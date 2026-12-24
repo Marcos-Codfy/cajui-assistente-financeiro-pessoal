@@ -48,6 +48,7 @@ final ComponentDoc chipDoc = ComponentDoc(
   ],
   avoidWhen: const [
     'Para escolher entre muitas opções: use o campo de escolha (CajuiSelectField) com a lista (CajuiOptionList).',
+    'Para uma escolha única em que sempre há uma marcada: use a escolha em chips (CajuiChipRow).',
     'Para uma opção que liga e desliga um ajuste: use o interruptor (CajuiSwitch).',
     'Para disparar uma ação, como "Lançar": use o botão (CajuiButton).',
   ],
@@ -115,6 +116,14 @@ final ComponentDoc chipDoc = ComponentDoc(
       type: 'ValueChanged<bool>?',
       byDefault: null,
       meaning: 'Chamado com o novo valor ao tocar. Nulo desabilita o chip.',
+    ),
+    (
+      name: 'exclusive',
+      type: 'bool',
+      byDefault: 'false',
+      meaning:
+          'O chip é uma opção entre outras, e não uma chave: muda o som e o '
+          'que o leitor de tela diz. O CajuiChipRow já liga.',
     ),
   ],
   code: '''

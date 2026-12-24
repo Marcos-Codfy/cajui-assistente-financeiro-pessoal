@@ -22,7 +22,7 @@ final class HomeSnapshot {
     this.voucherAmount,
   });
 
-  /// O que o número é: "Sobra de outubro".
+  /// O que o número é: "Saldo".
   final String label;
 
   /// O número, já formatado: "R$ 312,40".

@@ -3,8 +3,8 @@ import 'package:flutter/widgets.dart';
 
 /// O que um valor está dizendo, e portanto com que cor ele aparece.
 ///
-/// A cor é reforço, nunca o único sinal: sobra e falta vêm sempre com o
-/// rótulo em texto ("sobram", "faltam") ao lado do número (RN-671).
+/// A cor é reforço, nunca o único sinal: saldo e falta vêm sempre com o
+/// rótulo em texto ("saldo", "faltam") ao lado do número (RN-671).
 enum CajuiAmountTone {
   /// Um valor qualquer: cor do texto principal.
   neutral,
@@ -12,7 +12,7 @@ enum CajuiAmountTone {
   /// Valor de apoio, em segundo plano.
   muted,
 
-  /// Sobra, folga, o que ainda cabe.
+  /// Saldo no positivo, o que ainda cabe.
   positive,
 
   /// Falta, o que passou do limite, o que está em aberto. Usa a cor escolhida

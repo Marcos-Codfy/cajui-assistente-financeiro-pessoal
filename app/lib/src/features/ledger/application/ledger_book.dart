@@ -131,15 +131,24 @@ final class LedgerBook {
 
   /// Tudo por onde dá para pagar: as formas de fábrica e, depois, cada
   /// cartão cadastrado. Cartão é forma de pagamento, e só isso (RN-301).
-  List<PaymentMethod> get methods => [
+  List<PaymentMethod> get methods => _methodsWith(activeCards);
+
+  List<PaymentMethod> _methodsWith(List<CreditCard> known) => [
     ...paymentMethods,
-    for (final card in cards)
+    for (final card in known)
       PaymentMethod(
         id: card.id,
         name: card.name,
         kind: PaymentMethodKind.creditCard,
       ),
   ];
+
+  /// Os cartões em uso. [cards] guarda também os apagados, porque as
+  /// compras antigas continuam apontando para eles (RN-350).
+  List<CreditCard> get activeCards => money.cards;
+
+  /// As dívidas que continuam no cadastro (RN-350).
+  List<Debt> get activeDebts => money.activeDebts(debts);
 
   /// O livro depois de [event]. Como cada fato muda o livro está em
   /// [LedgerProjection].
@@ -237,9 +246,10 @@ final class LedgerBook {
   Category categoryOf(String id) =>
       categories.firstWhere((category) => category.id == id);
 
-  /// A forma de pagamento de identificador [id].
+  /// A forma de pagamento de identificador [id], mesmo a de um cartão que a
+  /// pessoa já apagou.
   PaymentMethod methodOf(String id) =>
-      methods.firstWhere((method) => method.id == id);
+      _methodsWith(cards).firstWhere((method) => method.id == id);
 
   /// O cartão de identificador [id], ou `null`.
   CreditCard? cardOf(String id) =>

@@ -1,17 +1,15 @@
 import 'package:design_system/src/components/amount/cajui_amount_text.dart';
+import 'package:design_system/src/components/bill/bill_seal.dart';
 import 'package:design_system/src/components/bill/cajui_bill_status.dart';
 import 'package:design_system/src/components/button/cajui_button.dart';
 import 'package:design_system/src/components/button/cajui_button_size.dart';
 import 'package:design_system/src/components/button/cajui_button_variant.dart';
-import 'package:design_system/src/icons/cajui_icon.dart';
-import 'package:design_system/src/icons/cajui_icon_data.dart';
-import 'package:design_system/src/motion/motion_level.dart';
-import 'package:design_system/src/motion/motion_of.dart';
+import 'package:design_system/src/format/brl_formatter.dart';
+import 'package:design_system/src/interaction/cajui_pressable.dart';
+import 'package:design_system/src/interaction/cajui_touch.dart';
 import 'package:design_system/src/theme/cajui_theme.dart';
-import 'package:design_system/src/tokens/primitives/cajui_durations.dart';
 import 'package:design_system/src/tokens/primitives/cajui_radius.dart';
 import 'package:design_system/src/tokens/primitives/cajui_spacing.dart';
-import 'package:design_system/src/tokens/semantic/cajui_colors.dart';
 import 'package:flutter/widgets.dart';
 
 /// Uma conta a pagar, com o botão que diz "paguei" (23/12/2026).
@@ -27,6 +25,7 @@ class CajuiBillRow extends StatelessWidget {
     required this.status,
     this.actionLabel,
     this.onAction,
+    this.onPressed,
     super.key,
   });
 
@@ -48,8 +47,9 @@ class CajuiBillRow extends StatelessWidget {
   /// Chamado ao tocar no botão.
   final VoidCallback? onAction;
 
-  static const double _seal = 28;
-  static const double _outline = 2;
+  /// Abre o detalhe da conta, ao tocar no corpo da linha. O botão da direita
+  /// continua sendo outro alvo: pagar nunca acontece por engano ao abrir.
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -66,13 +66,32 @@ class CajuiBillRow extends StatelessWidget {
           child: Row(
             spacing: CajuiSpacing.md,
             children: [
-              _mark(context, theme.colors),
-              Expanded(child: _texts(context)),
+              Expanded(child: _body(context)),
               ?_action(),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final body = Row(
+      spacing: CajuiSpacing.md,
+      children: [
+        BillSeal(status: status),
+        Expanded(child: _texts(context)),
+      ],
+    );
+    final open = onPressed;
+    if (open == null) return body;
+    return CajuiPressable(
+      onPressed: open,
+      touch: CajuiTouch.card,
+      fill: true,
+      radius: const BorderRadius.all(CajuiRadius.sm),
+      semanticLabel: '$title, ${BrlFormatter.format(cents)}, $subtitle',
+      builder: (_, _) => body,
     );
   }
 
@@ -114,36 +133,6 @@ class CajuiBillRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _mark(BuildContext context, CajuiColors colors) {
-    final paid = status == CajuiBillStatus.paid;
-    final ring = switch (status) {
-      CajuiBillStatus.paid => colors.intent.positive,
-      CajuiBillStatus.late => colors.shortfall,
-      CajuiBillStatus.open => colors.text.faint,
-    };
-    return AnimatedContainer(
-      duration: motionOf(context) == MotionLevel.reduced
-          ? Duration.zero
-          : CajuiDurations.base,
-      width: _seal,
-      height: _seal,
-      decoration: BoxDecoration(
-        color: paid ? colors.intent.positive : colors.surface.sunken,
-        shape: BoxShape.circle,
-        border: Border.all(color: ring, width: _outline),
-      ),
-      child: paid
-          ? Center(
-              child: CajuiIcon(
-                CajuiIconData.check,
-                size: 16,
-                color: colors.surface.base,
-              ),
-            )
-          : null,
     );
   }
 }

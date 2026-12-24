@@ -32,4 +32,9 @@ final class MonthRecord {
 
   /// Sobrou (positivo) ou faltou (negativo).
   Money get leftOver => cameIn - wentOut;
+
+  /// Quanto do que entrou já saiu, de 0 em diante: 1 é tudo. Nulo quando nada
+  /// entrou, porque aí não há parte de que falar.
+  double? get spentShare =>
+      cameIn.isPositive ? wentOut.cents / cameIn.cents : null;
 }

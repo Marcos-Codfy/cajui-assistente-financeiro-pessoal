@@ -93,16 +93,20 @@ void main() {
   });
 
   group('Ajustes e ajuda', () {
-    testWidgets('no celular, a ajuda vem primeiro e a chave de API aparece; '
-        'na web, o "Sair" toma o lugar dela', (tester) async {
+    testWidgets('no celular são quatro grupos; na web, que só lê, ficam dois e '
+        'o "Sair" toma o lugar da chave', (tester) async {
       await openGallery(tester, page: GalleryDestination.settings);
 
-      // A linha dos Ajustes, e o nome do estado no seletor.
-      expect(anywhere('Como o Cajui conta'), findsNWidgets(2));
-      expect(anywhere('Chave de API'), findsOneWidget);
+      for (final group in ['Aparência e toque', 'Juju', 'Automático']) {
+        expect(anywhere(group), findsOneWidget, reason: group);
+      }
+      await scrollPhoneTo(tester, find.text('Chave de acesso'));
+      expect(anywhere('Casa e ajuda'), findsOneWidget);
+      expect(anywhere('Chave de acesso'), findsOneWidget);
 
       await pickVariant(tester, 'Na consulta pela web');
-      expect(anywhere('Chave de API'), findsNothing);
+      expect(anywhere('Chave de acesso'), findsNothing);
+      expect(anywhere('Automático'), findsNothing);
       expect(anywhere('Sair'), findsOneWidget);
     });
 
@@ -116,7 +120,7 @@ void main() {
         find.textContaining('nunca se soma ao dinheiro', skipOffstage: false),
         findsOneWidget,
       );
-      expect(anywhere('Meu saldo'), findsOneWidget);
+      expect(anywhere('Saldo'), findsOneWidget);
     });
   });
 }

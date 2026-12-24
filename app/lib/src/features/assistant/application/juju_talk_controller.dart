@@ -103,8 +103,7 @@ class JujuTalkController extends Notifier<JujuTalk> {
     }
     _open = true;
     _set(speaking: index);
-    final speed = ref.read(jujuVoicePrefsProvider.notifier).speed;
-    await voice.speak(spoken, speed: speed, open: true);
+    await voice.speak(spoken, open: true);
   }
 
   /// A reação curta de quem está pensando ("Deixa eu ver."): abre a fala da
@@ -116,8 +115,7 @@ class JujuTalkController extends Notifier<JujuTalk> {
     _open = true;
     _voiced.add(phrase);
     _set(speaking: index);
-    final speed = ref.read(jujuVoicePrefsProvider.notifier).speed;
-    await ref.read(jujuVoiceProvider).speak(phrase, speed: speed, open: true);
+    await ref.read(jujuVoiceProvider).speak(phrase, open: true);
   }
 
   /// As frases já ditas da resposta [index] eram de uma rodada em que a IA
@@ -207,8 +205,7 @@ class JujuTalkController extends Notifier<JujuTalk> {
       ..clear()
       ..add(text);
     _set(speaking: index);
-    final speed = ref.read(jujuVoicePrefsProvider.notifier).speed;
-    await ref.read(jujuVoiceProvider).speak(text, speed: speed);
+    await ref.read(jujuVoiceProvider).speak(text);
   }
 
   void _onSpeaking(bool speaking) {

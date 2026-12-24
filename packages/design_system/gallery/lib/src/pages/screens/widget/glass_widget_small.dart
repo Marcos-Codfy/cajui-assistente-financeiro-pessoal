@@ -16,7 +16,7 @@ class GlassWidgetSmall extends StatelessWidget {
     super.key,
   });
 
-  /// "Meu saldo".
+  /// "Saldo".
   final String label;
 
   /// O valor já escrito: "R$ 1.312,40".

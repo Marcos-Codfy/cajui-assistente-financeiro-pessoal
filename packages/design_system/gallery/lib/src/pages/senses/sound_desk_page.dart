@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/app/gallery_scope.dart';
+import 'package:gallery/src/pages/senses/haptic_table.dart';
 import 'package:gallery/src/pages/senses/sound_notes.dart';
 import 'package:gallery/src/pages/senses/touch_families.dart';
 import 'package:gallery/src/shell/gallery_page.dart';
@@ -27,6 +28,7 @@ class SoundDeskPage extends StatelessWidget {
       sections: [
         _preferences(context),
         const TouchFamilies(),
+        const HapticTable(),
         for (final category in SoundCategory.values) _family(category),
       ],
     );

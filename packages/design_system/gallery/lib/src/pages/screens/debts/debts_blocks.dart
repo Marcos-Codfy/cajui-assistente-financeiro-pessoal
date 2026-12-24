@@ -1,60 +1,121 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/pages/screens/debts/debt_sample.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/demo_route.dart';
+import 'package:gallery/src/pages/screens/shared/sample_calendar.dart';
+import 'package:gallery/src/pages/screens/statement/card_sample.dart';
 
-/// Os blocos das dívidas, montados como o app os monta.
+/// Os blocos da lista de dívidas, montados como o app os monta.
 ///
-/// O mês é o mesmo do Início: o empréstimo, de R$ 212,00 por mês, está na
-/// 8ª de 24 parcelas e ainda deve 16 — R$ 3.392,00. Com os R$ 900,00 da
-/// geladeira que ainda vão vencer no cartão, o total é o R$ 4.292,00 que o
-/// Início mostra. O carnê do celular já foi quitado e fica no histórico.
+/// O destaque é quando a pessoa fica livre. O empréstimo acaba em janeiro, e
+/// a geladeira, que vem na fatura do Cartão roxo, em maio: é ela que manda
+/// na data.
 abstract final class DebtsBlocks {
-  /// O credor da dívida em aberto.
-  static const String loan = 'Empréstimo do banco';
-
-  /// O credor da dívida quitada.
-  static const String phone = 'Carnê do celular';
-
   static String _brl(int cents) => BrlFormatter.format(cents);
 
-  static void _nothing() {}
+  static const _cardPaid = 3;
+  static const _cardTotal = 10;
 
-  /// A linha de uma dívida, como na planilha: a posição na fila de
-  /// quitação, o tipo, quanto ainda devo e quanto pago por mês.
-  static Widget row(
-    String creditor, {
-    required int owed,
-    required int perMonth,
-    int? position,
-  }) {
-    final place = position == null ? '' : '$positionº · ';
-    final headline = owed == 0
+  /// O que falta da geladeira: a parcela da próxima fatura e as seguintes.
+  static int get _onCard =>
+      CardSample.purple.installments.first.cents + CardSample.purple.committed;
+
+  /// A lista do app: quando acaba, as dívidas em aberto, as que vêm dentro
+  /// dos cartões e as quitadas embaixo.
+  static List<Widget> list() => [
+    _headline(DebtSample.loan.owed + _onCard),
+    const CajuiSectionTitle('Minhas parcelas'),
+    _row(DebtSample.loan),
+    const CajuiSectionTitle('Dentro dos cartões'),
+    _cardRow(),
+    const CajuiFieldLabel(
+      'Já estão na fatura. Aqui é só para você acompanhar.',
+    ),
+    const CajuiSectionTitle('Quitadas'),
+    _row(DebtSample.phone),
+  ];
+
+  static Widget _headline(int left) => Builder(
+    builder: (context) {
+      final theme = CajuiTheme.of(context);
+      final muted = theme.typography.label.copyWith(
+        color: theme.colors.text.muted,
+      );
+      return CajuiCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: CajuiSpacing.xs,
+          children: [
+            Text('Livre das dívidas em', style: muted),
+            Text(
+              SampleCalendar.after(_cardTotal - _cardPaid),
+              style: theme.typography.title.copyWith(
+                color: theme.colors.intent.positive,
+              ),
+            ),
+            Text('Faltam ${_brl(left)}', style: muted),
+          ],
+        ),
+      );
+    },
+  );
+
+  static Widget _row(DebtSample debt) => _line(
+    ring: (debt.paid, debt.total),
+    title: debt.creditor,
+    subtitle: debt.owed == 0
         ? 'Quitada'
-        : 'Devo ${_brl(owed)} · ${_brl(perMonth)} por mês';
-    final subtitle = '${place}Parcelado · $headline';
+        : '${debt.paid} de ${debt.total} pagas · falta ${_brl(debt.owed)} · '
+              'vence dia ${debt.dueDay}',
+    cents: debt.owed == 0 ? null : debt.perMonth,
+    route: debt.owed == 0 ? DemoRoute.paidDebt : DemoRoute.debtDetail,
+  );
+
+  static Widget _cardRow() {
+    final line = CardSample.purple.installments.first;
+    return _line(
+      ring: (_cardPaid, _cardTotal),
+      title: line.name,
+      subtitle:
+          '${CardSample.purple.name} · ${line.detail} · acaba em '
+          '${SampleCalendar.after(_cardTotal - _cardPaid)}',
+      cents: line.cents,
+      route: DemoRoute.editInstallment,
+    );
+  }
+
+  /// A linha de um parcelamento, com o anel do que já foi. O número está no
+  /// texto, então o anel não o repete.
+  static Widget _line({
+    required (int, int) ring,
+    required String title,
+    required String subtitle,
+    required int? cents,
+    required DemoRoute route,
+  }) {
+    final (done, total) = ring;
     return Padding(
       padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
       child: Builder(
         builder: (context) => CajuiListRow(
-          title: creditor,
+          leading: CajuiProgressRing(
+            done: done,
+            total: total,
+            size: CajuiSpacing.section,
+            center: const SizedBox.shrink(),
+          ),
+          title: title,
           subtitle: subtitle,
-          trailing: const CajuiIcon(CajuiIconData.chevronRight),
-          semanticLabel: '$creditor, $subtitle, abrir',
-          onPressed: DemoNav.to(context, DemoRoute.debtDetail),
+          trailing: cents == null
+              ? const CajuiIcon(CajuiIconData.chevronRight)
+              : CajuiAmountText(cents),
+          semanticLabel: '$title, $subtitle, abrir',
+          onPressed: DemoNav.to(context, route),
         ),
       ),
     );
   }
-
-  /// A lista do app: as dívidas em aberto, o total no pé (RN-540) e as
-  /// quitadas embaixo.
-  static List<Widget> list() => [
-    row(loan, owed: 339200, perMonth: 21200, position: 1),
-    const _Owed(429200),
-    const CajuiSectionTitle('Quitadas'),
-    row(phone, owed: 0, perMonth: 12000),
-  ];
 
   /// O ipê em flor: não ter dívida é o vazio que é boa notícia.
   static const Widget none = CajuiEmptyState(
@@ -62,87 +123,17 @@ abstract final class DebtsBlocks {
     title: 'Nenhuma dívida cadastrada',
     message:
         'Dívida é só o que você paga em mais de um mês: parcelamento, carnê, '
-        'conta atrasada ou rotativo do cartão. Compra no cartão paga inteira '
-        'na fatura seguinte é gasto do mês.',
+        'conta atrasada ou rotativo do cartão. As parcelas dos seus cartões '
+        'aparecem aqui sozinhas.',
   );
 
   /// O botão do pé, que a consulta pela web não mostra.
-  static const Widget register = CajuiButton(
-    label: 'Cadastrar dívida',
-    icon: CajuiIconData.plus,
-    expand: true,
-    onPressed: _nothing,
-  );
-
-  /// O número em destaque do detalhe: o saldo nominal (RN-510), com o
-  /// medidor desde o começo (RN-541).
-  static Widget owedCard({
-    required int owed,
-    required double meter,
-    required String caption,
-  }) => CajuiStatCard(
-    label: 'Ainda devo',
-    cents: owed,
-    large: true,
-    caption: caption,
-    meter: meter,
-  );
-
-  /// "Como está": quanto sai por mês e quanto já foi pago.
-  static List<Widget> facts({
-    required int perMonth,
-    required int dueDay,
-    required int paid,
-    required int total,
-  }) => [
-    const CajuiSectionTitle('Como está'),
-    CajuiListRow(
-      title: 'Por mês',
-      subtitle: 'vence dia $dueDay · Empréstimo ou carnê',
-      trailing: CajuiAmountText(perMonth),
+  static Widget get register => Builder(
+    builder: (context) => CajuiButton(
+      label: 'Cadastrar dívida',
+      icon: CajuiIconData.plus,
+      expand: true,
+      onPressed: DemoNav.to(context, DemoRoute.newDebt),
     ),
-    CajuiListRow(
-      title: 'Já pago',
-      subtitle: '$paid de $total parcelas',
-      trailing: CajuiAmountText(paid * perMonth),
-    ),
-  ];
-
-  /// "Terminar antes": pagar um pouco mais por mês, sobre o saldo nominal
-  /// e sem juros (RN-533). Faltam 16 parcelas de R$ 212,00.
-  static List<Widget> payoff() => [
-    const CajuiSectionTitle('Terminar antes'),
-    for (final (extra, saved, left) in const [
-      (5000, 3, 13),
-      (10000, 5, 11),
-      (20000, 7, 9),
-    ])
-      CajuiListRow(
-        title: 'Pagando ${_brl(extra)} a mais por mês',
-        subtitle:
-            'termina $saved meses antes, em $left parcelas — conta sobre o '
-            'que falta, sem juros',
-      ),
-  ];
-}
-
-/// Quanto ainda devo, com as parcelas de cartão que ainda vão vencer
-/// (RN-1032). Fica no pé da lista, e não em destaque.
-class _Owed extends StatelessWidget {
-  const new(this.total);
-
-  final int total;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = CajuiTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: CajuiSpacing.md),
-      child: Text(
-        'Quanto ainda devo, com as parcelas de cartão: '
-        '${BrlFormatter.format(total)}',
-        style: theme.typography.label.copyWith(color: theme.colors.text.muted),
-      ),
-    );
-  }
+  );
 }

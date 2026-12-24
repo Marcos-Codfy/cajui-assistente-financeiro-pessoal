@@ -11,6 +11,7 @@ final class AssistantQuestion {
     required this.text,
     this.byVoice = false,
     this.voiceTalk = false,
+    this.proposalId,
   });
 
   /// O identificador que vai com o pedido: a repetição recebe do servidor o
@@ -26,4 +27,7 @@ final class AssistantQuestion {
   /// Se veio da conversa por voz: a resposta vem curta, para o ouvido
   /// (BL-139).
   final bool voiceTalk;
+
+  /// A proposta que esta frase responde, quando veio do botão dela.
+  final String? proposalId;
 }

@@ -33,7 +33,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// o que gastou e ela lança; pergunte e ela responde com os números do mês
 /// na mão (ADR-021).
 ///
-/// No alto, o mês de relance — a sobra, ou quanto falta — e a câmera e a
+/// No alto, o mês de relance — o saldo — e a câmera e a
 /// galeria: o mais comum do dia fica a um olhar e a um toque, sem trocar de
 /// aba.
 class AssistantPage extends ConsumerStatefulWidget {
@@ -211,6 +211,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
         onUndo: assistant.undo,
         canUndo: canUndo,
         onQuickReply: last ? assistant.ask : null,
+        onProposal: last ? (answer) => _answer(reply, answer) : null,
         onLink: (link) => switch (link) {
           AnswerLink.month =>
             context.coordinator(budgetCoordinatorProvider).openMonth(),
@@ -224,6 +225,16 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
 
   /// "Lançar pela conferência" para o gasto dito. Só o celular tem
   /// conferência: a web é consulta (ADR-013).
+  /// O toque no cartão responde àquela proposta, e a nenhuma outra.
+  void _answer(AssistantReply reply, String answer) => unawaited(
+    ref
+        .read(assistantProvider.notifier)
+        .ask(
+          answer,
+          proposalId: reply is AssistantAnswered ? reply.proposal?.id : null,
+        ),
+  );
+
   VoidCallback? _capture(String question, {required bool canUndo}) =>
       canUndo && SpokenExpense.looksLikeExpense(question)
       ? () => ref

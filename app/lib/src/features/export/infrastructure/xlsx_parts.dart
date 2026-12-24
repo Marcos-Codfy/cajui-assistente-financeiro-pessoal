@@ -67,7 +67,7 @@ ${links.join('\n')}
   /// Os estilos. A ordem de `cellXfs` é a do enum `XlsxStyle`: o formato
   /// 164 é o real, com o sinal antes do "R$"; o 165, a data brasileira. As
   /// cores são as da marca: terracota nos títulos, areia nos cabeçalhos,
-  /// verde na sobra e barro na falta. O estilo "Normal" no fim é o que todo
+  /// verde no saldo positivo e barro no negativo. O estilo "Normal" no fim é o que todo
   /// leitor espera achar; sem ele, há leitor que avisa e aplica um padrão
   /// próprio.
   static const String styles =

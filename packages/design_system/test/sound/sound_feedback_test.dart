@@ -161,6 +161,33 @@ void main() {
       expect(haptics, hasLength(2));
     });
 
+    test('a vez na conversa só vibra, mesmo com todos os sons ligados', () {
+      final player = _RecordingPlayer();
+      final feedback = SoundAndHapticFeedback(
+        player: player,
+        settings: const SoundSettings(soundEnabled: true),
+      )..voiceTurn();
+
+      expect(player.played, isEmpty);
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+
+      feedback
+        ..settings = const SoundSettings(hapticsEnabled: false)
+        ..voiceTurn();
+      expect(haptics, hasLength(1));
+    });
+
+    test('o contador segurado só dá o tique leve, sem som', () {
+      final player = _RecordingPlayer();
+      SoundAndHapticFeedback(
+        player: player,
+        settings: const SoundSettings(soundEnabled: true),
+      ).stepped();
+
+      expect(player.played, isEmpty);
+      expect(haptics, ['HapticFeedbackType.selectionClick']);
+    });
+
     test('cada família de toque tem o seu arquivo: botão, card, tecla e '
         'chave', () {
       final player = _RecordingPlayer();

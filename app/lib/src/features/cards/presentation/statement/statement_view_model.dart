@@ -1,19 +1,17 @@
-import 'package:cajui/src/core/format/date_labels.dart';
+import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/cards/application/statement_view.dart';
 import 'package:cajui/src/features/cards/presentation/statement/statement_state.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
+import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show NotifierProviderFamily;
+import 'package:flutter_riverpod/misc.dart';
 
-/// O ViewModel da fatura de um cartão (ADR-002).
-///
-/// A fatura é uma **visão** das compras, nunca uma despesa (RN-330): sai
-/// sempre refeita do livro. Pagar a fatura é uma liquidação, que não
-/// acrescenta nada às despesas do mês (RN-340).
+/// O ViewModel da fatura de um cartão (ADR-002). A fatura é sempre calculada
+/// das compras (RN-330); pagar passa pela mesma linha das outras contas.
 class StatementViewModel extends Notifier<StatementState> {
-  /// Cria o ViewModel da fatura do cartão dado.
+  /// Cria o ViewModel da fatura de um cartão.
   new(this._card);
 
   final CreditCard _card;
@@ -21,43 +19,37 @@ class StatementViewModel extends Notifier<StatementState> {
   @override
   StatementState build() {
     final book = ref.watch(ledgerProvider).value;
-    if (book == null) return StatementLoading(_card.name);
+    final finances = ref.watch(financesProvider);
+    if (book == null || finances == null) return StatementLoading(_card.name);
     final today = ref.watch(todayProvider);
-    final card = book.cards.firstWhere(
-      (each) => each.id == _card.id,
-      orElse: () => _card,
-    );
+    // O cartão alterado aparece como ficou, sem reabrir a fatura.
+    final card = book.cardOf(_card.id) ?? _card;
+    final [closed, next] = StatementView.current(book, card, today);
     return StatementReady(
       card: card,
-      book: book,
       limit: StatementView.limitOf(book, card, today),
-      parts: [
-        for (final view in StatementView.current(book, card, today))
-          if (!view.statement.total.isZero)
-            (view: view, title: _titleOf(view, today)),
-      ],
+      closed: _partOf(closed, finances),
+      next: _partOf(next, finances),
+      ahead: CardCommitment.ahead(
+        card,
+        finances: finances,
+        from: next.cycle.dueMonth,
+      ),
+      canEdit: ref.watch(ledgerUplinkProvider).isPaired,
     );
   }
 
-  /// Registra que [amount] da fatura de [view] foi pago.
-  Future<void> settle(StatementView view, Money amount) => ref
-      .read(ledgerProvider.notifier)
-      .settleStatement(
-        card: _card,
-        dueMonth: view.cycle.dueMonth,
-        amount: amount,
-      );
-
-  static String _titleOf(StatementView view, LocalDate today) {
-    final due = DateLabels.long(view.cycle.dueOn);
-    return view.isClosedOn(today)
-        ? 'Fatura fechada · vence em $due'
-        : 'Fatura aberta · fecha em '
-              '${DateLabels.long(view.cycle.closesOn)}, vence em $due';
-  }
+  StatementPart _partOf(StatementView view, Finances finances) => (
+    view: view,
+    outlook: CardStatementOutlook.of(view.cycle, finances: finances),
+    bill: StatementObligations.of(
+      finances,
+      view.cycle.dueMonth,
+    ).where((item) => item.id == _card.id).firstOrNull,
+  );
 }
 
-/// O ViewModel da fatura, um por cartão. Descartado ao fechar a tela.
+/// O ViewModel da fatura de cada cartão. Descartado quando a tela sai.
 final NotifierProviderFamily<StatementViewModel, StatementState, CreditCard>
 statementViewModelProvider = NotifierProvider.autoDispose.family(
   StatementViewModel.new,

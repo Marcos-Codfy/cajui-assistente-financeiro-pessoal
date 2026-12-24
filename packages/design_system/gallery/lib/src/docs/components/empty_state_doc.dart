@@ -52,7 +52,7 @@ final ComponentDoc emptyStateDoc = ComponentDoc(
       builder: (_) => _sized(
         const CajuiEmptyState(
           title: 'Comece pelo salário.',
-          message: 'Com ele, o Cajui mostra quanto sobra no mês.',
+          message: 'Com ele, o Cajui mostra o saldo do mês.',
           illustration: CajuiHeroFruit(size: 120),
         ),
       ),

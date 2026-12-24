@@ -28,3 +28,9 @@ final class CardFormSaved extends CardFormState {
   /// Cria o estado final.
   const new();
 }
+
+/// Apagado: a tela fecha, e a fatura dele, embaixo, fecha junto.
+final class CardFormRemoved extends CardFormState {
+  /// Cria o fim por apagar.
+  const new();
+}

@@ -49,7 +49,8 @@ final class DebtPaydown {
     final amount = Money.fromCents(
       ToolArgs.positiveCents(args, 'valor_centavos'),
     );
-    final owed = DebtCalendar.outstandingOn(debt, on);
+    final progress = _progressOf(debt, on);
+    final owed = progress.left;
     if (amount > owed) {
       throw ToolRefusal(
         'o valor passa do que ainda se deve de ${debt.creditor}: '
@@ -58,19 +59,27 @@ final class DebtPaydown {
     }
     final recorded = await actions.record({
       'categoria_id': categoryId,
+      'categoria_dita': true,
       'descricao': '${debt.creditor} · abatimento',
       'valor_centavos': amount.cents,
       'forma': ?args['forma'],
       'data': '$on',
     });
     final left = owed - amount;
-    await _keep(_lowered(debt, left, on));
+    await _keep(_lowered(debt, progress.afterPaying(amount, on)));
     return ToolOutcome.done({
       ...recorded.result,
       'divida': debt.creditor,
       'ainda_deve_centavos': left.cents,
     }, action: _paidDown(recorded.action, debt));
   }
+
+  /// O que a tela Dívidas mostra em [on]: a parcela vencida e não paga ainda
+  /// se deve (RN-1034).
+  DebtProgress _progressOf(Debt debt, LocalDate on) => DebtsOverview.of(
+    ServerFinances.of(state),
+    on,
+  ).mine.firstWhere((progress) => progress.debt.id == debt.id);
 
   /// A ação do lançamento, agora dizendo que ele abateu [debt]: o Desfazer
   /// do celular devolve o saldo junto (BL-117).
@@ -103,17 +112,17 @@ final class DebtPaydown {
     return debt;
   }
 
-  /// A versão nova: o saldo que sobrou, informado no dia do pagamento, com
+  /// A versão nova: o saldo que sobrou, informado como [DebtProgress.afterPaying] diz, com
   /// o resto da dívida como estava.
-  Debt _lowered(Debt debt, Money left, LocalDate on) {
+  Debt _lowered(Debt debt, ({Money balance, LocalDate on}) informed) {
     final updated = Debt.withBalance(
       id: debt.id,
       creditor: debt.creditor,
       kind: debt.kind,
-      balance: left,
+      balance: informed.balance,
       monthlyPayment: debt.installmentAmount,
       dueDay: debt.dueDay,
-      informedOn: on,
+      informedOn: informed.on,
       note: debt.note,
     ).valueOrNull!;
     return updated.keepingFrom(debt).stamped(clock.now());

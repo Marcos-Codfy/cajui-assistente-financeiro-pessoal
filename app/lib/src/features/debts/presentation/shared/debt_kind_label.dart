@@ -15,6 +15,11 @@ abstract final class DebtKindLabel {
     DebtKind.informal,
   ];
 
+  /// Se [kind] se mede pelo saldo, e não por parcelas: conta atrasada e
+  /// rotativo (RN-1002).
+  static bool isByBalance(DebtKind kind) =>
+      DebtType.of(kind) != DebtType.installments;
+
   /// O nome de [kind].
   static String of(DebtKind kind) => switch (kind) {
     DebtKind.loan => 'Empréstimo ou carnê',

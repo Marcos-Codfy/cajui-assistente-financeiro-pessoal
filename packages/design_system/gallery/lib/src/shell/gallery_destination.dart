@@ -48,6 +48,9 @@ enum GalleryDestination {
   /// A escolha de um toque: filtro, atalho, resposta.
   chip('Chip', GalleryGroup.components, 'chip'),
 
+  /// Uma opção entre poucas, com todas à vista.
+  chipRow('Escolha em chips', GalleryGroup.components, 'escolha-em-chips'),
+
   /// Liga e desliga uma opção.
   toggle('Interruptor', GalleryGroup.components, 'interruptor'),
 
@@ -63,11 +66,20 @@ enum GalleryDestination {
   /// O campo que abre uma lista para escolher.
   selectField('Campo de escolha', GalleryGroup.components, 'campo-de-escolha'),
 
+  /// Um número pequeno, com menos e mais.
+  stepper('Contador', GalleryGroup.components, 'contador'),
+
   /// O valor em reais, no tom do seu papel.
   amountText('Valor em dinheiro', GalleryGroup.components, 'valor-em-dinheiro'),
 
   /// A superfície que agrupa um assunto.
   card('Cartão', GalleryGroup.components, 'cartao'),
+
+  /// O cartão de crédito em 3D e a escolha da cor, com os bancos primeiro.
+  creditCard('Cartão de crédito', GalleryGroup.components, 'cartao-de-credito'),
+
+  /// As iniciais do banco, na cor dele.
+  bankMark('Marca do banco', GalleryGroup.components, 'marca-do-banco'),
 
   /// A porta de entrada em grade, com ícone.
   tile('Ladrilho', GalleryGroup.components, 'ladrilho'),
@@ -78,11 +90,21 @@ enum GalleryDestination {
   /// Quanto do todo já foi usado.
   meter('Medidor', GalleryGroup.components, 'medidor'),
 
+  /// Quantas já foram, de um total que se conta.
+  progressRing(
+    'Anel de progresso',
+    GalleryGroup.components,
+    'anel-de-progresso',
+  ),
+
   /// Uma linha de lista, tocável ou não.
   listRow('Linha de lista', GalleryGroup.components, 'linha-de-lista'),
 
   /// A linha que se arrasta para cancelar, com desfazer.
   swipeRow('Linha deslizante', GalleryGroup.components, 'linha-deslizante'),
+
+  /// O "Mais" que guarda o que se usa pouco.
+  disclosure('Expansível', GalleryGroup.components, 'expansivel'),
 
   /// O título que separa os blocos de uma tela.
   sectionTitle('Título de seção', GalleryGroup.components, 'titulo-de-secao'),
@@ -96,6 +118,9 @@ enum GalleryDestination {
 
   /// O aviso persistente, com as saídas dentro dele.
   notice('Aviso', GalleryGroup.components, 'aviso'),
+
+  /// O que acabou de acontecer, com "Desfazer" por alguns segundos.
+  toast('Aviso com desfazer', GalleryGroup.components, 'aviso-com-desfazer'),
 
   /// A tela sem conteúdo, que diz por que e o que fazer.
   emptyState('Estado vazio', GalleryGroup.components, 'estado-vazio'),
@@ -111,6 +136,13 @@ enum GalleryDestination {
 
   /// A fala da Juju e a de quem usa.
   chat('Fala da conversa', GalleryGroup.components, 'fala-da-conversa'),
+
+  /// O que a Juju entendeu, antes de guardar.
+  proposalCard(
+    'Cartão de confirmação',
+    GalleryGroup.components,
+    'cartao-de-confirmacao',
+  ),
 
   /// Barras e anel para o mês e o mês a mês.
   chart('Gráficos', GalleryGroup.components, 'graficos'),
@@ -158,7 +190,7 @@ enum GalleryDestination {
 
   /// O travelling de câmera ao abrir a tela.
   cinematic(
-    'Entrada cinematográfica',
+    'Entrada da tela',
     GalleryGroup.patterns,
     'entrada-cinematografica',
   ),
@@ -194,8 +226,8 @@ enum GalleryDestination {
   /// O Meu mês: a renda, cada grupo de contas e o resultado do mês.
   month('Meu mês', GalleryGroup.app, 'meu-mes'),
 
-  /// A fatura do cartão: visão calculada, nunca despesa.
-  statement('Fatura do cartão', GalleryGroup.app, 'fatura'),
+  /// Os cartões, a fatura e os cadastros do cartão e da parcela.
+  statement('Cartões e fatura', GalleryGroup.app, 'fatura'),
 
   /// As dívidas, na ordem de pagar.
   debts('Minhas dívidas', GalleryGroup.app, 'dividas'),

@@ -16,7 +16,7 @@ enum DemoRoute {
   /// A ajuda "Como o Cajui conta".
   help,
 
-  /// A chave de API.
+  /// A chave de acesso.
   accessKey,
 
   /// Os lançamentos do mês.
@@ -58,8 +58,11 @@ enum DemoRoute {
   /// O que a Juju sabe.
   notes,
 
-  /// O Meu mês.
+  /// O Meu mês, em "Para onde foi".
   month,
+
+  /// O Meu mês, em "A conta".
+  monthStatement,
 
   /// Minhas contas.
   myBills,
@@ -82,15 +85,36 @@ enum DemoRoute {
   /// A lista de cartões.
   cards,
 
+  /// O cadastro de um cartão novo.
+  newCard,
+
+  /// Um cartão já cadastrado, para corrigir ou apagar.
+  editCard,
+
   /// A fatura do cartão.
   statement,
 
   /// O pagamento da fatura.
   payment,
 
+  /// Uma compra parcelada nova.
+  newInstallment,
+
+  /// Uma compra parcelada já cadastrada.
+  editInstallment,
+
   /// As dívidas.
   debts,
 
   /// Uma dívida aberta por inteiro.
   debtDetail,
+
+  /// Uma dívida já quitada.
+  paidDebt,
+
+  /// O cadastro de uma dívida nova.
+  newDebt,
+
+  /// Uma dívida já cadastrada, para corrigir ou apagar.
+  editDebt,
 }

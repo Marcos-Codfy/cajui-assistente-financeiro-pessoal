@@ -27,7 +27,7 @@ Widget _widgetReplica(BuildContext context) => SizedBox(
                 mainAxisAlignment: MainAxisAlignment.center,
                 spacing: CajuiSpacing.xs,
                 children: [
-                  _sheenText(context, 'Sobram no mês'),
+                  _sheenText(context, 'Saldo do mês'),
                   _sheenText(context, r'R$ 329,50', strong: true),
                 ],
               ),
@@ -68,7 +68,7 @@ class _GlowDemoState extends State<_GlowDemo> {
         child: CajuiCard(
           child: Text(
             _good
-                ? r'O mês fechou: sobraram R$ 329,50.'
+                ? r'O mês fechou: saldo de R$ 329,50.'
                 : r'Faltam R$ 40,00 para fechar.',
             style: CajuiTheme.of(context).typography.body,
           ),
@@ -238,7 +238,7 @@ CajuiAurora(
     children: [
       CajuiGlassPanel(
         child: Text(
-          'Sobram no mês',
+          'Saldo do mês',
           style: theme.typography.body.copyWith(
             color: theme.colors.brand.sheen,
           ),

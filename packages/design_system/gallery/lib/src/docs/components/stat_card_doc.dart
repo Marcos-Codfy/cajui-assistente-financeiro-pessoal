@@ -15,18 +15,18 @@ final ComponentDoc statCardDoc = ComponentDoc(
       'julgamento: a leitura de bom ou ruim fica com a frase.',
   exampleWidth: 380,
   example: (_) => const CajuiStatCard(
-    label: 'Meu saldo',
+    label: 'Saldo',
     cents: 42000,
     large: true,
     tone: CajuiAmountTone.positive,
-    caption: 'Depois de pagar tudo · 69% da renda já está gasto',
+    caption: '69% do que entrou já saiu',
     meter: 0.69,
     glowing: true,
     onPressed: _nothing,
     actionLabel: _explain,
   ),
   useWhen: const [
-    'Para os números do mês no Início e no Meu mês: sobra, renda, gastos, vale.',
+    'Para os números do mês no Início e no Meu mês: saldo, renda, gastos, vale.',
     'Com onPressed e "Ver a conta" quando o número tem uma conta por trás que a pessoa pode conferir.',
   ],
   avoidWhen: const [
@@ -73,7 +73,7 @@ final ComponentDoc statCardDoc = ComponentDoc(
       label: 'Sem valor ainda: mostra um travessão',
       api: 'cents: null',
       builder: (_) => const CajuiStatCard(
-        label: 'Sobrou ou faltou em outubro',
+        label: 'Saldo de outubro',
         large: true,
         caption: 'Cadastre sua renda em Minhas contas para ver se o mês fecha.',
       ),
@@ -95,7 +95,7 @@ final ComponentDoc statCardDoc = ComponentDoc(
       name: 'label',
       type: 'String',
       byDefault: null,
-      meaning: 'O que o número mede: "Meu saldo".',
+      meaning: 'O que o número mede: "Saldo".',
     ),
     (
       name: 'cents',
@@ -109,7 +109,7 @@ final ComponentDoc statCardDoc = ComponentDoc(
       name: 'tone',
       type: 'CajuiAmountTone',
       byDefault: 'neutral',
-      meaning: 'O papel do valor: sobra, falta, moeda do vale.',
+      meaning: 'O papel do valor: saldo, falta, moeda do vale.',
     ),
     (
       name: 'large',
@@ -174,18 +174,18 @@ final ComponentDoc statCardDoc = ComponentDoc(
   ],
   code: '''
 CajuiStatCard(
-  label: 'Meu saldo',
-  cents: month.leftoverCents,
+  label: 'Saldo',
+  cents: month.balanceCents,
   large: true,
   tone: CajuiAmountTone.positive,
-  caption: 'Depois de pagar tudo · 69% da renda já está gasto',
+  caption: '69% do que entrou já saiu',
   meter: month.spentShare,
   glowing: month.isPositive,
   onPressed: openExplanation,
   actionLabel: 'Ver a conta',
 )''',
   accessibility: const [
-    'Tocável, o leitor de tela ouve um nome só: o rótulo e o convite, "Meu saldo, Ver a conta".',
+    'Tocável, o leitor de tela ouve um nome só: o rótulo e o convite, "Saldo, Ver a conta".',
     'O valor é lido por extenso e uma vez só, mesmo enquanto rola até o número novo.',
     'Sem valor, o travessão é lido como "Ainda sem valor".',
     'Com meter, quem usa escreve a caption com o mesmo dado em texto: é ela que o leitor de tela ouve como valor da barra.',

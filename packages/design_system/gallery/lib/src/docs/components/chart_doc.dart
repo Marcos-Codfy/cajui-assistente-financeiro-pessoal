@@ -7,17 +7,22 @@ import 'package:gallery/src/docs/component_doc.dart';
 Widget _sized(Widget child) => SizedBox(width: 340, child: child);
 
 const List<CajuiChartBar> _months = [
-  CajuiChartBar(label: 'jun', title: 'Junho', cents: 31200, note: 'Sobrou'),
-  CajuiChartBar(label: 'jul', title: 'Julho', cents: -8450, note: 'Faltou'),
-  CajuiChartBar(label: 'ago', title: 'Agosto', cents: 12000, note: 'Sobrou'),
+  CajuiChartBar(label: 'jun', title: 'Junho', cents: 31200, note: 'Saldo'),
+  CajuiChartBar(
+    label: 'jul',
+    title: 'Julho',
+    cents: -8450,
+    note: 'Saldo negativo',
+  ),
+  CajuiChartBar(label: 'ago', title: 'Agosto', cents: 12000, note: 'Saldo'),
   CajuiChartBar(
     label: 'set',
     title: 'Setembro',
     cents: 0,
     note: 'Fechou no zero',
   ),
-  CajuiChartBar(label: 'out', title: 'Outubro', cents: 45780, note: 'Sobrou'),
-  CajuiChartBar(label: 'nov', title: 'Novembro', cents: 21030, note: 'Sobrou'),
+  CajuiChartBar(label: 'out', title: 'Outubro', cents: 45780, note: 'Saldo'),
+  CajuiChartBar(label: 'nov', title: 'Novembro', cents: 21030, note: 'Saldo'),
 ];
 
 /// As fatias pegam a cor dos tokens de dados do tema, por isso nascem do
@@ -32,11 +37,28 @@ List<CajuiRingSlice> _slices(BuildContext context) {
   ];
 }
 
-Widget _ring(BuildContext context, {int? selected}) => CajuiRingChart(
-  slices: _slices(context),
-  total: 287140,
-  centerLabel: 'Sai no mês',
-  selected: selected,
+Widget _ring(BuildContext context, {int? selected, int? shareOf}) =>
+    CajuiRingChart(
+      slices: _slices(context),
+      total: 287140,
+      centerLabel: 'Saiu no mês',
+      selected: selected,
+      shareOf: shareOf,
+    );
+
+/// A legenda com uma segunda informação embaixo do nome.
+Widget _noted(BuildContext context) => CajuiRingChart(
+  slices: [
+    for (final slice in _slices(context).take(2))
+      CajuiRingSlice(
+        label: slice.label,
+        cents: slice.cents,
+        color: slice.color,
+        note: 'no mês passado inteiro: ${BrlFormatter.format(98000)}',
+      ),
+  ],
+  total: 245960,
+  centerLabel: 'Saiu no mês',
 );
 
 /// O anel com escolha de verdade: tocar a fatia ou a legenda destaca a
@@ -55,7 +77,7 @@ class _RingDemoState extends State<_RingDemo> {
   Widget build(BuildContext context) => CajuiRingChart(
     slices: _slices(context),
     total: 287140,
-    centerLabel: 'Sai no mês',
+    centerLabel: 'Saiu no mês',
     selected: _chosen,
     onSelected: (index) => setState(() => _chosen = index),
   );
@@ -67,16 +89,16 @@ final ComponentDoc chartDoc = ComponentDoc(
   api: 'CajuiBarChart',
   summary:
       'Dois gráficos, cada um para uma pergunta. As barras (CajuiBarChart) '
-      'mostram o que sobrou ou faltou mês a mês; o anel (CajuiRingChart) '
-      'mostra para onde foi o dinheiro do mês. Os dois trazem o valor também '
-      'em texto.',
+      'mostram o saldo de cada mês; o anel (CajuiRingChart) mostra para onde '
+      'foi o dinheiro. Tocar uma fatia a destaca, e o meio passa a dizer o '
+      'nome, a parte e o valor dela.',
   exampleWidth: 360,
   example: (_) => const CajuiBarChart(
     bars: _months,
-    semanticLabel: 'Mês a mês: o que sobrou ou faltou',
+    semanticLabel: 'Mês a mês: o saldo de cada um',
   ),
   useWhen: const [
-    'Barras para comparar meses: o que sobrou ou faltou em cada um.',
+    'Barras para comparar o saldo dos meses.',
     'Anel para a parte de cada grupo no total do mês: fixos, dia a dia, dívidas.',
   ],
   avoidWhen: const [
@@ -91,7 +113,7 @@ final ComponentDoc chartDoc = ComponentDoc(
       builder: (_) => _sized(
         const CajuiBarChart(
           bars: _months,
-          semanticLabel: 'Mês a mês: o que sobrou ou faltou',
+          semanticLabel: 'Mês a mês: o saldo de cada um',
         ),
       ),
     ),
@@ -99,6 +121,16 @@ final ComponentDoc chartDoc = ComponentDoc(
       label: 'Anel',
       api: 'CajuiRingChart(slices, total)',
       builder: (context) => _sized(_ring(context)),
+    ),
+    (
+      label: 'Anel com a parte do que entrou',
+      api: 'shareOf: 420000',
+      builder: (context) => _sized(_ring(context, shareOf: 420000)),
+    ),
+    (
+      label: 'Anel com nota na legenda',
+      api: 'CajuiRingSlice(note)',
+      builder: (context) => _sized(_noted(context)),
     ),
   ],
   states: [
@@ -109,7 +141,7 @@ final ComponentDoc chartDoc = ComponentDoc(
         const CajuiBarChart(
           bars: _months,
           selected: 1,
-          semanticLabel: 'Mês a mês: o que sobrou ou faltou',
+          semanticLabel: 'Mês a mês: o saldo de cada um',
         ),
       ),
     ),
@@ -131,7 +163,7 @@ final ComponentDoc chartDoc = ComponentDoc(
       byDefault: null,
       meaning:
           'Os meses, do mais antigo ao mais novo. Cada um tem label ("nov"), '
-          'title ("Novembro"), cents (negativo quando faltou) e note ("Sobrou").',
+          'title ("Novembro"), cents (negativo quando saiu mais do que entrou) e note ("Saldo").',
     ),
     (
       name: 'semanticLabel',
@@ -156,8 +188,8 @@ final ComponentDoc chartDoc = ComponentDoc(
       type: 'List<CajuiRingSlice>',
       byDefault: null,
       meaning:
-          'As fatias: label, cents e color de colors.data. Zero ou menos não '
-          'desenha.',
+          'As fatias: label, cents, color de colors.data e, se quiser, note '
+          'embaixo do nome. Zero ou menos não desenha.',
     ),
     (
       name: 'CajuiRingChart.total',
@@ -169,7 +201,7 @@ final ComponentDoc chartDoc = ComponentDoc(
       name: 'CajuiRingChart.centerLabel',
       type: 'String',
       byDefault: null,
-      meaning: 'O que o valor do meio é: "Sai no mês".',
+      meaning: 'O que o valor do meio é: "Saiu no mês".',
     ),
     (
       name: 'CajuiRingChart.selected',
@@ -179,9 +211,17 @@ final ComponentDoc chartDoc = ComponentDoc(
     ),
     (
       name: 'CajuiRingChart.onSelected',
-      type: 'ValueChanged<int>?',
+      type: 'ValueChanged<int?>?',
       byDefault: null,
-      meaning: 'Avisa a fatia tocada, no anel ou na legenda.',
+      meaning:
+          'Avisa a fatia tocada, no anel ou na legenda. Vem nulo quando se '
+          'toca de novo a escolhida.',
+    ),
+    (
+      name: 'CajuiRingChart.shareOf',
+      type: 'int?',
+      byDefault: 'a soma das fatias',
+      meaning: 'Do que as porcentagens são parte: o que entrou, por exemplo.',
     ),
   ],
   code: '''
@@ -195,20 +235,20 @@ CajuiRingChart(
       ),
   ],
   total: month.totalOutCents,
-  centerLabel: 'Sai no mês',
+  centerLabel: 'Saiu no mês',
   selected: chosen,
   onSelected: viewModel.choose,
 )''',
   accessibility: const [
-    r'Cada barra é um botão com o próprio nome: "Março: sobrou R$ 312,00", e o mês escolhido é anunciado como selecionado.',
-    'O anel fica fora da leitura; a legenda embaixo é que se escolhe, com nome, valor e porcentagem.',
-    'O sentido vem da palavra (sobrou, faltou), e não da cor: a falta usa o tom neutro.',
-    'No movimento reduzido, as barras já nascem na altura certa.',
+    r'Cada barra é um botão com o próprio nome: "Março: saldo R$ 312,00", e o mês escolhido é anunciado como selecionado.',
+    'O anel fica fora da leitura; pelo teclado e pelo leitor de tela, a escolha é na legenda, com nome, valor e porcentagem.',
+    'O sentido vem da palavra (saldo, saldo negativo), e não da cor.',
+    'No movimento reduzido, as barras já nascem na altura certa, e a fatia troca sem crescer.',
     'Quem usa precisa escrever o semanticLabel dizendo a pergunta que o gráfico responde.',
   ],
   rules: const [
     (
-      good: 'Escreva a nota no tom do guia de voz: "Faltou", "Fechou no zero".',
+      good: 'Escreva a nota no tom do guia de voz: "Saldo negativo", "Fechou no zero".',
       bad: 'Usar "Déficit" ou pintar de vermelho o mês que não fechou.',
     ),
     (

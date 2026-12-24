@@ -1,6 +1,8 @@
 import 'package:cajui/src/features/budget/application/book_finances.dart';
 import 'package:cajui/src/features/export/application/month_exporter.dart';
+import 'package:cajui/src/features/ledger/application/ledger_book.dart';
 import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
+import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,6 +23,10 @@ class ExportMonth {
     final names = {
       for (final method in book.paymentMethods) method.id: method.name,
     };
+    final open = [
+      for (final item in MonthObligations.of(finances, month))
+        if (item.open.isPositive) item,
+    ];
     final export = MonthExport.of(
       month: month,
       budget: finances.budgetFor(month),
@@ -29,14 +35,27 @@ class ExportMonth {
       categories: book.categoriesById,
       methodName: (id) => names[id] ?? id,
       record: finances.recordOf(month),
-      toPay: MonthObligations.of(
-        finances,
-        month,
-      ).fold(Money.zero, (sum, item) => sum + item.open),
+      toPay: open.fold(Money.zero, (sum, item) => sum + item.open),
+      flow: MonthFlow.of(finances, month),
+      open: open,
+      statements: _statements(book, ref.read(clockProvider).today()),
       planLines: finances.planFor(month).lines,
     );
     await ref.read(monthExporterProvider).export(export);
   }
+
+  static List<ExportStatement> _statements(LedgerBook book, LocalDate today) =>
+      [
+        for (final card in book.activeCards)
+          ExportStatement(
+            card: card.name,
+            lines: CardStatementLines.of(
+              StatementCycle.containing(card, today),
+              entries: book.entries,
+              debts: book.activeDebts,
+            ),
+          ),
+      ].where((statement) => statement.lines.isNotEmpty).toList();
 }
 
 /// O caso de uso de exportar.

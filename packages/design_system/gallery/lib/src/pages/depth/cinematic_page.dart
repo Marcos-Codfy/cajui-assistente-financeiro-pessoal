@@ -7,7 +7,7 @@ import 'package:gallery/src/pages/depth/motion_level_chips.dart';
 import 'package:gallery/src/shell/gallery_page.dart';
 import 'package:gallery/src/shell/gallery_section.dart';
 
-/// A entrada cinematográfica: o Início abrindo, com a rolagem em
+/// A entrada da tela: o Início abrindo, com a rolagem em
 /// profundidade e o carrossel juntos — o que o app monta.
 class CinematicPage extends StatefulWidget {
   /// Cria a página.
@@ -26,7 +26,7 @@ class _CinematicPageState extends State<CinematicPage> {
   @override
   Widget build(BuildContext context) {
     return GalleryPage(
-      title: 'Entrada cinematográfica',
+      title: 'Entrada da tela',
       lead:
           'O travelling de câmera quando a tela abre: os blocos chegam da '
           'profundidade em cascata, de fora de foco para nítidos, assentam '

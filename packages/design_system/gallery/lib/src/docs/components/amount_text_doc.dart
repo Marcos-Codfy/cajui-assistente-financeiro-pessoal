@@ -24,7 +24,7 @@ final ComponentDoc amountTextDoc = ComponentDoc(
   useWhen: const [
     'Sempre que um valor em reais aparecer na tela: lista, cartão ou aviso.',
     'O número-manchete da tela, com large: true.',
-    'Um número que muda diante da pessoa, como a sobra depois de um lançamento: use CajuiRollingAmount.',
+    'Um número que muda diante da pessoa, como o saldo depois de um lançamento: use CajuiRollingAmount.',
   ],
   avoidWhen: const [
     'Para um valor dentro de uma frase: escreva com BrlFormatter.format no próprio texto.',
@@ -34,7 +34,7 @@ final ComponentDoc amountTextDoc = ComponentDoc(
   variants: [
     _tone('Neutro', CajuiAmountTone.neutral, 3840),
     _tone('De apoio', CajuiAmountTone.muted, 12990),
-    _tone('Sobra', CajuiAmountTone.positive, 42000),
+    _tone('Saldo', CajuiAmountTone.positive, 42000),
     _tone('Falta', CajuiAmountTone.shortfall, -2375),
     _tone('Destaque', CajuiAmountTone.accent, 60000),
     (
@@ -88,7 +88,7 @@ final ComponentDoc amountTextDoc = ComponentDoc(
       type: 'CajuiAmountTone',
       byDefault: 'neutral',
       meaning:
-          'O papel do valor: neutral, muted, positive (sobra), shortfall '
+          'O papel do valor: neutral, muted, positive (saldo), shortfall '
           '(falta) ou accent (destaque).',
     ),
     (
@@ -123,7 +123,7 @@ CajuiAmountText(
   accessibility: const [
     r'O leitor de tela ouve o valor por extenso, "R$ 1.842,50", e não os pedaços do texto.',
     'CajuiRollingAmount anuncia só o valor final, uma vez, e não cada quadro da contagem.',
-    'A cor é reforço, nunca o único sinal: quem usa põe ao lado o rótulo em texto, como "sobram" ou "faltam".',
+    'A cor é reforço, nunca o único sinal: quem usa põe ao lado o rótulo em texto, como "saldo" ou "faltam".',
   ],
   rules: const [
     (

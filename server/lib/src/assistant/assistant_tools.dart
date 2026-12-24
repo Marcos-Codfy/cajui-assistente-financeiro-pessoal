@@ -14,6 +14,9 @@ import 'package:server/src/assistant/entry_listing.dart';
 import 'package:server/src/assistant/entry_revisions.dart';
 import 'package:server/src/assistant/income_undo.dart';
 import 'package:server/src/assistant/money_fact_writer.dart';
+import 'package:server/src/assistant/registry/registry_tool_catalog.dart';
+import 'package:server/src/assistant/registry/registry_tools.dart';
+import 'package:server/src/assistant/settlement_undo.dart';
 import 'package:server/src/assistant/tool_args.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
 import 'package:server/src/assistant/tool_refusal.dart';
@@ -82,6 +85,10 @@ final class AssistantTools {
     entries: _actions,
   );
 
+  late final RegistryTools _registry = RegistryTools(_writer);
+
+  late final SettlementUndo _settlements = SettlementUndo(_writer);
+
   late final CoachBook _coach = CoachBook(_writer);
 
   late final CoachQueries _queries = CoachQueries(state: state, clock: clock);
@@ -89,6 +96,7 @@ final class AssistantTools {
   static const List<ChatTool> _all = [
     ...AssistantToolCatalog.tools,
     ...CoachToolCatalog.tools,
+    ...RegistryToolCatalog.tools,
   ];
 
   static const Set<String> _reading = {
@@ -114,7 +122,9 @@ final class AssistantTools {
       return ToolOutcome.failed(readOnlyRefusal);
     }
     try {
-      return await (_follow(call, known) ?? _dispatch(call));
+      return await (_follow(call, known) ??
+          _registry.run(call) ??
+          _dispatch(call));
     } on ToolRefusal catch (refusal) {
       return ToolOutcome.failed(refusal.message);
     }
@@ -124,7 +134,7 @@ final class AssistantTools {
   static const readOnlyRefusal =
       'esta conversa vem da consulta pela web, que só lê: lançar, cancelar, '
       'registrar renda, mudar categoria, abater dívida, marcar conta paga e '
-      'mexer em metas se fazem no celular';
+      'mexer em metas ou no cadastro se fazem no celular';
 
   /// As ferramentas de acompanhamento; nulo quando o pedido é das outras.
   Future<ToolOutcome>? _follow(ToolCall call, Set<int> known) {
@@ -167,11 +177,12 @@ final class AssistantTools {
     ),
   };
 
-  /// O mesmo pedido cancela despesa ou desfaz recebimento: a pessoa diz
-  /// "tira isso", e o id que a listagem deu diz o que é.
+  /// O mesmo pedido cancela despesa, desfaz recebimento ou desfaz pagamento
+  /// de fatura: a pessoa diz "tira isso", e o id diz o que é.
   Future<ToolOutcome> _cancel(Map<String, Object?> args) {
     final id = args['id'];
     if (id is String && _incomes.owns(id)) return _incomes.cancel(id);
+    if (id is String && _settlements.owns(id)) return _settlements.cancel(id);
     return _actions.cancel(args);
   }
 

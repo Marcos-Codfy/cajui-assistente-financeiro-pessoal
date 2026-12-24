@@ -29,7 +29,7 @@ final class SettingsCoordinator {
   Future<void> openNoticeHealth() =>
       _navigator.push<void>(const NoticeHealthPage());
 
-  /// A chave de API, para entrar na consulta pela web de outro computador.
+  /// A chave de acesso, para entrar na consulta pela web de outro computador.
   Future<void> openHouseholdKey() =>
       _navigator.push<void>(const HouseholdKeyPage());
 }

@@ -15,20 +15,29 @@ abstract final class TrackedMoney {
       },
   ];
 
-  /// As dívidas que a Juju pode abater (`abater_divida`), com o que ainda se
-  /// deve hoje. Parcela no cartão fica de fora: ela se paga pela fatura.
-  static List<Map<String, Object?>> debts(Finances finances, LocalDate today) {
-    return [
-      for (final debt in finances.debts)
-        if (debt.kind != DebtKind.cardInstallment)
-          {
-            'id': debt.id,
-            'credor': debt.creditor,
-            'ainda_deve_centavos': DebtCalendar.outstandingOn(
-              debt,
-              today,
-            ).cents,
-          },
-    ];
+  /// As dívidas com o que ainda se deve hoje, quantas parcelas já foram e
+  /// quando acaba. Parcela no cartão fica de fora: ela se paga pela fatura, e
+  /// vai junto do cartão dela.
+  static List<Map<String, Object?>> debts(Finances finances, LocalDate today) =>
+      [
+        for (final progress in DebtsOverview.of(finances, today).mine)
+          _debt(progress),
+      ];
+
+  static Map<String, Object?> _debt(DebtProgress progress) {
+    final debt = progress.debt;
+    final owed = progress.left;
+    final hasEnd = owed.isPositive && debt.installmentAmount.isPositive;
+    return {
+      'id': debt.id,
+      'credor': debt.creditor,
+      'ainda_deve_centavos': owed.cents,
+      if (debt.installmentAmount.isPositive)
+        'por_mes': MoneyFormat.brl(debt.installmentAmount),
+      if (debt.informedBalance == null)
+        'pagas': '${progress.paid} de ${debt.totalInstallments}',
+      if (hasEnd) 'termina_em': '${debt.payoffForecast}',
+      'vence_dia': debt.dueDay,
+    };
   }
 }

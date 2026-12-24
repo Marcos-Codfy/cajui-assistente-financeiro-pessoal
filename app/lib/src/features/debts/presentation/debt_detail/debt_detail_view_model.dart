@@ -25,22 +25,23 @@ class DebtDetailViewModel extends Notifier<DebtDetailState> {
   DebtDetailState build() {
     final book = ref.watch(ledgerProvider).value;
     if (book == null) return const DebtDetailLoading();
-    final saved = book.debtOf(_debtId);
-    if (saved == null) return const DebtDetailGone();
+    final finances = ref.watch(financesProvider);
     final today = ref.watch(todayProvider);
-    // A dívida como está hoje: "já pago", o medidor e "terminar antes"
-    // precisam ver as parcelas que o calendário já venceu (RN-1030).
-    final debt = DebtCalendar.asOf(saved, today);
-    final owed = DebtCalendar.outstandingOn(debt, today);
-    final open = ref.watch(financesProvider)?.openDebtsOn(today) ?? const [];
+    final progress = finances == null
+        ? null
+        : DebtsOverview.of(
+            finances,
+            today,
+          ).mine.where((each) => each.debt.id == _debtId).firstOrNull;
+    if (progress == null) return const DebtDetailGone();
+    final open = finances!.openDebtsOn(today);
     return DebtDetailReady(
-      debt: debt,
-      owed: owed,
+      progress: progress,
+      bill: _billOf(finances, today),
       today: today,
-      caption: _caption(debt, owed),
-      meter: _meter(debt),
+      caption: _caption(progress),
       canEdit: ref.watch(ledgerUplinkProvider).isPaired,
-      isFirst: open.isEmpty || open.first.id == debt.id,
+      isFirst: open.isEmpty || open.first.id == _debtId,
     );
   }
 
@@ -67,20 +68,24 @@ class DebtDetailViewModel extends Notifier<DebtDetailState> {
   List<Debt> _openOn(LocalDate today) =>
       ref.read(financesProvider)?.openDebtsOn(today) ?? const [];
 
-  /// O medidor é secundário e conta desde o começo (RN-541); só a parcelada
-  /// tem começo e fim para medir.
-  static double? _meter(Debt debt) =>
-      debt.informedBalance == null && debt.totalInstallments > 0
-      ? debt.paidInstallments / debt.totalInstallments
-      : null;
+  Obligation? _billOf(Finances finances, LocalDate today) => finances
+      .moneyOn(today)
+      .obligations
+      .where(
+        (item) =>
+            item.kind == ObligationKind.debt &&
+            item.id == _debtId &&
+            item.month == today.budgetMonth,
+      )
+      .firstOrNull;
 
-  static String _caption(Debt debt, Money owed) {
-    if (owed.isZero) return 'Quitada. Fica no histórico.';
-    if (!debt.installmentAmount.isPositive) {
+  static String _caption(DebtProgress progress) {
+    if (progress.isDone) return 'Quitada. Fica no histórico.';
+    final end = progress.endsIn;
+    if (end == null) {
       return 'Sem parcela por mês: o saldo fica até ser negociado.';
     }
-    final forecast = DateLabels.month(debt.payoffForecast);
-    return 'No ritmo atual, quita em $forecast';
+    return 'Termina em ${DateLabels.month(end)}';
   }
 }
 

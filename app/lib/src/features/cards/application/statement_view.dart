@@ -24,7 +24,7 @@ final class StatementView {
         legacyInstallments: DebtSchedule.legacyCardInstallmentsDueIn(
           cycle.dueMonth,
           cardId: card.id,
-          debts: book.debts,
+          debts: book.activeDebts,
         ),
       ),
       paid: book.money.settlements
@@ -74,7 +74,7 @@ final class StatementView {
     today: today,
     reversals: book.reversals,
     settlements: book.money.settlements,
-    legacy: book.debts,
+    legacy: book.activeDebts,
   );
 
   /// O ciclo: de quando a quando, e o vencimento.

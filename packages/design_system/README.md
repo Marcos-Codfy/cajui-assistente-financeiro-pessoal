@@ -6,11 +6,11 @@
 
 # Cajui · Design system
 
-**A fonte única de tudo o que o Cajui desenha, toca e move.**
+**Os componentes, as cores, os sons e as animações do app Cajui, num pacote Flutter.**
 
-Tokens, componentes, movimento 3D, som e acessibilidade num pacote Flutter próprio, com uma gallery navegável que
-mostra cada componente, cada estado de tela e cada decisão. O app não escreve uma cor, um estilo de texto ou uma
-duração à mão: pede ao design system, e a esteira reprova quem tentar.
+O pacote vem com uma gallery: um site que mostra cada componente funcionando e cada tela do app em todos os estados.
+O app não define cor, estilo de texto ou duração por conta própria. Ele usa o que está aqui, e uma verificação
+automática reprova o código que foge disso.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/media/design-system/widget.png" />
@@ -27,23 +27,20 @@ duração à mão: pede ao design system, e a esteira reprova quem tentar.
 ---
 
 **Para quem avalia:** [Em 30 segundos](#em-30-segundos) · [Visual](#visual) · [O que tem dentro](#o-que-tem-dentro) ·
-[Decisões que valem contar](#decisões-que-valem-contar) · [Qualidade](#qualidade)<br />
+[Decisões de projeto](#decisões-de-projeto) · [Qualidade](#qualidade)<br />
 **Para quem desenvolve:** [Usando](#usando) · [Rodando a gallery](#rodando-a-gallery) · [Estrutura](#estrutura)
 
 ## Em 30 segundos
 
 - **Fonte única:** trocar a cor de todos os botões principais do app é mudar um token. Um verificador próprio
   reprova `Color(`, `TextStyle(` e Material dentro do app.
-- **Feito para um app de dinheiro:** valor com algarismos tabulares que alinham em coluna, falta do mês em barro e
-  nunca em vermelho de alarme, e dinheiro e vale-alimentação sempre separados, até na cor.
-- **Movimento com intenção:**
-  - rolagem em profundidade e carrossel 3D;
-  - entrada cinematográfica, pilha de carteira e câmera entre telas;
-  - a chegada pelo widget, em que o número atravessa o vidro.
-
-  Tudo em três níveis (`full`, `lite`, `reduced`), com o reduzido sempre respeitado.
-- **Som como token:** cada família de controle tem o seu som, masterizado para o alto-falante do celular. O som nasce
-  desligado.
+- **Feito para um app de dinheiro:** valor com algarismos tabulares que alinham em coluna, saldo negativo em barro e
+  não em vermelho, e dinheiro e vale-alimentação sempre separados, até na cor.
+- **Animação que mostra o que aconteceu:** ao pagar uma conta, o selo se desenha e o aviso mostra quanto tempo há para
+  desfazer; ao marcar uma parcela, o anel avança. Há três níveis (`full`, `lite`, `reduced`), e quem pede movimento
+  reduzido no sistema vê só o estado final.
+- **Som como token:** cada família de controle tem o seu som, masterizado para o alto-falante do celular. O som começa
+  desligado, e a vibração tem uma chave à parte.
 - **Acessível por teste:** cada par de cor em uso tem o contraste da WCAG medido nos dois temas, cada controle tem área
   de toque mínima e nome para o leitor de tela, e o foco do teclado aparece num anel próprio.
 - **Uma gallery no formato dos design systems de empresa:** o menu segue a ordem Comece aqui → Fundamentos → Componentes → Padrões → Telas do app. Cada componente tem a sua página, com exemplo vivo, quando usar e quando não usar, variações, estados, propriedades, código para copiar, acessibilidade e faça e evite ([Botão](https://cajui-teal.vercel.app/gallery/#/botao)). Há também [Como usar](https://cajui-teal.vercel.app/gallery/#/como-usar), padrões como [Formulários](https://cajui-teal.vercel.app/gallery/#/formularios) e as telas do app em todos os estados, lado a lado ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), com tema escuro, som e um endereço para cada página.
@@ -61,23 +58,23 @@ duração à mão: pede ao design system, e a esteira reprova quem tentar.
 | --- | --- |
 | **Tokens** | Paleta crua (não exportada) e papéis semânticos: superfície, texto, ação, borda, intenção, dados e marca. Espaço, raio, sombra, profundidade, duração, curva e mola |
 | **Tipografia** | Fraunces para a voz (títulos e o número-manchete) e Geist para os dados, com algarismos tabulares |
-| **Componentes** | Botão, chip, chave, campos, cartão, linha de lista, medidor, valor que rola, fala da conversa, aviso, esqueleto, gráfico mês a mês, cartão de crédito 3D, carteira, carrossel, tela-base e o vidro (aurora, painel e esfera) |
-| **Movimento** | Entrada cinematográfica, câmera entre telas, rolagem em profundidade, número que conta e voa, inclinação, a chegada pelo vidro e o monitor que baixa o nível quando o aparelho perde quadros |
-| **Som** | Tokens por significado (`tap`, `card`, `key`, `saved`, `notice`…), três famílias que ligam separadas e uma variação de até 3% na velocidade, para o mesmo som não soar igual duas vezes seguidas |
+| **Componentes** | Botão, chip e escolha em chips, chave, contador, campos, cartão, linha de lista, linha de conta com "Paguei", medidor, valor que rola, fala da conversa, cartão de confirmação, aviso, aviso com desfazer, esqueleto, gráfico mês a mês, anel com fatias tocáveis, anel de progresso, cartão de crédito 3D com a cor do banco, marca do banco, carteira, carrossel, tela-base e o vidro (aurora, painel e esfera) |
+| **Movimento** | Entrada da tela, câmera entre telas, rolagem em profundidade, número que conta e voa, inclinação, a chegada pelo vidro e o monitor que baixa o nível quando o aparelho perde quadros |
+| **Som** | Tokens por significado (`tap`, `card`, `key`, `saved`, `notice`…), três famílias que ligam separadas e uma pequena variação na velocidade, para o mesmo som não soar igual duas vezes seguidas. Na conversa por voz, a troca de vez só vibra |
 | **Ícones** | Desenhados em código, no mesmo traço de 1,75 com pontas redondas |
 
-## Decisões que valem contar
+## Decisões de projeto
 
-### O vidro que não desfoca nada
+### Vidro sem desfoque no widget
 
-O widget da tela inicial é de vidro sobre uma aurora, mas o Android não deixa um widget desfocar o papel de parede. Em
-vez de fingir, o design system desenha como o aparelho desenha: a aurora (`CajuiAurora`) é toda luz difusa, sem
+O widget da tela inicial é de vidro sobre uma aurora, mas o Android não deixa um widget desfocar o papel de parede. Por
+isso o vidro foi feito sem desfoque: a aurora (`CajuiAurora`) é toda luz difusa, sem
 borda, e o vidro (`CajuiGlassPanel`) é só um véu translúcido com borda de luz. Ele parece fosco porque o que está atrás
 já não tem contorno. A réplica da gallery e o `home_widget.xml` do app usam os mesmos valores.
 
 ### Som que se ouve no celular
 
-Os sons de toque vieram de gravações escolhidas pelo dono, e no aparelho quase sumiam. O alto-falante de um celular
+Os sons de toque vieram de gravações que escolhi, e no celular quase não se ouviam. O alto-falante de um celular
 quase não toca abaixo de 300–400 Hz, e o clique do botão tinha 99% da energia entre 150 e 300 Hz. O
 [`level_sounds.py`](../../tool/sound/level_sounds.py) masteriza cada arquivo para o alto-falante:
 
@@ -89,12 +86,24 @@ quase não toca abaixo de 300–400 Hz, e o clique do botão tinha 99% da energi
 Quando a saturação deixou o clique áspero, o botão ganhou outra gravação, mais macia, e o alvo dele subiu com menos
 saturação. Um teste reprova o som que voltar a sumir.
 
-### Falta sem alarme
+### Cor de saldo negativo
 
-A falta do mês aparece em barro, e não em vermelho. A comparação lado a lado está na própria gallery (página
+O saldo negativo aparece em barro, e não em vermelho: escolhi um tom que informa sem soar como bronca. A comparação lado a lado está na própria gallery (página
 [Cor da falta](https://cajui-teal.vercel.app/gallery/#/cor-da-falta)), e o vermelho ficou reservado para o que é erro de verdade.
 
-### Movimento que se mede
+### Cores de banco sem logotipo
+
+Os cartões usam a cor e as iniciais do banco, nunca o logotipo, que pertence a cada empresa. As cores foram ajustadas
+quando necessário para o texto continuar legível, e um teste confere o contraste de todas. O app pode passar uma imagem
+própria para a marca, se tiver direito de uso.
+
+### Confirmar antes de gravar
+
+Quando o assistente propõe incluir ou apagar algo, o cartão de confirmação mostra o que ele entendeu, linha por linha,
+e nada muda até o toque. Os botões travam por um instante depois do primeiro toque, para um toque duplo não gravar a
+mesma compra duas vezes.
+
+### Níveis de animação
 
 Cada efeito declara o que faz em cada nível: no `lite` saem o sombreador e o desfoque, e a paralaxe fica simples; no
 `reduced` as transições viram uma fusão de 120 ms e o número aparece parado, já no valor final. Um monitor de quadros
@@ -105,9 +114,9 @@ rebaixa o nível sozinho se o aparelho não acompanhar.
 | Item | Situação |
 | --- | --- |
 | Testes | No pacote e na gallery, incluindo o contraste de cada par nos dois temas, o nível de cada som e a abertura de cada página e de cada estado de tela |
-| Cobertura | 87,7% de linhas, com piso de 75% na esteira |
+| Cobertura | Medida a cada envio; abaixo do mínimo definido na integração contínua, o envio é reprovado |
 | Analisador | `very_good_analysis`, zero aviso |
-| Limites | 300 linhas por arquivo, 30 por função, um tipo público por arquivo, conferidos a cada commit |
+| Tamanho | Arquivos e funções curtos e um tipo público por arquivo, conferidos por um verificador próprio |
 | Origem | Cada arquivo empacotado (som, fonte) tem a origem e a licença em [`assets/CREDITS.md`](assets/CREDITS.md) |
 
 ---

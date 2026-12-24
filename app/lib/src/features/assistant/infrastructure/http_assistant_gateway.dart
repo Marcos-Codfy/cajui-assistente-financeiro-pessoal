@@ -1,6 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/application/assistant_proposal.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/auth/infrastructure/cajui_api.dart';
 
@@ -23,6 +24,7 @@ final class HttpAssistantGateway implements AssistantGateway {
     void Function(String piece)? onPiece,
     void Function()? onReset,
     String? requestId,
+    String? proposalId,
     Future<void>? cancel,
   }) async {
     final body = {
@@ -34,7 +36,11 @@ final class HttpAssistantGateway implements AssistantGateway {
         ? _whole(body)
         : _streamed(body, onPiece, onReset, cancel);
 
-    final reply = await send({...body, 'requestId': ?requestId});
+    final reply = await send({
+      ...body,
+      'requestId': ?requestId,
+      'proposalId': ?proposalId,
+    });
     if (requestId == null || !_isUnknownField(reply)) return reply;
     // Servidor de antes: recusa o campo que não conhece, e recusa antes de
     // fazer qualquer coisa. Mandar de novo sem ele não lança duas vezes.
@@ -122,6 +128,7 @@ final class HttpAssistantGateway implements AssistantGateway {
     json['text']! as String,
     isFallback: json['fallback'] as bool? ?? false,
     actions: _actions(json),
+    proposal: AssistantProposal.read(json['proposta']),
   );
 
   static List<AssistantActionDone> _actions(Map<String, Object?>? json) => [

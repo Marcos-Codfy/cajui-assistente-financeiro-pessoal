@@ -76,7 +76,7 @@ class NoticeRecorder {
   static bool _cardBill(BankReading reading, LedgerBook book) {
     final payee = reading.counterpart;
     if (payee == null || !_paysSomeone.contains(reading.kind)) return false;
-    return book.cards.any(
+    return book.activeCards.any(
       (card) => BankApp.values.any(
         (bank) => bank.namesCard(card.name) && bank.namesCard(payee),
       ),

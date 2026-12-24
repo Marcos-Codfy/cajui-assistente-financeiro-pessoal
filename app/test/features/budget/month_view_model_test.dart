@@ -43,7 +43,7 @@ void main() {
     await open(samplePlanEvents);
 
     expect(ready().budget.month, testToday.budgetMonth);
-    expect(ready().today, testToday);
+    expect(ready().money.today, testToday);
     expect(ready().categories, isNotEmpty);
   });
 

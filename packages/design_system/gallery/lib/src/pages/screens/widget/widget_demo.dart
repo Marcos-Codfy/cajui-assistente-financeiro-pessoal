@@ -146,7 +146,7 @@ class _WidgetDemoState extends State<WidgetDemo>
           caption: 'Abra o Cajui para ver o mês.',
         )
       : GlassWidget(
-          label: 'Meu saldo',
+          label: 'Saldo',
           amount: _shown(HomeNumbers.balance),
           caption: 'Atualizado às 14h32 · 4 contas em aberto · 1 venceu',
           bills: widget.bills,
@@ -158,7 +158,7 @@ class _WidgetDemoState extends State<WidgetDemo>
   Widget _small() => widget.stale
       ? const GlassWidgetSmall(label: 'Mês novo', amount: r'R$ —')
       : GlassWidgetSmall(
-          label: 'Meu saldo',
+          label: 'Saldo',
           amount: _shown(HomeNumbers.balance),
           onNumber: _open,
         );

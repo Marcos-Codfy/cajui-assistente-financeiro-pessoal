@@ -568,7 +568,7 @@ Content-Type: application/json
 
 ### 7.5 `POST /v1/assistant/ask`
 
-**Para que serve:** faz uma pergunta ao assistente (a Juju). O servidor monta o resumo do mês e o cadastro a partir do **seu próprio estado**; o app manda só a pergunta (e, opcionalmente, os números que a tela dele mostra). Na sessão completa, o assistente também pode agir: lançar, cancelar, registrar renda e abater dívida.
+**Para que serve:** faz uma pergunta ao assistente (a Juju). O servidor monta o resumo do mês e o cadastro a partir do **seu próprio estado**; o app manda só a pergunta (e, opcionalmente, os números que a tela dele mostra). Na sessão completa, o assistente também pode agir: lançar, cancelar, registrar renda, pagar conta e abater dívida. Cadastrar, corrigir e apagar cartão, parcela, dívida ou conta fixa passa por uma proposta, que a pessoa confirma.
 
 **Autenticação:** token (chave de API **ou** sessão do código). Junto com `/v1/assistant/stop`, é a única rota `POST` liberada para a sessão só de leitura. Nessa sessão, o assistente só consulta e responde que lançar se faz no celular.
 
@@ -593,6 +593,7 @@ Content-Type: application/json
 | `voice` | booleano | não | `true` quando a pergunta veio da conversa por voz: a resposta vem curta e usa o modelo rápido. |
 | `stream` | booleano | não | `true` para receber a resposta aos pedaços. Ver abaixo. |
 | `requestId` | texto | não | Até 64 caracteres. Identifica a pergunta: repetir o mesmo identificador no mesmo aparelho devolve o mesmo resultado, sem executar nada de novo. |
+| `proposalId` | texto | não | Até 64 caracteres. O `id` da proposta que o botão de confirmar respondeu. Com ele, a resposta só vale para aquela proposta. |
 
 O objeto `month`, quando vem, tem `period` (texto, até 10 caracteres), `hasPlan` (booleano) e **12 inteiros em centavos**: `cashIncome`, `voucher`, `fixedBills`, `subscriptions`, `dayToDay`, `debtInstallments`, `tithe`, `totalOut`, `voucherCovered`, `outOfPocket`, `result` e `owed`. Se qualquer campo faltar ou tiver outro tipo, o objeto inteiro é **ignorado sem erro** e o servidor usa os números que ele mesmo tem. Campo a mais na raiz do pedido: `400`.
 
@@ -632,11 +633,40 @@ Exemplo quando o assistente agiu no livro:
 | `fallback` | booleano | `true` quando a IA não conseguiu responder e o servidor devolveu a frase fixa. O que a IA já tinha feito no livro continua feito e vem em `actions`. |
 | `outOfScope`, `sources` | booleano, lista | Mantidos por compatibilidade: sempre `false` e `[]`. |
 | `actions` | lista | O que o assistente **fez** no livro nesta resposta. Cada ação tem `kind` (`recorded`, `cancelled`, `income` ou `paidDown`), `id` (do lançamento ou do recebimento), `label`, `amountCents` e, só em `paidDown`, `debtId`. É o que permite a tela oferecer "Desfazer". |
+| `proposta` | objeto | Só vem quando há uma mudança no cadastro esperando confirmação. Ver abaixo. |
+
+As ações do cadastro têm os `kind` `cardSaved`, `cardCorrected`, `cardRemoved`, `installmentSaved`, `installmentCorrected`, `installmentRemoved`, `debtSaved`, `debtCorrected`, `debtRemoved`, `billSaved`, `billCorrected`, `billRemoved`, `registryUndone` (a última mudança foi desfeita) e `paymentUndone` (o pagamento de uma conta foi desfeito).
+
+**Proposta.** Quando a pessoa pede para cadastrar, corrigir ou apagar um cartão, uma parcela, uma dívida ou uma conta fixa, nada é gravado. A resposta traz `proposta`, no corpo comum e na última linha da resposta aos pedaços, e `text` termina numa pergunta:
+
+```json
+{
+  "text": "Cartão Arara, fecha no dia 3 e vence no dia 10. Posso guardar?",
+  "outOfScope": false,
+  "fallback": false,
+  "sources": [],
+  "actions": [],
+  "proposta": {
+    "id": "ia-proposta-abc123-x1y2",
+    "titulo": "Cartão novo",
+    "linhas": [
+      { "rotulo": "Nome", "valor": "Arara" },
+      { "rotulo": "Fechamento", "valor": "dia 3" },
+      { "rotulo": "Vencimento", "valor": "dia 10" },
+      { "rotulo": "Limite", "valor": "não informado" }
+    ],
+    "acao": "guardar"
+  }
+}
+```
+
+`acao` é `guardar`, `corrigir` ou `apagar`. Para confirmar, mande outra pergunta com `message` igual a `sim`; para descartar, `não`. O botão manda também o `proposalId`. O servidor trata essas respostas sem chamar a IA. Há uma proposta por vez em cada aparelho, ela vence em 10 minutos e se perde se o servidor reiniciar. Confirmar duas vezes grava uma vez só. Uma frase que muda um detalhe ("sim, mas vence dia 12") não confirma: volta como uma proposta nova.
 
 **O que a resposta garante**
 
 - Os valores em dinheiro que o texto cita precisam ter **origem conhecida**: o resumo do mês, o cadastro, o que as ferramentas devolveram ou o que a pessoa digitou. Se a IA citar valor sem origem, ela é chamada de volta **uma vez**; se insistir, sai a resposta de formato fixo (`fallback: true`), que é melhor que um número errado dito com segurança.
 - A pergunta é mascarada de dados pessoais e dos nomes da casa antes de ir à IA.
+- As últimas trocas da conversa ficam num arquivo cifrado na pasta de dados (`juju-conversa.snapshot`) e vencem em 24 horas, para um reinício do servidor não interromper a conversa.
 - Antes de qualquer chamada à IA, o servidor confere o teto mensal de tokens.
 - Cada pergunta pode disparar até 4 rodadas de ferramentas; na última, o modelo precisa responder com o que já tem.
 - Na sessão só de leitura, as ferramentas de escrita nem são oferecidas à IA, e são recusadas no servidor se ela pedir.

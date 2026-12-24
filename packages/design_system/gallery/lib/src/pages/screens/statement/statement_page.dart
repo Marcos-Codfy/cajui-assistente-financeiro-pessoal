@@ -2,14 +2,17 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/common_variants.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
+import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
+import 'package:gallery/src/pages/screens/statement/card_form_variants.dart';
+import 'package:gallery/src/pages/screens/statement/card_sample.dart';
 import 'package:gallery/src/pages/screens/statement/cards_variants.dart';
+import 'package:gallery/src/pages/screens/statement/closed_invoice.dart';
 import 'package:gallery/src/pages/screens/statement/statement_blocks.dart';
 
-/// A fatura do cartão, em todos os estados que o app mostra: a tela tem o
-/// nome do cartão, a fatura fechada e a aberta, e o limite livre. No fim, a
-/// lista de cartões, de onde se chega à fatura, e o pagamento dela.
+/// Os cartões, em todos os estados que o app mostra: a fatura, com a fechada
+/// e a próxima, a lista de cartões e os cadastros do cartão e da parcela.
 class StatementPage extends StatelessWidget {
   /// Cria a página da fatura, aberta no estado [initialIndex].
   const new({this.initialIndex = 0, super.key});
@@ -19,14 +22,13 @@ class StatementPage extends StatelessWidget {
   final int initialIndex;
 
   /// O nome da tela, o mesmo do menu.
-  static const title = 'Fatura do cartão';
+  static const title = 'Cartões e fatura';
 
   /// O papel da tela no app.
   static const lead =
-      'A fatura é uma visão calculada, nunca uma despesa: cada compra já '
-      'contou no mês em que foi feita. Pagar a fatura é uma liquidação.';
-
-  static const String _card = StatementBlocks.card;
+      'Cada cartão na cor do banco, a fatura que vence agora e o que já está '
+      'na próxima: assinaturas, parcelas e compras. A fatura é uma soma, '
+      'nunca uma despesa: cada compra já contou no mês em que foi feita.';
 
   @override
   Widget build(BuildContext context) {
@@ -45,102 +47,100 @@ class StatementPage extends StatelessWidget {
     ..._checks(),
     ..._payments(),
     ...CardsVariants.all(),
+    ...CardFormVariants.all(),
   ];
+
+  static final String _card = CardSample.purple.name;
+
+  static List<Widget> _filled({Widget? notice}) =>
+      StatementBlocks.of(CardSample.purple, notice: notice);
 
   static List<ScreenVariant> _main() => [
     _variant(
       'Com dados',
-      'RN-330 e RN-331: a fatura fechada e a aberta, cada uma com o total, '
-          'as categorias e as parcelas.',
-      _both(),
+      'RN-330 e RN-331: "Paguei a fatura" resolve com um toque e deixa '
+          'desfazer. A próxima vem em três grupos, e a parcela diz em qual '
+          'está: 4 de 10.',
+      _filled(),
     ),
     _loading(),
     CommonVariants.serverError(_card),
-    CommonVariants.offline(_card, _both()),
+    CommonVariants.offline(_card, _filled()),
     _variant(
       'Sem compras',
-      'Cartão sem compra não é erro. O limite continua à vista, inteiro.',
+      'Cartão sem compra não é erro. O limite continua à vista, inteiro, e já '
+          'dá para incluir uma parcela antiga.',
       [
-        StatementBlocks.limit(taken: 0),
+        const ClosedInvoice(CardSample.unused),
         const SizedBox(height: CajuiSpacing.lg),
-        StatementBlocks.noPurchases,
+        ...StatementBlocks.unused,
       ],
     ),
   ];
 
   /// A conferência com o banco: a diferença só informa (RN-332, RN-344).
   static List<ScreenVariant> _checks() => [
-    _checked(
+    _variant(
       'Banco cobrou mais',
       'RN-332: a diferença é informada, sem ação. O app nunca cria despesa '
           'de ajuste.',
-      StatementBlocks.difference(6000),
+      _filled(notice: StatementBlocks.difference(6000)),
     ),
-    _checked(
+    _variant(
       'Banco cobrou menos',
       'RN-344: o banco cobrou menos que o calculado; pode ser um estorno.',
-      StatementBlocks.difference(-3000),
+      _filled(notice: StatementBlocks.difference(-3000)),
     ),
-    _checked(
+    _variant(
       'Bate com o banco',
       'O total informado é igual ao calculado.',
-      StatementBlocks.matches,
+      _filled(notice: StatementBlocks.matches),
     ),
   ];
 
   /// O pagamento e o limite.
   static List<ScreenVariant> _payments() => [
-    _paid(
+    _variant(
       'Paga',
-      'RN-340: pagar não é despesa. Paga por inteiro, o botão de pagar some.',
-      StatementBlocks.closedTotal,
+      'RN-340: pagar não é despesa. Paga por inteiro, o botão vira "Desfazer '
+          'pagamento".',
+      StatementBlocks.of(CardSample.green),
+      card: CardSample.green,
     ),
-    _paid(
+    _variant(
       'Paga em parte',
       'RN-342: o que falta pagar fica em aberto, à vista.',
-      40000,
+      StatementBlocks.of(CardSample.partial),
     ),
     _variant(
       'Passou do limite',
       'RN-305: passar do limite não vira alarme. O medidor enche e a frase '
           'diz quanto passou.',
-      [
-        StatementBlocks.limit(taken: 527000),
-        const SizedBox(height: CajuiSpacing.lg),
-        ...StatementBlocks.closed(),
-      ],
+      StatementBlocks.of(CardSample.over),
     ),
   ];
 
-  /// A tela com [children] entre o topo do app e o "Alterar cartão".
+  /// A fatura de [card], com o lápis que o corrige no alto.
   static ScreenVariant _variant(
     String label,
     String note,
-    List<Widget> children,
-  ) => ScreenVariant(
+    List<Widget> children, {
+    CardSample card = CardSample.purple,
+  }) => ScreenVariant(
     label: label,
     note: note,
     builder: (context) => CajuiScreen(
-      title: _card,
-      overline: StatementBlocks.overline,
+      title: card.name,
+      overline: card.days,
       onBack: DemoNav.pop(context),
-      children: [...children, ...StatementBlocks.edit],
+      trailing: CajuiIconButton(
+        icon: CajuiIconData.pencil,
+        semanticLabel: 'Corrigir cartão',
+        onPressed: DemoNav.to(context, DemoRoute.editCard),
+      ),
+      children: children,
     ),
   );
-
-  static List<Widget> _both({int paid = 0, Widget? notice}) => [
-    StatementBlocks.limit(),
-    const SizedBox(height: CajuiSpacing.lg),
-    ...StatementBlocks.closed(paid: paid, notice: notice),
-    ...StatementBlocks.open(),
-  ];
-
-  /// A fatura fechada depois de "Conferir com o banco".
-  static ScreenVariant _checked(String label, String note, Widget notice) =>
-      _variant(label, note, _both(notice: notice));
-
-  static ScreenVariant _paid(String label, String note, int paid) =>
-      _variant(label, note, _both(paid: paid));
 
   /// A espera do app: o título já no lugar e o esqueleto da fatura.
   static ScreenVariant _loading() => ScreenVariant(
