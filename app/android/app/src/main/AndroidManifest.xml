@@ -101,6 +101,16 @@
             android:name=".notifications.ListenerCheckJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE"/>
+        <!-- Celular reiniciado ou app atualizado: confere o leitor sem esperar
+             a pessoa abrir o app (BL-152). -->
+        <receiver
+            android:name=".notifications.ListenerBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
         <!-- O botão Desfazer do aviso de lançamento automático. Só o próprio
              Cajui o chama, pela intenção que ele mesmo montou. -->
         <receiver

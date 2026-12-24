@@ -29,6 +29,9 @@
 
     <string name="channel_auto">Lançamentos automáticos</string>
     <string name="channel_review">Revisão da semana</string>
+    <string name="channel_reading">Leitura das notificações</string>
+    <string name="stalled_title">A leitura do banco parou</string>
+    <string name="stalled_text">Toque para religar. Os avisos dos últimos dois dias que ainda estão na gaveta entram quando ela voltar.</string>
     <string name="notice_undo">Desfazer</string>
     <string name="notice_locked_title">O Cajui anotou uma movimentação</string>
     <string name="review_title">Revisão da semana</string>

@@ -24,7 +24,7 @@ object NoticeHealth {
     /** O retrato que atravessa o canal. */
     fun report(context: Context): Map<String, Any?> = mapOf(
         "granted" to NotificationAccess.isGranted(context),
-        "connected" to ListenerKeeper.isConnected,
+        "connected" to ListenerKeeper.isAnswering(context),
         "batteryFree" to batteryFree(context),
         "xiaomi" to isXiaomi(),
         "log" to NoticeLog.recent(context),

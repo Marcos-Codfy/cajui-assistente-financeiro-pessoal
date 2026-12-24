@@ -39,6 +39,8 @@ abstract final class NoticeOutcome {
     failed => 'Não deu para ler',
     'connected' => 'Leitura ligada',
     'disconnected' => 'O sistema desligou a leitura',
+    'silent' => 'A leitura parou sem avisar',
+    'restored' => 'Leitura refeita depois de uma falha',
     'rebind' => 'Pedi para religar',
     'rebind-failed' => 'O sistema não religou',
     _ => code,
