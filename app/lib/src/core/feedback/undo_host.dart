@@ -15,7 +15,7 @@ class UndoHost extends ConsumerWidget {
   final Widget child;
 
   /// A altura do rodapé com os botões e as abas, que o aviso não cobre.
-  static const double _aboveFooter = 148;
+  static const double _aboveFooter = 172;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
