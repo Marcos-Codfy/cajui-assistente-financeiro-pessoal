@@ -2,44 +2,37 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/shared/demo_nav.dart';
 import 'package:gallery/src/pages/screens/shared/demo_route.dart';
+import 'package:gallery/src/pages/screens/shared/number_pair.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
-import 'package:gallery/src/pages/screens/statement/statement_blocks.dart';
+import 'package:gallery/src/pages/screens/statement/card_sample.dart';
 
 /// As telas em volta da fatura: a lista de cartões, de onde se chega a ela,
-/// e o pagamento, que sai do botão "Registrar pagamento".
-///
-/// Os números fecham com a fatura do exemplo: o Cartão roxo tem R$ 5.000,00
-/// de limite e R$ 2.270,00 tomados, então sobram R$ 2.730,00.
+/// e o pagamento de outro valor.
 abstract final class CardsVariants {
   /// Os estados, na ordem do seletor.
   static List<ScreenVariant> all() => [_wallet(), _empty(), _payment()];
 
-  static const List<(String, String, int, int)> _cards = [
-    (
-      StatementBlocks.card,
-      r'Usei R$ 1.240,00 este mês · sobra R$ 2.730,00',
-      227000,
-      500000,
-    ),
-    (
-      'Cartão verde',
-      r'Usei R$ 86,00 este mês · sobra R$ 1.914,00',
-      8600,
-      200000,
-    ),
-  ];
+  static const List<CardSample> _cards = [CardSample.purple, CardSample.green];
+
+  static int _sum(int Function(CardSample card) of) =>
+      _cards.fold(0, (sum, card) => sum + of(card));
 
   static ScreenVariant _wallet() => ScreenVariant(
     label: 'Lista de cartões',
     note:
-        'A porta para a fatura. Cada cartão vem em 3D com a linha de uso '
-        'embaixo; tocar na linha abre a fatura. O cartão é por onde se paga, '
-        'nunca o que se gastou (RN-301).',
+        'A soma do que vence agora e do que já está na próxima, e cada cartão '
+        'na cor do banco. Tocar na linha abre a fatura. O cartão é por onde '
+        'se paga, nunca o que se gastou (RN-301).',
     builder: (context) => CajuiScreen(
       title: 'Cartões de crédito',
       onBack: DemoNav.pop(context),
-      footer: _register,
+      footer: _register(context),
       children: [
+        NumberPair(
+          left: ('A pagar agora', CajuiAmountText(_sum((card) => card.due))),
+          right: ('Já na próxima', CajuiAmountText(_sum((card) => card.next))),
+        ),
+        const SizedBox(height: CajuiSpacing.lg),
         CajuiWalletStack(
           children: [for (final card in _cards) _card(context, card)],
         ),
@@ -55,7 +48,7 @@ abstract final class CardsVariants {
     builder: (context) => CajuiScreen(
       title: 'Cartões de crédito',
       onBack: DemoNav.pop(context),
-      footer: _register,
+      footer: _register(context),
       children: const [
         CajuiEmptyState(
           illustration: CajuiCerradoArt(CajuiCerrado.leaf),
@@ -72,8 +65,8 @@ abstract final class CardsVariants {
   static ScreenVariant _payment() => ScreenVariant(
     label: 'Pagamento da fatura',
     note:
-        'RN-340: pagar a fatura não é despesa nova. O campo já vem com o que '
-        'falta pagar; "Somar outro valor" junta mais de um pagamento.',
+        'RN-340: para quem pagou um valor diferente do total. O campo já vem '
+        'com o que falta; "Somar outro valor" junta mais de um pagamento.',
     builder: (context) {
       final theme = CajuiTheme.of(context);
       return CajuiScreen(
@@ -90,9 +83,9 @@ abstract final class CardsVariants {
             ),
           ),
           const SizedBox(height: CajuiSpacing.xl),
-          const CajuiAmountField(
+          CajuiAmountField(
             label: 'Quanto foi pago',
-            initialCents: StatementBlocks.closedTotal,
+            initialCents: CardSample.purple.due,
             onChanged: _typed,
           ),
         ],
@@ -109,39 +102,36 @@ abstract final class CardsVariants {
 
   static void _typed(int _) {}
 
-  static final _register = CajuiButton(
+  static Widget _register(BuildContext context) => CajuiButton(
     label: 'Cadastrar cartão',
     icon: CajuiIconData.plus,
     expand: true,
-    onPressed: () {},
+    onPressed: DemoNav.to(context, DemoRoute.newCard),
   );
 
   /// O cartão em 3D e, embaixo, a linha que abre a fatura dele.
-  static Widget _card(BuildContext context, (String, String, int, int) card) {
-    final (name, usage, used, limit) = card;
-    const days = StatementBlocks.overline;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
-          child: CajuiCreditCard3D(
-            name: name,
-            detail: days,
-            usedCents: used,
-            limitCents: limit,
-          ),
+  static Widget _card(BuildContext context, CardSample card) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
+        child: CajuiCreditCard3D(
+          name: card.name,
+          detail: card.days,
+          usedCents: card.used,
+          limitCents: card.limit,
+          skin: card.skin,
         ),
-        CajuiListRow(
-          leading: const CajuiIcon(CajuiIconData.card),
-          title: name,
-          subtitle: '$usage · $days',
-          trailing: const CajuiIcon(CajuiIconData.chevronRight),
-          semanticLabel: '$name, ver a fatura',
-          onPressed: DemoNav.to(context, DemoRoute.statement),
-        ),
-      ],
-    );
-  }
+      ),
+      CajuiListRow(
+        leading: CajuiBankMark(skin: card.skin),
+        title: card.due > 0 ? 'Vence dia ${card.dueDay}' : 'Fatura paga',
+        subtitle: 'Próxima fatura: ${BrlFormatter.format(card.next)}',
+        trailing: CajuiAmountText(card.due),
+        semanticLabel: '${card.name}, ver a fatura',
+        onPressed: DemoNav.to(context, DemoRoute.statement),
+      ),
+    ],
+  );
 }

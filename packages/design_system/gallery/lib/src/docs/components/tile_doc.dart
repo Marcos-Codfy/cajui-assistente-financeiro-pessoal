@@ -27,7 +27,7 @@ const _debts = CajuiTile(
 const _month = CajuiTile(
   icon: CajuiIconData.calendar,
   title: 'Meu mês',
-  subtitle: 'Renda, gastos e o que sobra',
+  subtitle: 'Para onde foi e a conta',
   onPressed: _nothing,
 );
 

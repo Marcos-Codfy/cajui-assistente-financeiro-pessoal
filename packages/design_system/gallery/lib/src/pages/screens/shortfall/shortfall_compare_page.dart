@@ -91,7 +91,7 @@ class _Why extends StatelessWidget {
   static const Map<ShortfallStyle, (String, String)> _versions = {
     ShortfallStyle.calm: (
       'Barro · a escolhida',
-      'Tom de terra, o mesmo peso visual da sobra. A ênfase vai para o que '
+      'Tom de terra, o mesmo peso visual do saldo. A ênfase vai para o que '
           'dá para fazer: falta é fato e distância a percorrer, nunca '
           'bronca — quem se sente julgado para de olhar.',
     ),

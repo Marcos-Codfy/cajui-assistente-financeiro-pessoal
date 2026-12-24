@@ -120,12 +120,12 @@ void main() {
     expect(_inPhone(find.bySemanticsLabel('Voltar')), findsNothing);
   });
 
-  testWidgets('Ajustes leva à chave de API, e "Gastei" abre o formulário', (
+  testWidgets('Ajustes leva à chave de acesso, e "Gastei" abre o formulário', (
     tester,
   ) async {
     await openGallery(tester);
     await _tap(tester, 'Ajustes');
-    await _tap(tester, 'Chave de API');
+    await _tap(tester, 'Chave de acesso');
     expect(_inPhone(find.text('Copiar')), findsOneWidget);
     await _back(tester);
     await _back(tester);

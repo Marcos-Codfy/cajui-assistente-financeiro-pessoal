@@ -42,6 +42,7 @@ abstract final class DemoScreens {
     DemoRoute.goals: (CoachPage.variants, 'Metas'),
     DemoRoute.notes: (CoachPage.variants, 'O que a Juju sabe'),
     DemoRoute.month: (MonthPage.variants, 'Com dados'),
+    DemoRoute.monthStatement: (MonthPage.variants, 'A conta'),
     DemoRoute.myBills: (MonthPage.variants, 'Minhas contas'),
     DemoRoute.salary: (MonthPage.variants, 'Salário'),
     DemoRoute.newSalary: (MonthPage.variants, 'Novo salário'),
@@ -49,10 +50,17 @@ abstract final class DemoScreens {
     DemoRoute.voucher: (MonthPage.variants, 'Saldo do vale'),
     DemoRoute.history: (MonthPage.variants, 'Mês a mês'),
     DemoRoute.cards: (StatementPage.variants, 'Lista de cartões'),
+    DemoRoute.newCard: (StatementPage.variants, 'Cadastrar cartão'),
+    DemoRoute.editCard: (StatementPage.variants, 'Corrigir cartão'),
     DemoRoute.statement: (StatementPage.variants, 'Com dados'),
     DemoRoute.payment: (StatementPage.variants, 'Pagamento da fatura'),
+    DemoRoute.newInstallment: (StatementPage.variants, 'Incluir parcela'),
+    DemoRoute.editInstallment: (StatementPage.variants, 'Corrigir parcela'),
     DemoRoute.debts: (DebtsPage.variants, 'Com dívidas'),
     DemoRoute.debtDetail: (DebtsPage.variants, 'Uma dívida por inteiro'),
+    DemoRoute.paidDebt: (DebtsPage.variants, 'Dívida quitada'),
+    DemoRoute.newDebt: (DebtsPage.variants, 'Cadastrar dívida'),
+    DemoRoute.editDebt: (DebtsPage.variants, 'Corrigir dívida'),
   };
 
   /// A réplica de [route]. Lança erro se o estado sumiu da página: é o que

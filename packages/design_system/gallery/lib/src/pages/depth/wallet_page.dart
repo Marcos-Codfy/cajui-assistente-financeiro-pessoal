@@ -97,7 +97,7 @@ class _WalletPageState extends State<WalletPage> {
     (
       'O maço',
       'O da frente sai primeiro e desce até o último lugar; o de trás só '
-          'cresce e assenta. Dentro de uma entrada cinematográfica, o maço '
+          'cresce e assenta. Quando a tela inteira entra em cena, o maço '
           'abre no ritmo dela.',
     ),
     (

@@ -14,7 +14,7 @@ enum MonthGroup {
   variable('Gastos do dia a dia', 'Dia a dia', CajuiIconData.wallet),
 
   /// As parcelas das dívidas cadastradas.
-  debt('Parcelas de dívida', 'Dívidas', CajuiIconData.debt);
+  debt('Dívidas', 'Dívidas e parcelas', CajuiIconData.debt);
 
   new(this.title, this.slice, this.icon);
 

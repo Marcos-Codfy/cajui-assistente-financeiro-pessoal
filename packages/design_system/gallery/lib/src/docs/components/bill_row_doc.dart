@@ -23,6 +23,7 @@ class _LiveBillState extends State<_LiveBill> {
     status: _paid ? CajuiBillStatus.paid : CajuiBillStatus.open,
     actionLabel: _paid ? 'Desfazer' : 'Paguei',
     onAction: () => setState(() => _paid = !_paid),
+    onPressed: _paid ? null : () {},
   );
 }
 
@@ -46,8 +47,9 @@ final ComponentDoc billRowDoc = ComponentDoc(
   name: 'Conta a pagar',
   api: 'CajuiBillRow',
   summary:
-      'Uma conta com o botão que muda o estado dela. O selo enche e ganha o '
-      '"certo" quando a conta é paga; o botão vira "Desfazer".',
+      'Uma conta com o botão que muda o estado dela. Quando a conta é paga, '
+      'o selo dá um pulo e o "certo" se desenha dentro dele; o botão vira '
+      '"Desfazer". Tocar na linha abre a conta.',
   exampleWidth: 360,
   example: (_) => const _LiveBill(),
   useWhen: const [
@@ -55,7 +57,7 @@ final ComponentDoc billRowDoc = ComponentDoc(
   ],
   avoidWhen: const [
     'Para só mostrar as datas do mês: use a linha do tempo (CajuiTimeline).',
-    'Para abrir outra tela ao tocar na linha: use CajuiListRow.',
+    'Para uma linha que só abre outra tela: use a linha de lista (CajuiListRow).',
   ],
   variants: [
     _status('Em aberto', CajuiBillStatus.open, 'vence dia 15'),
@@ -63,6 +65,21 @@ final ComponentDoc billRowDoc = ComponentDoc(
     _status('Paga', CajuiBillStatus.paid, 'paga'),
   ],
   states: [
+    (
+      label: 'Linha tocável',
+      api: 'onPressed',
+      builder: (_) => _sized(
+        CajuiBillRow(
+          title: 'Internet',
+          subtitle: 'vence dia 15',
+          cents: 9990,
+          status: CajuiBillStatus.open,
+          actionLabel: 'Paguei',
+          onAction: () {},
+          onPressed: () {},
+        ),
+      ),
+    ),
     (
       label: 'Só leitura',
       api: 'actionLabel: null',
@@ -113,6 +130,12 @@ final ComponentDoc billRowDoc = ComponentDoc(
       byDefault: 'null',
       meaning: 'Chamado ao tocar no botão.',
     ),
+    (
+      name: 'onPressed',
+      type: 'VoidCallback?',
+      byDefault: 'null',
+      meaning: 'Chamado ao tocar na linha, fora do botão. Abre a conta.',
+    ),
   ],
   code: '''
 CajuiBillRow(
@@ -122,10 +145,12 @@ CajuiBillRow(
   status: bill.isPaid ? CajuiBillStatus.paid : CajuiBillStatus.open,
   actionLabel: bill.isPaid ? 'Desfazer' : 'Paguei',
   onAction: () => onPay(bill),
+  onPressed: () => onOpen(bill),
 )''',
   accessibility: const [
     'O subtítulo diz o estado em palavras; a cor do selo é só reforço.',
     'O valor fica embaixo do nome para a linha caber com a letra ampliada.',
+    'A linha e o botão são dois alvos separados, cada um com o seu nome.',
     'Com o movimento reduzido, o selo troca de estado sem animação.',
   ],
   rules: const [

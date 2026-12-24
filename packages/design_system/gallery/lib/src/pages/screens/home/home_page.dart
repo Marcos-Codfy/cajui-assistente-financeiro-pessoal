@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/pages/screens/coach/coach_blocks.dart';
 import 'package:gallery/src/pages/screens/home/home_actions.dart';
 import 'package:gallery/src/pages/screens/home/home_links.dart';
+import 'package:gallery/src/pages/screens/home/home_money.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
 import 'package:gallery/src/pages/screens/home/home_setup_card.dart';
 import 'package:gallery/src/pages/screens/home/home_sync_line.dart';
@@ -32,8 +33,8 @@ class HomePage extends StatelessWidget {
   /// O papel da tela no app.
   static const lead =
       'O dinheiro de relance e as portas para o resto do app. Responde '
-      'primeiro quanto há na conta, depois o que falta pagar e quanto fica, '
-      'com um aviso por vez, e só quando há o que fazer.';
+      'primeiro o saldo, depois o que falta pagar, com a próxima conta logo '
+      'abaixo e um aviso por vez, só quando há o que fazer.';
 
   /// O nome da aba no app, que vira título quando ainda não há mês a
   /// mostrar: carregando, ou a web antes de chegar qualquer lançamento.
@@ -57,15 +58,15 @@ class HomePage extends StatelessWidget {
     _ready(
       'Com dados',
       'Outubro andando. O saldo vem na frente do carrossel; arraste de '
-          'lado para o que falta pagar, o que fica depois e o vale.',
-      HomeNumbers.closing(),
+          'lado para o que falta pagar, os gastos do mês e o vale.',
+      HomeNumbers.closing,
     ),
     _party(),
     _loading(),
     _offline(),
     _firstUse(),
     _notInformed(),
-    _short(),
+    _negative(),
     _toReview(),
     _nextStep(),
     _readOnly(),
@@ -76,8 +77,9 @@ class HomePage extends StatelessWidget {
     'Tudo pago, primeira vez',
     'Na primeira vez em que todas as contas do mês estão pagas, o cartão '
         'faz festa ao aparecer. Ela roda uma vez por mês.',
-    HomeNumbers.allPaid(),
-    labels: const ['A pagar', 'Saldo', 'Vale'],
+    HomeNumbers.allPaid,
+    page: 1,
+    nextBill: false,
     moving: true,
   );
 
@@ -100,22 +102,21 @@ class HomePage extends StatelessWidget {
     'Classe rede. No Painel, ficar sem rede não é erro: os números '
         'guardados continuam à vista, e só a linha do alto diz de quando '
         'são e que o que for lançado sobe depois.',
-    HomeNumbers.closing(),
+    HomeNumbers.closing,
     failing: true,
   );
 
-  /// O Painel com os números [pages] no carrossel, nomeados por [labels],
-  /// [notice] acima deles e as portas embaixo — na ordem do app: a linha
-  /// de sincronização, o aviso, o carrossel, os primeiros passos e as
-  /// portas.
+  /// O Painel com os números [pages] no carrossel, nomeados por [labels].
+  /// [page] é a página que abre à vista.
   static ScreenVariant _ready(
     String label,
     String note,
-    List<Widget> pages, {
+    List<Widget> Function(int justPaid) pages, {
     List<String> labels = HomeNumbers.sheetLabels,
     Widget? notice,
     List<Widget>? links,
-    bool setup = false,
+    int page = 0,
+    bool nextBill = true,
     bool failing = false,
     bool readOnly = false,
     bool moving = false,
@@ -123,72 +124,66 @@ class HomePage extends StatelessWidget {
     label: label,
     note: note,
     moving: moving,
-    builder: (_) => CajuiScreen(
-      title: _month,
-      trailing: ScreenTools(readOnly: readOnly, settings: true),
-      footer: readOnly ? null : const HomeActions(),
-      depth: true,
-      cinematic: true,
-      replayKey: _month,
-      children: [
-        if (!readOnly) HomeSyncLine(failing: failing),
-        ?notice,
-        if (notice != null) const SizedBox(height: CajuiSpacing.lg),
-        ..._body(pages, labels, setup: setup && !readOnly, links: links),
-      ],
-    ),
+    builder: (_) => _screen(readOnly: readOnly, [
+      if (!readOnly) HomeSyncLine(failing: failing),
+      if (notice != null) ...[notice, const SizedBox(height: CajuiSpacing.lg)],
+      HomeMoney(
+        pages: pages,
+        labels: labels,
+        initialPage: page,
+        nextBill: nextBill,
+        readOnly: readOnly,
+      ),
+      ...(links ?? HomeLinks.of()),
+    ]),
   );
 
-  /// O carrossel, os primeiros passos quando [setup] e as portas.
-  static List<Widget> _body(
-    List<Widget> pages,
-    List<String> labels, {
-    required bool setup,
-    List<Widget>? links,
-  }) => [
-    HomeNumbers.carousel(pages, labels: labels),
-    const SizedBox(height: CajuiSpacing.xl),
-    if (setup) const HomeSetupCard(),
-    ...(links ?? HomeLinks.of()),
-  ];
+  /// A tela, na ordem do app: a linha de sincronização, o aviso, o
+  /// carrossel, a próxima conta, os primeiros passos e as portas.
+  static Widget _screen(List<Widget> children, {required bool readOnly}) =>
+      CajuiScreen(
+        title: _month,
+        trailing: ScreenTools(readOnly: readOnly, settings: true),
+        footer: readOnly ? null : const HomeActions(),
+        depth: true,
+        cinematic: true,
+        replayKey: _month,
+        children: children,
+      );
 
   static ScreenVariant _firstUse() => _ready(
     'Primeiro uso',
     'RN-1050: cadastrar as contas não é obrigatório. Sem elas, o número é '
         'só o saldo que a pessoa informou do banco. Os primeiros passos '
         'levam ao que falta configurar, e "Agora não" os dispensa.',
-    HomeNumbers.noPlan(),
+    HomeNumbers.noPlan,
     labels: HomeNumbers.noPlanLabels,
-    setup: true,
-    links: HomeLinks.of(
-      income: 0,
-      wentOut: HomeNumbers.firstSpent,
-      entries: 3,
-      voucher: false,
-      debts: false,
-    ),
+    nextBill: false,
+    links: [
+      const HomeSetupCard(),
+      ...HomeLinks.of(entries: 3, voucher: false, debts: false),
+    ],
   );
 
   static ScreenVariant _notInformed() => _ready(
     'Sem o saldo do banco',
-    'RN-1131: antes de a pessoa informar o saldo, o número é parcial, não '
-        'brilha, e a frase diz o que fazer.',
-    HomeNumbers.notInformed(),
+    'RN-1131: antes de a pessoa informar o saldo do banco, o número é só o '
+        'que entrou menos o que saiu no mês, e não brilha.',
+    HomeNumbers.notInformed,
   );
 
-  static ScreenVariant _short() => _ready(
-    'Saldo não cobre as contas',
-    'RN-1060: a falta entra sem brilho e sem alarme, na página do que fica '
-        'depois; o saldo continua sendo o que há na conta.',
-    HomeNumbers.short(),
-    links: HomeLinks.of(wentOut: HomeNumbers.tightWentOut),
+  static ScreenVariant _negative() => _ready(
+    'Saldo negativo',
+    'RN-1060: no mês em que saiu mais do que entrou, o saldo muda de nome e '
+        'de cor, sem brilho e sem alarme.',
+    HomeNumbers.negative,
   );
 
   static ScreenVariant _toReview() => _ready(
     'Para conferir',
     'Comprovantes recebidos e ainda não confirmados: só entram nos números '
         'depois da conferência.',
-    HomeNumbers.closing(),
+    HomeNumbers.closing,
     notice: CajuiNotice(
       intent: CajuiNoticeIntent.info,
       what: '2 comprovantes esperando conferência.',
@@ -204,7 +199,7 @@ class HomePage extends StatelessWidget {
     'Próxima atitude',
     'RN-1151: uma só, a que mais importa hoje, com o motivo e o botão que '
         'leva até ela. Sem nada para fazer, o aviso não aparece.',
-    HomeNumbers.closing(),
+    HomeNumbers.closing,
     notice: CoachBlocks.nextStep(),
   );
 
@@ -213,7 +208,7 @@ class HomePage extends StatelessWidget {
     'ADR-013: no computador o Painel é só leitura. Sem câmera, sem galeria, '
         'sem "Gastei" e "Recebi" e sem a linha de sincronização: lançar é '
         'no celular.',
-    HomeNumbers.closing(),
+    HomeNumbers.closing,
     readOnly: true,
   );
 

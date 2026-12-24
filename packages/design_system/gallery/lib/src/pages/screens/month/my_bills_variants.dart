@@ -56,7 +56,7 @@ abstract final class MyBillsVariants {
     ]),
     const CajuiSectionTitle('Parcelas de dívida'),
     const CajuiListRow(
-      title: 'Loja de móveis',
+      title: 'Banco Sol',
       subtitle: 'Por mês · vem de Dívidas',
       trailing: CajuiAmountText(21200),
     ),

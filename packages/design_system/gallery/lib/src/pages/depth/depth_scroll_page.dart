@@ -59,7 +59,7 @@ class DepthScrollPage extends StatelessWidget {
     (
       'A faixa da borda',
       'Um terço da altura da tela, no máximo a altura do próprio bloco. '
-          'Bloco comprido só curva quando sobra dele menos que a faixa.',
+          'Bloco comprido só curva quando resta dele menos que a faixa.',
     ),
     (
       'Duas camadas de paralaxe',
@@ -84,8 +84,8 @@ class DepthScrollPage extends StatelessWidget {
     const SizedBox(height: CajuiSpacing.xl),
     const CajuiSectionTitle('Mês a mês'),
     MonthSample.rows(const [
-      ('Setembro', 'sobrou', 31200),
-      ('Agosto', 'sobrou', 8450),
+      ('Setembro', 'saldo', 31200),
+      ('Agosto', 'saldo', 8450),
       ('Julho', 'faltou', 12300),
     ]),
   ];

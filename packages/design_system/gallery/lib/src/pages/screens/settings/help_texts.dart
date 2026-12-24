@@ -7,7 +7,7 @@ abstract final class HelpTexts {
   /// Os assuntos, na ordem em que a pessoa encontra os números no Painel.
   static const topics = [
     (
-      'Meu saldo',
+      'Saldo',
       'O dinheiro que há na conta: o saldo que você informou do banco, mais o '
           'que entrou, menos o que você já pagou. Conta cadastrada não sai '
           'do saldo; ela só sai quando você diz que pagou.',
@@ -16,11 +16,6 @@ abstract final class HelpTexts {
       'Falta pagar',
       'As contas fixas, assinaturas, parcelas, faturas e o dízimo do mês que '
           'você ainda não marcou como pagos.',
-    ),
-    (
-      'Depois de pagar tudo',
-      'Meu saldo menos o que falta pagar. O salário que ainda não caiu '
-          'aparece à parte, sem entrar na conta.',
     ),
     (
       'Gasto e previsto',

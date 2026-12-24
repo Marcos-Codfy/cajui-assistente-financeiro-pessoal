@@ -6,11 +6,11 @@
 
 # Cajui · Design system
 
-**The single source of everything Cajui draws, plays and moves.**
+**The components, colors, sounds and animations of the Cajui app, in one Flutter package.**
 
-Tokens, components, 3D motion, sound and accessibility in a Flutter package of its own, with a browsable gallery that
-shows every component, every screen state and every decision. The app never writes a color, a text style or a duration
-by hand: it asks the design system, and the pipeline fails anyone who tries.
+The package comes with a gallery: a website that shows each component working and each app screen in all its states.
+The app doesn't define colors, text styles or durations of its own. It uses what is here, and an automated check fails
+code that doesn't.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="../../docs/media/design-system/widget.png" />
@@ -28,22 +28,20 @@ the veil.</sub>
 ---
 
 **For reviewers:** [In 30 seconds](#in-30-seconds) · [Visuals](#visuals) · [What's inside](#whats-inside) ·
-[Decisions worth telling](#decisions-worth-telling) · [Quality](#quality)<br />
+[Design decisions](#design-decisions) · [Quality](#quality)<br />
 **For developers:** [Using it](#using-it) · [Running the gallery](#running-the-gallery) · [Structure](#structure)
 
 ## In 30 seconds
 
 - **Single source:** changing the color of every primary button in the app means changing one token. A custom checker
   fails `Color(`, `TextStyle(` and Material inside the app.
-- **Built for a money app:** amounts use tabular figures that line up in columns, the month's shortfall is shown in
-  clay and never in alarm red, and cash and meal voucher stay apart, even in color.
-- **Motion with a purpose:**
-  - depth scrolling and a 3D carousel;
-  - a cinematic entrance, a wallet stack and a camera move between screens;
-  - the arrival from the widget, where the number comes through the glass.
-
-  All of it in three levels (`full`, `lite`, `reduced`), and reduced motion is always honored.
-- **Sound as a token:** each control family has its own sound, mastered for a phone speaker. Sound starts off.
+- **Built for a money app:** amounts use tabular figures that line up in columns, a negative balance is shown in
+  clay and not in red, and cash and meal voucher stay apart, even in color.
+- **Animation that shows what happened:** when a bill is paid, the seal draws itself and the toast shows how long there
+  is to undo; when an installment is marked, the ring moves forward. There are three levels (`full`, `lite`, `reduced`),
+  and people who ask the system for reduced motion see only the final state.
+- **Sound as a token:** each control family has its own sound, mastered for a phone speaker. Sound starts
+  off, and vibration has its own switch.
 - **Accessible by test:** every color pair in use has its WCAG contrast measured in both themes, every control has a
   minimum touch target and a name for the screen reader, and keyboard focus shows in a ring of its own.
 - **A gallery shaped like a company design system:** the menu follows Get started → Foundations → Components → Patterns → App screens. Each component has its own page, with a live example, when to use it and when not to, variants, states, properties, copyable code, accessibility and do's and don'ts ([Botão](https://cajui-teal.vercel.app/gallery/#/botao)). There is also a [getting started](https://cajui-teal.vercel.app/gallery/#/como-usar) page, patterns such as [forms](https://cajui-teal.vercel.app/gallery/#/formularios), and the app's screens in all their states, side by side ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), with a dark theme, sound and an address for every page.
@@ -61,23 +59,23 @@ the veil.</sub>
 | --- | --- |
 | **Tokens** | A raw palette (not exported) and semantic roles: surface, text, action, border, intent, data and brand. Spacing, radius, shadow, depth, duration, curve and spring |
 | **Typography** | Fraunces for the voice (titles and the headline number) and Geist for data, with tabular figures |
-| **Components** | Button, chip, switch, fields, card, list row, meter, rolling amount, chat message, notice, skeleton, month-by-month chart, 3D credit card, wallet, carousel, base screen and the glass (aurora, panel and orb) |
-| **Motion** | Cinematic entrance, camera between screens, depth scrolling, a number that counts and flies, tilt, the arrival through the glass and the monitor that lowers the level when the device drops frames |
-| **Sound** | Tokens by meaning (`tap`, `card`, `key`, `saved`, `notice`…), three families switched on separately and up to 3% speed variation, so the same sound never plays twice in a row exactly alike |
+| **Components** | Button, chip and chip choice, switch, stepper, fields, card, list row, bill row with a pay action, meter, rolling amount, chat message, confirmation card, notice, toast with undo, skeleton, month-by-month chart, ring with tappable slices, progress ring, 3D credit card in the bank's color, bank mark, wallet, carousel, base screen and the glass (aurora, panel and orb) |
+| **Motion** | Screen entrance, camera between screens, depth scrolling, a number that counts and flies, tilt, the arrival through the glass and the monitor that lowers the level when the device drops frames |
+| **Sound** | Tokens by meaning (`tap`, `card`, `key`, `saved`, `notice`…), three families switched on separately and a slight speed variation, so the same sound never plays twice in a row exactly alike. In voice conversations, taking turns only vibrates |
 | **Icons** | Drawn in code, all with the same 1.75 stroke and round caps |
 
-## Decisions worth telling
+## Design decisions
 
-### Glass that blurs nothing
+### Glass without blur in the widget
 
-The home screen widget is glass over an aurora, but Android won't let a widget blur the wallpaper. Instead of faking
-it, the design system draws the way the device draws: the aurora (`CajuiAurora`) is only diffuse light, with no edges,
+The home screen widget is glass over an aurora, but Android won't let a widget blur the wallpaper. So the
+glass was made without blur: the aurora (`CajuiAurora`) is only diffuse light, with no edges,
 and the glass (`CajuiGlassPanel`) is just a translucent veil with a rim of light. It looks frosted because what is
 behind it has no edges anymore. The gallery replica and the app's `home_widget.xml` share the same values.
 
 ### Sound you can hear on a phone
 
-The touch sounds came from recordings the owner picked, and on the device they almost vanished. A phone speaker barely
+The touch sounds came from recordings I picked, and on the phone they could barely be heard. A phone speaker barely
 plays below 300–400 Hz, and the button click had 99% of its energy between 150 and 300 Hz.
 [`level_sounds.py`](../../tool/sound/level_sounds.py) masters each file for the speaker:
 
@@ -89,12 +87,24 @@ plays below 300–400 Hz, and the button click had 99% of its energy between 150
 When saturation made the click harsh, the button got a softer recording, and its target went up with less
 saturation. A test fails any sound that drops back out of reach.
 
-### A shortfall without alarm
+### Color for a negative balance
 
-The month's shortfall shows in clay, not red. The side-by-side comparison lives in the gallery itself (the
+A negative balance shows in clay, not red: I chose a tone that informs without sounding like a scolding. The side-by-side comparison lives in the gallery itself (the
 [Cor da falta](https://cajui-teal.vercel.app/gallery/#/cor-da-falta) page), and red is kept for actual errors.
 
-### Motion you can measure
+### Bank colors without logos
+
+Cards use the bank's color and initials, never the logo, which belongs to each company. Colors were adjusted where
+needed to keep the text readable, and a test checks the contrast of all of them. The app can pass its own image for the
+mark if it has the right to use it.
+
+### Confirm before saving
+
+When the assistant proposes adding or deleting something, the confirmation card shows what it understood, line by line,
+and nothing changes until the tap. The buttons lock for a moment after the first tap, so a double tap doesn't save the
+same purchase twice.
+
+### Animation levels
 
 Each effect states what it does at each level: `lite` drops the shader and the blur and keeps parallax simple;
 `reduced` turns transitions into a 120 ms crossfade and shows the number still, at its final value. A frame monitor
@@ -105,9 +115,9 @@ lowers the level on its own if the device can't keep up.
 | Item | Status |
 | --- | --- |
 | Tests | In the package and in the gallery, including the contrast of every pair in both themes, the level of every sound and the opening of every page and every screen state |
-| Coverage | 87.7% of lines, with a 75% floor in CI |
+| Coverage | Measured on every push; CI fails when it drops below the minimum |
 | Analyzer | `very_good_analysis`, zero warnings |
-| Limits | 300 lines per file, 30 per function, one public type per file, checked on every commit |
+| Size | Short files and functions and one public type per file, checked by a custom tool |
 | Origin | Every bundled file (sound, font) has its source and license in [`assets/CREDITS.md`](assets/CREDITS.md) |
 
 ---

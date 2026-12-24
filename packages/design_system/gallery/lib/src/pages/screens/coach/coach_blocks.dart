@@ -33,7 +33,7 @@ abstract final class CoachBlocks {
       large: true,
       caption: month
           ? '${_brl(9410)} a mais que nos mesmos dias do mês passado. Nesse '
-                'ritmo, sobrariam ${_brl(41200)} na conta no fim do mês.'
+                'ritmo, o saldo no fim do mês seria de ${_brl(41200)}.'
           : '${_brl(5260)} a menos que nos sete dias anteriores.',
     ),
     _gap,

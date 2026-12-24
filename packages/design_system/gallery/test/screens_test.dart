@@ -4,6 +4,15 @@ import 'package:gallery/src/shell/gallery_destination.dart';
 
 import 'support/gallery_harness.dart';
 
+String _brl(int cents) => BrlFormatter.format(cents);
+
+/// O cartão de número chamado [label]: o nome também aparece sob o
+/// carrossel, então só o texto não basta.
+Finder _card(String label) => find.byWidgetPredicate(
+  (widget) => widget is CajuiStatCard && widget.label == label,
+  skipOffstage: false,
+);
+
 void main() {
   group('Painel', () {
     testWidgets('mostra os números do mês no carrossel e a Planilha do mês', (
@@ -13,11 +22,9 @@ void main() {
 
       expect(find.byType(CajuiCoverFlow), findsOneWidget);
       expect(find.text('Outubro'), findsOneWidget);
-      expect(find.text('Meu saldo'), findsOneWidget);
+      expect(_card('Saldo'), findsOneWidget);
       expect(
-        find.text(
-          'O que há na conta hoje. Conta só sai daqui quando você paga.',
-        ),
+        find.text('Entrou ${_brl(420000)} · saiu ${_brl(212300)}'),
         findsOneWidget,
       );
 
@@ -33,17 +40,16 @@ void main() {
       expect(find.text('Gastei'), findsOneWidget);
     });
 
-    testWidgets('o mês que não fecha diz quanto falta, sem julgamento', (
+    testWidgets('RN-1060 o saldo negativo muda de nome, sem julgamento', (
       tester,
     ) async {
       await openGallery(tester, page: GalleryDestination.home);
-      await pickVariant(tester, 'Saldo não cobre as contas');
+      await pickVariant(tester, 'Saldo negativo');
 
-      expect(find.text('Faltam para pagar tudo'), findsOneWidget);
-      expect(
-        find.text('O saldo de hoje não cobre as contas em aberto.'),
-        findsOneWidget,
-      );
+      final card = tester.widget<CajuiStatCard>(_card('Saldo negativo'));
+      expect(card.cents, lessThan(0));
+      expect(card.tone, CajuiAmountTone.shortfall);
+      expect(card.glowing, isFalse);
       expect(find.textContaining('!'), findsNothing);
     });
 
@@ -53,8 +59,35 @@ void main() {
       await openGallery(tester, page: GalleryDestination.home);
       await pickVariant(tester, 'Primeiro uso');
 
-      expect(find.text('Meu saldo'), findsOneWidget);
+      expect(_card('Saldo'), findsOneWidget);
       expect(find.text('Falta pagar'), findsNothing);
+    });
+
+    testWidgets('"Paguei" da próxima conta desconta do saldo, e "Desfazer" '
+        'devolve', (tester) async {
+      await openGallery(tester, page: GalleryDestination.home);
+      int balance() => tester.widget<CajuiStatCard>(_card('Saldo')).cents!;
+      final before = balance();
+
+      await scrollPhoneTo(tester, find.text('Paguei'));
+      await tester.tap(find.text('Paguei'));
+      await settle(tester);
+      expect(balance(), before - 9990);
+
+      await tester.tap(find.text('Desfazer'));
+      await settle(tester);
+      expect(balance(), before);
+    });
+
+    testWidgets('"Recebi" fica à esquerda e "Gastei" à direita', (
+      tester,
+    ) async {
+      await openGallery(tester, page: GalleryDestination.home);
+
+      expect(
+        tester.getCenter(find.text('Recebi')).dx,
+        lessThan(tester.getCenter(find.text('Gastei')).dx),
+      );
     });
 
     testWidgets('como no app: sincronização no alto, quatro portas em grade, '
@@ -63,20 +96,21 @@ void main() {
 
       expect(find.text('Sincronizado às 14h32'), findsOneWidget);
       expect(find.text('Recebi'), findsOneWidget);
-      expect(find.byType(CajuiTile), findsNWidgets(4));
-      expect(find.text('Primeiros passos'), findsNothing);
       for (final caption in const ['Foto', 'Galeria', 'Ajustes']) {
         expect(find.text(caption), findsWidgets);
       }
+      expect(find.text('Primeiros passos'), findsNothing);
+      await scrollPhoneTo(tester, find.text('Dívidas'));
+      expect(find.byType(CajuiTile), findsNWidgets(4));
     });
 
-    testWidgets('primeiro uso: só "Saldo" no carrossel e os primeiros '
+    testWidgets('primeiro uso: "Saldo" e "Gastos" no carrossel e os primeiros '
         'passos, que se dispensam com "Agora não"', (tester) async {
       await openGallery(tester, page: GalleryDestination.home);
       await pickVariant(tester, 'Primeiro uso');
 
       final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
-      expect(flow.pageLabels, ['Saldo']);
+      expect(flow.pageLabels, ['Saldo', 'Gastos']);
       await scrollPhoneTo(tester, find.text('Primeiros passos'));
       expect(find.text('Cadastre os nomes da casa'), findsOneWidget);
       expect(find.text('Agora não'), findsOneWidget);
@@ -95,21 +129,19 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Meu saldo'), findsOneWidget);
+      expect(_card('Saldo'), findsOneWidget);
       expect(variantLabels(tester), isNot(contains('Erro')));
     });
 
-    testWidgets(
-      'a primeira página é sempre o saldo, mesmo quando ele não cobre as '
-      'contas',
-      (tester) async {
-        await openGallery(tester, page: GalleryDestination.home);
-        await pickVariant(tester, 'Saldo não cobre as contas');
+    testWidgets('a primeira página é sempre o saldo, mesmo negativo', (
+      tester,
+    ) async {
+      await openGallery(tester, page: GalleryDestination.home);
+      await pickVariant(tester, 'Saldo negativo');
 
-        final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
-        expect(flow.pageLabels, ['Saldo', 'A pagar', 'Depois', 'Vale']);
-      },
-    );
+      final flow = tester.widget<CajuiCoverFlow>(find.byType(CajuiCoverFlow));
+      expect(flow.pageLabels, ['Saldo', 'A pagar', 'Gastos', 'Vale']);
+    });
 
     testWidgets('a consulta pela web não lança nem fotografa', (tester) async {
       await openGallery(tester, page: GalleryDestination.home);

@@ -73,7 +73,7 @@ class _NumbersSectionState extends State<NumbersSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Meu saldo',
+          'Saldo',
           style: theme.typography.label.copyWith(
             color: theme.colors.text.muted,
           ),
@@ -121,7 +121,7 @@ class _MonthDetail extends StatelessWidget {
         ),
         const SizedBox(height: CajuiSpacing.sm),
         Text(
-          'Meu saldo. Entrou ${_brl(HomeNumbers.income)} e saiu '
+          'Saldo. Entrou ${_brl(HomeNumbers.income)} e saiu '
           '${_brl(HomeNumbers.wentOut)} no mês; o vale cobriu parte do '
           'mercado.',
           style: theme.typography.body.copyWith(color: theme.colors.text.muted),

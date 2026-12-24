@@ -35,8 +35,8 @@ abstract final class VoiceTalkVariants {
 
   static ScreenVariant _thinking() => _talk(
     'Voz · pensando',
-    'A pergunta foi ouvida: um pop do card avisa, e os fios mudam de ritmo '
-        'enquanto ela pensa. Se a primeira frase demora, ela diz "Deixa eu '
+    'A pergunta foi ouvida: uma vibração curta avisa, sem som, para não '
+        'entrar no microfone. Os fios mudam de ritmo enquanto ela pensa. Se a primeira frase demora, ela diz "Deixa eu '
         'ver.". Tocar no orbe cancela a pergunta e volta a ouvir.',
     const VoiceTalkReplica(
       mood: CajuiVoiceMood.thinking,
@@ -48,7 +48,7 @@ abstract final class VoiceTalkVariants {
 
   static ScreenVariant _speaking() => _talk(
     'Voz · falando',
-    'Ela começa a falar na primeira frase, enquanto o resto ainda chega. A '
+    'A cada vez que passa de um para o outro, o celular vibra, e só. Ela começa a falar na primeira frase, enquanto o resto ainda chega. A '
         'legenda mostra a frase que está tocando, e o orbe pulsa com a voz '
         'dela. Tocar no orbe, ou falar por cima, interrompe.',
     const VoiceTalkReplica(

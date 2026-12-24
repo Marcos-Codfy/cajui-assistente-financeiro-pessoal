@@ -2,13 +2,17 @@ import 'package:flutter/widgets.dart';
 import 'package:gallery/src/docs/component_doc_page.dart';
 import 'package:gallery/src/docs/components/amount_field_doc.dart';
 import 'package:gallery/src/docs/components/amount_text_doc.dart';
+import 'package:gallery/src/docs/components/bank_mark_doc.dart';
 import 'package:gallery/src/docs/components/bill_row_doc.dart';
 import 'package:gallery/src/docs/components/button_doc.dart';
 import 'package:gallery/src/docs/components/card_doc.dart';
 import 'package:gallery/src/docs/components/chart_doc.dart';
 import 'package:gallery/src/docs/components/chat_doc.dart';
 import 'package:gallery/src/docs/components/chip_doc.dart';
+import 'package:gallery/src/docs/components/chip_row_doc.dart';
 import 'package:gallery/src/docs/components/confidence_doc.dart';
+import 'package:gallery/src/docs/components/credit_card_doc.dart';
+import 'package:gallery/src/docs/components/disclosure_doc.dart';
 import 'package:gallery/src/docs/components/empty_state_doc.dart';
 import 'package:gallery/src/docs/components/glass_doc.dart';
 import 'package:gallery/src/docs/components/icon_button_doc.dart';
@@ -16,18 +20,22 @@ import 'package:gallery/src/docs/components/list_row_doc.dart';
 import 'package:gallery/src/docs/components/meter_doc.dart';
 import 'package:gallery/src/docs/components/nav_bar_doc.dart';
 import 'package:gallery/src/docs/components/notice_doc.dart';
+import 'package:gallery/src/docs/components/progress_ring_doc.dart';
+import 'package:gallery/src/docs/components/proposal_card_doc.dart';
 import 'package:gallery/src/docs/components/screen_doc.dart';
 import 'package:gallery/src/docs/components/section_title_doc.dart';
 import 'package:gallery/src/docs/components/select_field_doc.dart';
 import 'package:gallery/src/docs/components/sheet_doc.dart';
 import 'package:gallery/src/docs/components/skeleton_doc.dart';
 import 'package:gallery/src/docs/components/stat_card_doc.dart';
+import 'package:gallery/src/docs/components/stepper_doc.dart';
 import 'package:gallery/src/docs/components/streaming_text_doc.dart';
 import 'package:gallery/src/docs/components/swipe_row_doc.dart';
 import 'package:gallery/src/docs/components/switch_doc.dart';
 import 'package:gallery/src/docs/components/text_field_doc.dart';
 import 'package:gallery/src/docs/components/tile_doc.dart';
 import 'package:gallery/src/docs/components/timeline_doc.dart';
+import 'package:gallery/src/docs/components/toast_doc.dart';
 import 'package:gallery/src/pages/alive/alive_page.dart';
 import 'package:gallery/src/pages/components/conversation_page.dart';
 import 'package:gallery/src/pages/components/state_page.dart';
@@ -127,6 +135,16 @@ final Map<GalleryDestination, Widget Function(String? state)> _pages = {
   GalleryDestination.button: (_) => ComponentDocPage(doc: buttonDoc),
   GalleryDestination.iconButton: (_) => ComponentDocPage(doc: iconButtonDoc),
   GalleryDestination.chip: (_) => ComponentDocPage(doc: chipDoc),
+  GalleryDestination.chipRow: (_) => ComponentDocPage(doc: chipRowDoc),
+  GalleryDestination.stepper: (_) => ComponentDocPage(doc: stepperDoc),
+  GalleryDestination.creditCard: (_) => ComponentDocPage(doc: creditCardDoc),
+  GalleryDestination.bankMark: (_) => ComponentDocPage(doc: bankMarkDoc),
+  GalleryDestination.progressRing: (_) =>
+      ComponentDocPage(doc: progressRingDoc),
+  GalleryDestination.disclosure: (_) => ComponentDocPage(doc: disclosureDoc),
+  GalleryDestination.toast: (_) => ComponentDocPage(doc: toastDoc),
+  GalleryDestination.proposalCard: (_) =>
+      ComponentDocPage(doc: proposalCardDoc),
   GalleryDestination.toggle: (_) => ComponentDocPage(doc: switchDoc),
   GalleryDestination.navBar: (_) => ComponentDocPage(doc: navBarDoc),
   GalleryDestination.textField: (_) => ComponentDocPage(doc: textFieldDoc),

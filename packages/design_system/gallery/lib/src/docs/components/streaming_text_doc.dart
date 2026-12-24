@@ -7,7 +7,7 @@ import 'package:gallery/src/docs/component_doc.dart';
 Widget _sized(Widget child) => SizedBox(width: 300, child: child);
 
 const String _reply =
-    r'Neste mês entraram R$ 4.200,00 e saíram R$ 3.870,50. Sobram '
+    r'Neste mês entraram R$ 4.200,00 e saíram R$ 3.870,50. O saldo é '
     r'R$ 329,50 até o dia 30.';
 
 /// A resposta que pode tocar de novo: a chave nova recria o texto, e ele

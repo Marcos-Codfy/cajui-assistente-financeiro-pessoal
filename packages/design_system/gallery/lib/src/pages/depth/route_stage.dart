@@ -73,7 +73,7 @@ class _Detail extends StatelessWidget {
       onBack: () => Navigator.of(context).pop(),
       children: [
         const CajuiStatCard(
-          label: 'Meu saldo',
+          label: 'Saldo',
           cents: HomeNumbers.balance,
           tone: CajuiAmountTone.positive,
           large: true,

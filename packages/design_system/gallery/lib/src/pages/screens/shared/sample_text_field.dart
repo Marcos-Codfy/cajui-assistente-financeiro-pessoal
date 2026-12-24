@@ -7,7 +7,13 @@ import 'package:flutter/widgets.dart';
 /// criado no `build` vaza: este guarda o seu e o descarta com o campo.
 class SampleTextField extends StatefulWidget {
   /// Cria o campo [label] com [text].
-  const new({required this.label, required this.text, this.hint, super.key});
+  const new({
+    required this.label,
+    required this.text,
+    this.hint,
+    this.onChanged,
+    super.key,
+  });
 
   /// O nome do campo.
   final String label;
@@ -17,6 +23,9 @@ class SampleTextField extends StatefulWidget {
 
   /// A dica, quando está vazio.
   final String? hint;
+
+  /// Avisa o texto a cada letra.
+  final ValueChanged<String>? onChanged;
 
   @override
   State<SampleTextField> createState() => _SampleTextFieldState();
@@ -34,6 +43,10 @@ class _SampleTextFieldState extends State<SampleTextField> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      CajuiTextField(label: widget.label, hint: widget.hint, controller: _text);
+  Widget build(BuildContext context) => CajuiTextField(
+    label: widget.label,
+    hint: widget.hint,
+    controller: _text,
+    onChanged: widget.onChanged,
+  );
 }

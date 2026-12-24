@@ -4,6 +4,7 @@ import 'package:gallery/src/pages/depth/depth_showcase.dart';
 import 'package:gallery/src/pages/depth/depth_stage.dart';
 import 'package:gallery/src/pages/depth/month_sample.dart';
 import 'package:gallery/src/pages/depth/motion_level_chips.dart';
+import 'package:gallery/src/pages/screens/home/home_numbers.dart';
 import 'package:gallery/src/shell/gallery_page.dart';
 import 'package:gallery/src/shell/gallery_section.dart';
 
@@ -18,9 +19,9 @@ class CoverFlowPage extends StatefulWidget {
 
 class _CoverFlowPageState extends State<CoverFlowPage> {
   static const _titles = [
-    'Meu saldo',
+    'Saldo',
     'Falta pagar',
-    'Depois de pagar tudo',
+    'Gastos do mês',
     'Saldo do vale',
   ];
 
@@ -70,7 +71,7 @@ class _CoverFlowPageState extends State<CoverFlowPage> {
               semanticLabel: 'Números do mês',
               onPageChanged: (page) => setState(() => _page = page),
               // Os nomes no lugar dos pontos, como no Painel do app.
-              pageLabels: const ['Saldo', 'A pagar', 'Depois', 'Vale'],
+              pageLabels: HomeNumbers.sheetLabels,
               children: MonthSample.numbers(),
             ),
             Text(
