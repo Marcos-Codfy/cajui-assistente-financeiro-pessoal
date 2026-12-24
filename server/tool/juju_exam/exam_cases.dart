@@ -131,7 +131,7 @@ const examCases = <ExamCase>[
     'lancar',
     ['a pizzaria foi lazer'],
     tools: {'mudar_categoria'},
-    writes: {'entry.revised': 1},
+    writes: {'entry.revised': 1, 'merchant.learned': 1},
   ),
   ExamCase(
     'lancar',

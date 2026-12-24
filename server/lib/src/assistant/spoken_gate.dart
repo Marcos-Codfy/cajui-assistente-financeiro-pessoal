@@ -122,6 +122,8 @@ final class SpokenGate {
       _closed = true;
       return;
     }
+    // Entre uma ferramenta e outra, a IA às vezes repete a frase inteira.
+    if (_spoken.contains(plain)) return;
     _sentThisRound++;
     _send(plain);
   }
