@@ -63,18 +63,25 @@ void main() {
       );
     });
 
-    testWidgets('os bancos vêm antes das cores, com a marca e o nome', (
-      tester,
-    ) async {
-      final order = CajuiCardSkinPicker.order;
-      final firstPlain = order.indexWhere((skin) => !skin.isBank);
-      expect(order.skip(firstPlain).any((skin) => skin.isBank), isFalse);
-      expect(order.toSet(), CajuiCardSkin.values.toSet());
+    testWidgets(
+      'depois do Cajuí vêm os bancos, com a marca e o nome, e só então '
+      'as outras cores',
+      (tester) async {
+        final order = CajuiCardSkinPicker.order;
+        expect(order.first, CajuiCardSkin.cajui);
+        final others = order.skip(1);
+        expect(others.first.isBank, isTrue);
+        expect(
+          others.skipWhile((skin) => skin.isBank).any((skin) => skin.isBank),
+          isFalse,
+        );
+        expect(order.toSet(), CajuiCardSkin.values.toSet());
 
-      await tester.pumpWidget(_narrow(CajuiCardSkin.cajui));
-      expect(find.text('nu'), findsOneWidget);
-      expect(find.text('Nubank'), findsOneWidget);
-    });
+        await tester.pumpWidget(_narrow(CajuiCardSkin.cajui));
+        expect(find.text('nu'), findsOneWidget);
+        expect(find.text('Nubank'), findsOneWidget);
+      },
+    );
 
     testWidgets('abre com a escolhida à vista, e a escolha de fora também '
         'aparece', (tester) async {

@@ -23,6 +23,7 @@ class CreditCardFront extends StatelessWidget {
     required this.light,
     this.skin = CajuiCardSkin.cajui,
     this.logo,
+    this.turns = true,
     super.key,
   });
 
@@ -40,6 +41,9 @@ class CreditCardFront extends StatelessWidget {
 
   /// O logo do banco, quando o app tem um.
   final ImageProvider? logo;
+
+  /// Se o cartão vira para mostrar o limite; só então ele convida ao toque.
+  final bool turns;
 
   /// O raio de canto dos dois lados do cartão.
   static const radius = BorderRadius.all(CajuiRadius.lg);
@@ -118,10 +122,11 @@ class CreditCardFront extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(detail, style: theme.typography.body.copyWith(color: ink)),
-        Text(
-          'Toque para ver o limite',
-          style: theme.typography.caption.copyWith(color: ink),
-        ),
+        if (turns)
+          Text(
+            'Toque para ver o limite',
+            style: theme.typography.caption.copyWith(color: ink),
+          ),
       ],
     );
   }

@@ -70,7 +70,7 @@ class _CardFormState extends State<CardForm> {
     name: _name.trim().isEmpty ? 'Seu cartão' : _name.trim(),
     detail: 'fecha dia $_closing · vence dia $_due',
     usedCents: widget.card?.used ?? 0,
-    limitCents: _limit > 0 ? _limit : 1,
+    limitCents: _limit > 0 ? _limit : null,
     skin: _skin,
   );
 

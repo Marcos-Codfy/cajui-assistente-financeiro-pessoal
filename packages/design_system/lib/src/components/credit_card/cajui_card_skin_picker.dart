@@ -29,10 +29,14 @@ class CajuiCardSkinPicker extends StatefulWidget {
   /// O logo de cada banco, quando o app tem um; nulo deixa as iniciais.
   final ImageProvider? Function(CajuiCardSkin skin)? logoOf;
 
-  /// A ordem na tela: quem cadastra um cartão procura primeiro o banco.
+  /// A ordem na tela: a cor de quem ainda não escolheu e, logo depois, os
+  /// bancos, que é o que se procura ao cadastrar um cartão.
   static final List<CajuiCardSkin> order = [
+    CajuiCardSkin.cajui,
     ...CajuiCardSkin.values.where((skin) => skin.isBank),
-    ...CajuiCardSkin.values.where((skin) => !skin.isBank),
+    ...CajuiCardSkin.values.where(
+      (skin) => !skin.isBank && skin != CajuiCardSkin.cajui,
+    ),
   ];
 
   @override
