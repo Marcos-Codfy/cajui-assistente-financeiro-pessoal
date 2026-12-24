@@ -86,7 +86,7 @@ class MonthStatement extends StatelessWidget {
       caption: real.isInformed
           ? '${BalanceWords.flowOf(month.record)}. Na conta há '
                 '${MoneyFormat.brl(real.amount)}, a partir do saldo que você '
-                'informou em ${DateLabels.dayMonth(real.since)}.'
+                'informou em ${DateLabels.long(real.since)}.'
           : BalanceWords.flowOf(month.record),
     );
   }

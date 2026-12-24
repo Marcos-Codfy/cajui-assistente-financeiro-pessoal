@@ -174,6 +174,20 @@ void main() {
     expect(_glow(tester, 'Falta pagar').celebrateOnAppear, isTrue);
   });
 
+  testWidgets(
+    'RN-1131 · com o saldo do banco informado, o Painel diz de onde ele '
+    'parte, e não só o que entrou e saiu',
+    (tester) async {
+      await _openHome(tester, [_plan(300000), _informed(250000)]);
+
+      expect(
+        find.text('A partir do saldo que você informou em 1 de setembro.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Entrou R'), findsNothing);
+    },
+  );
+
   testWidgets('com conta em aberto, não há festa; o saldo informado e '
       'positivo brilha', (tester) async {
     await _openHome(tester, [_plan(300000), _informed(50000)]);
