@@ -54,7 +54,7 @@ void main() {
       });
       final debt = (catalog['dividas']! as List).single as Map;
       // Desde abril, no dia 10: seis já venceram até 20 de setembro.
-      expect(debt['pagas'], '6 de 12');
+      expect(debt['pagas'], '5 de 12');
       expect(debt['termina_em'], '2027-03');
       expect(
         (catalog['contas_fixas']! as List).single,

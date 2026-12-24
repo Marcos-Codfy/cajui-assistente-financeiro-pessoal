@@ -19,6 +19,7 @@ import 'package:domain/src/debts/debt_calendar.dart';
 import 'package:domain/src/debts/debt_order.dart';
 import 'package:domain/src/debts/debt_schedule.dart';
 import 'package:domain/src/debts/debt_versions.dart';
+import 'package:domain/src/debts/debts_overview.dart';
 import 'package:domain/src/income/income_receipt.dart';
 import 'package:domain/src/income/income_source.dart';
 import 'package:domain/src/income/month_income.dart';
@@ -243,10 +244,9 @@ final class Finances {
     debtOrder,
   );
 
-  /// Quanto ainda se deve no fim de [day]: o saldo das dívidas nesse dia —
-  /// o mesmo de cada linha da lista — e as parcelas de cartão a vencer.
-  Money owedOn(LocalDate day) =>
-      DebtCalendar.owedOn(day, debts: _versions.on(day), entries: entries);
+  /// Quanto ainda se deve em [day]: o mesmo total da tela Dívidas, para a
+  /// porta do Início e a Juju não dizerem outro número (RN-1035).
+  Money owedOn(LocalDate day) => DebtsOverview.of(this, day).left;
 
   /// O uso de [card] em [month]; nulo sem limite informado.
   CardMonthUsage? cardUsage(CreditCard card, BudgetMonth month) =>

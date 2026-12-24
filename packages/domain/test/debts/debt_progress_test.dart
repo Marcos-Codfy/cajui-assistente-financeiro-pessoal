@@ -49,6 +49,94 @@ void main() {
     expect(progress.left, _brl(400));
   });
 
+  group('RN-1034 · dívida medida pelo saldo', () {
+    Money left({required int day, required bool isPaid}) => DebtProgress.of(
+      Debt.withBalance(
+        id: 'd',
+        creditor: 'Loja',
+        kind: DebtKind.informal,
+        balance: _brl(500),
+        monthlyPayment: _brl(100),
+        dueDay: 10,
+        informedOn: LocalDate(2026, 12, 2),
+      ).valueOrNull!,
+      today: LocalDate(2026, 12, day),
+      current: _december(isPaid: isPaid),
+    ).left;
+
+    test('venceu e não foi paga: ainda se deve tudo', () {
+      expect(left(day: 23, isPaid: false), _brl(500));
+      expect(left(day: 23, isPaid: true), _brl(400));
+    });
+
+    test('paga antes do vencimento, já sai do saldo', () {
+      expect(left(day: 5, isPaid: true), _brl(400));
+      expect(left(day: 5, isPaid: false), _brl(500));
+    });
+  });
+
+  group('RN-1034 · abater um valor à parte', () {
+    Money after(DebtProgress before, {required bool isPaid}) {
+      final (:balance, :on) = before.afterPaying(_brl(150), _today);
+      return DebtProgress.of(
+        Debt.withBalance(
+          id: 'd',
+          creditor: 'Loja',
+          kind: DebtKind.loan,
+          balance: balance,
+          monthlyPayment: _brl(100),
+          dueDay: before.debt.dueDay,
+          informedOn: on,
+        ).valueOrNull!,
+        today: _today,
+        current: _december(isPaid: isPaid),
+      ).left;
+    }
+
+    test('com a parcela vencida em aberto: ela continua devida, e sai quando '
+        'for paga', () {
+      final before = DebtProgress.of(
+        _debt(),
+        today: _today,
+        current: _december(isPaid: false),
+      );
+      expect(before.left, _brl(500));
+      expect(after(before, isPaid: false), _brl(350));
+      expect(after(before, isPaid: true), _brl(250));
+    });
+
+    test('com a parcela paga antes do vencimento: não é descontada duas '
+        'vezes', () {
+      final before = DebtProgress.of(
+        _debt(dueDay: 28),
+        today: _today,
+        current: _december(isPaid: true),
+      );
+      expect(before.left, _brl(400));
+      expect(after(before, isPaid: true), _brl(250));
+    });
+  });
+
+  test('saldo informado depois do vencimento é a palavra da pessoa', () {
+    final debt = Debt.withBalance(
+      id: 'd',
+      creditor: 'Loja',
+      kind: DebtKind.loan,
+      balance: _brl(800),
+      monthlyPayment: _brl(100),
+      dueDay: 10,
+      informedOn: _today,
+    ).valueOrNull!;
+    expect(
+      DebtProgress.of(
+        debt,
+        today: _today,
+        current: _december(isPaid: false),
+      ).left,
+      _brl(800),
+    );
+  });
+
   test('RN-1030 · os meses que passaram seguem o calendário', () {
     expect(
       DebtProgress.of(

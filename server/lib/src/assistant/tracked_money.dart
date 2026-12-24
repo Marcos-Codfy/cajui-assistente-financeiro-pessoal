@@ -20,13 +20,13 @@ abstract final class TrackedMoney {
   /// vai junto do cartão dela.
   static List<Map<String, Object?>> debts(Finances finances, LocalDate today) =>
       [
-        for (final debt in finances.debts)
-          if (debt.kind != DebtKind.cardInstallment)
-            _debt(DebtCalendar.asOf(debt, today), today),
+        for (final progress in DebtsOverview.of(finances, today).mine)
+          _debt(progress),
       ];
 
-  static Map<String, Object?> _debt(Debt debt, LocalDate today) {
-    final owed = DebtCalendar.outstandingOn(debt, today);
+  static Map<String, Object?> _debt(DebtProgress progress) {
+    final debt = progress.debt;
+    final owed = progress.left;
     final hasEnd = owed.isPositive && debt.installmentAmount.isPositive;
     return {
       'id': debt.id,
@@ -35,7 +35,7 @@ abstract final class TrackedMoney {
       if (debt.installmentAmount.isPositive)
         'por_mes': MoneyFormat.brl(debt.installmentAmount),
       if (debt.informedBalance == null)
-        'pagas': '${debt.paidInstallments} de ${debt.totalInstallments}',
+        'pagas': '${progress.paid} de ${debt.totalInstallments}',
       if (hasEnd) 'termina_em': '${debt.payoffForecast}',
       'vence_dia': debt.dueDay,
     };

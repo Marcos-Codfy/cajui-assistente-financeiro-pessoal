@@ -39,7 +39,7 @@ final class DebtProgress {
       paid: paid,
       left: debt.informedBalance == null
           ? debt.installmentAmount * (debt.totalInstallments - paid)
-          : DebtCalendar.outstandingOn(debt, today),
+          : _balance(debt, today, current),
       isPaidThisMonth: current?.isPaid ?? false,
     );
   }
@@ -52,6 +52,23 @@ final class DebtProgress {
     left: debt.outstandingBalance,
     isPaidThisMonth: false,
   );
+
+  /// O saldo informado cai no vencimento, pago ou não. A parcela deste mês
+  /// volta para a conta enquanto ninguém diz que pagou, e sai antes quando
+  /// foi paga adiantada.
+  static Money _balance(Debt debt, LocalDate today, Obligation? current) {
+    final onPaper = DebtCalendar.outstandingOn(debt, today);
+    if (current == null) return onPaper;
+    final dueOn = current.month.dayClamped(debt.dueDay);
+    final since = debt.informedOn;
+    // Quem informou o saldo depois do vencimento já disse quanto deve.
+    if (since != null && !dueOn.isAfter(since)) return onPaper;
+    final isDue = !dueOn.isAfter(today);
+    if (current.isPaid == isDue) return onPaper;
+    return isDue
+        ? onPaper + current.amount
+        : (onPaper - current.amount).orZeroIfNegative;
+  }
 
   static int _atLeast(int a, int b) => a > b ? a : b;
 
@@ -68,6 +85,18 @@ final class DebtProgress {
 
   /// Se a parcela deste mês já foi paga.
   final bool isPaidThisMonth;
+
+  /// O saldo a informar depois de abater [amount] em [today], e o dia em que
+  /// ele vale. Com a parcela do mês vencida e sem pagar, o saldo é informado
+  /// na véspera do vencimento: marcar "Paguei" depois ainda a tira da conta.
+  ({Money balance, LocalDate on}) afterPaying(Money amount, LocalDate today) {
+    final onPaper = DebtCalendar.outstandingOn(debt, today);
+    if (left <= onPaper) {
+      return (balance: (onPaper - amount).orZeroIfNegative, on: today);
+    }
+    final dueOn = today.budgetMonth.dayClamped(debt.dueDay);
+    return (balance: (left - amount).orZeroIfNegative, on: dueOn.addDays(-1));
+  }
 
   /// Quantas parcelas faltam.
   int get installmentsLeft => debt.totalInstallments - paid;

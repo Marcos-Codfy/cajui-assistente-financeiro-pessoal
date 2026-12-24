@@ -60,7 +60,7 @@ void main() {
     });
 
     test('RN-1032 · a dívida cadastrada no aparelho vira "quanto ainda '
-        'devo", pelo calendário', () async {
+        'devo", com a parcela vencida que não foi paga', () async {
       final client = ToolChatClient([jujuText('Certo.')]);
       final (server, token) = await jujuServer(client);
       await server.call('POST', '/v1/facts', body: houseDebtFact, token: token);
@@ -70,9 +70,10 @@ void main() {
           .map((message) => message.content)
           .join('\n');
 
-      // De abril a setembro venceram seis; faltam seis de R$ 212,00.
+      // De abril a setembro venceram seis, e a de setembro não foi marcada
+      // como paga: faltam sete de R$ 212,00.
       expect(sent, contains('Quanto ainda devo'));
-      expect(sent, contains('"cents":127200'));
+      expect(sent, contains('"cents":148400'));
     });
   });
 

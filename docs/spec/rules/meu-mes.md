@@ -47,7 +47,7 @@ Todas são função pura do domínio (`MonthBudget`), as mesmas no celular, na w
 | RN-1031 | A ordem de quitação é uma lista de dívidas; as que ela não cita vêm depois, na ordem em que foram cadastradas. Vale a lista mais nova inteira | "Primeiro a conta atrasada, depois o carnê" |
 | RN-1032 | "Quanto ainda devo" no fim de um mês soma o saldo das dívidas e as parcelas de cartão que vencem depois dele | — |
 | RN-1034 | No acompanhamento de uma dívida, a parcela do mês corrente só conta como paga quando a pessoa marca. As dos meses passados contam pelo calendário | Em 23/12, com vencimento dia 10 e sem "Paguei", a 5ª de 12 ainda é a próxima |
-| RN-1035 | A tela Dívidas separa o que se paga direto do que está **dentro dos cartões**. A parcela de cartão aparece para informar e não entra no total, porque já está na fatura | R$ 300 de empréstimo e R$ 90 de parcela no cartão: faltam R$ 300 em dívidas |
+| RN-1035 | A tela Dívidas separa o que se paga direto do que está **dentro dos cartões**. A parcela de cartão se paga pela fatura: ela entra uma vez no total do que falta, e não vira uma segunda conta a pagar. O Início e a Juju dizem o mesmo total | R$ 300 de empréstimo e R$ 90 em parcelas no cartão: faltam R$ 390, e só o empréstimo tem "Paguei" |
 
 ## Mês a mês e plano
 
