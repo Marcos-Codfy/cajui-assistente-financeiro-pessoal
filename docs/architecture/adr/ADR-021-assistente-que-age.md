@@ -17,7 +17,7 @@ Com a chave da casa (ADR-020) o que fala com o servidor é sempre o dono. O pior
 3. **Texto livre**: a resposta é texto puro, sem esquema, sem conferência de número e sem lista proibida. Vazia vira a frase de formato fixo; longa demais é cortada. O tom continua nas instruções, não no validador.
 4. **O modelo vê o mês**: o resumo por categoria e moeda vai nas instruções, como antes; os lançamentos com nome, data e forma vão por `listar_lancamentos`, quando ele pede. A pergunta continua mascarada (CPF, telefone, chave Pix) antes de sair.
 5. **Cada aparelho tem a sua conversa**: a janela é por `X-Cajui-Device`.
-6. **O app não responde mais nada sozinho**: toda pergunta vai ao servidor. Antes de perguntar, o livro sobe; depois de uma resposta em que o assistente lançou ou cancelou, o livro desce.
+6. **O app não responde mais nada sozinho**: toda pergunta vai ao servidor. (Desde a [ADR-035](ADR-035-cadastro-pela-conversa.md), saldo e falta pagar são respondidos no celular.) Antes de perguntar, o livro sobe; depois de uma resposta em que o assistente lançou ou cancelou, o livro desce.
 7. O que fica da Fase 6: a chave da DeepSeek só no servidor, o orçamento de tokens, o disjuntor, a mascaração, o teto da pergunta, o resumo sem total que some moedas (RN-111).
 
 ## Alternativas consideradas
