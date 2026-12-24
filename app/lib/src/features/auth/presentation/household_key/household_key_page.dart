@@ -19,7 +19,7 @@ class HouseholdKeyPage extends ConsumerWidget {
     final theme = CajuiTheme.of(context);
     final state = ref.watch(householdKeyViewModelProvider);
     return CajuiScreen(
-      title: 'Chave de API',
+      title: 'Chave de acesso',
       onBack: context.back,
       children: switch (state) {
         HouseholdKeyMissing() => [_explanation(theme, hasKey: false)],
@@ -36,7 +36,7 @@ class HouseholdKeyPage extends ConsumerWidget {
         ? 'É com ela que este celular, o outro e a consulta na web '
               'falam com o seu servidor. Para entrar na web de um '
               'computador novo, copie e cole lá.'
-        : 'Este app foi montado sem a chave de API: ele funciona '
+        : 'Este app foi montado sem a chave de acesso: ele funciona '
               'sozinho, sem servidor. O APK de uso vem com ela.',
     style: theme.typography.body.copyWith(color: theme.colors.text.muted),
   );
@@ -75,7 +75,7 @@ class HouseholdKeyPage extends ConsumerWidget {
       Text(
         state.shown ? state.key : '•' * 24,
         style: theme.typography.body,
-        semanticsLabel: state.shown ? 'A chave de API' : 'Chave escondida',
+        semanticsLabel: state.shown ? 'A chave de acesso' : 'Chave escondida',
       );
 
   /// O retorno de "guardado" é lido antes de esperar: a tela pode sair

@@ -13,6 +13,6 @@ extension JujuPersonaWords on JujuPersona {
     JujuPersona.cla =>
       'A voz padrão, treinada com a voz da Cla, que autorizou o uso. '
           'Baixa do seu servidor',
-    JujuPersona.dora => 'A outra opção, que baixa sem precisar do servidor',
+    JujuPersona.dora => 'Fala no próprio celular, sem depender do servidor',
   };
 }

@@ -71,7 +71,7 @@ class SettingsPage extends ConsumerWidget {
   Widget _access(BuildContext context, WidgetRef ref, SettingsReady state) {
     if (state.isPhone) {
       return _opens(
-        title: 'Chave de API',
+        title: 'Chave de acesso',
         subtitle: 'Para entrar na consulta pela web de outro computador',
         onPressed: () =>
             context.coordinator(settingsCoordinatorProvider).openHouseholdKey(),

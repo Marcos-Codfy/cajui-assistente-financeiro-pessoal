@@ -130,7 +130,12 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.byType(CajuiCreditCard3D), findsNothing);
+    // O plástico aparece, mas não vira nem convida a virar.
+    final plastic = tester.widget<CajuiCreditCard3D>(
+      find.byType(CajuiCreditCard3D),
+    );
+    expect(plastic.limitCents, isNull);
+    expect(find.text('Toque para ver o limite'), findsNothing);
 
     await _tap(tester, find.bySemanticsLabel('Cartão da casa, ver a fatura'));
 

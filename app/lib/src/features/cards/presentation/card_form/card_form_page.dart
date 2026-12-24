@@ -153,8 +153,7 @@ class _CardFormPageState extends ConsumerState<CardFormPage> {
     return CajuiCreditCard3D(
       name: name.isEmpty ? 'Seu cartão' : name,
       detail: 'fecha dia $_closingDay · vence dia $_dueDay',
-      usedCents: 0,
-      limitCents: _limitCents > 0 ? _limitCents : 1,
+      limitCents: _limitCents > 0 ? _limitCents : null,
       skin: _skin,
       logo: _logoOf(_skin),
     );

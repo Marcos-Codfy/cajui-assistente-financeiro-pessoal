@@ -28,7 +28,8 @@ class UndoHost extends ConsumerWidget {
           Positioned(
             left: CajuiSpacing.lg,
             right: CajuiSpacing.lg,
-            bottom: _aboveFooter,
+            // A barra de gestos do Android empurra o rodapé para cima.
+            bottom: _aboveFooter + MediaQuery.viewPaddingOf(context).bottom,
             child: CajuiToast(
               key: ObjectKey(offer),
               message: offer.message,

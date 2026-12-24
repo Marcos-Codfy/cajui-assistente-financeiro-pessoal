@@ -23,8 +23,14 @@ abstract final class DemoBook {
           definedAt: start,
         ),
       ),
-      CardDefined(id: 'demo-card-ipe', card: _card('card-ipe', 'Cartão Ipê')),
-      CardDefined(id: 'demo-card-jabuti', card: _card('card-jabuti', 'Jabuti')),
+      CardDefined(
+        id: 'demo-card-ipe',
+        card: _card('card-ipe', 'Cartão Ipê', 'ipe-roxo'),
+      ),
+      CardDefined(
+        id: 'demo-card-jabuti',
+        card: _card('card-jabuti', 'Jabuti', 'buriti'),
+      ),
       DebtDefined(id: 'demo-debt', debt: _debt(month)),
       ..._income(today, on),
       ..._entries(today, on),
@@ -74,13 +80,15 @@ abstract final class DemoBook {
     dueDay: day,
   ).valueOrNull!;
 
-  static CreditCard _card(String id, String name) => CreditCard.create(
-    id: id,
-    name: name,
-    closingDay: 25,
-    dueDay: 5,
-    creditLimit: const Money.fromCents(400000),
-  ).valueOrNull!;
+  static CreditCard _card(String id, String name, String skin) =>
+      CreditCard.create(
+        id: id,
+        name: name,
+        closingDay: 25,
+        dueDay: 5,
+        creditLimit: const Money.fromCents(400000),
+        skin: skin,
+      ).valueOrNull!;
 
   /// O empréstimo do Banco do bairro: 12 parcelas de R$ 212,00, cinco já
   /// pagas — é o que a Juju abate em "abati 200 do banco".

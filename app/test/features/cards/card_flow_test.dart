@@ -22,6 +22,13 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await _settle(tester);
 }
 
+/// A linha do cartão na carteira, que abre a fatura; o nome também está no
+/// plástico desenhado acima dela.
+Finder _cardRow() => find.descendant(
+  of: find.byType(CajuiListRow),
+  matching: find.text('Cartão da casa'),
+);
+
 Finder _field(String label) => find.descendant(
   of: find.ancestor(
     of: find.text(label),
@@ -71,7 +78,7 @@ void main() {
     await tester.enterText(_field('Nome do cartão'), 'Cartão da casa');
     await _setDays(tester);
     await _tap(tester, find.text('Guardar'));
-    expect(find.textContaining('fecha dia 25 · vence dia 5'), findsOneWidget);
+    expect(find.textContaining('fecha dia 25 · vence dia 5'), findsWidgets);
 
     // Compra em 3×, paga no cartão.
     await _tap(tester, find.bySemanticsLabel('Voltar'));
@@ -99,7 +106,7 @@ void main() {
 
     // A fatura é calculada: primeira parcela, vencendo em outubro.
     await openFromHome(tester, 'Cartões');
-    await _tap(tester, find.text('Cartão da casa'));
+    await _tap(tester, _cardRow());
     expect(find.textContaining('vence em 5 de outubro'), findsOneWidget);
     expect(find.text('parcela 1 de 3'), findsOneWidget);
     // As próximas faturas já dizem o que está comprometido.
@@ -125,7 +132,7 @@ void main() {
     await tester.enterText(_field('Nome do cartão'), 'Cartão da casa');
     await _setDays(tester);
     await _tap(tester, find.text('Guardar'));
-    await _tap(tester, find.text('Cartão da casa').first);
+    await _tap(tester, _cardRow());
 
     await _tap(tester, find.bySemanticsLabel('Editar cartão'));
     final name = tester.widget<EditableText>(_field('Nome do cartão'));
@@ -225,7 +232,7 @@ void main() {
     );
     await _settle(tester);
     await openFromHome(tester, 'Cartões');
-    await _tap(tester, find.text('Cartão da casa'));
+    await _tap(tester, _cardRow());
   }
 
   testWidgets('RN-351 · incluir a parcela que já vinha no cartão, corrigir e '
@@ -265,7 +272,7 @@ void main() {
     expect(find.text('Nenhum cartão ainda'), findsOneWidget);
 
     await _tap(tester, find.text('Desfazer'));
-    expect(find.text('Cartão da casa'), findsOneWidget);
+    expect(_cardRow(), findsOneWidget);
   });
 
   testWidgets('escrever o nome do banco já escolhe a cor dele', (tester) async {
