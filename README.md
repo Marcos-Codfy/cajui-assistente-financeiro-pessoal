@@ -14,7 +14,7 @@ servidor próprio e design system. Custo fixo: **R$ 0,00 por mês**.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/extrato-pela-juju.png" />
-  <img src="docs/media/demo.webp" width="320" alt="Demonstração do Cajui em 40 segundos, com dados fictícios: um extrato compartilhado abre na conversa com a Juju, que resume as movimentações e confere bloco a bloco antes de lançar; depois, o Painel com a sobra do mês, o Meu mês e a carteira de cartões." />
+  <img src="docs/media/demo.webp" width="320" alt="Demonstração do Cajui em 35 segundos, com dados fictícios: a Juju lança um gasto e cadastra um cartão depois do sim; o Painel mostra o saldo e marca uma conta como paga; depois, o Meu mês com o gráfico, os cartões e as dívidas." />
 </picture>
 
 <sub>Gravado no app de verdade, com uma casa inventada. Nenhum número é de alguém.</sub>
@@ -51,7 +51,8 @@ natural (PLN) e chama as mesmas ferramentas do servidor, com as mesmas regras (d
 
 - "gastei 12 na padaria", depois "era 15" ou "cancela o último"
 - "paguei 300 no cartão Ipê em 3x ontem", "paguei aluguel", "recebi 2400 do salário do Beto"
-- "quanto sobra este mês?", "o que falta pagar?", "quanto gastei no mercado?"
+- "qual meu saldo?", "o que falta pagar?", "quanto gastei no mercado?"
+- "cadastra o cartão Arara, fecha dia 3 e vence dia 10": ela mostra o que entendeu e só guarda depois do seu "sim"
 - **Galeria:** um comprovante (foto ou PDF) vira proposta pronta; um extrato em PDF abre a conversa por blocos
 
 Frases muito diferentes dessas ela não entende, e responde com exemplos. Para compilar a demonstração você mesmo:
@@ -63,6 +64,11 @@ Frases muito diferentes dessas ela não entende, e responde com exemplos. Para c
   com os seus números. Também corrige e cancela o que já foi lançado.
 - **Saldo real:** o número principal é o dinheiro que está na conta. Uma conta cadastrada só é descontada quando você
   diz que pagou; até lá, aparece em "Falta pagar".
+- **Cartões:** cadastro com a cor e o ícone do banco, fatura fechada, próxima fatura e as parcelas que ainda vêm. A compra
+  no crédito só sai do saldo quando a fatura é paga.
+- **Dívidas:** quanto falta, quando acaba e quanto volta para o mês no fim. Dá para corrigir, apagar e desfazer, na tela
+  ou pela conversa.
+- **Para onde foi o dinheiro:** um gráfico por tipo de gasto e a conta completa do mês, que também sai em planilha.
 - **Metas, combinados e relatório:** a Juju responde "posso comprar?", indica o próximo passo, lembra o que foi
   combinado e resume a semana e o mês.
 - **Leitura da notificação do banco:** a notificação de compra aprovada vira lançamento sozinha, com "Desfazer".
@@ -79,6 +85,7 @@ pessoa escreveu e onde o servidor roda.
 | Funcionalidade                | App de uso                                                         | Demonstração (APK)                                     |
 | ----------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------ |
 | Conversa com a Juju           | IA generativa (DeepSeek V4) com *tool calling*                     | PLN clássico, sem IA generativa                        |
+| Cadastrar cartão, dívida e conta | A IA monta a proposta; o servidor só grava com o "sim"             | A mesma proposta e o mesmo "sim"                       |
 | Lançar, corrigir e cancelar   | A IA escolhe a ferramenta do servidor e preenche os campos         | O classificador escolhe a mesma ferramenta             |
 | Notificação do banco          | Vira lançamento, com "Desfazer"                                    | Igual                                                  |
 | Comprovante por foto ou PDF   | OCR no aparelho (ML Kit); a IA organiza os dados lidos             | OCR no aparelho; regras locais organizam os dados      |
@@ -100,7 +107,7 @@ O treino foi medido contra frases que o classificador nunca viu, para ele genera
 e medido: [`docs/demo-juju-nlp.md`](docs/demo-juju-nlp.md).
 
 <p align="center">
-  <img src="docs/media/o-mes-na-mao.png" width="860" alt="Três telas: o Início com o carrossel da sobra do mês; o Meu mês, com dinheiro e vale separados; e a carteira de cartões." />
+  <img src="docs/media/o-mes-na-mao.png" width="860" alt="Três telas: o Painel com o saldo; o Meu mês, com o gráfico de para onde foi o dinheiro; e os cartões." />
 </p>
 
 ## Como foi feito
