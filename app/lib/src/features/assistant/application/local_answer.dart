@@ -1,3 +1,4 @@
+import 'package:api_contract/api_contract.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 
@@ -39,6 +40,12 @@ abstract final class LocalAnswer {
     if (_toPay.hasMatch(asked)) return _toPayOf(finances.moneyOn(today));
     return null;
   }
+
+  /// O que o app desenha junto da resposta a [question]: as contas, com o
+  /// "Paguei" em cada uma, quando a pergunta é o que falta pagar (RN-1201).
+  static List<AnswerPiece> piecesFor(String question) => [
+    if (_toPay.hasMatch(_plain(question))) const BillsPiece(),
+  ];
 
   static String _balanceOf(MoneyNow money) {
     final balance = money.balance.amount;

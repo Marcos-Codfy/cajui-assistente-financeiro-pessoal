@@ -7,56 +7,54 @@ import 'package:flutter/widgets.dart';
 /// "Desfazer" ao lado do que foi lançado: um toque, sem pergunta. Já
 /// desfeito, a linha fica como registro do que aconteceu; se não deu, volta
 /// a oferecer o Desfazer e diz por quê.
-class AssistantUndoRow extends StatefulWidget {
+class AssistantUndoRow extends StatelessWidget {
   /// Cria a linha de [action].
-  const new({required this.action, required this.onUndo, super.key});
+  const new({
+    required this.action,
+    required this.isUndone,
+    required this.hasFailed,
+    required this.onUndo,
+    super.key,
+  });
 
   /// O que o assistente fez.
   final AssistantActionDone action;
 
-  /// Desfaz; devolve `false` quando nada foi desfeito.
-  final Future<bool> Function(AssistantActionDone action) onUndo;
+  /// Se já foi desfeito.
+  final bool isUndone;
 
-  @override
-  State<AssistantUndoRow> createState() => _AssistantUndoRowState();
-}
+  /// Se a última tentativa não deu.
+  final bool hasFailed;
 
-class _AssistantUndoRowState extends State<AssistantUndoRow> {
-  bool _undone = false;
-  bool _failed = false;
-
-  Future<void> _undo() async {
-    // A folha: desfeito a pedido de quem usa (escolha 4 do dono).
-    CajuiFeedbackScope.of(context).undone();
-    setState(() {
-      _undone = true;
-      _failed = false;
-    });
-    final done = await widget.onUndo(widget.action);
-    if (done || !mounted) return;
-    setState(() {
-      _undone = false;
-      _failed = true;
-    });
-  }
+  /// Desfaz.
+  final VoidCallback onUndo;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
+    padding: const EdgeInsets.only(bottom: CajuiSpacing.sm),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _row(context),
-        if (_failed) CajuiNotice(what: ErrorTexts.of(ErrorCode.net01).message),
+        if (hasFailed)
+          CajuiNotice(what: ErrorTexts.of(ErrorCode.net01).message),
       ],
     ),
   );
 
   Widget _row(BuildContext context) {
     final theme = CajuiTheme.of(context);
-    final action = widget.action;
+    final color = isUndone
+        ? theme.colors.text.muted
+        : theme.colors.intent.positive;
     return Row(
+      spacing: CajuiSpacing.sm,
       children: [
+        CajuiIcon(
+          isUndone ? CajuiIconData.minus : CajuiIconData.check,
+          size: 18,
+          color: color,
+        ),
         Expanded(
           child: Text(
             // A anotação não tem valor.
@@ -70,12 +68,12 @@ class _AssistantUndoRowState extends State<AssistantUndoRow> {
           ),
         ),
         CajuiButton(
-          label: _undone ? 'Desfeito' : 'Desfazer',
+          label: isUndone ? 'Desfeito' : 'Desfazer',
           variant: CajuiButtonVariant.ghost,
           size: CajuiButtonSize.compact,
           // Mudo: o toque abafaria a folha.
           silent: true,
-          onPressed: _undone ? null : _undo,
+          onPressed: isUndone ? null : onUndo,
         ),
       ],
     );

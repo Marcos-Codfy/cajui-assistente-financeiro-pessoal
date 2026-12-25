@@ -108,8 +108,16 @@ final class CajuiApi {
     String path,
     Map<String, Object?> body, {
     String? token,
+    Map<String, String> headers = const {},
     Duration waitFor = timeout,
-  }) => _send('POST', path, token: token, body: body, waitFor: waitFor);
+  }) => _send(
+    'POST',
+    path,
+    token: token,
+    body: body,
+    headers: headers,
+    waitFor: waitFor,
+  );
 
   /// Um pedido em qualquer verbo.
   Future<ApiOutcome> send(
@@ -124,10 +132,12 @@ final class CajuiApi {
     String path, {
     String? token,
     Map<String, Object?>? body,
+    Map<String, String> headers = const {},
     Duration waitFor = timeout,
   }) async {
     try {
       final request = await _request(method, path, token: token, body: body);
+      request.headers.addAll(headers);
       final response = await Response.fromStream(
         await _client.send(request).timeout(waitFor),
       );
@@ -148,11 +158,13 @@ final class CajuiApi {
     Map<String, Object?> body, {
     required String token,
     required void Function(Map<String, Object?> line) onLine,
+    Map<String, String> headers = const {},
     Duration waitFor = timeout,
     Future<void>? cancel,
   }) async {
     try {
       final request = await _request('POST', path, token: token, body: body);
+      request.headers.addAll(headers);
       final response = await _client
           .send(_cancellable(request, cancel))
           .timeout(waitFor);

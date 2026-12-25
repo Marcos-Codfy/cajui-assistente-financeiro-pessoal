@@ -1,6 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
 import 'package:cajui/src/features/assistant/application/assistant_proposal.dart';
+import 'package:cajui/src/features/assistant/application/setting_change.dart';
 import 'package:meta/meta.dart';
 
 /// O que voltou de uma pergunta ao assistente.
@@ -16,7 +17,12 @@ final class AssistantAnswered extends AssistantReply {
     this.text, {
     this.actions = const [],
     this.isFallback = false,
-    this.proposal,
+    this.proposals = const [],
+    this.batchId,
+    this.pieces = const [],
+    this.changes = const [],
+    this.busyId,
+    this.problem,
   });
 
   /// O texto. É mostrado como texto puro: nenhum endereço vira link (RN-948).
@@ -28,8 +34,59 @@ final class AssistantAnswered extends AssistantReply {
   /// Se é a resposta de formato fixo, sem texto da IA.
   final bool isFallback;
 
-  /// O cadastro que espera o sim da pessoa, quando há um.
-  final AssistantProposal? proposal;
+  /// Os cadastros que esperam o sim da pessoa (RN-1204).
+  final List<AssistantProposal> proposals;
+
+  /// O identificador do conjunto, que vai com o "Guardar tudo".
+  final String? batchId;
+
+  /// O que o app desenha ou faz junto da resposta (RN-1200).
+  final List<AnswerPiece> pieces;
+
+  /// Os ajustes que esta resposta mudou, com o valor de antes (RN-1206).
+  final List<SettingChange> changes;
+
+  /// A proposta, ou o conjunto, com um toque a caminho do servidor.
+  final String? busyId;
+
+  /// Por que o último toque não chegou; a ficha continua como estava.
+  final ErrorCode? problem;
+
+  /// A resposta depois de um toque na ficha: o texto e as propostas são os de
+  /// [next], e o que já tinha sido feito continua com o próprio Desfazer.
+  AssistantAnswered followedBy(AssistantAnswered next) => AssistantAnswered(
+    next.text,
+    actions: [...actions, ...next.actions],
+    proposals: next.proposals,
+    batchId: next.batchId,
+    pieces: [...pieces, ...next.pieces],
+    changes: changes,
+  );
+
+  /// A mesma resposta com um toque a caminho em [id].
+  AssistantAnswered waiting(String id) => _with(busyId: id);
+
+  /// A mesma resposta, com o toque que não chegou por causa de [code].
+  AssistantAnswered failing(ErrorCode code) => _with(problem: code);
+
+  /// A mesma resposta, com os ajustes já mudados.
+  AssistantAnswered changing(List<SettingChange> done) => _with(changes: done);
+
+  AssistantAnswered _with({
+    String? busyId,
+    ErrorCode? problem,
+    List<SettingChange>? changes,
+  }) => AssistantAnswered(
+    text,
+    actions: actions,
+    isFallback: isFallback,
+    proposals: proposals,
+    batchId: batchId,
+    pieces: pieces,
+    changes: changes ?? this.changes,
+    busyId: busyId,
+    problem: problem,
+  );
 }
 
 /// A pessoa parou a resposta no meio: fica o que já tinha aparecido, e o que

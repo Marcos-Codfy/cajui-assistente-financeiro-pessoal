@@ -37,6 +37,12 @@ class ScriptedAssistant implements AssistantGateway {
   /// A proposta que cada pergunta respondeu.
   final proposalIds = <String?>[];
 
+  /// O que foi preenchido em cada toque numa ficha, e o que volta deles.
+  final fills = <(String, Map<String, Object>)>[];
+
+  /// As fichas refeitas, na ordem dos toques; a última se repete.
+  List<AssistantReply> filled = const [];
+
   /// As perguntas que o app mandou parar.
   final List<String> stopped = [];
 
@@ -83,6 +89,17 @@ class ScriptedAssistant implements AssistantGateway {
     await gate?.future;
     if (identical(gate, _gate)) _gate = null;
     return replies[turn < replies.length ? turn : replies.length - 1];
+  }
+
+  @override
+  Future<AssistantReply> fill(
+    String proposalId,
+    Map<String, Object> values,
+  ) async {
+    fills.add((proposalId, values));
+    return filled[fills.length <= filled.length
+        ? fills.length - 1
+        : filled.length - 1];
   }
 
   @override

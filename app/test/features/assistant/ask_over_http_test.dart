@@ -79,7 +79,7 @@ void main() {
     final got = await gateway.ask('Sim', proposalId: 'p-0', onPiece: (_) {});
 
     expect(calls.single.$2, containsPair('proposalId', 'p-0'));
-    final proposal = (got as AssistantAnswered).proposal!;
+    final proposal = (got as AssistantAnswered).proposals.single;
     expect(proposal.id, 'p-1');
     expect(proposal.lines, [(label: 'Vencimento', value: 'dia 10')]);
     expect(proposal.isRemoval, isFalse);

@@ -1,5 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
+import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
 import 'package:design_system/design_system.dart';
 
@@ -64,4 +66,13 @@ extension VoiceTalkWords on VoiceTalkState {
     VoiceTalkListening(:final heard) when heard.isNotEmpty => '',
     _ => (reply ?? '').replaceAll('*', ''),
   };
+}
+
+/// Por que a resposta não veio, na frase da conversa.
+extension AssistantFailedWords on AssistantFailed {
+  /// A frase do catálogo.
+  String get inWords => AssistantReplyView.textOf(
+    code,
+    retryAfterSeconds: retryAfterSeconds,
+  ).message;
 }

@@ -37,6 +37,10 @@ abstract interface class AssistantGateway {
     Future<void>? cancel,
   });
 
+  /// Preenche os campos [values] da ficha [proposalId] (RN-1202). Não passa
+  /// pela IA nem grava: volta a mesma proposta, refeita.
+  Future<AssistantReply> fill(String proposalId, Map<String, Object> values);
+
   /// Manda o servidor parar a pergunta [requestId] e devolve o que ela já
   /// tinha gravado. Sem rede, ou com um servidor que ainda não sabe parar,
   /// a lista volta vazia.

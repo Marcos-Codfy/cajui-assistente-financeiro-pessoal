@@ -13,7 +13,6 @@ import 'package:cajui/src/features/assistant/application/thinking_filler.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
-import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,8 +71,7 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
   /// ouvir.
   Future<void> start() async {
     state = const VoiceTalkStarting();
-    // A voz começa a carregar já, enquanto a pessoa responde ao pedido do
-    // microfone: a primeira resposta sai sem a espera de carregar (BL-140).
+    // A voz já carrega enquanto a pessoa responde ao pedido do microfone.
     unawaited(ref.read(jujuTalkProvider.notifier).warm());
     if (!await _listener.askPermission()) {
       if (ref.mounted) state = const VoiceTalkDenied();
@@ -84,11 +82,21 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
     _listen();
   }
 
-  /// O botão da proposta. A vez passa antes de calar, como em [interrupt].
-  Future<void> answer(String text, {required String proposalId}) async {
-    state = VoiceTalkThinking(question: text);
+  /// Um toque numa ficha (RN-1202): cala a pergunta e fala a ficha refeita.
+  Future<void> touch(
+    Future<void> Function(AssistantViewModel chat, int index) send,
+  ) async {
+    final (mine, question) = (++_asks, state.question ?? '');
+    state = VoiceTalkThinking(question: question);
     await _quiet();
-    if (ref.mounted) await _ask(text, proposalId: proposalId);
+    if (!ref.mounted) return;
+    final last = _written.exchanges.length - 1;
+    await send(ref.read(assistantProvider.notifier), last);
+    if (!ref.mounted || mine != _asks) return;
+    // O toque que não chegou não fala nada: o aviso está na ficha.
+    final reply = _written.lastReply;
+    if (reply is AssistantAnswered && reply.problem != null) return _listen();
+    _onReply(question);
   }
 
   /// O toque no orbe: falando ou pensando, larga aquela pergunta e passa a
@@ -174,20 +182,18 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
     state = state.pausedOn(ErrorCode.voice03);
   }
 
-  Future<void> _ask(String question, {String? proposalId}) async {
+  Future<void> _ask(String question) async {
     final mine = ++_asks;
     state = VoiceTalkThinking(question: question);
     _heard.clear();
     final assistant = ref.read(assistantProvider.notifier);
-    // A resposta de uma pergunta anterior pode estar a caminho, como depois
-    // de uma pausa: a nova toma o lugar dela.
+    // Uma resposta anterior ainda a caminho perde o lugar para esta.
     unawaited(assistant.stop());
     _filler.arm((phrase) => _fill(mine, phrase));
     await assistant.ask(
       question,
       byVoice: true,
       voiceTalk: true,
-      proposalId: proposalId,
       onPiece: (piece) {
         if (mine == _asks) _onPiece(question, _heard..add(piece));
       },
@@ -220,14 +226,8 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
         // Sem a voz no aparelho, a resposta fica escrita e a vez volta.
         state = VoiceTalkThinking(question: question);
         _listenAfter(text);
-      case AssistantFailed(:final code, :final retryAfterSeconds):
-        state = VoiceTalkPaused(
-          problem: AssistantReplyView.textOf(
-            code,
-            retryAfterSeconds: retryAfterSeconds,
-          ).message,
-          question: question,
-        );
+      case final AssistantFailed failed:
+        state = VoiceTalkPaused(problem: failed.inWords, question: question);
       case AssistantStopped() || null:
         state = VoiceTalkPaused(question: question);
     }
@@ -259,8 +259,8 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
 
   /// Começou a tocar a frase [index]: a legenda mostra ela (BL-143).
   void _onSentence(int index) {
-    // A frase vem do que foi de fato para a voz: as que chegaram e não
-    // foram faladas não contam (revisão de 07/12/2026).
+    // Do que foi de fato para a voz: frase que chegou e não foi falada não
+    // conta (revisão de 07/12/2026).
     final text = ref.read(jujuTalkProvider.notifier).voiced(index);
     if (state case final VoiceTalkSpeaking speaking when text != null) {
       state = speaking.copyWith(saying: text);

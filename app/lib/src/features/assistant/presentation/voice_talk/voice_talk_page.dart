@@ -6,7 +6,10 @@ import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
-import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_proposal_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/forms/assistant_forms_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/forms/proposal_answers.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/pieces/answer_pieces_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
@@ -14,6 +17,7 @@ import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_ear_offer.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_talk_caption.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_talk_stage.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -48,6 +52,17 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     _lifecycle = AppLifecycleListener(onHide: () => unawaited(_talk.pause()));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_talk.start());
+    });
+  }
+
+  /// Outra tela por cima, como a fatura que ela indicou: a conversa pausa, e
+  /// o microfone não fica ouvindo atrás dela.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) ?? true) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_talk.pause());
     });
   }
 
@@ -92,21 +107,25 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     );
   }
 
-  Widget _talking(VoiceTalkState state) => Column(
-    children: [
-      _header(),
-      Expanded(child: Center(child: _orb(state))),
-      if (state is VoiceTalkDenied)
-        _denied()
-      else
-        VoiceTalkCaption(state: state),
-      ?_proposal(state),
-      if (state is VoiceTalkPaused && state.problem != null)
-        const VoiceEarOffer(),
-      const SizedBox(height: CajuiSpacing.xl),
-      _controls(state),
-    ],
-  );
+  Widget _talking(VoiceTalkState state) {
+    final cards = _cards();
+    return Column(
+      children: [
+        _header(),
+        Expanded(
+          child: VoiceTalkStage(orb: _orb(state), cards: cards),
+        ),
+        if (state is VoiceTalkDenied)
+          _denied()
+        else
+          VoiceTalkCaption(state: state, isCompact: cards != null),
+        if (state is VoiceTalkPaused && state.problem != null)
+          const VoiceEarOffer(),
+        const SizedBox(height: CajuiSpacing.xl),
+        _controls(state),
+      ],
+    );
+  }
 
   Widget _header() => Builder(
     builder: (context) {
@@ -131,38 +150,52 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     },
   );
 
-  Widget _orb(VoiceTalkState state) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 380),
-    child: AspectRatio(
-      aspectRatio: 1,
-      child: CajuiVoiceOrb(
-        mood: state.mood,
-        level: state.level,
-        style: ref.watch(voiceOrbStyleProvider),
-        semanticLabel: '${AssistantIdentity.name}: ${state.label}',
-        onTap: () => unawaited(_talk.interrupt()),
-      ),
-    ),
+  Widget _orb(VoiceTalkState state) => CajuiVoiceOrb(
+    mood: state.mood,
+    level: state.level,
+    style: ref.watch(voiceOrbStyleProvider),
+    semanticLabel: '${AssistantIdentity.name}: ${state.label}',
+    onTap: () => unawaited(_talk.interrupt()),
   );
 
-  /// O cadastro à espera do sim também aparece aqui: ouvir seis valores e
-  /// confirmar sem vê-los é pedir erro.
-  Widget? _proposal(VoiceTalkState state) {
+  /// Os cartões da última resposta: ouvir seis valores e confirmar sem vê-los
+  /// é pedir erro. Nulo enquanto a próxima resposta não vem.
+  Widget? _cards() {
     final written = ref.watch(assistantProvider);
     final reply = written is AssistantTalking && !written.isWaiting
         ? written.lastReply
         : null;
-    final proposal = reply is AssistantAnswered ? reply.proposal : null;
-    if (proposal == null || state is VoiceTalkThinking) return null;
-    return Padding(
-      padding: const EdgeInsets.only(top: CajuiSpacing.md),
-      child: AssistantProposalView(
-        proposal,
-        onAnswer: (answer) =>
-            unawaited(_talk.answer(answer, proposalId: proposal.id)),
-      ),
+    if (reply is! AssistantAnswered) return null;
+    if (reply.proposals.isEmpty && reply.pieces.isEmpty) return null;
+    return Column(
+      key: ValueKey((written as AssistantTalking).exchanges.length),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CajuiSpacing.md,
+      children: [
+        if (reply.pieces.isNotEmpty) AnswerPiecesView(reply: reply),
+        if (reply.proposals.isNotEmpty)
+          AssistantFormsView(
+            proposals: reply.proposals,
+            batchId: reply.batchId,
+            answers: _answers(reply.busyId),
+          ),
+        if (reply.problem case final code?)
+          CajuiNotice(what: AssistantReplyView.textOf(code).message),
+      ],
     );
   }
+
+  ProposalAnswers _answers(String? busyId) => ProposalAnswers(
+    busyId: busyId,
+    onFill: (id, values) => unawaited(
+      _talk.touch((chat, index) => chat.fill(index, id, values, byVoice: true)),
+    ),
+    onSettle: (id, answer) => unawaited(
+      _talk.touch(
+        (chat, index) => chat.settle(index, id, answer, byVoice: true),
+      ),
+    ),
+  );
 
   Widget _denied() => Builder(
     builder: (context) {
