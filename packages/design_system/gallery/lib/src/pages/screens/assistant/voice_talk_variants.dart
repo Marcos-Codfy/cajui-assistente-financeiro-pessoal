@@ -73,7 +73,7 @@ abstract final class VoiceTalkVariants {
       answer:
           'Não ouvi nada até agora. Confira se o microfone está liberado e '
           'toque em continuar, ou saia e escreva a sua pergunta.',
-      offer: 'Baixar o reconhecedor de fala (488 MB)',
+      offer: 'Baixar o reconhecedor de fala (671 MB)',
     ),
   );
 

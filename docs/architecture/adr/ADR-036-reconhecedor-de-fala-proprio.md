@@ -11,7 +11,7 @@ A conversa por voz usava só o reconhecedor de fala do celular. Ele muda de um a
 
 O app tem o próprio reconhecedor: o modelo **Parakeet TDT 0.6B v3**, da NVIDIA, reduzido para inteiros de 8 bits e executado pelo sherpa-onnx, que o app já usava para a voz da Juju. O detector Silero VAD, também já presente, diz quando a pessoa começou e terminou de falar.
 
-- É baixado uma vez, a pedido, em Ajustes ou na própria tela da conversa: 488 MB de download, cerca de 670 MB no aparelho.
+- É baixado uma vez, a pedido, em Ajustes ou na própria tela da conversa: 671 MB, de uma versão fixa do modelo. Cada arquivo só é aceito se o tamanho e a assinatura forem os do que foi testado.
 - Roda no celular, sem internet. O áudio não é gravado nem enviado.
 - Só é oferecido em Android de 64 bits com 6 GB de memória ou mais.
 - Sem ele, a conversa usa o reconhecedor do celular do jeito comum, sem som pronto e com limite de tempo em cada etapa.
