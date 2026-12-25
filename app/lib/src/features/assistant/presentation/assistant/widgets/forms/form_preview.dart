@@ -8,7 +8,7 @@ class FormPreview extends StatelessWidget {
   const new _({required this.name, required this.detail});
 
   static const _cardTool = 'cadastrar_cartao';
-  static const double _width = 236;
+  static const double _width = 200;
 
   /// O desenho de [proposal]; nulo no que não tem desenho próprio.
   static Widget? of(AssistantProposal proposal) {

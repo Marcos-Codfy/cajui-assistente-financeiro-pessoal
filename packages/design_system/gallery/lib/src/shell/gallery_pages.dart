@@ -3,6 +3,7 @@ import 'package:gallery/src/docs/component_doc_page.dart';
 import 'package:gallery/src/docs/components/amount_field_doc.dart';
 import 'package:gallery/src/docs/components/amount_text_doc.dart';
 import 'package:gallery/src/docs/components/bank_mark_doc.dart';
+import 'package:gallery/src/docs/components/batch_card_doc.dart';
 import 'package:gallery/src/docs/components/bill_row_doc.dart';
 import 'package:gallery/src/docs/components/button_doc.dart';
 import 'package:gallery/src/docs/components/card_doc.dart';
@@ -14,6 +15,7 @@ import 'package:gallery/src/docs/components/confidence_doc.dart';
 import 'package:gallery/src/docs/components/credit_card_doc.dart';
 import 'package:gallery/src/docs/components/disclosure_doc.dart';
 import 'package:gallery/src/docs/components/empty_state_doc.dart';
+import 'package:gallery/src/docs/components/fill_form_doc.dart';
 import 'package:gallery/src/docs/components/glass_doc.dart';
 import 'package:gallery/src/docs/components/icon_button_doc.dart';
 import 'package:gallery/src/docs/components/list_row_doc.dart';
@@ -22,6 +24,7 @@ import 'package:gallery/src/docs/components/nav_bar_doc.dart';
 import 'package:gallery/src/docs/components/notice_doc.dart';
 import 'package:gallery/src/docs/components/progress_ring_doc.dart';
 import 'package:gallery/src/docs/components/proposal_card_doc.dart';
+import 'package:gallery/src/docs/components/report_doc.dart';
 import 'package:gallery/src/docs/components/screen_doc.dart';
 import 'package:gallery/src/docs/components/section_title_doc.dart';
 import 'package:gallery/src/docs/components/select_field_doc.dart';
@@ -145,6 +148,9 @@ final Map<GalleryDestination, Widget Function(String? state)> _pages = {
   GalleryDestination.toast: (_) => ComponentDocPage(doc: toastDoc),
   GalleryDestination.proposalCard: (_) =>
       ComponentDocPage(doc: proposalCardDoc),
+  GalleryDestination.fillForm: (_) => ComponentDocPage(doc: fillFormDoc),
+  GalleryDestination.batchCard: (_) => ComponentDocPage(doc: batchCardDoc),
+  GalleryDestination.report: (_) => ComponentDocPage(doc: reportDoc),
   GalleryDestination.toggle: (_) => ComponentDocPage(doc: switchDoc),
   GalleryDestination.navBar: (_) => ComponentDocPage(doc: navBarDoc),
   GalleryDestination.textField: (_) => ComponentDocPage(doc: textFieldDoc),

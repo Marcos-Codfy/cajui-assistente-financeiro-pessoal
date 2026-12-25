@@ -144,6 +144,15 @@ enum GalleryDestination {
     'cartao-de-confirmacao',
   ),
 
+  /// O cadastro que se completa com toques.
+  fillForm('Ficha que se completa', GalleryGroup.components, 'ficha'),
+
+  /// Vários cadastros confirmados juntos.
+  batchCard('Vários de uma vez', GalleryGroup.components, 'varios-de-uma-vez'),
+
+  /// A capa do relatório e a comparação com o mês anterior.
+  report('Relatório', GalleryGroup.components, 'relatorio'),
+
   /// Barras e anel para o mês e o mês a mês.
   chart('Gráficos', GalleryGroup.components, 'graficos'),
 

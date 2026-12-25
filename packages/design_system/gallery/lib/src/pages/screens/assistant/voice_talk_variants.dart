@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
+import 'package:gallery/src/docs/samples/live_card_form.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_voice_rows_replica.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_orb_look_replica.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_talk_replica.dart';
@@ -17,6 +18,7 @@ abstract final class VoiceTalkVariants {
     _listening(),
     _thinking(),
     _speaking(),
+    _card(),
     _unheard(),
     _look(),
     _persona(),
@@ -58,6 +60,19 @@ abstract final class VoiceTalkVariants {
       hint: 'Toque no orbe para interromper',
       spoken: _question,
       answer: 'Você tem dois mil e setenta e sete reais.',
+    ),
+  );
+
+  static ScreenVariant _card() => _talk(
+    'Voz · com cartão',
+    'Quando a resposta traz um cadastro, o orbe sobe e encolhe, e a ficha '
+        'aparece embaixo. Dá para responder falando ou tocando.',
+    const VoiceTalkReplica(
+      mood: CajuiVoiceMood.speaking,
+      status: 'Falando',
+      hint: 'Toque no orbe para interromper',
+      answer: 'Em que dia a fatura vence?',
+      card: LiveCardForm(name: 'Jabuti', closingDay: 5),
     ),
   );
 

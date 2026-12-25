@@ -9,6 +9,7 @@ import 'package:gallery/src/pages/screens/assistant/juju_proposal.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_screen.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_stopped.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_undo_row.dart';
+import 'package:gallery/src/pages/screens/assistant/live_card_variants.dart';
 import 'package:gallery/src/pages/screens/assistant/statement_variants.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_talk_variants.dart';
 import 'package:gallery/src/pages/screens/home/home_numbers.dart';
@@ -69,6 +70,7 @@ class AssistantPage extends StatelessWidget {
     _askingBack(),
     _proposing(),
     _deleting(),
+    ...LiveCardVariants.all(),
     _firstTalk(),
     _answering(),
     _arriving(),
