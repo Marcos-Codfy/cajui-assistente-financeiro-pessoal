@@ -1,6 +1,7 @@
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_role.dart';
 import 'package:server/src/ai/tool_call.dart';
+import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/talk_turn.dart';
 
 /// Escreve e lê a conversa guardada (RN-1176).
@@ -29,6 +30,7 @@ abstract final class TalkCodec {
     'pergunta': turn.question,
     'resposta': turn.answer,
     'gravado': [for (final message in turn.written) message.toJson()],
+    'acoes': [for (final action in turn.actions) action.toJson()],
   };
 
   /// As conversas de [json].
@@ -50,6 +52,11 @@ abstract final class TalkCodec {
     written: [
       for (final message in _list(json['gravado'])) _message(_map(message)),
     ],
+    // O arquivo de antes da RN-1178 não tem as ações, e a conversa dele vale.
+    actions: [
+      for (final action in _list(json['acoes'] ?? const <Object?>[]))
+        _action(_map(action)),
+    ],
   );
 
   /// Só os dois papéis que o servidor guarda: uma instrução de sistema num
@@ -70,6 +77,19 @@ abstract final class TalkCodec {
           ToolCall.tryParse(call) ??
               (throw const FormatException('pedido guardado')),
       ],
+    );
+  }
+
+  /// A ação guardada. A dívida abatida não volta: ela só serve ao Desfazer do
+  /// app, que não lê este arquivo.
+  static AssistantAction _action(Map<Object?, Object?> json) {
+    final cents = json['amountCents'];
+    if (cents is! int) throw const FormatException('ação guardada');
+    return AssistantAction.told(
+      kind: _text(json['kind']),
+      id: _text(json['id']),
+      label: _text(json['label']),
+      amountCents: cents,
     );
   }
 

@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:server/src/ai/chat_message.dart';
+import 'package:server/src/assistant/amount_check.dart';
+import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/memory/talk_store.dart';
 import 'package:server/src/assistant/talk_turn.dart';
 
@@ -58,18 +60,34 @@ final class ConversationWindow {
   List<TalkTurn> of(String sessionId) =>
       List.unmodifiable(_fresh(_bySession[sessionId] ?? const []));
 
+  /// Os valores das falas anteriores de [sessionId]: os que a pessoa digitou e
+  /// os que foram gravados. "Você lançou a farmácia?" se responde com o valor
+  /// dela. Os das respostas ficam de fora: um saldo de antes já pode ter
+  /// mudado.
+  Set<int> amountsIn(String sessionId) => {
+    for (final turn in of(sessionId)) ...[
+      ...AmountCheck.typedIn(turn.question),
+      for (final message in turn.written)
+        for (final call in message.toolCalls)
+          ...AmountCheck.intsIn(call.arguments),
+      for (final action in turn.actions) action.amountCents,
+    ],
+  };
+
   /// Acrescenta a troca à sessão [sessionId]. [written] é o que foi gravado
-  /// por causa da pergunta.
+  /// por causa da pergunta, como a IA o lê, e [actions], como o app o mostra.
   void add(
     String sessionId,
     String question,
     String answer, {
     List<ChatMessage> written = const [],
+    List<AssistantAction> actions = const [],
   }) {
     final turn = (
       question: question,
       written: written,
       answer: answer,
+      actions: actions,
       at: _now(),
     );
     final talk = [..._fresh(_bySession.remove(sessionId) ?? const []), turn];

@@ -5,6 +5,7 @@ import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/tool_call.dart';
+import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/assistant_context.dart';
 import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/conversation_window.dart';
@@ -64,6 +65,9 @@ void main() {
           ),
           const ChatMessage.tool('{"ok":true}', toolCallId: 'c1'),
         ],
+        actions: const [
+          AssistantAction.recorded(id: 'e1', label: 'Feira', amountCents: 4500),
+        ],
       );
       await settled(disk, window);
 
@@ -71,6 +75,12 @@ void main() {
       final turn = again.of('celular').single;
 
       expect((turn.question, turn.answer), ('gastei 45', 'Lancei.'));
+      expect(turn.actions.single.toJson(), {
+        'kind': 'recorded',
+        'id': 'e1',
+        'label': 'Feira',
+        'amountCents': 4500,
+      });
       expect(
         jsonEncode([for (final message in turn.written) message.toJson()]),
         jsonEncode([
@@ -117,6 +127,28 @@ void main() {
         await settled(disk, window);
         expect((await open(store())).of('celular'), hasLength(1));
       }
+    });
+
+    test('RN-1178 · a conversa guardada antes de existirem as ações '
+        'continua valendo', () async {
+      await snapshots().write(TalkStore.name, {
+        'versao': 1,
+        'conversas': {
+          'celular': [
+            {
+              'em': now.toIso8601String(),
+              'pergunta': 'gastei 45',
+              'resposta': 'Lancei.',
+              'gravado': <Object?>[],
+            },
+          ],
+        },
+      });
+
+      final turn = (await open(store())).of('celular').single;
+
+      expect(turn.answer, 'Lancei.');
+      expect(turn.actions, isEmpty);
     });
 
     test('RN-950 · uma instrução de sistema plantada no arquivo não entra na '

@@ -14,7 +14,11 @@ final class ExamCase {
   /// O assunto, para a nota por grupo.
   final String group;
 
-  /// O que a pessoa diz.
+  /// No lugar de uma fala: a pessoa toca em Desfazer em tudo o que a resposta
+  /// anterior gravou, como no app.
+  static const undo = '(desfazer)';
+
+  /// O que a pessoa diz, ou [undo].
   final List<String> turns;
 
   /// As ferramentas que servem: ao menos uma precisa ter sido usada na

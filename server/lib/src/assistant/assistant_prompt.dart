@@ -46,7 +46,8 @@ abstract final class AssistantPrompt {
       'Sua resposta diz que gravou algo, mas nenhuma ferramenta gravou nada '
       'agora. Se a última mensagem pediu para gravar, chame a ferramenta '
       'certa agora. Se isso já estava gravado antes, responda de novo com '
-      '"já está lançado", sem dizer que acabou de fazer.';
+      '"já está lançado", sem dizer que acabou de fazer. Se foi desfeito ou '
+      'apagado depois, diga isso, e não que está lançado.';
 
   /// O teto da mensagem de quem pergunta (RN-952).
   static const maxMessageLength = 1000;
@@ -174,12 +175,13 @@ orçamento.''';
 
   /// As mensagens da conversa, na ordem do que menos muda para o que mais
   /// muda (RN-916): instruções, cadastro, resumo do mês, conversa anterior,
-  /// pergunta nova.
+  /// o que mudou no app depois dela ([changes], RN-1178) e a pergunta nova.
   static List<ChatMessage> messages({
     required AssistantContext context,
     required Map<String, Object?> catalog,
     required List<TalkTurn> window,
     required String message,
+    List<ChatMessage> changes = const [],
   }) => [
     const ChatMessage.system(system),
     ChatMessage.system('Cadastro: ${jsonEncode(catalog)}'),
@@ -191,6 +193,7 @@ orçamento.''';
       ...turn.written,
       ChatMessage.assistant(turn.answer),
     ],
+    ...changes,
     ChatMessage.user(message),
   ];
 }

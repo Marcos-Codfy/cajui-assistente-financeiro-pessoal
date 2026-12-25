@@ -12,6 +12,7 @@ import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/context/assistant_catalog.dart';
 import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/sheet_numbers.dart';
+import 'package:server/src/assistant/undone_since.dart';
 import 'package:server/src/auth/authenticate.dart';
 import 'package:server/src/auth/session_scope.dart';
 import 'package:server/src/http/error_response.dart';
@@ -150,12 +151,7 @@ final class AssistantRoutes {
           sessionId: session.deviceId,
           message: question.message,
           context: _contextWith(question.month),
-          catalog: {
-            ..._catalog.now,
-            ...assistant.proposals.contextOf(id),
-            if (readOnly) 'acesso': _consultOnly,
-            if (question.voice) 'modo': _voiceMode,
-          },
+          catalog: _catalogFor(id, question, assistant),
           tools: _tools(readOnly: readOnly),
           householdNames: HouseholdFacts.namesIn(state),
           onPiece: wires.onPiece,
@@ -163,8 +159,23 @@ final class AssistantRoutes {
           quick: question.voice,
           cancellation: wires.cancellation,
           trace: wires.trace,
+          changes: UndoneSince(state)
+              .told(assistant.window.of(session.deviceId)),
         );
   }
+
+  /// O cadastro e o que é só desta pergunta. Sem [sessionId] é a consulta pela
+  /// web.
+  Map<String, Object?> _catalogFor(
+    String? sessionId,
+    _Question question,
+    AssistantService assistant,
+  ) => {
+    ..._catalog.now,
+    ...assistant.proposals.contextOf(sessionId),
+    if (sessionId == null) 'acesso': _consultOnly,
+    if (question.voice) 'modo': _voiceMode,
+  };
 
   /// O sim ou o não a uma proposta. Sem [sessionId] é a sessão da web, que só
   /// consulta: não há proposta que ela possa confirmar.
