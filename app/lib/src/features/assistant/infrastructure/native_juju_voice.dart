@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:cajui/src/features/assistant/application/juju_persona.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
-import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
+import 'package:cajui/src/features/assistant/infrastructure/native_voice_status.dart';
 import 'package:flutter/services.dart';
 
 /// O endereço e os cabeçalhos para baixar um caminho do servidor da casa,
@@ -58,25 +58,8 @@ final class NativeJujuVoice implements JujuVoice {
   Map<String, Object?> get _voice => {'voice': _persona.id};
 
   @override
-  Future<JujuVoiceStatus> status() async {
-    final raw = await _ask<Map<Object?, Object?>>('status', _voice);
-    if (raw == null) return JujuVoiceStatus.unsupported;
-    final progress = raw['progress'];
-    final megabytes = raw['megabytes'];
-    return JujuVoiceStatus(
-      state: _state(raw['state']),
-      progress: progress is int ? progress : 0,
-      megabytes: megabytes is int ? megabytes : 0,
-    );
-  }
-
-  static JujuVoiceState _state(Object? raw) => switch (raw) {
-    'ready' => JujuVoiceState.ready,
-    'downloading' => JujuVoiceState.downloading,
-    'failed' => JujuVoiceState.failed,
-    'absent' => JujuVoiceState.absent,
-    _ => JujuVoiceState.unsupported,
-  };
+  Future<JujuVoiceStatus> status() async =>
+      NativeVoiceStatus.of(await _ask<Map<Object?, Object?>>('status', _voice));
 
   @override
   Future<void> install() async {

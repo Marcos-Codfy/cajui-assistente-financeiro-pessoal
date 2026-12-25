@@ -64,7 +64,8 @@ abstract final class VoiceTalkVariants {
   static ScreenVariant _unheard() => _talk(
     'Voz · não ouviu',
     'Abriu e nenhuma palavra foi entendida: a conversa pausa e diz o que '
-        'conferir, em vez de fechar sem explicação.',
+        'conferir, em vez de fechar sem explicação. Dali mesmo dá para baixar '
+        'o reconhecedor de fala do Cajui, que não depende do celular.',
     const VoiceTalkReplica(
       mood: CajuiVoiceMood.idle,
       status: 'Pausada',
@@ -72,6 +73,7 @@ abstract final class VoiceTalkVariants {
       answer:
           'Não ouvi nada até agora. Confira se o microfone está liberado e '
           'toque em continuar, ou saia e escreva a sua pergunta.',
+      offer: 'Baixar o reconhecedor de fala (488 MB)',
     ),
   );
 
@@ -89,7 +91,8 @@ abstract final class VoiceTalkVariants {
     note:
         'Em Ajustes: de quem é a voz. A Cla é a padrão, treinada com a '
         'gravação dela, que autorizou o uso, e desce só do servidor da casa, '
-        'com a chave de acesso; a Dora fica como segunda opção.',
+        'com a chave de acesso; a Dora fica como segunda opção. Embaixo, como '
+        'ela ouve: o reconhecedor de fala do Cajui, igual em todo celular.',
     builder: (_) => const JujuVoiceRowsReplica(),
   );
 

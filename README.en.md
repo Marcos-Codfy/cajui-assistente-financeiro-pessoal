@@ -189,7 +189,9 @@ Tests: `flutter test` in `app` and `packages/design_system`; `dart test` in `pac
 
 Specification, design and development: [Marcos Vinicius Muniz Arruda](https://github.com/Marcos-Codfy). Fraunces and
 Geist fonts (SIL Open Font License); touch sounds from Pixabay, processed in the project
-([source of each](packages/design_system/assets/CREDITS.md)). Code under the [MIT](LICENSE) license.
+([source of each](packages/design_system/assets/CREDITS.md)). Speech recognition:
+[Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (CC BY 4.0), converted by the
+[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project. Code under the [MIT](LICENSE) license.
 
 <div align="center">
 

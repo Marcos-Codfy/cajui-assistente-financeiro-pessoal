@@ -191,7 +191,7 @@ abstract final class ErrorTexts {
       actions: ['Tentar de novo'],
     ),
     ErrorCode.voice01 => const ErrorText(
-      'Para conversar por voz, o Cajui precisa do microfone. Quem ouve é o reconhecedor do celular: nada é gravado.',
+      'Para conversar por voz, o Cajui precisa do microfone. O som vira texto e some: nada é gravado.',
       actions: ['Permitir o microfone', 'Voltar'],
     ),
     ErrorCode.voice02 => const ErrorText(

@@ -11,9 +11,7 @@ import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import com.k2fsa.sherpa.onnx.SileroVadModelConfig
 import com.k2fsa.sherpa.onnx.Vad
-import com.k2fsa.sherpa.onnx.VadModelConfig
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -60,7 +58,7 @@ class BargeIn(private val context: Context, private val onVoice: () -> Unit) {
 
     private fun run(mine: Int) {
         val running = { turn.get() == mine }
-        val vad = runCatching { Vad(context.assets, config()) }.getOrNull() ?: return
+        val vad = runCatching { Vad(context.assets, VoiceDetector.config()) }.getOrNull() ?: return
         // Carregar o detector leva um tempo; se a vez passou, nem abre o
         // microfone.
         val record = if (running()) open() else null
@@ -119,18 +117,6 @@ class BargeIn(private val context: Context, private val onVoice: () -> Unit) {
         runCatching { AcousticEchoCanceler.create(session) }.getOrNull(),
         runCatching { NoiseSuppressor.create(session) }.getOrNull(),
     ).onEach { runCatching { it.enabled = true } }
-
-    private fun config() = VadModelConfig(
-        sileroVadModelConfig = SileroVadModelConfig(
-            model = "silero_vad.onnx",
-            threshold = VoiceRun.THRESHOLD,
-            minSilenceDuration = 0.25f,
-            minSpeechDuration = 0.25f,
-            windowSize = WINDOW,
-        ),
-        sampleRate = RATE,
-        numThreads = 1,
-    )
 
     private companion object {
         const val RATE = 16_000

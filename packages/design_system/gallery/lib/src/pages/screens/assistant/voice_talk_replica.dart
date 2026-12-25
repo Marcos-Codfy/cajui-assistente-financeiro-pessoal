@@ -13,6 +13,7 @@ class VoiceTalkReplica extends StatelessWidget {
     this.spoken = '',
     this.answer = '',
     this.style = CajuiVoiceOrbStyle.standard,
+    this.offer,
     super.key,
   });
 
@@ -34,6 +35,9 @@ class VoiceTalkReplica extends StatelessWidget {
   /// O desenho do orbe.
   final CajuiVoiceOrbStyle style;
 
+  /// O botão que oferece uma saída, quando a conversa pausa num problema.
+  final String? offer;
+
   @override
   Widget build(BuildContext context) {
     final motion = CajuiTheme.of(context).motionLevel;
@@ -54,24 +58,30 @@ class VoiceTalkReplica extends StatelessWidget {
     return Column(
       children: [
         _header(theme),
-        Expanded(
-          child: Center(
-            child: AspectRatio(
-              aspectRatio: 1,
-              child: CajuiVoiceOrb(
-                mood: mood,
-                style: style,
-                semanticLabel: 'Juju: $status',
-              ),
-            ),
-          ),
-        ),
+        Expanded(child: Center(child: _orb())),
         _caption(theme),
+        if (offer case final offer?) ...[
+          const SizedBox(height: CajuiSpacing.lg),
+          CajuiButton(
+            label: offer,
+            variant: CajuiButtonVariant.ghost,
+            onPressed: () {},
+          ),
+        ],
         const SizedBox(height: CajuiSpacing.xl),
         _controls(),
       ],
     );
   }
+
+  Widget _orb() => AspectRatio(
+    aspectRatio: 1,
+    child: CajuiVoiceOrb(
+      mood: mood,
+      style: style,
+      semanticLabel: 'Juju: $status',
+    ),
+  );
 
   Widget _header(CajuiThemeData theme) => Row(
     children: [
