@@ -5,6 +5,7 @@ import 'package:cajui/src/features/assistant/application/assistant_proposal.dart
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/proposal_field.dart';
 import 'package:cajui/src/features/assistant/application/proposal_field_kind.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_chips.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,6 +101,8 @@ void main() {
           ];
     await _ask(tester, assistant);
 
+    // Com a ficha aberta, nenhuma sugestão de assunto a empurra.
+    expect(find.byType(AssistantChips), findsNothing);
     // Faltando o dia, "Guardar" não responde.
     await tester.tap(find.text('Guardar'), warnIfMissed: false);
     await _settle(tester);
@@ -116,6 +119,7 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await _settle(tester);
     expect(assistant.proposalIds.last, 'p1');
+    expect(find.byType(AssistantChips), findsOneWidget);
     expect(find.text('Guardar'), findsNothing);
     expect(find.text('Desfazer'), findsOneWidget);
     expect(find.text('Sim'), findsNothing);

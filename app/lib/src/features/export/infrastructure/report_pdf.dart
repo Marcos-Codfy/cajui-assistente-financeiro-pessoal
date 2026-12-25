@@ -44,9 +44,11 @@ abstract final class ReportPdf {
 
   static void _categories(PdfSheet sheet, List<CategoryChange> changes) {
     if (changes.isEmpty) return;
-    sheet
-      ..heading('Para onde foi')
-      ..paragraph('O risco laranja marca o período anterior.', isSoft: true);
+    final hasBefore = changes.any((change) => change.before.isPositive);
+    sheet.heading('Para onde foi');
+    if (hasBefore) {
+      sheet.paragraph('O risco marca o período anterior.', isSoft: true);
+    }
     final most = ReportWords.largestOf(changes);
     for (final change in changes) {
       sheet.bar(
@@ -54,7 +56,7 @@ abstract final class ReportPdf {
         _brl(change.amount),
         share: change.amount.cents / most,
         mark: change.before.cents / most,
-        note: ReportWords.change(change),
+        note: hasBefore ? ReportWords.change(change) : null,
       );
     }
   }

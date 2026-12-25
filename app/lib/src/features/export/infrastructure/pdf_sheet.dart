@@ -21,11 +21,11 @@ final class PdfSheet {
   static const double _line = 15;
   static const double _titleRoom = 90;
 
-  static const PdfInk _violet = (red: .48, green: .17, blue: .75);
-  static const PdfInk _lilac = (red: .90, green: .86, blue: .95);
-  static const PdfInk _orange = (red: 1, green: .42, blue: 0);
-  static const PdfInk _ink = (red: .07, green: .04, blue: .14);
-  static const PdfInk _soft = (red: .36, green: .33, blue: .41);
+  static const PdfInk _cajui = (red: 0.725, green: 0.239, blue: 0.090);
+  static const PdfInk _sand = (red: 0.953, green: 0.918, blue: 0.863);
+  static const PdfInk _gold = (red: 0.851, green: 0.643, blue: 0.255);
+  static const PdfInk _ink = (red: 0.165, green: 0.114, blue: 0.090);
+  static const PdfInk _soft = (red: 0.373, green: 0.306, blue: 0.267);
   static const PdfInk _white = (red: 1, green: 1, blue: 1);
 
   /// A largura do que se escreve.
@@ -44,8 +44,8 @@ final class PdfSheet {
   void cover(String title, String headline) {
     const band = 112.0;
     _out
-      ..rect(0, 0, PdfWriter.width, band, _violet)
-      ..rect(0, band, PdfWriter.width, 4, _orange)
+      ..rect(0, 0, PdfWriter.width, band, _cajui)
+      ..rect(0, band, PdfWriter.width, 4, _gold)
       ..text('Cajui', _margin, 34, 11, _white, bold: true)
       ..text(title, _margin, 64, 22, _white, bold: true)
       ..text(headline, _margin, 88, 12, _white);
@@ -56,7 +56,7 @@ final class PdfSheet {
   void heading(String text) {
     _need(_titleRoom);
     _y += 14;
-    _out.text(text, _margin, _y, 14, _violet, bold: true);
+    _out.text(text, _margin, _y, 14, _cajui, bold: true);
     _y += 20;
   }
 
@@ -92,10 +92,10 @@ final class PdfSheet {
     row(label, value);
     _y -= 10;
     _out
-      ..rect(_margin, _y, _wide, 7, _lilac)
-      ..rect(_margin, _y, _wide * share.clamp(0, 1), 7, _violet);
+      ..rect(_margin, _y, _wide, 7, _sand)
+      ..rect(_margin, _y, _wide * share.clamp(0, 1), 7, _cajui);
     if (mark != null && mark > 0) {
-      _out.rect(_margin + _wide * mark.clamp(0, 1) - 1, _y - 2, 2, 11, _orange);
+      _out.rect(_margin + _wide * mark.clamp(0, 1) - 1, _y - 2, 2, 11, _ink);
     }
     _y += 19;
     if (note != null) {
