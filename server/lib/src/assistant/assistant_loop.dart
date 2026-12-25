@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:api_contract/api_contract.dart';
 import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_reply.dart';
@@ -19,6 +20,7 @@ import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/claim_check.dart';
 import 'package:server/src/assistant/proposal/proposal.dart';
 import 'package:server/src/assistant/proposal/proposal_answer.dart';
+import 'package:server/src/assistant/proposal/proposal_batch.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
 import 'package:server/src/assistant/write_receipt.dart';
@@ -26,7 +28,7 @@ import 'package:server/src/assistant/write_receipt.dart';
 /// O que acompanha uma pergunta pelo laço inteiro: o mês, as ferramentas,
 /// os valores que a resposta pode citar, a porta das frases (aos pedaços), o
 /// pedido de parar, as medidas, o que foi gravado, para o histórico, e o que
-/// espera o sim da pessoa.
+/// espera o sim da pessoa e o que o app vai desenhar.
 typedef AskTurn = ({
   AssistantContext context,
   AssistantTools tools,
@@ -37,6 +39,7 @@ typedef AskTurn = ({
   AskTrace trace,
   List<ChatMessage> written,
   List<Proposal> proposals,
+  List<AnswerPiece> pieces,
 });
 
 /// O defeito de uma resposta: diz que gravou sem gravar, ou cita valores sem
@@ -105,10 +108,12 @@ final class AssistantLoop {
       // Na última rodada, sem ferramentas: o modelo responde com o que tem.
       final offered = round < maxToolRounds ? turn.tools.offered : <ChatTool>[];
       final reply = await _call(messages, offered, turn, elapsed);
-      if (await _runTools(reply, messages, turn, actions)) {
-        if (turn.proposals.isEmpty) continue;
-        return _proposed(turn, actions);
+      if (reply.wantsTools) {
+        final says = await _runTools(reply, messages, turn, actions);
+        if (says != null) return _written(turn, actions, says);
+        continue;
       }
+      turn.gate?.endRound(answered: true);
       final again = flaw != null;
       flaw = _flawOf(reply.content, turn, wrote: actions.isNotEmpty);
       if (flaw == null) return _answer(_whole(reply.content, turn), actions);
@@ -122,15 +127,19 @@ final class AssistantLoop {
         : AssistantAnswer.fallback(actions: actions);
   }
 
-  /// Com uma proposta, a conversa para aqui: a próxima fala é da pessoa.
-  static AssistantAnswer _proposed(
+  /// Com uma proposta, ou com a resposta que a ferramenta já trouxe em
+  /// [says], a conversa para aqui: a próxima fala é da pessoa.
+  static AssistantAnswer _written(
     AskTurn turn,
     List<AssistantAction> actions,
+    List<String> says,
   ) => ProposalAnswer.of(
-    turn.proposals,
+    turn.proposals.isEmpty ? null : ProposalBatch([...turn.proposals]),
     actions,
     gate: turn.gate,
     isVoice: turn.quick,
+    isRich: turn.tools.draws,
+    says: says,
   );
 
   static String _whole(String content, AskTurn turn) =>
@@ -174,22 +183,30 @@ final class AssistantLoop {
 
   /// Atende os pedidos de ferramenta de [reply], devolve os resultados ao
   /// modelo em [messages] e anota em [turn] os valores que eles trouxeram.
-  /// Cada ferramenta é uma chance de parar antes de gravar. `false` quando
-  /// não houve pedido, e a rodada foi a resposta.
-  Future<bool> _runTools(
+  /// Cada ferramenta é uma chance de parar antes de gravar.
+  ///
+  /// Devolve o que dizer quando as ferramentas já responderam tudo, e `null`
+  /// quando a IA ainda tem o que escrever.
+  Future<List<String>?> _runTools(
     ChatReply reply,
     List<ChatMessage> messages,
     AskTurn turn,
     List<AssistantAction> actions,
   ) async {
-    turn.gate?.endRound(answered: !reply.wantsTools);
-    if (!reply.wantsTools) return false;
+    turn.gate?.endRound(answered: false);
+    final says = <String>[];
+    final missed = <String>[];
+    var isAnswered = true;
     messages.add(
       ChatMessage.assistant(reply.content, toolCalls: reply.toolCalls),
     );
     for (final call in reply.toolCalls) {
       turn.cancellation.check();
       final outcome = await turn.tools.run(call, known: turn.known);
+      if (outcome.piece case final piece?) turn.pieces.add(piece);
+      if (outcome.says case final text?) says.add(text);
+      if (outcome.missed(call) case final name?) missed.add(name);
+      isAnswered &= outcome.says != null || outcome.action != null;
       if (outcome.proposal case final proposal?) turn.proposals.add(proposal);
       if (outcome.action case final action?) {
         actions.add(action);
@@ -201,8 +218,14 @@ final class AssistantLoop {
         ..addAll(AmountCheck.intsIn(outcome.result));
       messages.add(ChatMessage.tool(_told(outcome, turn), toolCallId: call.id));
     }
-    return true;
+    // Com propostas prontas, a que foi recusada não some calada.
+    if (turn.proposals.isNotEmpty) return [...says, ?_left(missed)];
+    return isAnswered && says.isNotEmpty ? says : null;
   }
+
+  static String? _left(List<String> names) => names.isEmpty
+      ? null
+      : 'Não preparei ${names.join(', ')}: veja se já está no cadastro.';
 
   /// O resultado que volta ao modelo. Na voz, o que foi gravado já é
   /// confirmado aqui, e o modelo fica sabendo o que a pessoa ouviu.

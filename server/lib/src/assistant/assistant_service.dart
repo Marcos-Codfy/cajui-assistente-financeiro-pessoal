@@ -106,12 +106,13 @@ final class AssistantService {
       context: context,
       tools: tools,
       known: known,
-      gate: _gate(known, onPiece, onReset, trace),
+      gate: SpokenGate.traced(known, onPiece, onReset, trace),
       quick: quick,
       cancellation: cancellation ?? AskCancellation(),
       trace: trace,
       written: <ChatMessage>[],
       proposals: <Proposal>[],
+      pieces: <AnswerPiece>[],
     ));
   }
 
@@ -165,12 +166,8 @@ final class AssistantService {
   ) async {
     final actions = <AssistantAction>[];
     try {
-      final answer = await _loop.run(messages, turn, actions);
-      if (answer.proposal case final proposal?) {
-        proposals.open(sessionId, proposal);
-      } else {
-        proposals.answered(sessionId, answer.text);
-      }
+      final said = await _loop.run(messages, turn, actions);
+      final answer = _settled(sessionId, said.copyWith(pieces: turn.pieces));
       _remember(sessionId, question, answer, turn.written);
       return (answer: answer, error: null, retryAfterSeconds: null);
     } on AskCancelled {
@@ -183,6 +180,17 @@ final class AssistantService {
     } on TimeoutException {
       return _recover(sessionId, question, actions, turn) ?? _down(null);
     }
+  }
+
+  /// Abre as propostas de [said] na mesa. A que corrige uma de várias volta
+  /// com as outras, que continuam esperando.
+  AssistantAnswer _settled(String sessionId, AssistantAnswer said) {
+    final fresh = said.proposals;
+    if (fresh == null) {
+      proposals.answered(sessionId, said.text);
+      return said;
+    }
+    return said.copyWith(proposals: proposals.open(sessionId, fresh));
   }
 
   /// A IA caiu **depois** de mexer no livro. O que foi gravado não pode
@@ -272,22 +280,6 @@ final class AssistantService {
 
   static AssistantOutcome _failed(ErrorCode code, [int? retryAfterSeconds]) =>
       (answer: null, error: code, retryAfterSeconds: retryAfterSeconds);
-
-  /// A porta das frases, quando a resposta vai aos pedaços.
-  static SpokenGate? _gate(
-    Set<int> known,
-    void Function(String piece)? onPiece,
-    void Function()? onReset,
-    AskTrace trace,
-  ) {
-    if (onPiece == null) return null;
-    void send(String piece) {
-      trace.sentence();
-      onPiece(piece);
-    }
-
-    return SpokenGate(known: known, onPiece: send, onReset: onReset);
-  }
 
   late final _loop = AssistantLoop(
     client: client,

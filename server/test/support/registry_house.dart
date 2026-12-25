@@ -108,15 +108,38 @@ final class RegistryHouse {
     String message, {
     String device = 'celular',
     String? proposalId,
+    bool draws = false,
+    bool voice = false,
   }) async {
     final (status, body) = await server.call(
       'POST',
       '/v1/assistant/ask',
-      body: {'message': message, 'proposalId': ?proposalId},
+      body: {
+        'message': message,
+        'proposalId': ?proposalId,
+        if (voice) 'voice': true,
+      },
+      token: server.token(),
+      headers: {'x-cajui-device': device, if (draws) AnswerPiece.header: '1'},
+    );
+    if (status != 200) throw StateError('ask: $status $body');
+    return body;
+  }
+
+  /// Toca num campo da ficha [proposalId].
+  Future<Map<String, Object?>> fill(
+    Object? proposalId,
+    Map<String, Object?> values, {
+    String device = 'celular',
+  }) async {
+    final (status, body) = await server.call(
+      'POST',
+      '/v1/assistant/fill',
+      body: {'proposalId': proposalId, 'values': values},
       token: server.token(),
       headers: {'x-cajui-device': device},
     );
-    if (status != 200) throw StateError('ask: $status $body');
+    if (status != 200) throw StateError('fill: $status $body');
     return body;
   }
 
