@@ -62,6 +62,9 @@ Frases muito diferentes dessas ela não entende, e responde com exemplos. Para c
 
 - **Juju, a assistente:** você escreve "gastei 45 no mercado" e ela lança; pergunta "quanto eu tenho?" e ela responde
   com os seus números. Também corrige e cancela o que já foi lançado.
+- **Operar o app pela conversa:** as contas em aberto aparecem com o botão "Paguei"; o cadastro com um dado faltando vira
+  uma ficha que se completa com um toque; dois cartões na mesma frase são confirmados juntos. Ela também troca o tema,
+  abre telas e monta o relatório do mês, que sai em PDF ou planilha. Tudo funciona por escrito e por voz.
 - **Saldo real:** o número principal é o dinheiro que está na conta. Uma conta cadastrada só é descontada quando você
   diz que pagou; até lá, aparece em "Falta pagar".
 - **Cartões:** cadastro com a cor e o ícone do banco, fatura fechada, próxima fatura e as parcelas que ainda vêm. A compra
