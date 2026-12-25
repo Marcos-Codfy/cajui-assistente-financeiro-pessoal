@@ -42,7 +42,7 @@ class _JujuVoiceRowsReplicaState extends State<JujuVoiceRowsReplica> {
         title: 'Baixar o reconhecedor de fala',
         subtitle:
             'A Juju entende melhor e não depende do celular. Baixa uma vez, '
-            '488 MB; prefira o Wi-Fi.',
+            '671 MB; prefira o Wi-Fi.',
         semanticLabel: 'Reconhecedor de fala, baixar',
       ),
     ],

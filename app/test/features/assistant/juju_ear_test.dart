@@ -53,7 +53,7 @@ void main() {
   ) async {
     await pumpRows(tester);
     await tester.pump();
-    expect(find.textContaining('488 MB'), findsOneWidget);
+    expect(find.textContaining('671 MB'), findsOneWidget);
     expect(screen.awake, isFalse);
 
     await tester.tap(find.text('Baixar o reconhecedor de fala'));
@@ -125,7 +125,7 @@ void main() {
     await settleAfterTap(tester);
 
     expect(find.text(ErrorTexts.of(ErrorCode.voice03).message), findsOneWidget);
-    await tester.tap(find.text('Baixar o reconhecedor de fala (488 MB)'));
+    await tester.tap(find.text('Baixar o reconhecedor de fala (671 MB)'));
     await tester.pump();
     expect(download.installs, 1);
     expect(find.text('Baixando: 0%'), findsOneWidget);
@@ -146,13 +146,13 @@ void main() {
             (_) async => {
               'state': 'downloading',
               'progress': 40,
-              'megabytes': 488,
+              'megabytes': 671,
             },
           );
     const ear = NativeJujuEar(channel: channel);
     final status = await ear.status();
     expect(status.state, JujuVoiceState.downloading);
-    expect((status.progress, status.megabytes), (40, 488));
+    expect((status.progress, status.megabytes), (40, 671));
 
     messenger.setMockMethodCallHandler(channel, null);
     expect((await ear.status()).state, JujuVoiceState.unsupported);
@@ -166,7 +166,7 @@ final class _FakeDownload implements JujuEar {
 
   @override
   Future<JujuVoiceStatus> status() async =>
-      JujuVoiceStatus(state: state, progress: progress, megabytes: 488);
+      JujuVoiceStatus(state: state, progress: progress, megabytes: 671);
 
   @override
   Future<void> install() async {
