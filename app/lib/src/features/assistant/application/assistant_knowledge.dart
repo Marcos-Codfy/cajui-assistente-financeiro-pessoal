@@ -14,15 +14,20 @@ class AssistantKnowledge {
   final Ref ref;
 
   /// A resposta que o celular dá sozinho, quando a pergunta é das que ele
-  /// sabe (RN-1177).
-  AssistantReply? answer(String question) {
+  /// sabe (RN-1177). [aloud] quando ela vai ser ouvida: quem ouve pode não
+  /// estar olhando para o cartão, e aí o texto diz os valores.
+  AssistantReply? answer(String question, {required bool aloud}) {
     final text = LocalAnswer.of(
       question,
       ref.read(financesProvider),
       ref.read(todayProvider),
     );
     if (text == null) return null;
-    return AssistantAnswered(text, pieces: LocalAnswer.piecesFor(question));
+    final pieces = LocalAnswer.piecesFor(question);
+    return AssistantAnswered(
+      pieces.isEmpty || aloud ? text : LocalAnswer.shown,
+      pieces: pieces,
+    );
   }
 
   /// Os números do mês como o Início mostra, feitos pelo domínio: vão junto

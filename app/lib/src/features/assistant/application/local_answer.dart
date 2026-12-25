@@ -41,6 +41,11 @@ abstract final class LocalAnswer {
     return null;
   }
 
+  /// O texto ao lado da lista desenhada: sem valor, porque o cartão muda a
+  /// cada "Paguei" e a frase ficaria velha (RN-1201).
+  static const shown =
+      'Estas são as contas em aberto. Quando pagar uma, toque em Paguei.';
+
   /// O que o app desenha junto da resposta a [question]: as contas, com o
   /// "Paguei" em cada uma, quando a pergunta é o que falta pagar (RN-1201).
   static List<AnswerPiece> piecesFor(String question) => [

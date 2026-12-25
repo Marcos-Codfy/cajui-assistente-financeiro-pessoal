@@ -122,7 +122,7 @@ void main() {
       final body = await house.say('cadastra os dois', draws: true);
 
       expect(_all(body), hasLength(1));
-      expect(body['text'], contains('Não preparei Cartão Ipê'));
+      expect(body['text'], contains('Cartão Ipê já está no cadastro.'));
     });
 
     test(

@@ -49,12 +49,16 @@ final class ToolOutcome {
   /// A resposta pronta, quando não há o que a IA acrescentar.
   final String? says;
 
-  /// O nome do cadastro que [call] pediu e que foi recusado; `null` quando
-  /// deu certo ou quando não era um cadastro com nome.
+  /// O que dizer do cadastro que [call] pediu e que foi recusado; `null`
+  /// quando deu certo ou quando não era um cadastro com nome.
   String? missed(ToolCall call) {
     final said = call.arguments;
     final name = said['nome'] ?? said['credor'] ?? said['descricao'];
-    return result.containsKey('erro') && name is String ? name : null;
+    final refusal = result['erro'];
+    if (refusal == null || name is! String) return null;
+    return '$refusal'.startsWith('já existe')
+        ? '$name já está no cadastro.'
+        : 'Não consegui preparar $name.';
   }
 
   /// O resultado em texto, que é o que volta na mensagem da ferramenta.

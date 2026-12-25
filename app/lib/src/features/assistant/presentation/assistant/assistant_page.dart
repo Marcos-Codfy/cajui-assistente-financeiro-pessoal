@@ -135,7 +135,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             talk is StatementTalkIdle)
           ..._firstTalk(assistant.ask),
         ..._exchanges(state, canUndo: paired, waiting: pending != null),
-        if (pending == null && talk is StatementTalkIdle)
+        if (pending == null && !state.isConfirming && talk is StatementTalkIdle)
           ..._followUps(assistant.ask, state),
         if (pending != null) ..._waiting(pending, state.partial),
         // O extrato conversa depois das trocas (RN-1100).

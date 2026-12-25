@@ -126,6 +126,37 @@ void main() {
       expect(rise(120), isNull);
     });
 
+    test('contas vencidas vêm num aviso só, com o total e todos os nomes', () {
+      final day = LocalDate(2026, 10, 31);
+      final home = _home(const [], withBills: true);
+      final late = HeadsUp.of(home, cards: const [], today: day).single;
+      final all = [late, ...late.others];
+      final dated = home.moneyOn(day).open.where((bill) => bill.dueOn != null);
+
+      expect(all.length, greaterThan(1));
+      expect(all.map((each) => each.name), dated.map((bill) => bill.name));
+      expect(late.keys.toSet(), hasLength(all.length));
+      expect(
+        late.amount!.cents,
+        dated.fold<int>(0, (sum, bill) => sum + bill.open.cents),
+      );
+    });
+
+    test('dispensar abre lugar para o próximo, e pagar uma conta não traz o '
+        'aviso das outras de volta', () {
+      final day = LocalDate(2026, 10, 24);
+      List<HeadsUp> after(Iterable<String> dismissed) => HeadsUp.of(
+        _home(const [], withBills: true),
+        cards: [nubank],
+        today: day,
+        dismissed: dismissed,
+      );
+      final [bills, card] = after(const []);
+
+      expect(after(bills.keys).map((each) => each.key), [card.key]);
+      expect(after([...bills.keys, card.key]), isEmpty);
+    });
+
     test('dispensado em outubro, o mesmo aviso volta em novembro', () {
       final october = at(LocalDate(2026, 10, 24), cards: [nubank]).single;
       final november = at(LocalDate(2026, 11, 24), cards: [nubank]).single;

@@ -68,8 +68,8 @@ abstract final class AppToolCatalog {
       name: openScreen,
       description:
           'Abre uma tela do app: "me mostra a fatura do Neon", "abre as '
-          'metas". Só quando ela quiser ver ou mexer; para uma pergunta, '
-          'responda. fatura pede o id do cartão, e divida, o da dívida.',
+          'metas". Só quando ela pedir para ver ou mexer. Pergunta, como '
+          '"o cartão está cadastrado?", se responde em palavras. fatura pede o id do cartão, e divida, o da dívida.',
       parameters: {
         'type': 'object',
         'properties': {

@@ -21,7 +21,7 @@ class CajuiVersusBar extends StatelessWidget {
     required this.cents,
     required this.beforeCents,
     required this.max,
-    required this.note,
+    this.note,
     super.key,
   });
 
@@ -37,8 +37,8 @@ class CajuiVersusBar extends StatelessWidget {
   /// O maior valor do grupo, em centavos.
   final int max;
 
-  /// A comparação em palavras.
-  final String note;
+  /// A comparação em palavras. Nula quando não há com o que comparar.
+  final String? note;
 
   static const double _height = 12;
   static const double _mark = 3;
@@ -52,7 +52,7 @@ class CajuiVersusBar extends StatelessWidget {
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: '$label, ${BrlFormatter.format(cents)}. $note',
+      label: ['$label, ${BrlFormatter.format(cents)}.', ?note].join(' '),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: CajuiSpacing.sm),
         child: Column(
@@ -61,12 +61,13 @@ class CajuiVersusBar extends StatelessWidget {
           children: [
             _heading(theme),
             LayoutBuilder(builder: (context, box) => _bar(theme, box.maxWidth)),
-            Text(
-              note,
-              style: theme.typography.caption.copyWith(
-                color: theme.colors.text.muted,
+            if (note case final note?)
+              Text(
+                note,
+                style: theme.typography.caption.copyWith(
+                  color: theme.colors.text.muted,
+                ),
               ),
-            ),
           ],
         ),
       ),

@@ -48,6 +48,7 @@ class _ReportShareRowState extends ConsumerState<ReportShareRow> {
             child: CajuiButton(
               label: label,
               variant: CajuiButtonVariant.secondary,
+              expand: true,
               onPressed: _isBusy ? null : () => _run(export),
             ),
           ),

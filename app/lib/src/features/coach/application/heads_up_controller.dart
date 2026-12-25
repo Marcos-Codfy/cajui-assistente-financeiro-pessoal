@@ -20,14 +20,12 @@ class HeadsUpController extends Notifier<List<HeadsUp>> {
     final book = ref.watch(ledgerProvider).value;
     if (finances == null || book == null) return const [];
     final dismissed = ref.read(preferencesStoreProvider).read();
-    return [
-      for (final each in HeadsUp.of(
-        finances,
-        cards: book.activeCards,
-        today: ref.watch(todayProvider),
-      ))
-        if (!dismissed.dismissedHeadsUps.contains(each.key)) each,
-    ];
+    return HeadsUp.of(
+      finances,
+      cards: book.activeCards,
+      today: ref.watch(todayProvider),
+      dismissed: dismissed.dismissedHeadsUps,
+    );
   }
 
   /// Dispensa [headsUp]: some na hora, e não volta.
@@ -38,7 +36,7 @@ class HeadsUpController extends Notifier<List<HeadsUp>> {
     ];
     unawaited(
       ref.read(preferencesStoreProvider).update((current) {
-        final keys = [headsUp.key, ...current.dismissedHeadsUps];
+        final keys = [...headsUp.keys, ...current.dismissedHeadsUps];
         return current.copyWith(
           dismissedHeadsUps: keys.take(_remembered).toList(),
         );

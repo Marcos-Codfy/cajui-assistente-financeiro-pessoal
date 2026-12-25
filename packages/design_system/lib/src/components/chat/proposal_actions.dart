@@ -19,6 +19,7 @@ class ProposalActions extends StatefulWidget {
     required this.onCancel,
     this.isDestructive = false,
     this.isBusy = false,
+    this.hidesConfirm = false,
     super.key,
   });
 
@@ -39,6 +40,9 @@ class ProposalActions extends StatefulWidget {
 
   /// Se a confirmação está a caminho.
   final bool isBusy;
+
+  /// Se só o botão de voltar aparece, enquanto não há o que confirmar.
+  final bool hidesConfirm;
 
   @override
   State<ProposalActions> createState() => _ProposalActionsState();
@@ -73,6 +77,7 @@ class _ProposalActionsState extends State<ProposalActions> {
       onPressed: _guarded(widget.onCancel),
       expand: true,
     );
+    if (widget.hidesConfirm) return cancel;
     final confirm = CajuiButton(
       label: widget.confirmLabel,
       variant: widget.isDestructive

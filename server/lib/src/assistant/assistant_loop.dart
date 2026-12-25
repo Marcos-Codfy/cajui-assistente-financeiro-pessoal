@@ -178,13 +178,13 @@ final class AssistantLoop {
       turn.cancellation.check();
       final outcome = await turn.tools.run(call, known: turn.known);
       if (outcome.says case final text?) says.add(text);
-      if (outcome.missed(call) case final name?) missed.add(name);
+      if (outcome.missed(call) case final note?) missed.add(note);
       isAnswered &= outcome.says != null || outcome.action != null;
       _note(call, outcome, turn, actions);
       messages.add(ChatMessage.tool(_told(outcome, turn), toolCallId: call.id));
     }
     // Com propostas prontas, a que foi recusada não some calada.
-    if (turn.drafts.proposals.isNotEmpty) return [...says, ?_left(missed)];
+    if (turn.drafts.proposals.isNotEmpty) return [...says, ...missed];
     return isAnswered && says.isNotEmpty ? says : null;
   }
 
@@ -208,10 +208,6 @@ final class AssistantLoop {
       ..addAll(AmountCheck.intsIn(call.arguments))
       ..addAll(AmountCheck.intsIn(outcome.result));
   }
-
-  static String? _left(List<String> names) => names.isEmpty
-      ? null
-      : 'Não preparei ${names.join(', ')}: veja se já está no cadastro.';
 
   /// O resultado que volta ao modelo. Na voz, o que foi gravado já é
   /// confirmado aqui, e o modelo fica sabendo o que a pessoa ouviu.

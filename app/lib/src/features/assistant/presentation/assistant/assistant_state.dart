@@ -25,6 +25,13 @@ final class AssistantTalking extends AssistantState {
   /// A resposta mais recente, ou `null` na conversa que ainda não teve uma.
   AssistantReply? get lastReply => exchanges.isEmpty ? null : exchanges.last.$2;
 
+  /// Se a última resposta espera um "Guardar": com a ficha aberta, as
+  /// sugestões de assunto só a empurrariam para fora da vista.
+  bool get isConfirming => switch (lastReply) {
+    AssistantAnswered(:final proposals) => proposals.isNotEmpty,
+    _ => false,
+  };
+
   /// Se há pergunta esperando.
   bool get isWaiting => pending != null;
 

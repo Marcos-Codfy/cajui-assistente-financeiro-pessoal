@@ -44,11 +44,11 @@ class _SettingChangeCardState extends ConsumerState<SettingChangeCard> {
             spacing: CajuiSpacing.md,
             children: [
               Expanded(child: _texts(theme)),
-              if (_isSwitch) _switch(),
+              if (_isSwitch) _switch() else ?_undo(),
             ],
           ),
           if (!_isSwitch) _options(),
-          CajuiUnfold(child: _undo()),
+          if (_isSwitch) CajuiUnfold(child: _undo()),
         ],
       ),
     );
@@ -95,6 +95,7 @@ class _SettingChangeCardState extends ConsumerState<SettingChangeCard> {
     if (before == _value) return null;
     return Align(
       alignment: Alignment.centerRight,
+      widthFactor: 1,
       child: CajuiButton(
         label: 'Desfazer',
         variant: CajuiButtonVariant.ghost,

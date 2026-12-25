@@ -14,6 +14,8 @@ class ReportCategoryBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final most = ReportWords.largestOf(changes);
+    // Primeiro mês de uso: "sem gasto antes" em toda linha não diz nada.
+    final hasBefore = changes.any((change) => change.before.isPositive);
     return CajuiCard(
       padding: const EdgeInsets.all(CajuiSpacing.lg),
       child: Column(
@@ -25,7 +27,7 @@ class ReportCategoryBars extends StatelessWidget {
               cents: change.amount.cents,
               beforeCents: change.before.cents,
               max: most,
-              note: ReportWords.change(change),
+              note: hasBefore ? ReportWords.change(change) : null,
             ),
         ],
       ),

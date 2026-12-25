@@ -10,6 +10,10 @@ abstract final class HeadsUpWords {
     final days = headsUp.on == null ? 0 : today.daysUntil(headsUp.on!);
     final when = days == 0 ? 'hoje' : 'amanhã';
     return switch (headsUp.kind) {
+      HeadsUpKind.billDue when headsUp.others.isNotEmpty => _several(
+        headsUp,
+        today,
+      ),
       HeadsUpKind.billDue when days < 0 =>
         '$name venceu em ${DateLabels.long(headsUp.on!)}: '
             '${MoneyFormat.brl(amount!)}.',
@@ -20,9 +24,27 @@ abstract final class HeadsUpWords {
     };
   }
 
+  static String _several(HeadsUp headsUp, LocalDate today) {
+    final all = [headsUp, ...headsUp.others];
+    final isAllLate = all.every((each) => today.daysUntil(each.on!) < 0);
+    final names = [for (final each in all) each.name];
+    final (shown, last) = names.length <= _named
+        ? (names.sublist(0, names.length - 1), names.last)
+        : (names.take(_named - 1), 'mais ${names.length - _named + 1}');
+    final list = '${shown.join(', ')} e $last';
+    return isAllLate
+        ? '${all.length} contas venceram: $list.'
+        : '${all.length} contas para pagar até amanhã: $list.';
+  }
+
+  /// Nomes demais viram uma frase que ninguém lê.
+  static const _named = 3;
+
   /// O que isso muda hoje.
   static String meaning(HeadsUp headsUp, LocalDate today) =>
       switch (headsUp.kind) {
+        HeadsUpKind.billDue when headsUp.others.isNotEmpty =>
+          'São ${MoneyFormat.brl(headsUp.amount!)}. Se já pagou, é só marcar.',
         HeadsUpKind.billDue => 'Se já pagou, é só marcar.',
         HeadsUpKind.cardCloses when headsUp.on == today =>
           'Compra de hoje em diante já cai na próxima fatura.',

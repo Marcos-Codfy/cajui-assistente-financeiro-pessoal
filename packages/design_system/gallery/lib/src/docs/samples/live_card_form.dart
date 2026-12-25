@@ -51,8 +51,6 @@ class _LiveCardFormState extends State<LiveCardForm> {
       ? _due
       : null;
 
-  static String _day(int? day) => day == null ? '…' : 'dia $day';
-
   void _choose(int day) {
     setState(() {
       _open == _closing ? _closingDay = day : _dueDay = day;
@@ -70,7 +68,7 @@ class _LiveCardFormState extends State<LiveCardForm> {
           width: 200,
           child: CajuiCreditCard3D(
             name: widget.name,
-            detail: 'fecha ${_day(_closingDay)} · vence ${_day(_dueDay)}',
+            detail: 'fecha ${_closingDay ?? '…'} · vence ${_dueDay ?? '…'}',
             skin: CajuiCardSkin.guess(widget.name) ?? CajuiCardSkin.cajui,
           ),
         ),

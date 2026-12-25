@@ -67,6 +67,8 @@ class AssistantExchange extends ConsumerWidget {
           },
           onCapture: _capture(ref),
         ),
+        // O cartão da resposta não encosta na próxima fala.
+        const SizedBox(height: CajuiSpacing.sm),
       ],
     );
   }

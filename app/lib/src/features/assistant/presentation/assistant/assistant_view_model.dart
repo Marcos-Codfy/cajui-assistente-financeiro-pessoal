@@ -174,7 +174,9 @@ class AssistantViewModel extends Notifier<AssistantState> {
     // Lido depois de [_begin], que cala a resposta anterior: é a vez da voz
     // em que esta pergunta saiu.
     final epoch = ref.read(jujuTalkProvider.notifier).epoch;
-    final known = ref.read(assistantKnowledgeProvider).answer(question.text);
+    final known = ref
+        .read(assistantKnowledgeProvider)
+        .answer(question.text, aloud: question.voiceTalk || question.byVoice);
     if (known != null) return _show(turn, known, epoch);
     await ref.read(bookDeliveryProvider).deliver();
     if (turn.isStopped || !ref.mounted) return;

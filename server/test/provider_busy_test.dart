@@ -5,6 +5,16 @@ import 'package:server/src/ai/chat_unavailable.dart';
 import 'package:server/src/ai/deepseek_chat_client.dart';
 import 'package:test/test.dart';
 
+final String _reply = jsonEncode({
+  'choices': [
+    {
+      'message': {'content': 'oi'},
+      'finish_reason': 'stop',
+    },
+  ],
+  'usage': {'prompt_tokens': 1, 'completion_tokens': 1},
+});
+
 /// Um provedor de mentira que responde com [statuses], na ordem.
 Future<({DeepSeekChatClient client, List<int> seen})> _provider(
   List<int> statuses, {
@@ -22,17 +32,7 @@ Future<({DeepSeekChatClient client, List<int> seen})> _provider(
     }
     request.response
       ..statusCode = status
-      ..write(
-        jsonEncode({
-          'choices': [
-            {
-              'message': {'content': 'oi'},
-              'finish_reason': 'stop',
-            },
-          ],
-          'usage': {'prompt_tokens': 1, 'completion_tokens': 1},
-        }),
-      );
+      ..write(_reply);
     await request.response.close();
   });
   final client = DeepSeekChatClient(

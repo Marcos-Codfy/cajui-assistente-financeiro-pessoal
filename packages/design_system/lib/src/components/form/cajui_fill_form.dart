@@ -111,7 +111,10 @@ class CajuiFillForm extends StatelessWidget {
     ),
   };
 
+  /// Dentro da lista, a ficha incompleta só oferece "Tirar": quatro botões,
+  /// dois deles desligados, não diziam o que fazer.
   Widget _actions() => ProposalActions(
+    hidesConfirm: !isFramed && onConfirm == null && !isBusy,
     confirmLabel: confirmLabel,
     onConfirm: onConfirm,
     cancelLabel: cancelLabel,

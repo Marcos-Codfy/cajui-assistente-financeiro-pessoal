@@ -18,7 +18,7 @@ class FormPreview extends StatelessWidget {
           .where((field) => field.name == name)
           .firstOrNull
           ?.value;
-      return value is int ? 'dia $value' : '…';
+      return value is int ? '$value' : '…';
     }
 
     return FormPreview._(

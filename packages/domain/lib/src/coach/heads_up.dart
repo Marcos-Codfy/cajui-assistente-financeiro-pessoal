@@ -21,18 +21,40 @@ final class HeadsUp {
     required this.name,
     this.amount,
     this.on,
+    this.others = const [],
   });
 
-  /// Os avisos de [today] em [finances], do mais urgente para o menos, no máximo [most].
+  /// Os avisos de [today] em [finances], do mais urgente para o menos, no
+  /// máximo [most]. Os de [dismissed] saem antes da conta: um aviso já
+  /// dispensado não pode tomar o lugar do próximo.
   static List<HeadsUp> of(
     Finances finances, {
     required Iterable<CreditCard> cards,
     required LocalDate today,
-  }) => [
-    ..._due(finances, today),
-    ..._closing(cards, today),
-    ..._risen(finances, today),
-  ].take(most).toList();
+    Iterable<String> dismissed = const [],
+  }) {
+    bool isNew(HeadsUp each) => !dismissed.contains(each.key);
+    return [
+      ?_together(_due(finances, today).where(isNew).toList()),
+      ..._closing(cards, today).where(isNew),
+      ..._risen(finances, today).where(isNew),
+    ].take(most).toList();
+  }
+
+  /// As contas a vencer num aviso só: duas iguais, com o mesmo botão, tomavam
+  /// a tela inteira para dizer a mesma coisa.
+  static HeadsUp? _together(List<HeadsUp> due) => switch (due) {
+    [] => null,
+    [final only] => only,
+    [final first, ...final others] => HeadsUp(
+      first.kind,
+      id: first.id,
+      name: first.name,
+      on: first.on,
+      amount: due.fold<Money>(Money.zero, (sum, each) => sum + each.amount!),
+      others: others,
+    ),
+  };
 
   /// Mais que isto vira lista, e lista ninguém lê.
   static const most = 2;
@@ -51,6 +73,13 @@ final class HeadsUp {
 
   /// Quando vence ou fecha.
   final LocalDate? on;
+
+  /// As outras contas do mesmo aviso.
+  final List<HeadsUp> others;
+
+  /// O que se guarda ao dispensar: cada conta tem a sua, e pagar uma não faz
+  /// o aviso das outras voltar.
+  Iterable<String> get keys => [key, for (final each in others) each.key];
 
   /// A identidade do aviso: dispensado, este não volta; o do mês que vem, sim.
   String get key => '${kind.name}:$id:${on ?? ''}';
