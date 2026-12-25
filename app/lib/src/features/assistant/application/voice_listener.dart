@@ -1,8 +1,9 @@
 import 'package:cajui/src/features/assistant/application/heard_event.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// O ouvido da conversa por voz (06/12/2026): o reconhecedor do aparelho
-/// rodando por dentro do app, sem a janela do ditado.
+/// O ouvido da conversa por voz: o reconhecedor do Cajui (ADR-036) ou, sem
+/// ele baixado, o do aparelho. Os dois rodam por dentro do app, sem a janela
+/// do ditado.
 ///
 /// Diferente do ditado (`SpeechInput`), este pede a permissão de microfone:
 /// é o preço de o orbe pulsar com a voz e de a frase chegar sem janela.

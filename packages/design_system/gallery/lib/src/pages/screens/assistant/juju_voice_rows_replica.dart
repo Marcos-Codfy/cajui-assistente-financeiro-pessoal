@@ -37,6 +37,14 @@ class _JujuVoiceRowsReplicaState extends State<JujuVoiceRowsReplica> {
               'Pergunta falada já volta falada. Ligue para ela falar '
               'também o que você digita.',
         ),
+      const CajuiSectionTitle('Como ela ouve'),
+      const CajuiListRow(
+        title: 'Baixar o reconhecedor de fala',
+        subtitle:
+            'A Juju entende melhor e não depende do celular. Baixa uma vez, '
+            '488 MB; prefira o Wi-Fi.',
+        semanticLabel: 'Reconhecedor de fala, baixar',
+      ),
     ],
   );
 

@@ -1,5 +1,6 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/app/cajui_app.dart';
+import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/receipts/presentation/capture/capture_state.dart';
@@ -109,5 +110,12 @@ void main() {
 
     expect(juju.asked, isEmpty);
     expect(find.text('gastei 3'), findsOneWidget);
+    final notice = find.text(ErrorTexts.of(ErrorCode.voice04).message);
+    expect(notice, findsOneWidget, reason: 'nada enviado, e a tela diz');
+
+    // Quem passa a escrever já entendeu: o aviso sai.
+    await tester.enterText(find.byType(EditableText).last, 'gastei 30');
+    await tester.pump();
+    expect(notice, findsNothing);
   });
 }

@@ -12,6 +12,7 @@ import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_o
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_ear_offer.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_talk_caption.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -100,6 +101,8 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
       else
         VoiceTalkCaption(state: state),
       ?_proposal(state),
+      if (state is VoiceTalkPaused && state.problem != null)
+        const VoiceEarOffer(),
       const SizedBox(height: CajuiSpacing.xl),
       _controls(state),
     ],

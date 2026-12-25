@@ -2,7 +2,7 @@
 
 Todo erro que o Cajui pode mostrar está nesta página, com código, texto e saída. **Não existe erro genérico**: se uma falha não tem linha aqui, ela ainda não pode ser mostrada — primeiro ganha uma linha.
 
-Este catálogo substitui os [códigos provisórios](use-cases.md#códigos-de-erro-provisórios) dos casos de uso. Os 36 códigos foram mantidos; entraram nove novos, marcados com ✚.
+Este catálogo substitui os [códigos provisórios](use-cases.md#códigos-de-erro-provisórios) dos casos de uso. Os 36 códigos foram mantidos; os que entraram depois estão marcados com ✚.
 
 ## Como ler
 
@@ -157,8 +157,10 @@ Vagos de propósito (RNF-SEC-18): não revelam se o aparelho existe, se o token 
 | `E-SRV-02` ✚ | Servidor reiniciando ou em atualização | api 503 | O servidor está reiniciando. Costuma levar menos de um minuto; o que você lançar agora fica na fila. | Tentar de novo |
 | `E-SRV-03` ✚ | Último backup há mais de 36 h (RNF-REL-10) | api 200, no estado do sistema | O último backup foi há {tempo}. Seus dados seguem no servidor, sem cópia recente fora dele. | Ver o que aconteceu |
 | `E-WEB-01` ✚ | A web não desenhou o primeiro quadro em 10 s (RNF-WEB-10) | app | Não consegui abrir o painel. O carregamento parou no meio. | Tentar de novo |
-| `E-VOICE-01` ✚ | A conversa por voz abriu sem a permissão de microfone | app | Para conversar por voz, o Cajui precisa do microfone. Quem ouve é o reconhecedor do celular: nada é gravado. | Permitir o microfone · Voltar |
+| `E-VOICE-01` ✚ | A conversa por voz abriu sem a permissão de microfone | app | Para conversar por voz, o Cajui precisa do microfone. O som vira texto e some: nada é gravado. | Permitir o microfone · Voltar |
 | `E-VOICE-02` ✚ | O reconhecedor de fala do aparelho falhou no meio da conversa por voz | app | Não consegui ouvir agora. A conversa continua aqui; toque em continuar para tentar de novo. | Continuar · Sair |
+| `E-VOICE-03` ✚ | A conversa por voz não ouviu nenhuma palavra desde que abriu | app | Não ouvi nada até agora. Confira se o microfone está liberado e toque em continuar, ou saia e escreva a sua pergunta. | Continuar · Sair |
+| `E-VOICE-04` ✚ | O ditado no campo de pergunta voltou sem texto | app | Não ouvi nenhuma pergunta, e nada foi enviado. Toque no microfone para falar de novo ou escreva aqui. | Falar de novo · Escrever |
 | `E-APP-01` ✚ | Exceção não prevista dentro do app | app | O Cajui encontrou uma falha que ainda não tem nome. O que estava salvo continua salvo{fila}. | Reabrir o app · Copiar o código |
 
 `{ação}` de `E-SRV-01` é obrigatório: "montar esta tela", "salvar o lançamento", "fechar o mês". Sem ele a frase vira o erro genérico que este catálogo proíbe.

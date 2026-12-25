@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:api_contract/api_contract.dart';
-import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/barge_in_guard.dart';
 import 'package:cajui/src/features/assistant/application/book_delivery.dart';
@@ -16,6 +15,7 @@ import 'package:cajui/src/features/assistant/presentation/assistant/assistant_st
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// A conversa por voz com a Juju (06/12/2026): ouvir, perguntar, ouvir a
@@ -163,16 +163,16 @@ class VoiceTalkViewModel extends Notifier<VoiceTalkState> {
       case HeardNothing():
         _heardNothing();
       case HeardFailed():
-        state = VoiceTalkPaused(
-          problem: ErrorTexts.of(ErrorCode.voice02).message,
-          question: current.question,
-          reply: current.reply,
-        );
+        state = current.pausedOn(ErrorCode.voice02);
     }
   }
 
-  void _heardNothing() =>
-      ++_silences >= maxSilences ? unawaited(end(bySilence: true)) : _listen();
+  /// Quem nunca foi ouvido não desistiu: a tela diz, em vez de fechar calada.
+  void _heardNothing() {
+    if (++_silences < maxSilences) return _listen();
+    if (_asks > 0) return unawaited(end(bySilence: true));
+    state = state.pausedOn(ErrorCode.voice03);
+  }
 
   Future<void> _ask(String question, {String? proposalId}) async {
     final mine = ++_asks;

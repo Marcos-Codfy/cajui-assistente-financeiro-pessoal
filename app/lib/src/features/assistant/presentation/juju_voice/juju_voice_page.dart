@@ -2,6 +2,7 @@ import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_state.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_status.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_ear_rows.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_persona_rows.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_voice/juju_voice_page_state.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_voice/juju_voice_view_model.dart';
@@ -26,6 +27,7 @@ class JujuVoicePage extends ConsumerWidget {
         const CajuiSectionTitle('De quem é a voz'),
         const JujuPersonaRows(),
         _voice(context, ref, state),
+        const JujuEarRows(),
       ],
     );
   }

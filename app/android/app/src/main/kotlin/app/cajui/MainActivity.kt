@@ -17,6 +17,8 @@ import app.cajui.reminders.ReminderChannel
 import app.cajui.settings.BankLogoChannel
 import app.cajui.settings.SettingsChannel
 import app.cajui.reminders.ReminderPoster
+import app.cajui.voice.EarChannel
+import app.cajui.voice.EarEngine
 import app.cajui.voice.LiveVoiceChannel
 import app.cajui.voice.SpeechChannel
 import io.flutter.embedding.android.FlutterActivity
@@ -65,12 +67,14 @@ class MainActivity : FlutterActivity() {
      * (BL-134).
      */
     /**
-     * O app saiu da tela: a voz da Juju carregada sai da memória (BL-136).
-     * Voltar a carrega de novo, pela conversa.
+     * O app saiu da tela: a voz da Juju e o reconhecedor de fala saem da
+     * memória (BL-136). Voltar os carrega de novo, pela conversa.
      */
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) JujuVoiceChannel.cool()
+        if (isChangingConfigurations) return
+        JujuVoiceChannel.cool()
+        EarEngine.cool()
     }
 
     override fun onResume() {
@@ -86,6 +90,7 @@ class MainActivity : FlutterActivity() {
         speech = SpeechChannel(this, messenger)
         live = LiveVoiceChannel(this, messenger)
         JujuVoiceChannel(applicationContext, messenger)
+        EarChannel(applicationContext, messenger)
         DeviceKeyChannel(messenger)
         FileShareChannel(this, messenger)
         configureOutside(messenger)

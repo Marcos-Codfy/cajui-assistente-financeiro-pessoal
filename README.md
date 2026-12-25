@@ -194,7 +194,9 @@ Testes: `flutter test` em `app` e `packages/design_system`; `dart test` em `pack
 
 Especificação, design e desenvolvimento: [Marcos Vinicius Muniz Arruda](https://github.com/Marcos-Codfy). Fontes
 Fraunces e Geist (SIL Open Font License); sons de toque da Pixabay, tratados no projeto
-([origem de cada um](packages/design_system/assets/CREDITS.md)). Código sob a licença [MIT](LICENSE).
+([origem de cada um](packages/design_system/assets/CREDITS.md)). Reconhecimento de fala:
+[Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), da NVIDIA (CC BY 4.0), convertido pelo
+projeto [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Código sob a licença [MIT](LICENSE).
 
 <div align="center">
 

@@ -6,12 +6,14 @@ import 'package:cajui/src/core/settings/event_store_preferences.dart';
 import 'package:cajui/src/core/settings/no_preferences_store.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/application/juju_ear.dart';
 import 'package:cajui/src/features/assistant/application/juju_persona.dart';
 import 'package:cajui/src/features/assistant/application/juju_personas.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
 import 'package:cajui/src/features/assistant/infrastructure/http_assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/infrastructure/native_juju_ear.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_juju_voice.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_speech_input.dart';
 import 'package:cajui/src/features/assistant/infrastructure/native_voice_listener.dart';
@@ -191,6 +193,7 @@ abstract final class Composition {
       _voice(api), // a Juju fala com a voz no aparelho (BL-135)
       // O ouvido da conversa por voz, sem a janela do ditado (06/12/2026).
       voiceListenerProvider.overrideWithValue(NativeVoiceListener()),
+      jujuEarProvider.overrideWithValue(const NativeJujuEar()),
       homeScreenProvider.overrideWithValue(const NativeHomeScreen()),
       ..._system,
     ];
