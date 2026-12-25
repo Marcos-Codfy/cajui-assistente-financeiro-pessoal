@@ -32,4 +32,4 @@ Serviços pagos de transcrição ficaram fora pelo custo e porque mandariam a vo
 - O reconhecimento passa a ser o mesmo em todos os aparelhos que o suportam.
 - Enquanto ouve, o modelo ocupa cerca de 700 MB de memória; ao sair do app, é descarregado.
 - Nome estrangeiro ainda sai errado às vezes. Valor e estabelecimento continuam sendo mostrados antes de gravar.
-- Velocidade e memória foram medidas em emulador, não nos celulares de uso (BL-153).
+- A conversa funcionou no Poco. Velocidade e memória só foram medidas em emulador (BL-153).
