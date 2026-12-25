@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/pieces/bills_piece_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/pieces/report_piece_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/pieces/setting_change_card.dart';
 import 'package:cajui/src/features/assistant/presentation/screen_opener.dart';
 import 'package:design_system/design_system.dart';
@@ -31,7 +32,7 @@ class AnswerPiecesView extends StatelessWidget {
 
   Widget? _piece(BuildContext context, AnswerPiece piece) => switch (piece) {
     BillsPiece() => const BillsPieceView(),
-    ReportPiece() => null,
+    ReportPiece() => ReportPieceView(month: piece.month, reading: reply.text),
     // O ajuste é desenhado a partir do que mudou, com o valor de antes.
     SettingPiece() => null,
     ScreenPiece() => Align(

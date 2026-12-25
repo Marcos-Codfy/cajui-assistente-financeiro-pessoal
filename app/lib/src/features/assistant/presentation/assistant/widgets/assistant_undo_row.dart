@@ -55,18 +55,7 @@ class AssistantUndoRow extends StatelessWidget {
           size: 18,
           color: color,
         ),
-        Expanded(
-          child: Text(
-            // A anotação não tem valor.
-            action.amountCents == 0
-                ? action.label
-                : '${action.label} · '
-                      '${BrlFormatter.format(action.amountCents)}',
-            style: theme.typography.caption.copyWith(
-              color: theme.colors.text.muted,
-            ),
-          ),
-        ),
+        Expanded(child: _what(theme)),
         CajuiButton(
           label: isUndone ? 'Desfeito' : 'Desfazer',
           variant: CajuiButtonVariant.ghost,
@@ -78,4 +67,12 @@ class AssistantUndoRow extends StatelessWidget {
       ],
     );
   }
+
+  /// O que foi gravado. A anotação não tem valor.
+  Widget _what(CajuiThemeData theme) => Text(
+    action.amountCents == 0
+        ? action.label
+        : '${action.label} · ${BrlFormatter.format(action.amountCents)}',
+    style: theme.typography.caption.copyWith(color: theme.colors.text.muted),
+  );
 }

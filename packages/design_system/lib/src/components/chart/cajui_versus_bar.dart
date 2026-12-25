@@ -59,15 +59,7 @@ class CajuiVersusBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CajuiSpacing.xs,
           children: [
-            // Quebra de linha, e não aperto: com a letra grande o valor desce.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: CajuiSpacing.md,
-              children: [
-                Text(label, style: theme.typography.label),
-                CajuiAmountText(cents),
-              ],
-            ),
+            _heading(theme),
             LayoutBuilder(builder: (context, box) => _bar(theme, box.maxWidth)),
             Text(
               note,
@@ -81,45 +73,46 @@ class CajuiVersusBar extends StatelessWidget {
     );
   }
 
-  Widget _bar(CajuiThemeData theme, double width) {
-    final colors = theme.colors;
-    return SizedBox(
-      height: _height + CajuiSpacing.sm,
-      child: Stack(
-        alignment: Alignment.centerLeft,
-        children: [
-          Container(
-            height: _height,
-            decoration: BoxDecoration(
-              color: colors.data.track,
-              borderRadius: _radius,
-            ),
+  /// Quebra de linha, e não aperto: com a letra grande o valor desce.
+  Widget _heading(CajuiThemeData theme) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    spacing: CajuiSpacing.md,
+    children: [
+      Text(label, style: theme.typography.label),
+      CajuiAmountText(cents),
+    ],
+  );
+
+  Widget _bar(CajuiThemeData theme, double width) => SizedBox(
+    height: _height + CajuiSpacing.sm,
+    child: Stack(
+      alignment: Alignment.centerLeft,
+      children: [
+        _fill(theme.colors.data.track, width),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: _share(cents)),
+          duration: theme.motionLevel.allowsSpring
+              ? CajuiDurations.slowest
+              : Duration.zero,
+          curve: CajuiCurves.enter,
+          builder: (_, share, _) =>
+              _fill(theme.colors.data.variable, width * share),
+        ),
+        if (beforeCents > 0)
+          Positioned(
+            left: (width - _mark) * _share(beforeCents),
+            top: 0,
+            bottom: 0,
+            width: _mark,
+            child: ColoredBox(color: theme.colors.text.primary),
           ),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: _share(cents)),
-            duration: theme.motionLevel.allowsSpring
-                ? CajuiDurations.slowest
-                : Duration.zero,
-            curve: CajuiCurves.enter,
-            builder: (_, share, _) => Container(
-              height: _height,
-              width: width * share,
-              decoration: BoxDecoration(
-                color: colors.data.variable,
-                borderRadius: _radius,
-              ),
-            ),
-          ),
-          if (beforeCents > 0)
-            Positioned(
-              left: (width - _mark) * _share(beforeCents),
-              top: 0,
-              bottom: 0,
-              width: _mark,
-              child: ColoredBox(color: colors.text.primary),
-            ),
-        ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
+
+  static Widget _fill(Color color, double width) => Container(
+    height: _height,
+    width: width,
+    decoration: BoxDecoration(color: color, borderRadius: _radius),
+  );
 }

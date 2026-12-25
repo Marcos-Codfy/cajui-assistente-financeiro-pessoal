@@ -36,14 +36,7 @@ final class AssistantProposal {
       AssistantProposal(
         id: id,
         title: title,
-        lines: [
-          for (final line in lines)
-            if (line case {
-              'rotulo': final String label,
-              'valor': final String value,
-            })
-              (label: label, value: value),
-        ],
+        lines: [for (final line in lines) ?_line(line)],
         action: action,
         tool: json['ferramenta'] as String?,
         fields: [
@@ -56,6 +49,14 @@ final class AssistantProposal {
               if (name is String) name,
         },
       ),
+    _ => null,
+  };
+
+  static ({String label, String value})? _line(Object? json) => switch (json) {
+    {'rotulo': final String label, 'valor': final String value} => (
+      label: label,
+      value: value,
+    ),
     _ => null,
   };
 

@@ -10,6 +10,7 @@ import 'package:cajui/src/features/assistant/presentation/assistant/assistant_vi
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_chips.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_composer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_exchange.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_heads_ups.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
 import 'package:cajui/src/features/assistant/presentation/screen_opener.dart';
@@ -246,6 +247,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   List<Widget> _firstTalk(ValueChanged<String> onAsk) => [
+    AssistantHeadsUps(onAsk: onAsk),
     const CajuiEmptyState(
       title: AssistantIdentity.greeting,
       message:
