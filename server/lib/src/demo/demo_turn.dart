@@ -21,10 +21,12 @@ final class DemoTurn {
     required this.today,
     required this.numbers,
     required this.results,
+    required this.draws,
   });
 
-  /// Lê a conversa [messages] montada pelo servidor.
-  factory of(List<ChatMessage> messages) {
+  /// Lê a conversa [messages] montada pelo servidor; [draws] diz se o app
+  /// de quem pergunta desenha fichas e cartões.
+  factory of(List<ChatMessage> messages, {bool draws = false}) {
     final asked = messages.lastIndexWhere((m) => m.role == ChatRole.user);
     final context = _json(messages, 'Resumo do mês, em centavos: ');
     return DemoTurn._(
@@ -36,6 +38,7 @@ final class DemoTurn {
           if (number is Map) number.cast<String, Object?>(),
       ],
       results: _results(messages.skip(asked + 1)),
+      draws: draws,
     );
   }
 
@@ -54,15 +57,24 @@ final class DemoTurn {
   /// O resultado de cada ferramenta já chamada desde a pergunta.
   final Map<String, Map<String, Object?>> results;
 
+  /// Se o app desenha a ficha: com ela, o dado que falta se escolhe com um
+  /// toque, e a proposta pode sair incompleta (RN-1202).
+  final bool draws;
+
   static var _calls = 0;
 
   /// Pede a ferramenta [name] com [arguments].
-  ChatReply call(String name, Map<String, Object?> arguments) => ChatReply(
+  ChatReply call(String name, Map<String, Object?> arguments) =>
+      callAll(name, [arguments]);
+
+  /// Pede a ferramenta [name] uma vez para cada item de [batch].
+  ChatReply callAll(String name, List<Map<String, Object?>> batch) => ChatReply(
     content: '',
     promptTokens: 0,
     completionTokens: 0,
     toolCalls: [
-      ToolCall(id: 'demo-${++_calls}', name: name, arguments: arguments),
+      for (final arguments in batch)
+        ToolCall(id: 'demo-${++_calls}', name: name, arguments: arguments),
     ],
   );
 

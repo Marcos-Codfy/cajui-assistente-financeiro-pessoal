@@ -6,6 +6,7 @@ import 'package:server/src/ai/chat_unavailable.dart';
 import 'package:server/src/ai/statement_prompt.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
 import 'package:server/src/demo/demo_answers.dart';
+import 'package:server/src/demo/demo_app.dart';
 import 'package:server/src/demo/demo_edits.dart';
 import 'package:server/src/demo/demo_intent.dart';
 import 'package:server/src/demo/demo_statement.dart';
@@ -75,10 +76,13 @@ final class DemoChatClient extends ChatClient {
         maxTokens: maxTokens,
       );
     }
-    final turn = DemoTurn.of(messages);
+    final turn = DemoTurn.of(messages, draws: DemoApp.isOffered(tools));
     _remember(turn);
     if (turn.question.startsWith(_retry)) {
       return turn.say('Pronto. Confira o resultado em Lançamentos.');
+    }
+    if (turn.draws) {
+      if (DemoApp.answer(turn) case final reply?) return reply;
     }
     final guess = _classifier.classify(turn.question, turn.catalog);
     final amended = _amends(turn, guess.intent)
