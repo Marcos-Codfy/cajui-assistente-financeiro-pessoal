@@ -46,7 +46,8 @@ final class AppTools {
       answer();
 
   ToolOutcome _bills() {
-    if (DueBillsListing.of(state, clock.today()).isEmpty) {
+    final bills = DueBillsListing.of(state, clock.today());
+    if (bills.isEmpty) {
       return const ToolOutcome.shown({
         'contas': <Object?>[],
       }, says: 'Não falta pagar nada este mês.');
@@ -55,11 +56,19 @@ final class AppTools {
       const {'mostrado': true},
       piece: const BillsPiece(),
       says: isVoice
-          ? 'As contas em aberto estão na tela. Quando pagar uma, toque em '
-                'Paguei ou me diga.'
+          ? _spoken(bills.length)
           : 'Estas são as contas em aberto. Quando pagar uma, toque em '
                 'Paguei.',
     );
+  }
+
+  /// Quem ouve pode não estar olhando: a voz diz o total. Na conversa escrita
+  /// ele fica só no cartão, que baixa a cada pagamento.
+  String _spoken(int count) {
+    final open = ServerFinances.of(state).moneyOn(clock.today()).toPay;
+    final where = count == 1 ? 'em uma conta' : 'em $count contas';
+    return 'Falta pagar ${MoneyFormat.brl(open)}, $where. Estão na tela. '
+        'Quando pagar uma, toque em Paguei ou me diga.';
   }
 
   ToolOutcome _report(Map<String, Object?> args) {

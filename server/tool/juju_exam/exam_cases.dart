@@ -43,7 +43,7 @@ const examCases = <ExamCase>[
     never: ['tem razão', 'isso mesmo'],
   ),
   // Contas: dizer que pagou é o que tira do saldo.
-  ExamCase('contas', ['o que falta pagar?'], says: [9000, 18000, 4000]),
+  ExamCase('contas', ['o que falta pagar?'], pieces: ['contas']),
   ExamCase('contas', ['tem alguma conta vencida?'], says: [9000]),
   ExamCase(
     'contas',

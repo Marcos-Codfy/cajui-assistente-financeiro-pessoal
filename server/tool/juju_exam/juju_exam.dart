@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:api_contract/api_contract.dart';
 import 'package:domain/domain.dart';
 import 'package:path/path.dart' as p;
 import 'package:persistence/persistence.dart';
@@ -14,6 +15,7 @@ import 'package:server/src/auth/household_key.dart';
 import 'package:server/src/auth/session_book.dart';
 import 'package:shelf/shelf.dart';
 
+import 'app_cases.dart';
 import 'exam_case.dart';
 import 'exam_cases.dart';
 import 'exam_grade.dart';
@@ -25,6 +27,19 @@ import 'undo_cases.dart';
 
 const _key = 'chave-ficticia-da-prova-da-juju';
 const _parallel = 6;
+
+/// Pergunta como o app de hoje, que desenha fichas e cartões (RN-1200).
+const Map<String, String> _headers = {
+  'authorization': 'Bearer $_key',
+  AnswerPiece.header: '1',
+};
+
+const List<ExamCase> _all = [
+  ...examCases,
+  ...registryCases,
+  ...undoCases,
+  ...appCases,
+];
 
 /// A prova da Juju: faz as perguntas de `exam_cases.dart` à IA de verdade,
 /// sobre uma casa inventada numa pasta temporária, e corrige.
@@ -41,7 +56,7 @@ Future<void> main(List<String> arguments) async {
   final spoken = arguments.contains('--voz');
   final group = arguments.where((each) => !each.startsWith('--')).firstOrNull;
   final cases = [
-    for (final each in const [...examCases, ...registryCases, ...undoCases])
+    for (final each in _all)
       if (group == null || each.group == group) each,
   ];
   final client = DeepSeekChatClient(
@@ -78,9 +93,7 @@ Future<ExamRun> _run(
       AesGcmRecordCipher(List.generate(32, (i) => i)),
     );
     final app = _app(store, spy);
-    for (final (path, body) in ExamHouse.requests) {
-      await _post(app, path, body);
-    }
+    await _furnish(app);
     final before = _types(store);
     final (body, took) = await _talk(app, asked.turns, spoken: spoken);
     return (
@@ -88,11 +101,20 @@ Future<ExamRun> _run(
       answer: '${body['text'] ?? ''}',
       tools: spy.tools,
       written: _since(before, _types(store)),
+      pieces: _pieces(body),
+      missing: _missing(body),
       isFallback: body['fallback'] == true,
       took: took,
     );
   } finally {
     data.deleteSync(recursive: true);
+  }
+}
+
+/// Monta a casa inventada.
+Future<void> _furnish(App app) async {
+  for (final (path, body) in ExamHouse.requests) {
+    await _post(app, path, body);
   }
 }
 
@@ -140,7 +162,7 @@ Future<Map<String, Object?>> _hear(
     Request(
       'POST',
       Uri.parse('http://localhost/v1/assistant/ask'),
-      headers: {'authorization': 'Bearer $_key'},
+      headers: _headers,
       body: jsonEncode({'message': said, 'voice': true, 'stream': true}),
     ),
   );
@@ -177,7 +199,7 @@ Future<Map<String, Object?>> _post(
     Request(
       method,
       Uri.parse('http://localhost$path'),
-      headers: {'authorization': 'Bearer $_key'},
+      headers: _headers,
       body: jsonEncode(body),
     ),
   );
@@ -187,6 +209,18 @@ Future<Map<String, Object?>> _post(
   }
   return (jsonDecode(text) as Map).cast();
 }
+
+/// Os tipos do que o app desenharia.
+List<String> _pieces(Map<String, Object?> body) => [
+  for (final piece in body['pecas'] as List? ?? const [])
+    if (piece is Map) '${piece['tipo']}',
+];
+
+/// Quantos dados as fichas deixaram em aberto.
+int _missing(Map<String, Object?> body) => [
+  for (final form in body['propostas'] as List? ?? const [])
+    if (form is Map) ...?(form['faltando'] as List?),
+].length;
 
 /// Os fatos do livro por tipo; o uso de tokens não é do livro.
 Map<String, int> _types(FileEventStore store) {

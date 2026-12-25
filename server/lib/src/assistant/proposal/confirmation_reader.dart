@@ -43,6 +43,7 @@ abstract final class ConfirmationReader {
     'juju', 'por', 'favor', 'pfv', 'mesmo', 'ai', 'la', 'pra', 'para', 'ta', //
     'esta', 'e', 'tudo', 'bem', 'com', 'certeza', 'obrigado', 'obrigada', //
     'valeu', 'ser', 'agora', 'melhor', 'precisa', 'assim', 'o', 'a', //
+    'os', 'as', 'todos', 'todas', 'ambos', 'ambas', //
   };
 
   /// O que [text] responde a uma proposta do tipo [kind].

@@ -45,6 +45,8 @@ final class DeepSeekChatClient extends ChatClient {
     '/chat/completions',
   );
 
+  static const _breather = Duration(milliseconds: 700);
+
   final Uri _endpoint;
 
   final String _apiKey;
@@ -149,9 +151,25 @@ final class DeepSeekChatClient extends ChatClient {
     );
   }
 
+  /// Provedor cheio passa em um instante: tenta de novo uma vez, em vez de
+  /// a pessoa ler que a IA está fora do ar. Quando ele pede uma espera, ou
+  /// recusa outra vez, a falha segue.
+  Future<HttpClientResponse> _open(Map<String, Object?> body) async {
+    try {
+      return await _attempt(body);
+    } on ChatUnavailable catch (failure) {
+      final isBusy =
+          failure.status == HttpStatus.tooManyRequests ||
+          failure.status == HttpStatus.serviceUnavailable;
+      if (!isBusy || failure.retryAfterSeconds != null) rethrow;
+      await Future<void>.delayed(_breather);
+      return await _attempt(body);
+    }
+  }
+
   /// Abre o pedido e devolve a resposta já conferida: qualquer coisa que não
   /// seja 200 vira [ChatUnavailable], com a espera que o provedor pediu.
-  Future<HttpClientResponse> _open(Map<String, Object?> body) async {
+  Future<HttpClientResponse> _attempt(Map<String, Object?> body) async {
     final HttpClientResponse response;
     try {
       final request = await _http.postUrl(_endpoint);

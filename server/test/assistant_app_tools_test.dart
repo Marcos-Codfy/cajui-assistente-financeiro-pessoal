@@ -47,6 +47,14 @@ void main() {
       expect(house.client.conversations, hasLength(1));
     });
 
+    test('RN-1201 · na voz ela diz o total, porque quem ouve pode não estar '
+        'olhando', () async {
+      final (_, body) = await asked('mostrar_contas', {}, voice: true);
+
+      expect(body['pecas'], [const BillsPiece().toJson()]);
+      expect(body['text'], startsWith(r'Falta pagar R$'));
+    });
+
     test('RN-1206 · o ajuste muda sem gravar nada no livro', () async {
       final (house, body) = await asked('mudar_ajuste', {
         'ajuste': 'tema',
