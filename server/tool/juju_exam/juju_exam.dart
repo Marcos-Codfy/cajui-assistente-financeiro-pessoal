@@ -18,8 +18,10 @@ import 'exam_case.dart';
 import 'exam_cases.dart';
 import 'exam_grade.dart';
 import 'exam_house.dart';
+import 'exam_undo.dart';
 import 'registry_cases.dart';
 import 'spy_chat_client.dart';
+import 'undo_cases.dart';
 
 const _key = 'chave-ficticia-da-prova-da-juju';
 const _parallel = 6;
@@ -28,9 +30,10 @@ const _parallel = 6;
 /// sobre uma casa inventada numa pasta temporária, e corrige.
 ///
 /// ```text
-/// juju_exam [--voz] [grupo]
+/// juju_exam [--voz] [--respostas] [grupo]
 /// ```
 ///
+/// Com `--respostas`, mostra também as respostas certas.
 /// Roda onde está a credencial da DeepSeek. Nunca abre os dados da casa.
 Future<void> main(List<String> arguments) async {
   final folder = Platform.environment['CREDENTIALS_DIRECTORY'] ?? '.';
@@ -38,7 +41,7 @@ Future<void> main(List<String> arguments) async {
   final spoken = arguments.contains('--voz');
   final group = arguments.where((each) => !each.startsWith('--')).firstOrNull;
   final cases = [
-    for (final each in const [...examCases, ...registryCases])
+    for (final each in const [...examCases, ...registryCases, ...undoCases])
       if (group == null || each.group == group) each,
   ];
   final client = DeepSeekChatClient(
@@ -59,7 +62,7 @@ Future<void> main(List<String> arguments) async {
         }(),
     ]);
   }
-  _report(runs);
+  _report(runs, showAll: arguments.contains('--respostas'));
   stdout.writeln('tokens: $sent enviados, $received recebidos');
 }
 
@@ -104,6 +107,10 @@ Future<(Map<String, Object?>, Duration)> _talk(
   Duration? heard;
   final elapsed = Stopwatch()..start();
   for (final said in turns) {
+    if (said == ExamCase.undo) {
+      await _undo(app, body);
+      continue;
+    }
     elapsed.reset();
     if (spoken) {
       Duration? first;
@@ -114,6 +121,13 @@ Future<(Map<String, Object?>, Duration)> _talk(
     }
   }
   return (body, heard ?? elapsed.elapsed);
+}
+
+/// Desfaz o que a resposta [body] gravou, pelas rotas que o app usa.
+Future<void> _undo(App app, Map<String, Object?> body) async {
+  for (final (method, path, fact) in ExamUndo.of(body)) {
+    await _post(app, path, fact, method: method);
+  }
 }
 
 /// Pergunta como a conversa por voz, aos pedaços; [onPiece] a cada frase.
@@ -156,11 +170,12 @@ App _app(FileEventStore store, SpyChatClient spy) => App(
 Future<Map<String, Object?>> _post(
   App app,
   String path,
-  Map<String, Object?> body,
-) async {
+  Map<String, Object?> body, {
+  String method = 'POST',
+}) async {
   final response = await app.handler(
     Request(
-      'POST',
+      method,
       Uri.parse('http://localhost$path'),
       headers: {'authorization': 'Bearer $_key'},
       body: jsonEncode(body),
@@ -188,13 +203,16 @@ Map<String, int> _since(Map<String, int> before, Map<String, int> after) => {
     if (value > (before[key] ?? 0)) key: value - (before[key] ?? 0),
 };
 
-void _report(List<ExamRun> runs) {
+void _report(List<ExamRun> runs, {required bool showAll}) {
   final byGroup = <String, (int, int)>{};
   for (final run in runs) {
     final errors = ExamGrade.of(run);
     final (right, all) = byGroup[run.asked.group] ?? (0, 0);
     byGroup[run.asked.group] = (right + (errors.isEmpty ? 1 : 0), all + 1);
-    if (errors.isEmpty) continue;
+    if (errors.isEmpty) {
+      if (showAll) stdout.writeln('certa: "${run.answer}"');
+      continue;
+    }
     stdout
       ..writeln('ERRO [${run.asked.group}] ${run.asked.turns.join(' / ')}')
       ..writeln('  ${errors.join('; ')}')
