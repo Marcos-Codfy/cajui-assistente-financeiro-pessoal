@@ -11,7 +11,7 @@ A conversa já lançava gastos e guardava cadastros, mas respondia só com texto
 
 A resposta do servidor passa a levar, além do texto, o que o app deve desenhar ou fazer.
 
-- **O servidor diz o quê; o app calcula e desenha.** A resposta traz só o tipo e os parâmetros ("contas", "relatório de novembro", "tema escuro", "abrir metas"). Os números saem do domínio, no aparelho. A IA escreve a leitura do relatório, e nenhum valor dele.
+- **O servidor diz o quê; o app calcula e desenha.** A resposta traz só o tipo e os parâmetros ("contas", "relatório de novembro", "tema escuro", "abrir metas"). Os números desenhados saem do domínio, no aparelho. No relatório, a IA escreve só o parágrafo de leitura, a partir de valores que o servidor calculou com o mesmo domínio.
 - **Cadastro em ficha.** A ficha incompleta volta com a lista do que falta. Escolher um dia na tela não chama a IA: o servidor refaz a mesma ficha, com o mesmo identificador.
 - **Vários numa frase** viram um conjunto, confirmado inteiro ou item a item.
 - **Compatibilidade:** o app avisa, num cabeçalho, que sabe desenhar. Sem o aviso, o servidor responde como antes, e um app antigo continua funcionando.
