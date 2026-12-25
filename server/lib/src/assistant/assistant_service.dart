@@ -81,7 +81,8 @@ final class AssistantService {
   /// inteira continua vindo no fim. [onReset] avisa que as frases já
   /// soltas eram de uma rodada que pediu ferramentas. [quick] pede o modelo
   /// rápido, o da resposta falada; [cancellation] interrompe, e [trace]
-  /// recebe as medidas de tempo. O limite de tokens é conferido antes de
+  /// recebe as medidas de tempo. [changes] conta o que mudou no app depois
+  /// da conversa (RN-1178). O limite de tokens é conferido antes de
   /// qualquer chamada sair (RN-962).
   Future<AssistantOutcome> ask({
     required String sessionId,
@@ -89,26 +90,26 @@ final class AssistantService {
     required AssistantContext context,
     required Map<String, Object?> catalog,
     required AssistantTools tools,
+    required AskTrace trace,
     List<String> householdNames = const [],
     void Function(String piece)? onPiece,
     void Function()? onReset,
     bool quick = false,
     AskCancellation? cancellation,
-    AskTrace? trace,
+    List<ChatMessage> changes = const [],
   }) async {
     if (_blocked(context.month) case final error?) return _failed(error);
     final question = _masked(message, householdNames);
     final known = _known(sessionId, context, catalog, question);
-    final measure = trace ?? AskTrace(voice: quick, stream: onPiece != null);
-    final talk = _messages(sessionId, question, context, catalog);
+    final talk = _messages(sessionId, question, context, catalog, changes);
     return await _answer(sessionId, question, talk, (
       context: context,
       tools: tools,
       known: known,
-      gate: _gate(known, onPiece, onReset, measure),
+      gate: _gate(known, onPiece, onReset, trace),
       quick: quick,
       cancellation: cancellation ?? AskCancellation(),
-      trace: measure,
+      trace: trace,
       written: <ChatMessage>[],
       proposals: <Proposal>[],
     ));
@@ -131,12 +132,7 @@ final class AssistantService {
     );
     if (done == null) return null;
     final (:answer, :written) = done;
-    window.add(
-      sessionId,
-      _masked(message, const []),
-      answer.text,
-      written: written,
-    );
+    _remember(sessionId, _masked(message, const []), answer, written);
     onPiece?.call(answer.text);
     return (answer: answer, error: null, retryAfterSeconds: null);
   }
@@ -151,11 +147,13 @@ final class AssistantService {
     String question,
     AssistantContext context,
     Map<String, Object?> catalog,
+    List<ChatMessage> changes,
   ) => AssistantPrompt.messages(
     context: context,
     catalog: catalog,
     window: window.of(sessionId),
     message: question,
+    changes: changes,
   );
 
   /// A conversa, e o que fazer quando a IA não responde no meio dela.
@@ -173,7 +171,7 @@ final class AssistantService {
       } else {
         proposals.answered(sessionId, answer.text);
       }
-      window.add(sessionId, question, answer.text, written: turn.written);
+      _remember(sessionId, question, answer, turn.written);
       return (answer: answer, error: null, retryAfterSeconds: null);
     } on AskCancelled {
       // A chamada que ficou no ar não solta mais frase nenhuma.
@@ -221,7 +219,7 @@ final class AssistantService {
     final answer =
         AssistantAnswer.told(turn.gate, actions) ??
         AssistantAnswer.fallback(actions: actions);
-    window.add(sessionId, question, answer.text, written: turn.written);
+    _remember(sessionId, question, answer, turn.written);
     return (answer: answer, error: null, retryAfterSeconds: null);
   }
 
@@ -237,20 +235,22 @@ final class AssistantService {
     ...AmountCheck.intsIn(catalog),
     ...AmountCheck.typedIn(question),
     ...CoachContext.amountsIn(catalog),
-    ..._saidBefore(sessionId),
+    ...window.amountsIn(sessionId),
   };
 
-  /// Os valores das falas anteriores: os que a pessoa digitou e os que foram
-  /// gravados. "Você lançou a farmácia?" se responde com o valor dela. Os
-  /// das respostas ficam de fora: um saldo de antes já pode ter mudado.
-  Set<int> _saidBefore(String sessionId) => {
-    for (final turn in window.of(sessionId)) ...[
-      ...AmountCheck.typedIn(turn.question),
-      for (final message in turn.written)
-        for (final call in message.toolCalls)
-          ...AmountCheck.intsIn(call.arguments),
-    ],
-  };
+  /// A troca entra na conversa, com o que ela gravou.
+  void _remember(
+    String sessionId,
+    String question,
+    AssistantAnswer answer,
+    List<ChatMessage> written,
+  ) => window.add(
+    sessionId,
+    question,
+    answer.text,
+    written: written,
+    actions: answer.actions,
+  );
 
   /// A pergunta mascarada antes de ser guardada ou enviada (RN-952), sem os
   /// nomes da casa (RN-732).
