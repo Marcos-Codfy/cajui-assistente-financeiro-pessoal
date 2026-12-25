@@ -154,11 +154,7 @@ final class AssistantRoutes {
           message: question.message,
           context: _contextWith(question.month),
           catalog: _catalogFor(id, question, assistant),
-          tools: _tools(
-            readOnly: readOnly,
-            draws: !readOnly && request.headers[AnswerPiece.header] != null,
-            isVoice: question.voice,
-          ),
+          tools: _tools(request, question, readOnly: readOnly),
           householdNames: HouseholdFacts.namesIn(state),
           onPiece: wires.onPiece,
           onReset: wires.onReset,
@@ -262,17 +258,17 @@ final class AssistantRoutes {
     return Responses.json(answer.toJson());
   }
 
-  AssistantTools _tools({
+  AssistantTools _tools(
+    Request request,
+    _Question question, {
     required bool readOnly,
-    required bool draws,
-    required bool isVoice,
   }) => AssistantTools(
     state: state,
     store: store,
     clock: clock,
     readOnly: readOnly,
-    draws: draws,
-    isVoice: isVoice,
+    draws: !readOnly && request.headers[AnswerPiece.header] != null,
+    isVoice: question.voice,
   );
 }
 

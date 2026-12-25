@@ -19,9 +19,9 @@ import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/coach_context.dart';
 import 'package:server/src/assistant/conversation_window.dart';
-import 'package:server/src/assistant/proposal/proposal.dart';
 import 'package:server/src/assistant/proposal/proposal_desk.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
+import 'package:server/src/assistant/turn_drafts.dart';
 
 /// O que saiu de uma pergunta: a resposta, ou o erro do catálogo. Sem
 /// nenhum dos dois, quem perguntou mandou parar antes de algo ser gravado.
@@ -101,8 +101,7 @@ final class AssistantService {
     if (_blocked(context.month) case final error?) return _failed(error);
     final question = _masked(message, householdNames);
     final known = _known(sessionId, context, catalog, question);
-    final talk = _messages(sessionId, question, context, catalog, changes);
-    return await _answer(sessionId, question, talk, (
+    final turn = (
       context: context,
       tools: tools,
       known: known,
@@ -110,10 +109,10 @@ final class AssistantService {
       quick: quick,
       cancellation: cancellation ?? AskCancellation(),
       trace: trace,
-      written: <ChatMessage>[],
-      proposals: <Proposal>[],
-      pieces: <AnswerPiece>[],
-    ));
+      drafts: TurnDrafts(),
+    );
+    final talk = _messages(sessionId, question, context, catalog, changes);
+    return await _answer(sessionId, question, talk, turn);
   }
 
   /// Trata [message] como o sim ou o não da proposta aberta de [sessionId]
@@ -167,8 +166,11 @@ final class AssistantService {
     final actions = <AssistantAction>[];
     try {
       final said = await _loop.run(messages, turn, actions);
-      final answer = _settled(sessionId, said.copyWith(pieces: turn.pieces));
-      _remember(sessionId, question, answer, turn.written);
+      final answer = _settled(
+        sessionId,
+        said.copyWith(pieces: turn.drafts.pieces),
+      );
+      _remember(sessionId, question, answer, turn.drafts.written);
       return (answer: answer, error: null, retryAfterSeconds: null);
     } on AskCancelled {
       // A chamada que ficou no ar não solta mais frase nenhuma.
@@ -227,7 +229,7 @@ final class AssistantService {
     final answer =
         AssistantAnswer.told(turn.gate, actions) ??
         AssistantAnswer.fallback(actions: actions);
-    _remember(sessionId, question, answer, turn.written);
+    _remember(sessionId, question, answer, turn.drafts.written);
     return (answer: answer, error: null, retryAfterSeconds: null);
   }
 
