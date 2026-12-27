@@ -1,6 +1,6 @@
 # ADR-037 — A Juju opera o app pela conversa
 
-**Estado:** proposta · 25/12/2026
+**Estado:** aceita · 25/12/2026
 **Relacionadas:** [ADR-021](ADR-021-assistente-que-age.md) · [ADR-035](ADR-035-cadastro-pela-conversa.md)
 
 ## Contexto

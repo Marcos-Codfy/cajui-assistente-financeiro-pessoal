@@ -68,7 +68,7 @@ Arquitetura limpa, organizada por feature, em quatro camadas — `domain`, `appl
 | [034](adr/ADR-034-saldo-real.md) | O saldo real no centro: conta só sai do saldo quando a pessoa diz que pagou | aceita |
 | [035](adr/ADR-035-cadastro-pela-conversa.md) | Cadastro pela conversa com proposta e "sim"; saldo e falta pagar respondidos no celular | aceita |
 | [036](adr/ADR-036-reconhecedor-de-fala-proprio.md) | Reconhecedor de fala próprio na conversa por voz: modelo baixado uma vez, sem internet e igual em todo aparelho | aceita |
-| [037](adr/ADR-037-a-juju-opera-o-app.md) | A Juju opera o app: o servidor diz o que desenhar, e o app calcula e desenha | proposta |
+| [037](adr/ADR-037-a-juju-opera-o-app.md) | A Juju opera o app: o servidor diz o que desenhar, e o app calcula e desenha | aceita |
 
 As 16 foram aceitas em 2026-09-20, no checkpoint da Fase 4. Toda ADR nasce como *proposta* e vira *aceita* num checkpoint. Decisão que mudar depois ganha ADR nova, que substitui a antiga — a antiga não é apagada.
 
