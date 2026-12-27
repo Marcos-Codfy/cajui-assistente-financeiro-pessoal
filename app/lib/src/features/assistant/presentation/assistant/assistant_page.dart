@@ -1,7 +1,7 @@
 import 'dart:async';
 
+import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
-import 'package:cajui/src/features/assistant/application/answer_link.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/assistant_suggestions.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
@@ -9,16 +9,16 @@ import 'package:cajui/src/features/assistant/presentation/assistant/assistant_st
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_chips.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_composer.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_exchange.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_heads_ups.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/screen_opener.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
-import 'package:cajui/src/features/debts/presentation/debts_coordinator.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
 import 'package:cajui/src/features/ledger/application/today_controller.dart';
-import 'package:cajui/src/features/receipts/presentation/capture/capture_view_model.dart';
 import 'package:cajui/src/features/receipts/presentation/shared/capture_tools.dart';
 import 'package:cajui/src/features/statements/presentation/shared/statement_footer.dart';
 import 'package:cajui/src/features/statements/presentation/shared/statement_thread.dart';
@@ -87,7 +87,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
     // Pergunta enviada, resposta chegando ou erro: em qualquer troca, a
     // conversa desce sozinha.
     ref
-      ..listen(assistantProvider, (_, _) => _followLatest())
+      ..listen(assistantProvider, _onTalk)
       ..listen(statementTalkProvider, (_, _) => _followLatest())
       ..listen<int?>(
         jujuTalkProvider.select((talk) => talk.speaking),
@@ -135,7 +135,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
             talk is StatementTalkIdle)
           ..._firstTalk(assistant.ask),
         ..._exchanges(state, canUndo: paired, waiting: pending != null),
-        if (pending == null && talk is StatementTalkIdle)
+        if (pending == null && !state.isConfirming && talk is StatementTalkIdle)
           ..._followUps(assistant.ask, state),
         if (pending != null) ..._waiting(pending, state.partial),
         // O extrato conversa depois das trocas (RN-1100).
@@ -177,78 +177,43 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
           ),
         );
 
-  /// As trocas da conversa; só a última, já respondida, ganha "Pode/Não".
+  /// As trocas da conversa; só a última, já respondida, ganha botões.
   List<Widget> _exchanges(
     AssistantTalking state, {
     required bool canUndo,
     required bool waiting,
   }) => [
     for (final (index, (question, reply)) in state.exchanges.indexed)
-      ..._exchange(
-        index,
-        question,
-        reply,
-        canUndo: canUndo,
-        last: !waiting && index == state.exchanges.length - 1,
+      AssistantExchange(
+        key: ValueKey(index),
+        index: index,
+        question: question,
+        reply: reply,
+        canWrite: canUndo,
+        isLast: !waiting && index == state.exchanges.length - 1,
       ),
   ];
 
-  List<Widget> _exchange(
-    int index,
-    String question,
-    AssistantReply reply, {
-    required bool canUndo,
-    bool last = false,
-  }) {
-    final assistant = ref.read(assistantProvider.notifier);
-    return [
-      CajuiChatBubble(question, fromUser: true),
-      AssistantReplyView(
-        reply: reply,
-        speaking: ref.watch(jujuTalkProvider).speaking == index,
-        onListen: _listen(index, reply),
-        onRetry: last ? assistant.retry : null,
-        onUndo: assistant.undo,
-        canUndo: canUndo,
-        onQuickReply: last ? assistant.ask : null,
-        onProposal: last ? (answer) => _answer(reply, answer) : null,
-        onLink: (link) => switch (link) {
-          AnswerLink.month =>
-            context.coordinator(budgetCoordinatorProvider).openMonth(),
-          AnswerLink.debts =>
-            context.coordinator(debtsCoordinatorProvider).openDebts(),
-        },
-        onCapture: _capture(question, canUndo: canUndo),
-      ),
-    ];
+  /// A tela que a Juju indicou abre sozinha na conversa escrita (RN-1207). Na
+  /// conversa por voz, quem abre é o toque da pessoa.
+  void _onTalk(AssistantState? before, AssistantState now) {
+    _followLatest();
+    if (before is! AssistantTalking || now is! AssistantTalking) return;
+    if (now.exchanges.length <= before.exchanges.length) return;
+    final reply = now.lastReply;
+    if (reply is! AssistantAnswered || ref.exists(voiceTalkProvider)) return;
+    final screen = reply.pieces.whereType<ScreenPiece>().firstOrNull;
+    if (screen != null) unawaited(_open(screen));
   }
 
-  /// "Lançar pela conferência" para o gasto dito. Só o celular tem
-  /// conferência: a web é consulta (ADR-013).
-  /// O toque no cartão responde àquela proposta, e a nenhuma outra.
-  void _answer(AssistantReply reply, String answer) => unawaited(
-    ref
-        .read(assistantProvider.notifier)
-        .ask(
-          answer,
-          proposalId: reply is AssistantAnswered ? reply.proposal?.id : null,
-        ),
-  );
-
-  VoidCallback? _capture(String question, {required bool canUndo}) =>
-      canUndo && SpokenExpense.looksLikeExpense(question)
-      ? () => ref
-            .read(captureProvider.notifier)
-            .startText(SpokenExpense.asReceipt(question))
-      : null;
-
-  /// O alto-falante da resposta [index]: só com a voz no aparelho e só na
-  /// resposta que tem texto.
-  VoidCallback? _listen(int index, AssistantReply reply) {
-    if (reply is! AssistantAnswered || !ref.watch(jujuTalkProvider).ready) {
-      return null;
+  /// Um instante depois da resposta, para dar tempo de ler aonde vai. Quem
+  /// saiu da conversa nesse meio-tempo não é puxado para outra tela.
+  Future<void> _open(ScreenPiece piece) async {
+    await Future<void>.delayed(CajuiDurations.slowest);
+    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      await ScreenOpener.open(context, piece);
     }
-    return () => ref.read(jujuTalkProvider.notifier).toggle(index, reply.text);
   }
 
   /// O dinheiro de relance, com o mesmo número do Painel (RN-1136).
@@ -282,6 +247,7 @@ class _AssistantPageState extends ConsumerState<AssistantPage> {
   }
 
   List<Widget> _firstTalk(ValueChanged<String> onAsk) => [
+    AssistantHeadsUps(onAsk: onAsk),
     const CajuiEmptyState(
       title: AssistantIdentity.greeting,
       message:

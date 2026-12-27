@@ -5,8 +5,8 @@ import 'package:meta/meta.dart';
 /// São estas chaves, e só elas: som, vibração, tema, o último mês que
 /// ganhou a festa de fechar no verde, os lembretes de vencimento, se o
 /// cartão "Primeiros passos" foi dispensado, se a Juju fala as respostas,
-/// se fala mais rápido, o desenho do orbe da conversa por voz e se dá para
-/// interromper a Juju falando por cima. Nada aqui é fato
+/// se fala mais rápido, o desenho do orbe da conversa por voz, se dá para
+/// interromper a Juju falando por cima e os avisos dela já dispensados. Nada aqui é fato
 /// financeiro — é preferência —, mas mora no mesmo registro cifrado do
 /// resto, porque um segundo lugar para guardar coisa seria um segundo lugar
 /// para esquecer de cifrar.
@@ -26,6 +26,7 @@ final class Preferences {
     this.voiceOrbLook,
     this.jujuBargeIn = false,
     this.jujuPersona,
+    this.dismissedHeadsUps = const [],
   });
 
   /// Lê o que foi gravado. Campo que falta volta ao padrão: um registro
@@ -41,6 +42,9 @@ final class Preferences {
     voiceOrbLook: json['voiceOrbLook'] as String?,
     jujuBargeIn: json['jujuBargeIn'] as bool? ?? false,
     jujuPersona: json['jujuPersona'] as String?,
+    dismissedHeadsUps: [
+      ...?(json['dismissedHeadsUps'] as List<Object?>?)?.whereType<String>(),
+    ],
   );
 
   /// Se os sons tocam.
@@ -81,6 +85,9 @@ final class Preferences {
   /// padrão.
   final String? jujuPersona;
 
+  /// Os avisos da Juju que a pessoa já dispensou (RN-1208).
+  final List<String> dismissedHeadsUps;
+
   /// As mesmas preferências com as partes dadas trocadas.
   Preferences copyWith({
     bool? soundEnabled,
@@ -93,6 +100,7 @@ final class Preferences {
     String? voiceOrbLook,
     bool? jujuBargeIn,
     String? jujuPersona,
+    List<String>? dismissedHeadsUps,
   }) => Preferences(
     soundEnabled: soundEnabled ?? this.soundEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -104,6 +112,7 @@ final class Preferences {
     voiceOrbLook: voiceOrbLook ?? this.voiceOrbLook,
     jujuBargeIn: jujuBargeIn ?? this.jujuBargeIn,
     jujuPersona: jujuPersona ?? this.jujuPersona,
+    dismissedHeadsUps: dismissedHeadsUps ?? this.dismissedHeadsUps,
   );
 
   /// O que gravar.
@@ -118,6 +127,7 @@ final class Preferences {
     'voiceOrbLook': ?voiceOrbLook,
     'jujuPersona': ?jujuPersona,
     'jujuBargeIn': jujuBargeIn,
+    'dismissedHeadsUps': dismissedHeadsUps,
   };
 
   @override

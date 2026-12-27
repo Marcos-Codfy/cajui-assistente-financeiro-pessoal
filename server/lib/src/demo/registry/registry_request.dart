@@ -62,6 +62,28 @@ abstract final class RegistryRequest {
     };
   }
 
+  static final _cards = RegExp(r'\bcartoes\b\s*:?\s*');
+  static final _between = RegExp(r'\s*,\s*|\s+e\s+(?!vence|fecha)');
+
+  /// Vários cartões numa frase só: "cadastra os cartões Arara e Jabuti".
+  /// Nulo quando não são dois ou mais.
+  static List<Map<String, Object?>>? cards(String text) {
+    final match = _cards.firstMatch(DemoText.plain(text));
+    if (match == null) return null;
+    final found = <Map<String, Object?>>[];
+    for (final part in text.substring(match.end).split(_between)) {
+      final name = ItemName.after(RegExp('^'), part);
+      final fields = _fields(RegistryItem.card, part, hasInstallments: false);
+      if (name != null) {
+        found.add({...fields, 'nome': name});
+      } else if (found.isNotEmpty) {
+        // ", vence 10" continua falando do cartão de antes.
+        found.last.addAll(fields);
+      }
+    }
+    return found.length > 1 ? found : null;
+  }
+
   /// O que [text] muda num [item] já cadastrado, ou numa proposta com os
   /// argumentos [current].
   static Map<String, Object?> changes(

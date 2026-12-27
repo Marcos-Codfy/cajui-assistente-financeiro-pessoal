@@ -2,6 +2,8 @@ import 'package:domain/domain.dart';
 import 'package:persistence/persistence.dart';
 import 'package:server/src/ai/chat_tool.dart';
 import 'package:server/src/ai/tool_call.dart';
+import 'package:server/src/assistant/app/app_tool_catalog.dart';
+import 'package:server/src/assistant/app/app_tools.dart';
 import 'package:server/src/assistant/assistant_actions.dart';
 import 'package:server/src/assistant/assistant_tool_catalog.dart';
 import 'package:server/src/assistant/balance_actions.dart';
@@ -37,6 +39,8 @@ final class AssistantTools {
     required this.store,
     required this.clock,
     this.readOnly = false,
+    this.draws = false,
+    this.isVoice = false,
   }) : _actions = AssistantActions(state: state, store: store, clock: clock);
 
   late final DebtPaydown _paydown = DebtPaydown(
@@ -59,6 +63,14 @@ final class AssistantTools {
   /// não: sem isso, a sessão de trinta dias do código lançaria e cancelaria
   /// pela Juju o que a rota de lançamentos recusa.
   final bool readOnly;
+
+  /// Se o app sabe desenhar as peças da resposta (RN-1200). Sem isso, as
+  /// ferramentas do app nem são oferecidas: a Juju diria que abriu uma tela
+  /// que o app de ontem não abre.
+  final bool draws;
+
+  /// Se a pessoa está na conversa por voz.
+  final bool isVoice;
 
   final AssistantActions _actions;
 
@@ -85,7 +97,13 @@ final class AssistantTools {
     entries: _actions,
   );
 
-  late final RegistryTools _registry = RegistryTools(_writer);
+  late final RegistryTools _registry = RegistryTools(_writer, hasForms: draws);
+
+  late final AppTools _app = AppTools(
+    state: state,
+    clock: clock,
+    isVoice: isVoice,
+  );
 
   late final SettlementUndo _settlements = SettlementUndo(_writer);
 
@@ -111,7 +129,7 @@ final class AssistantTools {
           for (final tool in _all)
             if (_reading.contains(tool.name)) tool,
         ]
-      : _all;
+      : [..._all, if (draws) ...AppToolCatalog.tools];
 
   /// Atende [call]. Na sessão só de leitura, o que grava é recusado aqui
   /// também, para o caso de o modelo pedir o que não lhe foi oferecido.
@@ -124,6 +142,7 @@ final class AssistantTools {
     try {
       return await (_follow(call, known) ??
           _registry.run(call) ??
+          (draws ? _app.run(call) : null) ??
           _dispatch(call));
     } on ToolRefusal catch (refusal) {
       return ToolOutcome.failed(refusal.message);

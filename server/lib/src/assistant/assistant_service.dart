@@ -19,9 +19,9 @@ import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/coach_context.dart';
 import 'package:server/src/assistant/conversation_window.dart';
-import 'package:server/src/assistant/proposal/proposal.dart';
 import 'package:server/src/assistant/proposal/proposal_desk.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
+import 'package:server/src/assistant/turn_drafts.dart';
 
 /// O que saiu de uma pergunta: a resposta, ou o erro do catálogo. Sem
 /// nenhum dos dois, quem perguntou mandou parar antes de algo ser gravado.
@@ -101,18 +101,18 @@ final class AssistantService {
     if (_blocked(context.month) case final error?) return _failed(error);
     final question = _masked(message, householdNames);
     final known = _known(sessionId, context, catalog, question);
-    final talk = _messages(sessionId, question, context, catalog, changes);
-    return await _answer(sessionId, question, talk, (
+    final turn = (
       context: context,
       tools: tools,
       known: known,
-      gate: _gate(known, onPiece, onReset, trace),
+      gate: SpokenGate.traced(known, onPiece, onReset, trace),
       quick: quick,
       cancellation: cancellation ?? AskCancellation(),
       trace: trace,
-      written: <ChatMessage>[],
-      proposals: <Proposal>[],
-    ));
+      drafts: TurnDrafts(),
+    );
+    final talk = _messages(sessionId, question, context, catalog, changes);
+    return await _answer(sessionId, question, talk, turn);
   }
 
   /// Trata [message] como o sim ou o não da proposta aberta de [sessionId]
@@ -165,13 +165,12 @@ final class AssistantService {
   ) async {
     final actions = <AssistantAction>[];
     try {
-      final answer = await _loop.run(messages, turn, actions);
-      if (answer.proposal case final proposal?) {
-        proposals.open(sessionId, proposal);
-      } else {
-        proposals.answered(sessionId, answer.text);
-      }
-      _remember(sessionId, question, answer, turn.written);
+      final said = await _loop.run(messages, turn, actions);
+      final answer = _settled(
+        sessionId,
+        said.copyWith(pieces: turn.drafts.pieces),
+      );
+      _remember(sessionId, question, answer, turn.drafts.written);
       return (answer: answer, error: null, retryAfterSeconds: null);
     } on AskCancelled {
       // A chamada que ficou no ar não solta mais frase nenhuma.
@@ -183,6 +182,17 @@ final class AssistantService {
     } on TimeoutException {
       return _recover(sessionId, question, actions, turn) ?? _down(null);
     }
+  }
+
+  /// Abre as propostas de [said] na mesa. A que corrige uma de várias volta
+  /// com as outras, que continuam esperando.
+  AssistantAnswer _settled(String sessionId, AssistantAnswer said) {
+    final fresh = said.proposals;
+    if (fresh == null) {
+      proposals.answered(sessionId, said.text);
+      return said;
+    }
+    return said.copyWith(proposals: proposals.open(sessionId, fresh));
   }
 
   /// A IA caiu **depois** de mexer no livro. O que foi gravado não pode
@@ -219,7 +229,7 @@ final class AssistantService {
     final answer =
         AssistantAnswer.told(turn.gate, actions) ??
         AssistantAnswer.fallback(actions: actions);
-    _remember(sessionId, question, answer, turn.written);
+    _remember(sessionId, question, answer, turn.drafts.written);
     return (answer: answer, error: null, retryAfterSeconds: null);
   }
 
@@ -272,22 +282,6 @@ final class AssistantService {
 
   static AssistantOutcome _failed(ErrorCode code, [int? retryAfterSeconds]) =>
       (answer: null, error: code, retryAfterSeconds: retryAfterSeconds);
-
-  /// A porta das frases, quando a resposta vai aos pedaços.
-  static SpokenGate? _gate(
-    Set<int> known,
-    void Function(String piece)? onPiece,
-    void Function()? onReset,
-    AskTrace trace,
-  ) {
-    if (onPiece == null) return null;
-    void send(String piece) {
-      trace.sentence();
-      onPiece(piece);
-    }
-
-    return SpokenGate(known: known, onPiece: send, onReset: onReset);
-  }
 
   late final _loop = AssistantLoop(
     client: client,

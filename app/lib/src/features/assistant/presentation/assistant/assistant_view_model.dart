@@ -2,21 +2,18 @@ import 'dart:async';
 
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
+import 'package:cajui/src/features/assistant/application/assistant_forms.dart';
 import 'package:cajui/src/features/assistant/application/assistant_gateway.dart';
+import 'package:cajui/src/features/assistant/application/assistant_knowledge.dart';
+import 'package:cajui/src/features/assistant/application/assistant_ledger.dart';
 import 'package:cajui/src/features/assistant/application/assistant_question.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
-import 'package:cajui/src/features/assistant/application/assistant_undo.dart';
 import 'package:cajui/src/features/assistant/application/book_delivery.dart';
+import 'package:cajui/src/features/assistant/application/juju_settings.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
-import 'package:cajui/src/features/assistant/application/local_answer.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_turn.dart';
-import 'package:cajui/src/features/budget/application/book_finances.dart';
-import 'package:cajui/src/features/debts/application/debts_service.dart';
-import 'package:cajui/src/features/ledger/application/ledger_controller.dart';
 import 'package:cajui/src/features/ledger/application/ledger_providers.dart';
-import 'package:cajui/src/features/ledger/application/ledger_uplink.dart';
-import 'package:cajui/src/features/ledger/application/today_controller.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,10 +30,6 @@ class AssistantViewModel extends Notifier<AssistantState> {
 
   /// A última pergunta, inteira, para [retry].
   AssistantQuestion? _last;
-
-  /// O livro descendo depois de uma ação: o Desfazer espera por ele, porque
-  /// só se cancela aqui o que já chegou aqui.
-  Future<bool>? _refreshing;
 
   @override
   AssistantState build() {
@@ -103,7 +96,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
     if (!ref.mounted) return;
     // Mesmo sem lista: um servidor que ainda não sabe parar pode ter
     // gravado algo, e o livro conta.
-    unawaited(_refreshLater());
+    _catchUp();
     if (actions.isEmpty) return;
     state = _talking.replacing(
       turn.index,
@@ -111,31 +104,63 @@ class AssistantViewModel extends Notifier<AssistantState> {
     );
   }
 
-  /// Desfaz o que o assistente lançou: cancela aqui, e o cancelamento sobe
-  /// na sequência (RN-208). Devolve `false` quando o lançamento ainda não
-  /// desceu e não há como buscá-lo agora: nada foi desfeito.
-  Future<bool> undo(AssistantActionDone action) async {
-    await _refreshing;
-    if (AssistantUndo.handles(action)) {
-      final undo = ref.read(assistantUndoProvider);
-      if (await undo(action)) return true;
-      return await _refreshLater() && await undo(action);
+  /// Desfaz [action]; `false` quando nada foi desfeito.
+  Future<bool> undo(AssistantActionDone action) =>
+      ref.read(assistantLedgerProvider).undo(action);
+
+  /// Preenche [values] na ficha [proposalId] da resposta [index]. A ficha se
+  /// refaz no lugar, sem virar uma pergunta nova na conversa (RN-1202).
+  Future<void> fill(
+    int index,
+    String proposalId,
+    Map<String, Object> values, {
+    bool byVoice = false,
+  }) => _touch(
+    index,
+    proposalId,
+    (forms, reply) => forms.fill(reply, proposalId, values),
+    byVoice: byVoice,
+  );
+
+  /// Responde [answer] à ficha [proposalId] da resposta [index], ou ao
+  /// conjunto inteiro. O que foi guardado fica ali mesmo, com o Desfazer.
+  /// Diz se algo foi gravado.
+  Future<bool> settle(
+    int index,
+    String proposalId,
+    String answer, {
+    bool byVoice = false,
+  }) => _touch(
+    index,
+    proposalId,
+    (forms, reply) => forms.settle(reply, proposalId, answer),
+    byVoice: byVoice,
+  );
+
+  /// Um toque por vez: enquanto um está a caminho, os outros não saem.
+  Future<bool> _touch(
+    int index,
+    String id,
+    Future<AssistantAnswered> Function(AssistantForms, AssistantAnswered)
+    send, {
+    required bool byVoice,
+  }) async {
+    final (_, before) = _talking.exchanges[index];
+    if (before is! AssistantAnswered || before.busyId != null) return false;
+    state = _talking.replacing(index, before.waiting(id));
+    final after = await send(ref.read(assistantFormsProvider), before);
+    if (!ref.mounted) return false;
+    final hasWritten = after.actions.length > before.actions.length;
+    if (hasWritten) _catchUp();
+    state = _talking.replacing(index, after);
+    if (after.problem == null) {
+      final talk = ref.read(jujuTalkProvider.notifier);
+      unawaited(talk.answered(index, after, byVoice: byVoice));
     }
-    if (!_hasEntry(action.id)) {
-      final arrived = await _refreshLater();
-      // Em dia com o servidor e ainda sem ele: já foi cancelado antes.
-      if (!_hasEntry(action.id)) return arrived;
-    }
-    await ref
-        .read(ledgerProvider.notifier)
-        .cancel(action.id, reason: 'Desfeito na conversa com o assistente');
-    // O abatimento de dívida volta inteiro: o dinheiro e o saldo (BL-117).
-    final debtId = action.debtId;
-    if (debtId != null) {
-      await ref.read(debtsServiceProvider).revertLatest(debtId);
-    }
-    return true;
+    return hasWritten;
   }
+
+  void _catchUp() => unawaited(ref.read(assistantLedgerProvider).refresh());
 
   AssistantTalking get _talking => switch (state) {
     final AssistantTalking talking => talking,
@@ -149,27 +174,31 @@ class AssistantViewModel extends Notifier<AssistantState> {
     // Lido depois de [_begin], que cala a resposta anterior: é a vez da voz
     // em que esta pergunta saiu.
     final epoch = ref.read(jujuTalkProvider.notifier).epoch;
-    if (_local(question) case final known?) return _show(turn, known, epoch);
+    final known = ref
+        .read(assistantKnowledgeProvider)
+        .answer(question.text, aloud: question.voiceTalk || question.byVoice);
+    if (known != null) return _show(turn, known, epoch);
     await ref.read(bookDeliveryProvider).deliver();
     if (turn.isStopped || !ref.mounted) return;
     turn.wasSent = true;
     final reply = await _askServer(turn, _stream(turn, epoch, also));
     if (turn.isStopped || !ref.mounted) return;
     if (reply case AssistantAnswered(:final actions) when actions.isNotEmpty) {
-      unawaited(_refreshLater());
+      _catchUp();
     }
-    _show(turn, reply, epoch);
+    _show(turn, _applied(reply), epoch);
   }
 
-  /// A resposta que o celular dá sozinho, quando a pergunta é das que ele
-  /// sabe (RN-1177).
-  AssistantReply? _local(AssistantQuestion question) {
-    final text = LocalAnswer.of(
-      question.text,
-      ref.read(financesProvider),
-      ref.read(todayProvider),
-    );
-    return text == null ? null : AssistantAnswered(text);
+  /// Os ajustes pedidos mudam quando a resposta chega, uma vez só, e a
+  /// resposta guarda o valor de antes para o Desfazer (RN-1206).
+  AssistantReply _applied(AssistantReply reply) {
+    if (reply is! AssistantAnswered) return reply;
+    final wanted = reply.pieces.whereType<SettingPiece>();
+    if (wanted.isEmpty) return reply;
+    final settings = ref.read(jujuSettingsProvider);
+    return reply.changing([
+      for (final piece in wanted) settings.change(piece.setting, piece.value),
+    ]);
   }
 
   Future<AssistantReply> _askServer(AssistantTurn turn, _Stream stream) {
@@ -178,7 +207,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
         .read(assistantGatewayProvider)
         .ask(
           question.text,
-          month: _month(),
+          month: ref.read(assistantKnowledgeProvider).month(),
           voice: question.voiceTalk,
           onPiece: stream.piece,
           onReset: stream.reset,
@@ -248,33 +277,6 @@ class AssistantViewModel extends Notifier<AssistantState> {
   static String _joined(String shown, String piece) {
     if (shown.isEmpty) return piece;
     return '$shown${SpokenText.startsList(piece) ? '\n' : ' '}$piece';
-  }
-
-  bool _hasEntry(String id) =>
-      ref.read(ledgerProvider).value?.entryOf(id) != null;
-
-  Future<bool> _refreshLater() => _refreshing = _refreshLedger();
-
-  /// O que o assistente gravou no servidor chega aqui: no celular, pela
-  /// descida, na mesma fila da sincronização que acontece sozinha; na
-  /// consulta pela web, relendo o livro, que é o do servidor, no lugar.
-  /// Diz se o livro ficou em dia.
-  Future<bool> _refreshLedger() async {
-    final ledger = ref.read(ledgerProvider.notifier);
-    if (!ref.read(ledgerUplinkProvider).isPaired) {
-      await ledger.reload();
-      return true;
-    }
-    final book = ref.read(ledgerProvider).value;
-    return book != null && await ledger.quietSync.request(book);
-  }
-
-  /// Os números do mês como o Início mostra, feitos pelo domínio: vão junto
-  /// da pergunta para a Juju não dizer outro saldo (15/10/2026).
-  MonthFigures? _month() {
-    final finances = ref.read(financesProvider);
-    if (finances == null) return null;
-    return MonthFigures.of(finances, ref.read(todayProvider));
   }
 }
 

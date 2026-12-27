@@ -52,12 +52,14 @@ void main() {
     final assistant = ScriptedAssistant(const [
       AssistantAnswered(
         'Posso guardar?',
-        proposal: AssistantProposal(
-          id: 'p-1',
-          title: 'Cartão novo',
-          lines: [(label: 'Vencimento', value: 'dia 10')],
-          action: 'guardar',
-        ),
+        proposals: [
+          AssistantProposal(
+            id: 'p-1',
+            title: 'Cartão novo',
+            lines: [(label: 'Vencimento', value: 'dia 10')],
+            action: 'guardar',
+          ),
+        ],
       ),
       AssistantAnswered('Guardei.'),
     ]);
@@ -75,9 +77,9 @@ void main() {
     expect(assistant.asked.last, 'Sim');
     expect(assistant.proposalIds, [null, 'p-1']);
 
-    // Respondida, o cartão fica na conversa e não responde de novo.
-    await tester.tap(find.text('Guardar'), warnIfMissed: false);
-    await _settle(tester);
+    // Respondida, a ficha sai: não há segundo "Guardar" para tocar.
+    expect(find.text('Guardar'), findsNothing);
+    expect(find.text('Guardei.'), findsOneWidget);
     expect(assistant.asked, hasLength(2));
   });
 }

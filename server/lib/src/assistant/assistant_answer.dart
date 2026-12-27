@@ -1,6 +1,7 @@
+import 'package:api_contract/api_contract.dart';
 import 'package:meta/meta.dart';
 import 'package:server/src/assistant/assistant_action.dart';
-import 'package:server/src/assistant/proposal/proposal.dart';
+import 'package:server/src/assistant/proposal/proposal_batch.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 
 /// A resposta do assistente, como vai para o app: o texto, e o que ele fez
@@ -16,7 +17,8 @@ final class AssistantAnswer {
     required this.text,
     this.actions = const [],
     this.isFallback = false,
-    this.proposal,
+    this.proposals,
+    this.pieces = const [],
   });
 
   /// A resposta de formato fixo, para quando a IA não conseguiu responder
@@ -63,8 +65,24 @@ final class AssistantAnswer {
   /// Se é a resposta de formato fixo.
   final bool isFallback;
 
-  /// A mudança no cadastro que espera o sim (RN-1170); `null` quando não há.
-  final Proposal? proposal;
+  /// As mudanças no cadastro que esperam o sim (RN-1170); `null` quando não
+  /// há.
+  final ProposalBatch? proposals;
+
+  /// O que o app desenha ou faz junto do texto (RN-1200).
+  final List<AnswerPiece> pieces;
+
+  /// A mesma resposta, com as peças ou as propostas dadas.
+  AssistantAnswer copyWith({
+    List<AnswerPiece>? pieces,
+    ProposalBatch? proposals,
+  }) => AssistantAnswer(
+    text: text,
+    actions: actions,
+    isFallback: isFallback,
+    proposals: proposals ?? this.proposals,
+    pieces: pieces ?? this.pieces,
+  );
 
   /// A resposta a partir de [content], o texto cru da IA, ou `null` quando
   /// não há texto nenhum.
@@ -102,6 +120,8 @@ final class AssistantAnswer {
     'fallback': isFallback,
     'sources': const <Object?>[],
     'actions': [for (final action in actions) action.toJson()],
-    'proposta': ?proposal?.toJson(),
+    ...?proposals?.toJson(),
+    if (pieces.isNotEmpty)
+      'pecas': [for (final piece in pieces) piece.toJson()],
   };
 }

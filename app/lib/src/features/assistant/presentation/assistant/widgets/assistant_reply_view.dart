@@ -4,13 +4,14 @@ import 'package:cajui/src/core/errors/error_text.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/features/assistant/application/answer_link.dart';
 import 'package:cajui/src/features/assistant/application/assistant_action_done.dart';
-import 'package:cajui/src/features/assistant/application/assistant_proposal.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/confirmation_ask.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_listen_button.dart';
-import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_proposal_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_quick_replies.dart';
-import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_undo_row.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_undo_list.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/forms/assistant_forms_view.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/forms/proposal_answers.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/pieces/answer_pieces_view.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -31,7 +32,7 @@ class AssistantReplyView extends StatefulWidget {
     this.onCapture,
     this.onLink,
     this.onQuickReply,
-    this.onProposal,
+    this.answers,
     this.onListen,
     this.speaking = false,
     super.key,
@@ -76,8 +77,9 @@ class AssistantReplyView extends StatefulWidget {
   /// última resposta recebe, para pergunta velha não ganhar botão.
   final ValueChanged<String>? onQuickReply;
 
-  /// O sim ou o não do cartão de proposta; nulo quando a conversa já seguiu.
-  final ValueChanged<String>? onProposal;
+  /// O que fazer com os toques nas fichas; nulo quando a conversa já seguiu,
+  /// e aí elas saem: a resposta de baixo diz o que aconteceu.
+  final ProposalAnswers? answers;
 
   /// A frase do assistente para [code]. O catálogo traz, em alguns códigos,
   /// uma frase por tela; aqui vale a do assistente, e só a saída que faz
@@ -126,12 +128,16 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
 
   @override
   Widget build(BuildContext context) => switch (widget.reply) {
-    AssistantAnswered(:final text, :final actions, :final proposal) => Column(
+    final AssistantAnswered answered => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // A resposta nova chega palavra por palavra (escolha 7 do dono).
-        CajuiChatBubble(text, streamed: true, arriving: widget.arriving),
-        if (!widget.arriving) ..._extras(context, text, actions, proposal),
+        CajuiChatBubble(
+          answered.text,
+          streamed: true,
+          arriving: widget.arriving,
+        ),
+        if (!widget.arriving) ..._extras(answered),
       ],
     ),
     AssistantStopped(:final partial, :final actions) => Column(
@@ -148,34 +154,50 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
     ),
   };
 
-  /// O que acompanha a resposta inteira: a voz, o que foi feito, ou o
-  /// atalho e as respostas rápidas.
-  List<Widget> _extras(
-    BuildContext context,
-    String text,
-    List<AssistantActionDone> actions,
-    AssistantProposal? proposal,
-  ) => [
-    if (widget.onListen case final listen?)
-      AssistantListenButton(onPressed: listen, isSpeaking: widget.speaking),
-    ..._undoRows(actions),
-    if (actions.isEmpty && proposal == null) ?_link(text),
-    if (proposal != null)
-      AssistantProposalView(proposal, onAnswer: widget.onProposal)
-    else if (actions.isEmpty)
-      ?_quickReplies(text),
-    ?_registryUndo(actions),
-  ];
+  /// O que acompanha a resposta inteira: a voz, o que foi feito, os cartões
+  /// e as fichas, ou o atalho e as respostas rápidas.
+  List<Widget> _extras(AssistantAnswered reply) {
+    final actions = reply.actions;
+    final isPlain =
+        actions.isEmpty && reply.proposals.isEmpty && reply.pieces.isEmpty;
+    return [
+      if (widget.onListen case final listen?)
+        AssistantListenButton(onPressed: listen, isSpeaking: widget.speaking),
+      ..._undoRows(actions),
+      if (reply.pieces.isNotEmpty) AnswerPiecesView(reply: reply),
+      CajuiUnfold(child: _forms(reply)),
+      if (isPlain) ...[?_link(reply.text), ?_quickReplies(reply.text)],
+      ?_registryUndo(actions),
+    ];
+  }
 
-  List<Widget> _undoRows(List<AssistantActionDone> actions) => [
-    for (final action in actions)
-      if (widget.canUndo && action.isUndoable)
-        AssistantUndoRow(
-          key: ValueKey(action.id),
-          action: action,
-          onUndo: widget.onUndo,
+  /// As fichas à espera do sim, e o aviso do toque que não chegou.
+  Widget? _forms(AssistantAnswered reply) {
+    final answers = widget.answers;
+    if (answers == null || reply.proposals.isEmpty) return null;
+    return Column(
+      key: const ValueKey('forms'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CajuiSpacing.sm,
+      children: [
+        AssistantFormsView(
+          proposals: reply.proposals,
+          batchId: reply.batchId,
+          answers: answers,
         ),
-  ];
+        if (reply.problem case final code?)
+          CajuiNotice(what: AssistantReplyView.textOf(code).message),
+      ],
+    );
+  }
+
+  List<Widget> _undoRows(List<AssistantActionDone> actions) {
+    final undoable = actions.where((action) => action.isUndoable).toList();
+    return [
+      if (widget.canUndo && undoable.isNotEmpty)
+        AssistantUndoList(actions: undoable, onUndo: widget.onUndo),
+    ];
+  }
 
   /// A pessoa parou: a fala fica como estava, e a linha diz por que acaba
   /// ali.

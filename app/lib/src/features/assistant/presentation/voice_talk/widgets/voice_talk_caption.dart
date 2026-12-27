@@ -10,13 +10,17 @@ import 'package:flutter/widgets.dart';
 /// inteira por aqui.
 class VoiceTalkCaption extends StatelessWidget {
   /// Cria a legenda de [state].
-  const new({required this.state, super.key});
+  const new({required this.state, this.isCompact = false, super.key});
 
   /// O estado da conversa.
   final VoiceTalkState state;
 
+  /// Com cartões na tela, a legenda encolhe: o que importa está neles.
+  final bool isCompact;
+
   /// A resposta é longa às vezes: o resto está na conversa escrita.
   static const answerLines = 4;
+  static const _compactLines = 2;
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +32,18 @@ class VoiceTalkCaption extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           _status(type),
-          const SizedBox(height: CajuiSpacing.md),
-          _fade(
-            _spokenKey,
-            _line(state.spoken, 3, type.title, theme.colors.text.primary),
-          ),
+          if (!isCompact || state is VoiceTalkListening) ...[
+            const SizedBox(height: CajuiSpacing.md),
+            _fade(
+              _spokenKey,
+              _line(
+                state.spoken,
+                isCompact ? _compactLines : 3,
+                isCompact ? type.bodyStrong : type.title,
+                theme.colors.text.primary,
+              ),
+            ),
+          ],
           const SizedBox(height: CajuiSpacing.sm),
           _fade(state.answer, _answer(theme)),
           const SizedBox(height: CajuiSpacing.sm),
@@ -44,7 +55,7 @@ class VoiceTalkCaption extends StatelessWidget {
 
   Widget _answer(CajuiThemeData theme) => _line(
     state.answer,
-    answerLines,
+    isCompact ? _compactLines : answerLines,
     theme.typography.body,
     theme.colors.text.muted,
   );

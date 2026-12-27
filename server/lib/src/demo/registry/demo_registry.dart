@@ -33,6 +33,13 @@ abstract final class DemoRegistry {
     ],
   };
 
+  static const Map<RegistryItem, List<String>> _naming = {
+    RegistryItem.card: ['nome'],
+    RegistryItem.installment: ['descricao'],
+    RegistryItem.debt: ['credor'],
+    RegistryItem.fixedBill: ['nome'],
+  };
+
   static const Map<RegistryItem, String> _register = {
     RegistryItem.card: RegistryToolCatalog.registerCard,
     RegistryItem.installment: RegistryToolCatalog.registerInstallment,
@@ -54,12 +61,18 @@ abstract final class DemoRegistry {
   static ChatReply register(DemoTurn turn) {
     final item = RegistryPhrase.itemOf(turn.question);
     if (item == null) return turn.say(_whatToSay);
+    final several = turn.draws ? RegistryRequest.cards(turn.question) : null;
+    if (several != null && turn.results[_register[item]] == null) {
+      return turn.callAll(RegistryToolCatalog.registerCard, several);
+    }
     final arguments = RegistryRequest.register(
       item,
       turn.question,
       turn.catalog,
     );
-    if (!_required[item]!.every(arguments.containsKey)) {
+    // Com a ficha na tela basta saber de quem se fala: o resto ela pergunta.
+    final needed = turn.draws ? _naming[item]! : _required[item]!;
+    if (!needed.every(arguments.containsKey)) {
       return turn.say(
         'Faltou um dado para guardar. Diga tudo numa frase, por exemplo: '
         '${_example[item]}.',

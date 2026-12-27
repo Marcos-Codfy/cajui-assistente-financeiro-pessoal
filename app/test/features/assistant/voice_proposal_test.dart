@@ -34,12 +34,14 @@ void main() {
     assistant = ScriptedAssistant(const [
       AssistantAnswered(
         'Posso guardar?',
-        proposal: AssistantProposal(
-          id: 'p-1',
-          title: 'Cartão novo',
-          lines: [],
-          action: 'guardar',
-        ),
+        proposals: [
+          AssistantProposal(
+            id: 'p-1',
+            title: 'Cartão novo',
+            lines: [],
+            action: 'guardar',
+          ),
+        ],
       ),
       AssistantAnswered('Guardei.'),
     ]);
@@ -64,7 +66,9 @@ void main() {
 
     await container
         .read(voiceTalkProvider.notifier)
-        .answer('Sim', proposalId: 'p-1');
+        .touch(
+          (chat, index) => chat.settle(index, 'p-1', 'Sim', byVoice: true),
+        );
     await pumpEventQueue();
 
     expect(assistant.proposalIds, [null, 'p-1']);

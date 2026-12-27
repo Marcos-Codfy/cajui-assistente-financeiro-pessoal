@@ -115,12 +115,12 @@ abstract final class RegistryToolCatalog {
     ChatTool(
       name: registerCard,
       description:
-          'Prepara o cadastro de um cartão de crédito. Falta o dia em que '
-          'fecha ou vence? Pergunte.',
+          'Prepara o cadastro de um cartão de crédito. Mande só o que a '
+          'pessoa disse; nunca invente o dia que ela não disse.',
       parameters: {
         'type': 'object',
         'properties': _card,
-        'required': ['nome', 'dia_fechamento', 'dia_vencimento'],
+        'required': ['nome'],
       },
     ),
     ChatTool(
@@ -144,10 +144,7 @@ abstract final class RegistryToolCatalog {
       parameters: {
         'type': 'object',
         'properties': _installment,
-        'required': [
-          'cartao_id', 'descricao', 'valor_parcela_centavos', //
-          'total_parcelas',
-        ],
+        'required': ['descricao'],
       },
     ),
     ChatTool(
@@ -199,9 +196,7 @@ abstract final class RegistryToolCatalog {
       parameters: {
         'type': 'object',
         'properties': _bill,
-        'required': [
-          'nome', 'valor_centavos', 'dia_vencimento', 'categoria_id', //
-        ],
+        'required': ['nome', 'categoria_id'],
       },
     ),
     ChatTool(

@@ -1,4 +1,5 @@
 import 'package:server/src/assistant/amount_check.dart';
+import 'package:server/src/assistant/ask_trace.dart';
 import 'package:server/src/assistant/assistant_answer.dart';
 import 'package:server/src/assistant/claim_check.dart';
 
@@ -19,6 +20,24 @@ final class SpokenGate {
   /// ferramentas acrescentam nele, e a porta vê na hora. [_onReset] avisa
   /// que as frases já soltas eram de uma rodada que pediu ferramentas.
   new({required this.known, required this._onPiece, this._onReset});
+
+  /// A porta que também anota em [trace] a hora de cada frase; nula quando a
+  /// resposta vai inteira, sem [onPiece].
+  static SpokenGate? traced(
+    Set<int> known,
+    void Function(String piece)? onPiece,
+    void Function()? onReset,
+    AskTrace trace,
+  ) => onPiece == null
+      ? null
+      : SpokenGate(
+          known: known,
+          onReset: onReset,
+          onPiece: (piece) {
+            trace.sentence();
+            onPiece(piece);
+          },
+        );
 
   /// Os valores que a resposta pode citar.
   final Set<int> known;

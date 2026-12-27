@@ -14,6 +14,7 @@ class VoiceTalkReplica extends StatelessWidget {
     this.answer = '',
     this.style = CajuiVoiceOrbStyle.standard,
     this.offer,
+    this.card,
     super.key,
   });
 
@@ -38,6 +39,11 @@ class VoiceTalkReplica extends StatelessWidget {
   /// O botão que oferece uma saída, quando a conversa pausa num problema.
   final String? offer;
 
+  /// O cartão da resposta: com ele, o orbe sobe e encolhe (25/12/2026).
+  final Widget? card;
+
+  static const double _small = 112;
+
   @override
   Widget build(BuildContext context) {
     final motion = CajuiTheme.of(context).motionLevel;
@@ -58,7 +64,11 @@ class VoiceTalkReplica extends StatelessWidget {
     return Column(
       children: [
         _header(theme),
-        Expanded(child: Center(child: _orb())),
+        if (card case final card?) ...[
+          SizedBox.square(dimension: _small, child: _orb()),
+          Expanded(child: SingleChildScrollView(child: card)),
+        ] else
+          Expanded(child: Center(child: _orb())),
         _caption(theme),
         if (offer case final offer?) ...[
           const SizedBox(height: CajuiSpacing.lg),

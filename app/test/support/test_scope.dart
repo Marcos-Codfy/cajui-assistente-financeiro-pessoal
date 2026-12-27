@@ -243,5 +243,11 @@ final class _SilentGateway implements AssistantGateway {
   }) async => const AssistantFailed(ErrorCode.net01);
 
   @override
+  Future<AssistantReply> fill(
+    String proposalId,
+    Map<String, Object> values,
+  ) async => const AssistantFailed(ErrorCode.net01);
+
+  @override
   Future<List<AssistantActionDone>> stop(String requestId) async => const [];
 }

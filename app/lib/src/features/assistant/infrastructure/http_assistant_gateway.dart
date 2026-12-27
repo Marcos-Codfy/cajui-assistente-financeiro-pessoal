@@ -16,6 +16,10 @@ final class HttpAssistantGateway implements AssistantGateway {
 
   final CajuiApi _api;
 
+  /// Diz ao servidor que este app sabe desenhar fichas e cartões (RN-1200).
+  /// O servidor de antes ignora o cabeçalho.
+  static const Map<String, String> _draws = {AnswerPiece.header: '1'};
+
   @override
   Future<AssistantReply> ask(
     String message, {
@@ -51,6 +55,19 @@ final class HttpAssistantGateway implements AssistantGateway {
       reply is AssistantFailed && reply.code == ErrorCode.req01;
 
   @override
+  Future<AssistantReply> fill(
+    String proposalId,
+    Map<String, Object> values,
+  ) async => _read(
+    await _api.authenticated(
+      (token) => _api.post('/v1/assistant/fill', {
+        'proposalId': proposalId,
+        'values': values,
+      }, token: token),
+    ),
+  );
+
+  @override
   Future<List<AssistantActionDone>> stop(String requestId) async {
     final outcome = await _api.authenticated(
       (token) => _api.post('/v1/assistant/stop', {
@@ -72,9 +89,14 @@ final class HttpAssistantGateway implements AssistantGateway {
         '/v1/assistant/ask',
         body,
         token: token,
+        headers: _draws,
         waitFor: CajuiApi.readingTimeout,
       ),
     );
+    return _read(outcome);
+  }
+
+  AssistantReply _read(ApiOutcome outcome) {
     if (outcome.body case final answer?) return _answer(answer);
     // O tempo de espera vem do servidor, que é quem sabe quanto falta do
     // limite. Antes ele se perdia aqui, e a tela chutava 60 segundos.
@@ -98,6 +120,7 @@ final class HttpAssistantGateway implements AssistantGateway {
         '/v1/assistant/ask',
         {...body, 'stream': true},
         token: token,
+        headers: _draws,
         waitFor: CajuiApi.readingTimeout,
         cancel: cancel,
         onLine: (line) {
@@ -128,7 +151,12 @@ final class HttpAssistantGateway implements AssistantGateway {
     json['text']! as String,
     isFallback: json['fallback'] as bool? ?? false,
     actions: _actions(json),
-    proposal: AssistantProposal.read(json['proposta']),
+    proposals: AssistantProposal.readAll(json),
+    batchId: json['lote'] as String?,
+    pieces: [
+      if (json['pecas'] case final List<Object?> pieces)
+        for (final piece in pieces) ?AnswerPiece.read(piece),
+    ],
   );
 
   static List<AssistantActionDone> _actions(Map<String, Object?>? json) => [

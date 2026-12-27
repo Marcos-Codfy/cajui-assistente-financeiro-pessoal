@@ -3,7 +3,10 @@
 /// a compilação de quem ficou para trás.
 library;
 
+export 'src/answer_piece.dart';
 export 'src/api_error.dart';
+export 'src/app_screen.dart';
+export 'src/app_setting.dart';
 export 'src/budget_plan_codec.dart';
 export 'src/card_codec.dart';
 export 'src/catalog_version.dart';

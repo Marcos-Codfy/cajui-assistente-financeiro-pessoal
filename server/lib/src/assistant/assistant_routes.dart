@@ -10,6 +10,7 @@ import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/assistant/assistant_stream.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/context/assistant_catalog.dart';
+import 'package:server/src/assistant/proposal/form_route.dart';
 import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/sheet_numbers.dart';
 import 'package:server/src/assistant/undone_since.dart';
@@ -103,6 +104,7 @@ final class AssistantRoutes {
   /// O roteador, montado em `/v1/assistant`.
   Router get router => Router()
     ..post('/ask', _ask)
+    ..post('/fill', FormRoute(service?.proposals).call)
     ..post('/stop', _stop);
 
   Future<Response> _ask(Request request) => RequestBody.handle(
@@ -152,7 +154,7 @@ final class AssistantRoutes {
           message: question.message,
           context: _contextWith(question.month),
           catalog: _catalogFor(id, question, assistant),
-          tools: _tools(readOnly: readOnly),
+          tools: _tools(request, question, readOnly: readOnly),
           householdNames: HouseholdFacts.namesIn(state),
           onPiece: wires.onPiece,
           onReset: wires.onReset,
@@ -211,6 +213,9 @@ final class AssistantRoutes {
 
   static const _maxRequestId = 64;
 
+  /// O "Guardar tudo" cita todas as propostas do conjunto.
+  static const _maxBatchId = 1000;
+
   /// A pergunta deste aparelho; `null` do app que ainda não manda o
   /// identificador.
   static String? _keyOf(Request request, String? requestId) => requestId == null
@@ -237,7 +242,7 @@ final class AssistantRoutes {
       voice: body.boolean('voice', orElse: false),
       stream: body.boolean('stream', orElse: false),
       requestId: body.optionalString('requestId', maxLength: _maxRequestId),
-      proposalId: body.optionalString('proposalId', maxLength: _maxRequestId),
+      proposalId: body.optionalString('proposalId', maxLength: _maxBatchId),
     );
   }
 
@@ -253,11 +258,17 @@ final class AssistantRoutes {
     return Responses.json(answer.toJson());
   }
 
-  AssistantTools _tools({required bool readOnly}) => AssistantTools(
+  AssistantTools _tools(
+    Request request,
+    _Question question, {
+    required bool readOnly,
+  }) => AssistantTools(
     state: state,
     store: store,
     clock: clock,
     readOnly: readOnly,
+    draws: !readOnly && request.headers[AnswerPiece.header] != null,
+    isVoice: question.voice,
   );
 }
 

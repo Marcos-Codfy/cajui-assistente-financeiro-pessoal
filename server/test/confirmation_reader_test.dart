@@ -20,6 +20,7 @@ void main() {
     reads(ConfirmationReply.yes, [
       'sim', 'Sim.', 'pode', 'isso', 'guarda', 'confirma', 'Pode sim, Juju', //
       'isso mesmo', 'ok', 'SIM', 'sim, pode guardar', 'tá certo', //
+      'sim, todos', 'pode guardar todos', 'sim, guarda tudo', //
     ]);
     reads(ConfirmationReply.no, [
       'não', 'cancela', 'nao', 'deixa pra lá', 'melhor não', 'não, cancela', //
@@ -27,7 +28,7 @@ void main() {
     reads(ConfirmationReply.other, [
       'sim, mas o valor é 130', 'sim, 130', 'não, vence dia 12', 'sim?', //
       'quanto eu tenho?', 'apaga', '', '...', 'sim e apaga o outro cartão', //
-      'por favor', 'isso foi ontem',
+      'por favor', 'isso foi ontem', 'todos',
     ]);
     reads(ConfirmationReply.yes, ['apaga', 'pode apagar'], ProposalKind.remove);
     reads(ConfirmationReply.other, ['guarda'], ProposalKind.remove);

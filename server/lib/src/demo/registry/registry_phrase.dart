@@ -108,7 +108,7 @@ abstract final class RegistryPhrase {
     if (_debt.hasMatch(words)) return RegistryItem.debt;
     if (_bill.hasMatch(words)) return RegistryItem.fixedBill;
     if (_installment.hasMatch(words)) return RegistryItem.installment;
-    if (RegExp(r'\bcartao\b').hasMatch(words)) return RegistryItem.card;
+    if (RegExp(r'\bcart(?:ao|oes)\b').hasMatch(words)) return RegistryItem.card;
     return RegExp(r'\b(?:todo dia|todo mes|por mes|conta)\b').hasMatch(words)
         ? RegistryItem.fixedBill
         : null;

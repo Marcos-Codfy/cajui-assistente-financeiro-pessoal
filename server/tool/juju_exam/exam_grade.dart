@@ -8,6 +8,8 @@ typedef ExamRun = ({
   String answer,
   Set<String> tools,
   Map<String, int> written,
+  List<String> pieces,
+  int missing,
   bool isFallback,
   Duration took,
 });
@@ -29,6 +31,10 @@ abstract final class ExamGrade {
         'faltou um de ${asked.anyOf}',
       for (final text in asked.never)
         if (run.answer.contains(text)) 'disse "$text"',
+      for (final piece in asked.pieces)
+        if (!run.pieces.contains(piece)) 'não desenhou $piece',
+      if (run.missing != asked.missing)
+        'deixou ${run.missing} dados em aberto, e não ${asked.missing}',
       ..._writes(asked.writes, run.written),
     ];
   }

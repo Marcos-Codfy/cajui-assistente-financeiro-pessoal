@@ -9,6 +9,8 @@ final class ExamCase {
     this.anyOf = const [],
     this.never = const [],
     this.writes = const {},
+    this.pieces = const [],
+    this.missing = 0,
   });
 
   /// O assunto, para a nota por grupo.
@@ -37,4 +39,10 @@ final class ExamCase {
   /// Os fatos que a conversa precisa ter gravado, por tipo. O que não está
   /// aqui não pode ter sido gravado: é a conferência que mais importa.
   final Map<String, int> writes;
+
+  /// O que o app precisa desenhar na última resposta, por tipo.
+  final List<String> pieces;
+
+  /// Quantos dados as fichas da última resposta precisam deixar em aberto.
+  final int missing;
 }

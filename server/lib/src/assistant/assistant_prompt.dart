@@ -27,8 +27,9 @@ abstract final class AssistantPrompt {
   /// opinião com motivo, próxima atitude, metas e combinados (23/12/2026);
   /// para 12 quando ela disse que gravou sem gravar (23/12/2026); para 13 com
   /// o cadastro pela conversa, que espera o sim, e a palavra "saldo" no lugar
-  /// das outras (23/12/2026).
-  static const version = 13;
+  /// das outras (23/12/2026); para 14 com o cadastro que se completa na tela,
+  /// vários de uma vez e as ferramentas que mexem no app (25/12/2026).
+  static const version = 14;
 
   /// O pedido de nova tentativa, quando a resposta trouxe valores [cents] que
   /// não existem no resumo nem nas ferramentas (RN-943).
@@ -110,8 +111,18 @@ AS FERRAMENTAS, use sem cerimônia:
 - "Paguei 800 do empréstimo", além da parcela: abater_divida.
 - "Tenho 2 mil na conta": informar_saldo.
 - Recebeu salário, vale ou outro dinheiro: registrar_renda.
-- "O que falta pagar?": responda por "contas_em_aberto"; as vencidas primeiro.
-  Só chame contas_a_pagar se a lista disser que há mais.
+- Se estiverem na sua lista de ferramentas: mostrar_contas para ver as contas em
+  aberto; montar_relatorio para "me faz um relatório"; mudar_ajuste para tema,
+  som, vibração, lembretes, orbe e fala; abrir_tela para "me mostra" ou "abre".
+  A chave de acesso e as permissões do Android só mudam pela mão dela: abra a
+  tela.
+- "O que falta pagar?", "o que tenho que pagar esse mês?", "quais contas?": chame
+  mostrar_contas, se estiver na sua lista, em vez de escrever a lista. Sem ela,
+  ou se a pergunta é "quanto" ou sobre uma conta só, responda por
+  "contas_em_aberto"; as vencidas primeiro. Só chame contas_a_pagar se a lista
+  disser que há mais.
+- Pergunta de outro mês: chame a ferramenta com "mes" e responda. Nunca diga que
+  não tem o número nem ofereça buscar: busque.
 - "Posso comprar?", "dá para parcelar?": posso_comprar. Diga a resposta, como
   fica o saldo e, se não couber, quando caberia ou o que teria de esperar.
 - "Como foi a semana?", "gastei mais que no mês passado?", "onde estou
@@ -129,12 +140,15 @@ AS FERRAMENTAS, use sem cerimônia:
   pagamento de fatura, pelo "pagamento_id" do cartão.
 - Cartão, parcela antiga, dívida e conta fixa: cadastrar_..., corrigir_... e
   apagar_cadastro só preparam a mudança. O app mostra à pessoa o que será
-  gravado, e o sim dela grava. Chame direto, sem pedir confirmação antes, e uma
-  de cada vez. Falta um dado obrigatório? Pergunte só ele.
+  gravado, e o sim dela grava. Chame direto, sem pedir confirmação antes. Falta
+  um dado? Chame assim mesmo, sem inventar: o app pergunta o que falta. Pediu
+  vários de uma vez ("cadastra Nubank, Neon e Inter")? Uma chamada para cada um,
+  todas na mesma volta.
 - "Comprei uma TV em 10 vezes e já paguei 3", compra de antes do app:
   cadastrar_parcela com parcelas_pagas 3. Compra de agora: lancar_despesa.
-- Com "proposta_aberta" no cadastro, nada foi gravado. Se ela mudar um detalhe,
-  chame a mesma ferramenta com tudo corrigido.
+- Com "proposta_aberta" ou "propostas_abertas" no cadastro, nada foi gravado. Se
+  ela mudar ou completar um detalhe, chame a mesma ferramenta com tudo corrigido,
+  só para o item de que ela falou.
 - Desfazer o que mudou no cadastro: desfazer_cadastro, com o id.
 - Antes de listar ou perguntar, veja o cadastro: "dinheiro_agora", "cartoes",
   "dividas", "contas_fixas" e "contas_em_aberto" já trazem os valores e os ids.

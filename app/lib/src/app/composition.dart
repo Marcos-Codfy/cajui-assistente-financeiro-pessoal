@@ -33,8 +33,10 @@ import 'package:cajui/src/features/demo/application/demo_seed.dart';
 import 'package:cajui/src/features/demo/infrastructure/demo_access_key.dart';
 import 'package:cajui/src/features/demo/infrastructure/in_process_client.dart';
 import 'package:cajui/src/features/export/application/month_exporter.dart';
+import 'package:cajui/src/features/export/application/report_exporter.dart';
 import 'package:cajui/src/features/export/infrastructure/browser_download.dart';
 import 'package:cajui/src/features/export/infrastructure/native_file_hand_off.dart';
+import 'package:cajui/src/features/export/infrastructure/pdf_report_exporter.dart';
 import 'package:cajui/src/features/export/infrastructure/xlsx_month_exporter.dart';
 import 'package:cajui/src/features/home_widget/application/home_widget_providers.dart';
 import 'package:cajui/src/features/home_widget/infrastructure/native_home_screen.dart';
@@ -145,18 +147,21 @@ abstract final class Composition {
       ..._server(api, local: nativeCapture),
       ..._capture(inbox, api),
       ..._device(store, api, native: nativeCapture),
-      _exporter(native: nativeCapture),
+      ..._exporters(native: nativeCapture),
     ];
   }
 
-  /// O mês em planilha: pela tela de compartilhar no celular, por download
+  /// O mês em planilha e o relatório em PDF: pela tela de compartilhar no celular, por download
   /// na web (RN-1090).
-  static Override _exporter({required bool native}) =>
-      monthExporterProvider.overrideWithValue(
-        XlsxMonthExporter(
-          native ? const NativeFileHandOff() : const BrowserDownload(),
-        ),
-      );
+  static List<Override> _exporters({required bool native}) {
+    final handOff = native
+        ? const NativeFileHandOff()
+        : const BrowserDownload();
+    return [
+      monthExporterProvider.overrideWithValue(XlsxMonthExporter(handOff)),
+      reportExporterProvider.overrideWithValue(PdfReportExporter(handOff)),
+    ];
+  }
 
   /// As notificações do banco, o widget da tela inicial e a revisão da
   /// semana (ADR-025). Um canal só atende as três portas das notificações:

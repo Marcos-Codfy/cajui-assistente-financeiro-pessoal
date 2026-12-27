@@ -5,6 +5,7 @@ import 'package:server/src/assistant/registry/card_registry.dart';
 import 'package:server/src/assistant/registry/debt_registry.dart';
 import 'package:server/src/assistant/registry/fixed_bill_registry.dart';
 import 'package:server/src/assistant/registry/installment_registry.dart';
+import 'package:server/src/assistant/registry/registry_form.dart';
 import 'package:server/src/assistant/registry/registry_removal.dart';
 import 'package:server/src/assistant/registry/registry_tool_catalog.dart';
 import 'package:server/src/assistant/registry/registry_undo.dart';
@@ -16,8 +17,14 @@ import 'package:server/src/assistant/tool_outcome.dart';
 /// Cadastrar, corrigir e apagar só montam a proposta (RN-1170). Desfazer grava
 /// na hora, porque devolve o que a pessoa já tinha.
 final class RegistryTools {
-  /// Cria as ferramentas sobre [facts].
-  new(MoneyFactWriter facts) : _writer = RegistryWriter(facts);
+  /// Cria as ferramentas sobre [facts]. Com [hasForms], o cadastro a que
+  /// falta um dado vira uma ficha para completar; sem isso — o app de ontem —
+  /// ele é recusado, e a IA pergunta (RN-1202).
+  new(MoneyFactWriter facts, {this.hasForms = false})
+    : _writer = RegistryWriter(facts);
+
+  /// Se o app sabe mostrar a ficha.
+  final bool hasForms;
 
   final RegistryWriter _writer;
 
@@ -32,10 +39,14 @@ final class RegistryTools {
 
   /// Assíncrono para a recusa chegar como falha do futuro, no mesmo lugar em
   /// que se esperam as das outras ferramentas.
-  static Future<ToolOutcome> _proposed(
+  Future<ToolOutcome> _proposed(
     ToolCall call,
     Proposal Function(Map<String, Object?> args) propose,
-  ) async => ToolOutcome.proposed(propose(call.arguments).askedBy(call));
+  ) async => ToolOutcome.proposed(
+    hasForms
+        ? RegistryForm(_writer).of(call, propose)
+        : propose(call.arguments).copyWith(request: call),
+  );
 
   late final Map<String, Proposal Function(Map<String, Object?>)> _proposers = {
     RegistryToolCatalog.registerCard: CardRegistry(_writer).register,
