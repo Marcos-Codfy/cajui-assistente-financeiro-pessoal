@@ -19,7 +19,7 @@ automática reprova o código que foge disso.
 
 <sub>A chegada pelo widget, gravada na gallery: o app cresce de dentro do vidro e os números atravessam o véu.</sub>
 
-**[Ver a gallery ao vivo](https://cajui-teal.vercel.app/gallery/)** · [README do projeto](../../README.md) ·
+**[Ver a gallery ao vivo](https://cajui-design-system.vinicius-codfy.workers.dev/)** · [README do projeto](../../README.md) ·
 [Marca](../../docs/brand) · [Tokens](../../docs/design/tokens.md) · [Componentes](../../docs/design/components.md)
 
 </div>
@@ -43,7 +43,7 @@ automática reprova o código que foge disso.
   desligado, e a vibração tem uma chave à parte.
 - **Acessível por teste:** cada par de cor em uso tem o contraste da WCAG medido nos dois temas, cada controle tem área
   de toque mínima e nome para o leitor de tela, e o foco do teclado aparece num anel próprio.
-- **Uma gallery no formato dos design systems de empresa:** o menu segue a ordem Comece aqui → Fundamentos → Componentes → Padrões → Telas do app. Cada componente tem a sua página, com exemplo vivo, quando usar e quando não usar, variações, estados, propriedades, código para copiar, acessibilidade e faça e evite ([Botão](https://cajui-teal.vercel.app/gallery/#/botao)). Há também [Como usar](https://cajui-teal.vercel.app/gallery/#/como-usar), padrões como [Formulários](https://cajui-teal.vercel.app/gallery/#/formularios) e as telas do app em todos os estados, lado a lado ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), com tema escuro, som e um endereço para cada página.
+- **Uma gallery no formato dos design systems de empresa:** o menu segue a ordem Comece aqui → Fundamentos → Componentes → Padrões → Telas do app. Cada componente tem a sua página, com exemplo vivo, quando usar e quando não usar, variações, estados, propriedades, código para copiar, acessibilidade e faça e evite ([Botão](https://cajui-design-system.vinicius-codfy.workers.dev/#/botao)). Há também [Como usar](https://cajui-design-system.vinicius-codfy.workers.dev/#/como-usar), padrões como [Formulários](https://cajui-design-system.vinicius-codfy.workers.dev/#/formularios) e as telas do app em todos os estados, lado a lado ([Estados das telas](https://cajui-design-system.vinicius-codfy.workers.dev/#/estados-das-telas)), com tema escuro, som e um endereço para cada página.
 
 ## Visual
 
@@ -89,7 +89,7 @@ saturação. Um teste reprova o som que voltar a sumir.
 ### Cor de saldo negativo
 
 O saldo negativo aparece em barro, e não em vermelho: escolhi um tom que informa sem soar como bronca. A comparação lado a lado está na própria gallery (página
-[Cor da falta](https://cajui-teal.vercel.app/gallery/#/cor-da-falta)), e o vermelho ficou reservado para o que é erro de verdade.
+[Cor da falta](https://cajui-design-system.vinicius-codfy.workers.dev/#/cor-da-falta)), e o vermelho ficou reservado para o que é erro de verdade.
 
 ### Cores de banco sem logotipo
 
@@ -146,8 +146,8 @@ cd packages/design_system/gallery
 flutter run -d chrome
 ```
 
-Ou o build de produção, como a Vercel faz: `bash scripts/web.sh`, da raiz, compila o app e a gallery em
-`app/build/web/gallery`.
+Ou o build de produção, na mesma pasta: `flutter build web --release --wasm --no-web-resources-cdn` compila a gallery em
+`build/web`, e `wrangler deploy` publica no Cloudflare.
 
 ## Estrutura
 

@@ -25,7 +25,7 @@ servidor próprio e design system. Custo fixo: **R$ 0,00 por mês**.
 ![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
 
 **[Baixar o APK de demonstração](https://github.com/Marcos-Codfy/cajui-assistente-financeiro-pessoal/releases/latest)** ·
-**[Gallery do design system](https://cajui-teal.vercel.app/gallery/)**
+**[Gallery do design system](https://cajui-design-system.vinicius-codfy.workers.dev/)**
 
 [Especificação](docs/spec) · [Decisões (ADRs)](docs/architecture/adr) · [API](docs/api.md) ·
 [Wireframes](docs/design/wireframes.html)
@@ -133,7 +133,7 @@ flowchart LR
 | Nativo        | Kotlin: OCR com ML Kit no aparelho, leitura de notificações, compartilhamento, widget, lembretes |
 | Servidor      | Dart + Shelf                                                                                    |
 | IA            | DeepSeek V4 com tool calling, só no servidor                                                    |
-| Design system | Pacote próprio com tokens, componentes, movimento e sons; [gallery publicada](https://cajui-teal.vercel.app/gallery/) |
+| Design system | Pacote próprio com tokens, componentes, movimento e sons; [gallery publicada](https://cajui-design-system.vinicius-codfy.workers.dev/) |
 
 ## Padrões aplicados
 
@@ -155,7 +155,7 @@ O Cajui também é o meu trabalho de Dispositivos Móveis II. Cada padrão entro
 
 Entregas da disciplina: [problema e público](docs/spec/problem.md), [marca](docs/brand),
 [wireframes](docs/design/wireframes.html), [design system](packages/design_system) com a
-[gallery](https://cajui-teal.vercel.app/gallery/) como app de exemplo, e a [API](docs/api.md) com cada rota.
+[gallery](https://cajui-design-system.vinicius-codfy.workers.dev/) como app de exemplo, e a [API](docs/api.md) com cada rota.
 
 ## Qualidade
 

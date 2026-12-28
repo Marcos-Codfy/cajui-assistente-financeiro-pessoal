@@ -79,6 +79,7 @@ server/bin/dbtool
 # Web
 # ---------------------------------------------------------------
 .vercel/
+.wrangler/
 node_modules/
 .lighthouseci/
 lighthouse-report*.html

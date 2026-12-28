@@ -1,0 +1,11 @@
+{
+  // Gallery do design system: só arquivos estáticos, sem código no servidor.
+  // Publicar, desta pasta:
+  //   flutter build web --release --wasm --no-web-resources-cdn
+  //   wrangler deploy
+  "name": "cajui-design-system",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./build/web" }
+}

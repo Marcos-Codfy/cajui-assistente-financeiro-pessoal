@@ -23,7 +23,7 @@ cd packages/design_system/gallery
 flutter run -d chrome
 ```
 
-Publicada em <https://cajui-teal.vercel.app/gallery/>. Cada página tem endereço próprio (`#/estados-das-telas`, `#/inicio?estado=sem-rede`), e o menu tem cinco grupos, na ordem de quem chega frio:
+Publicada em <https://cajui-design-system.vinicius-codfy.workers.dev/>. Cada página tem endereço próprio (`#/estados-das-telas`, `#/inicio?estado=sem-rede`), e o menu tem cinco grupos, na ordem de quem chega frio:
 
 | Grupo | O que mostra |
 |---|---|

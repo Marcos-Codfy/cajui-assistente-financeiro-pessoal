@@ -20,7 +20,7 @@ code that doesn't.
 <sub>The arrival from the widget, recorded in the gallery: the app grows out of the glass and the numbers come through
 the veil.</sub>
 
-**[See the gallery live](https://cajui-teal.vercel.app/gallery/)** · [Project README](../../README.en.md) ·
+**[See the gallery live](https://cajui-design-system.vinicius-codfy.workers.dev/)** · [Project README](../../README.en.md) ·
 [Brand](../../docs/brand) · [Tokens](../../docs/design/tokens.md) · [Components](../../docs/design/components.md)
 
 </div>
@@ -44,7 +44,7 @@ the veil.</sub>
   off, and vibration has its own switch.
 - **Accessible by test:** every color pair in use has its WCAG contrast measured in both themes, every control has a
   minimum touch target and a name for the screen reader, and keyboard focus shows in a ring of its own.
-- **A gallery shaped like a company design system:** the menu follows Get started → Foundations → Components → Patterns → App screens. Each component has its own page, with a live example, when to use it and when not to, variants, states, properties, copyable code, accessibility and do's and don'ts ([Botão](https://cajui-teal.vercel.app/gallery/#/botao)). There is also a [getting started](https://cajui-teal.vercel.app/gallery/#/como-usar) page, patterns such as [forms](https://cajui-teal.vercel.app/gallery/#/formularios), and the app's screens in all their states, side by side ([Estados das telas](https://cajui-teal.vercel.app/gallery/#/estados-das-telas)), with a dark theme, sound and an address for every page.
+- **A gallery shaped like a company design system:** the menu follows Get started → Foundations → Components → Patterns → App screens. Each component has its own page, with a live example, when to use it and when not to, variants, states, properties, copyable code, accessibility and do's and don'ts ([Botão](https://cajui-design-system.vinicius-codfy.workers.dev/#/botao)). There is also a [getting started](https://cajui-design-system.vinicius-codfy.workers.dev/#/como-usar) page, patterns such as [forms](https://cajui-design-system.vinicius-codfy.workers.dev/#/formularios), and the app's screens in all their states, side by side ([Estados das telas](https://cajui-design-system.vinicius-codfy.workers.dev/#/estados-das-telas)), with a dark theme, sound and an address for every page.
 
 ## Visuals
 
@@ -90,7 +90,7 @@ saturation. A test fails any sound that drops back out of reach.
 ### Color for a negative balance
 
 A negative balance shows in clay, not red: I chose a tone that informs without sounding like a scolding. The side-by-side comparison lives in the gallery itself (the
-[Cor da falta](https://cajui-teal.vercel.app/gallery/#/cor-da-falta) page), and red is kept for actual errors.
+[Cor da falta](https://cajui-design-system.vinicius-codfy.workers.dev/#/cor-da-falta) page), and red is kept for actual errors.
 
 ### Bank colors without logos
 
@@ -147,8 +147,8 @@ cd packages/design_system/gallery
 flutter run -d chrome
 ```
 
-Or the production build, as Vercel runs it: `bash scripts/web.sh`, from the root, builds the app and the gallery into
-`app/build/web/gallery`.
+Or the production build, from the same folder: `flutter build web --release --wasm --no-web-resources-cdn` builds the gallery into
+`build/web`, and `wrangler deploy` publishes it to Cloudflare.
 
 ## Structure
 
