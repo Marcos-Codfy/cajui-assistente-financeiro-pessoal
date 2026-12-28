@@ -1,8 +1,6 @@
-/// Como a Juju pensa: qual dos dois modelos de IA responde (RN-1209).
+/// Como a Juju pensa: qual dos dois modelos de IA responde (RN-1209). A
+/// pessoa escolhe um para a conversa escrita e outro para a falada.
 enum JujuMode {
-  /// O de sempre: a conversa escrita no Pro, a falada no Flash.
-  standard('padrao'),
-
   /// O modelo rápido em toda pergunta.
   flash('flash'),
 

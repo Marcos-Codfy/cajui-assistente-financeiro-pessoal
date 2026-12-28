@@ -4,7 +4,7 @@ import 'package:server/src/ai/chat_tool.dart';
 import 'package:server/src/ai/tool_call.dart';
 import 'package:server/src/assistant/app/app_tool_catalog.dart';
 import 'package:server/src/assistant/coach_tool_catalog.dart';
-import 'package:server/src/assistant/engine/analysis_ask.dart';
+import 'package:server/src/assistant/engine/complex_ask.dart';
 
 /// Qual modelo responde a uma pergunta, do começo ao fim dela (RN-1209 a
 /// RN-1211).
@@ -14,27 +14,27 @@ import 'package:server/src/assistant/engine/analysis_ask.dart';
 /// volta só existe quando o mais capaz não atende ([fallsBack]).
 final class EngineChoice {
   /// Escolhe para [question]; sem [mode], o app ainda não tem a escolha, e
-  /// vale o Padrão. [previous] é a pergunta de antes, e [isVoice]
+  /// fica o de sempre: o rápido na voz, o mais capaz na escrita. [previous] é a pergunta de antes, e [isVoice]
   /// diz se ela veio da conversa por voz.
   factory of(
     JujuMode? mode, {
     required bool isVoice,
     required String question,
     String? previous,
-  }) => EngineChoice._(mode ?? JujuMode.standard, isVoice, switch (mode) {
-    JujuMode.standard || null => isVoice ? JujuEngine.flash : JujuEngine.pro,
+  }) => EngineChoice._(mode, isVoice, switch (mode) {
+    null => isVoice ? JujuEngine.flash : JujuEngine.pro,
     JujuMode.flash => JujuEngine.flash,
     JujuMode.pro => JujuEngine.pro,
     JujuMode.smart =>
-      AnalysisAsk.isIn(question, previous: previous)
+      ComplexAsk.isIn(question, previous: previous)
           ? JujuEngine.pro
           : JujuEngine.flash,
   });
 
   new _(this.mode, this.isVoice, this._engine);
 
-  /// O modo que a pessoa escolheu.
-  final JujuMode mode;
+  /// O modo que a pessoa escolheu, se o app dela já tem a escolha.
+  final JujuMode? mode;
 
   /// Se a resposta vai ser falada.
   final bool isVoice;
@@ -62,9 +62,10 @@ final class EngineChoice {
         'Passa a pergunta para o seu modelo mais capaz, que recebe a mesma '
         'conversa e responde no seu lugar. Use, antes de qualquer outra '
         'ferramenta, quando ela pedir julgamento: conselho, comparação de '
-        'caminhos, plano, causa de um problema ou várias contas ligadas. Não '
-        'use para lançar, pagar, cadastrar, mudar ajuste nem dizer um número '
-        'que já está no resumo.',
+        'caminhos, plano, causa de um problema ou várias contas ligadas. Use '
+        'também para configurar: cadastrar ou mudar cartão, dívida, conta '
+        'fixa, meta ou ajuste do app. Não use para lançar, pagar nem dizer '
+        'um número que já está no resumo.',
     parameters: {'type': 'object', 'properties': <String, Object?>{}},
   );
 

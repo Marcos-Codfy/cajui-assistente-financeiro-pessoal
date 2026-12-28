@@ -100,7 +100,7 @@ final class AppTools {
 
   ToolOutcome _setting(Map<String, Object?> args) {
     final setting = AppSetting.parse(args['ajuste']);
-    if (setting == null || setting == AppSetting.mode && !hasModes) {
+    if (setting == null || setting.isModel && !hasModes) {
       throw const ToolRefusal(
         'este ajuste não muda pela conversa: diga à pessoa que ele fica em '
         'Ajustes, ou use abrir_tela',

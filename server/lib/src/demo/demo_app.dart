@@ -56,6 +56,19 @@ abstract final class DemoApp {
         AppSetting.readsAloud,
   };
 
+  /// O modelo que responde. "Usa o modo pro para mim" não é "modo pro": o
+  /// "pro" que troca o modelo fecha a frase ou vem antes de "no chat" e "na
+  /// voz".
+  static final Map<RegExp, JujuMode> _models = {
+    RegExp(r'\b(?:modo|modelo|juju)\b.*\bflash\b|\bmod(?:o|elo) rapido\b'):
+        JujuMode.flash,
+    RegExp(r'\b(?:modo|modelo|juju)\b.*\bpro(?= n[ao]\b|$)'): JujuMode.pro,
+    RegExp(r'\b(?:modo|modelo)\b.*\b(?:inteligente|automatico)\b'):
+        JujuMode.smart,
+  };
+  static final _voice = RegExp(r'\bvoz\b');
+  static final _chat = RegExp(r'\bchat\b|\bescrit[ao]\b');
+
   static final Map<RegExp, (AppSetting, String)> _choices = {
     RegExp(r'\b(?:tema|modo|deixa|coloca|app)\b.*\bescuro\b'): (
       AppSetting.theme,
@@ -65,16 +78,6 @@ abstract final class DemoApp {
       AppSetting.theme,
       'claro',
     ),
-    RegExp(r'\b(?:modo|juju)\b.*\bflash\b|\bmodo rapido\b'): (
-      AppSetting.mode,
-      'flash',
-    ),
-    RegExp(r'\b(?:modo|juju)\b.*\bpro\b'): (AppSetting.mode, 'pro'),
-    RegExp(r'\bmodo\b.*\b(?:inteligente|automatico)\b'): (
-      AppSetting.mode,
-      'inteligente',
-    ),
-    RegExp(r'\bmodo (?:padrao|normal)\b'): (AppSetting.mode, 'padrao'),
     RegExp(r'\borbe\b.*\bvidro\b'): (AppSetting.orb, 'vidro'),
     RegExp(r'\borbe\b.*\bnevoa\b'): (AppSetting.orb, 'nevoa'),
     RegExp(r'\borbe\b.*\b(?:fios|fitas)\b'): (AppSetting.orb, 'fios'),
@@ -90,7 +93,8 @@ abstract final class DemoApp {
   /// A resposta a um pedido desses; nula quando a frase não é um.
   static ChatReply? answer(DemoTurn turn) {
     final words = DemoText.plain(turn.question);
-    if (_setting(words) case (final setting, final value)?) {
+    if (_model(words, turn) ?? _setting(words)
+        case (final setting, final value)?) {
       return _call(turn, AppToolCatalog.changeSetting, {
         'ajuste': setting.wire,
         'valor': value,
@@ -111,6 +115,17 @@ abstract final class DemoApp {
           : screen.wire,
       'id': ?id,
     });
+  }
+
+  /// Sem a pessoa dizer qual conversa, vale a que ela está usando.
+  static (AppSetting, String)? _model(String words, DemoTurn turn) {
+    for (final MapEntry(:key, :value) in _models.entries) {
+      if (!key.hasMatch(words)) continue;
+      final voice =
+          _voice.hasMatch(words) || turn.isVoice && !_chat.hasMatch(words);
+      return (voice ? AppSetting.voiceMode : AppSetting.chatMode, value.wire);
+    }
+    return null;
   }
 
   static (AppSetting, String)? _setting(String words) {

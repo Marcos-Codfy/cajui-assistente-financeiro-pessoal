@@ -1,9 +1,10 @@
-/// Diz, sem IA, se uma pergunta pede análise (RN-1210).
+/// Diz, sem IA, se um pedido é dos complexos: análise ou configuração
+/// (RN-1210).
 ///
 /// É a primeira escolha do modo Inteligente, e não precisa acertar sempre: se
 /// a pergunta parecer simples e não for, a troca acontece no meio do caminho.
 /// Por isso, na dúvida, fica o modelo rápido.
-abstract final class AnalysisAsk {
+abstract final class ComplexAsk {
   /// Acima disto, a mensagem costuma trazer uma situação inteira para pensar.
   static const _long = 220;
 
@@ -38,6 +39,30 @@ abstract final class AnalysisAsk {
     r'|\bonde (?:eu )?(?:estou|to|ando|mais) gast\w+',
   );
 
+  static const _change =
+      '(?:cadastr|adicion|coloc|coloqu|inclu|mud|troc|troqu|alter|corrig|apag'
+      '|exclu|remov|edit|atualiz|renome|configur|ajust|aument|diminu|reduz)'
+      r'\w*|cri[ae]r?|bot[ae]r?';
+
+  /// Mexe no cadastro: cartão, dívida, conta fixa, salário, meta. São vários
+  /// campos ligados, e um errado estraga todos os meses seguintes. "No
+  /// cartão" é por onde se pagou, e não o cartão a configurar.
+  static final _registry = RegExp(
+    '\\b(?:$_change)\\b.*'
+    r'(?:(?<!\bno )(?<!\bpelo )\bcart(?:ao|oes)|\bdividas?|\bemprestimos?'
+    r'|\bconta fixa|\bcontas (?:fixas|do mes)|\bnova conta|\bconta nova'
+    r'|\bminhas contas|\b(?:meu|o) plano|\bsalarios?|\bmetas?|\blimites?'
+    r'|\bvencimentos?|\bfechamento|\bdizimo|\bparcelamentos?)\b',
+  );
+
+  /// Mexe nos ajustes do app.
+  static final _settings = RegExp(
+    '\\b(?:$_change'
+    r'|deix[ae]r?|(?:des)?lig\w+|(?:des)?ativ\w+|tir[ae]r?|us[ae]r?)\b.*'
+    r'\b(?:app|tema|escuro|claro|sons?|vibracao|lembretes?|orbe|modo|modelo'
+    r'|ajustes?|configurac\w+|notificac\w+)\b',
+  );
+
   static final _followUp = RegExp(
     '^(?:e|mas|entao|mais|como assim|continua|continue)'
     r'\b',
@@ -49,7 +74,7 @@ abstract final class AnalysisAsk {
     r'|anot[ae]|corrig[ei]|desfaz|cancel[ae])\b',
   );
 
-  /// Se [question] pede análise. A continuação ("e se eu esperar?") segue o
+  /// Se [question] é complexa. A continuação ("e se eu esperar?") segue o
   /// que era a pergunta de antes, [previous].
   static bool isIn(String question, {String? previous}) {
     if (question.length > _long) return true;
@@ -64,7 +89,9 @@ abstract final class AnalysisAsk {
   static bool _asks(String words) =>
       _advice.hasMatch(words) ||
       _thinking.hasMatch(words) ||
-      _health.hasMatch(words);
+      _health.hasMatch(words) ||
+      _registry.hasMatch(words) ||
+      _settings.hasMatch(words);
 
   static const _accents = {
     'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'é': 'e', 'ê': 'e', 'í': 'i', //

@@ -13,23 +13,19 @@ const _analysis = 'como estou esse mês?';
 
 void main() {
   group('RN-1209 · os modos fixos', () {
-    test('sem escolha e no Padrão: Pro na escrita, Flash na voz', () async {
-      for (final mode in [null, JujuMode.standard]) {
-        final (_, _, written) = await askedIn(
-          [modelText('Ok.')],
-          'oi',
-          mode: mode,
-        );
+    test(
+      'sem a escolha, como no app de antes: Pro na escrita, Flash na voz',
+      () async {
+        final (_, _, written) = await askedIn([modelText('Ok.')], 'oi');
         final (_, _, spoken) = await askedIn(
           [modelText('Ok.')],
           _analysis,
-          mode: mode,
           voice: true,
         );
-        expect(written, [false], reason: '$mode');
-        expect(spoken, [true], reason: '$mode');
-      }
-    });
+        expect(written, [false]);
+        expect(spoken, [true]);
+      },
+    );
 
     test('Flash e Pro valem para toda pergunta, na escrita e na voz', () async {
       for (final voice in [false, true]) {
@@ -61,27 +57,36 @@ void main() {
       expect(quick, [true, true]);
     });
 
-    test('o modo escrito errado vale como o Padrão', () {
-      expect(JujuMode.parse('turbo'), isNull);
+    test('o modo escrito errado vale como não ter escolha', () {
+      expect(JujuMode.parse('padrao'), isNull);
       expect(JujuMode.parse(null), isNull);
     });
   });
 
   group('RN-1210 · o Inteligente', () {
-    test('a tarefa fica no Flash, e a análise já começa no Pro', () async {
-      final (_, _, simple) = await askedIn(
-        [modelText('Um.')],
-        _simple,
-        mode: JujuMode.smart,
-      );
-      final (_, _, analysis) = await askedIn(
-        [modelText('Está bem.')],
-        _analysis,
-        mode: JujuMode.smart,
-      );
-      expect(simple, [true]);
-      expect(analysis, [false]);
-    });
+    test(
+      'a tarefa fica no Flash; análise e configuração começam no Pro',
+      () async {
+        final (_, _, simple) = await askedIn(
+          [modelText('Um.')],
+          _simple,
+          mode: JujuMode.smart,
+        );
+        final (_, _, analysis) = await askedIn(
+          [modelText('Está bem.')],
+          _analysis,
+          mode: JujuMode.smart,
+        );
+        final (_, _, setup) = await askedIn(
+          [modelText('Qual o limite?')],
+          'cadastra o cartão Arara, fecha 3 e vence 10',
+          mode: JujuMode.smart,
+        );
+        expect(simple, [true]);
+        expect(analysis, [false]);
+        expect(setup, [false]);
+      },
+    );
 
     test('a Juju pede a troca: o Pro recebe a conversa como estava, sem o '
         'pedido e sem poder pedir de novo', () async {
@@ -246,7 +251,7 @@ void main() {
     });
 
     test('só o Inteligente oferece o pedido de troca', () async {
-      for (final mode in [null, JujuMode.standard, JujuMode.flash]) {
+      for (final mode in [null, JujuMode.flash]) {
         final (house, _, _) = await askedIn(
           [modelText('Ok.')],
           _simple,

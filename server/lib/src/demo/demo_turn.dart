@@ -5,6 +5,7 @@ import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/ai/chat_role.dart';
 import 'package:server/src/ai/tool_call.dart';
+import 'package:server/src/assistant/talk_notices.dart';
 import 'package:server/src/demo/demo_catalog.dart';
 import 'package:server/src/demo/demo_text.dart';
 
@@ -22,6 +23,7 @@ final class DemoTurn {
     required this.numbers,
     required this.results,
     required this.draws,
+    required this.isVoice,
   });
 
   /// Lê a conversa [messages] montada pelo servidor; [draws] diz se o app
@@ -29,9 +31,10 @@ final class DemoTurn {
   factory of(List<ChatMessage> messages, {bool draws = false}) {
     final asked = messages.lastIndexWhere((m) => m.role == ChatRole.user);
     final context = _json(messages, 'Resumo do mês, em centavos: ');
+    final house = _json(messages, 'Cadastro: ');
     return DemoTurn._(
       question: asked < 0 ? '' : messages[asked].content,
-      catalog: DemoCatalog(_json(messages, 'Cadastro: ')),
+      catalog: DemoCatalog(house),
       today: DemoText.parseDate('${context['today'] ?? '2026-01-01'}'),
       numbers: [
         for (final number in context['numbers'] as List? ?? const [])
@@ -39,6 +42,7 @@ final class DemoTurn {
       ],
       results: _results(messages.skip(asked + 1)),
       draws: draws,
+      isVoice: house['modo'] == TalkNotices.voiceMode,
     );
   }
 
@@ -60,6 +64,9 @@ final class DemoTurn {
   /// Se o app desenha a ficha: com ela, o dado que falta se escolhe com um
   /// toque, e a proposta pode sair incompleta (RN-1202).
   final bool draws;
+
+  /// Se a pergunta veio da conversa por voz.
+  final bool isVoice;
 
   static var _calls = 0;
 

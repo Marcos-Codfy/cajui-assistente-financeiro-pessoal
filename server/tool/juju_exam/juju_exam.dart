@@ -36,7 +36,7 @@ Map<String, String> get _headers => {
   JujuMode.header: _mode.wire,
 };
 
-JujuMode _mode = JujuMode.standard;
+JujuMode _mode = JujuMode.pro;
 
 const List<ExamCase> _all = [
   ...examCases,
@@ -59,7 +59,7 @@ Future<void> main(List<String> arguments) async {
   final folder = Platform.environment['CREDENTIALS_DIRECTORY'] ?? '.';
   final key = File(p.join(folder, DeepSeekChatClient.credentialName));
   final spoken = arguments.contains('--voz');
-  _mode = _modeIn(arguments);
+  _mode = _modeIn(arguments, spoken: spoken);
   final group = arguments.where((each) => !each.startsWith('--')).firstOrNull;
   final cases = _casesOf(group);
   final client = DeepSeekChatClient(
@@ -84,10 +84,11 @@ Future<void> main(List<String> arguments) async {
   stdout.writeln('tokens: $sent enviados, $received recebidos');
 }
 
-JujuMode _modeIn(List<String> arguments) {
+/// Sem `--modo`, o de fábrica do app: Flash na voz, Pro na escrita.
+JujuMode _modeIn(List<String> arguments, {required bool spoken}) {
   final asked = arguments.where((each) => each.startsWith('--modo='));
   return JujuMode.parse(asked.firstOrNull?.split('=').last) ??
-      JujuMode.standard;
+      (spoken ? JujuMode.flash : JujuMode.pro);
 }
 
 List<ExamCase> _casesOf(String? group) => [

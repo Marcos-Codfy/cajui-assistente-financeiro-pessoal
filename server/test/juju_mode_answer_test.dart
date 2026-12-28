@@ -41,7 +41,7 @@ void main() {
 
   group('RN-1206 · trocar o modo pela conversa', () {
     final call = jujuCall('mudar_ajuste', {
-      'ajuste': 'modo_da_juju',
+      'ajuste': 'modelo_da_voz',
       'valor': 'inteligente',
     });
 
@@ -49,11 +49,12 @@ void main() {
       final (_, body, _) = await askedIn(
         [call],
         'escolhe você o modo',
-        mode: JujuMode.standard,
+        mode: JujuMode.pro,
       );
       expect(body['pecas'], [
-        const SettingPiece(AppSetting.mode, 'inteligente').toJson(),
+        const SettingPiece(AppSetting.voiceMode, 'inteligente').toJson(),
       ]);
+      expect(body['text'], startsWith('Pronto, na conversa por voz'));
     });
 
     test('o app de antes não ouve que o modo mudou', () async {
@@ -65,13 +66,13 @@ void main() {
       final setting = house.client.offered.first.singleWhere(
         (tool) => tool.name == 'mudar_ajuste',
       );
-      expect('${setting.toJson()}', isNot(contains('modo_da_juju')));
+      expect('${setting.toJson()}', isNot(contains('modelo_d')));
     });
 
     test('todo modo tem o valor de ajuste correspondente', () {
-      expect(AppSetting.mode.options, [
-        for (final mode in JujuMode.values) mode.wire,
-      ]);
+      final modes = [for (final mode in JujuMode.values) mode.wire];
+      expect(AppSetting.chatMode.options, modes);
+      expect(AppSetting.voiceMode.options, modes);
     });
   });
 }

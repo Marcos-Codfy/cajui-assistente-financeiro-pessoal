@@ -20,7 +20,7 @@ abstract final class AppToolCatalog {
   static const openScreen = 'abrir_tela';
 
   /// As ferramentas, como vão para o modelo. Só com [modes] ele fica sabendo
-  /// do modo da Juju: o app de antes diria que trocou sem trocar.
+  /// da escolha do modelo: o app de antes diria que trocou sem trocar.
   static List<ChatTool> toolsWith({required bool modes}) =>
       modes ? tools : _withoutModes;
 
@@ -31,7 +31,7 @@ abstract final class AppToolCatalog {
     ..._fixed,
     _settings([
       for (final setting in AppSetting.values)
-        if (setting != AppSetting.mode) setting,
+        if (!setting.isModel) setting,
     ]),
   ];
 
@@ -88,7 +88,7 @@ abstract final class AppToolCatalog {
         '${_options(AppSetting.orb)}; dos outros: '
         '${_options(AppSetting.sounds)}. ler_respostas é ler em voz alta o '
         'que foi digitado; lembretes são os de conta a vencer.'
-        '${offered.contains(AppSetting.mode) ? _aboutModes : ''}',
+        '${offered.contains(AppSetting.chatMode) ? _aboutModes : ''}',
     parameters: {
       'type': 'object',
       'properties': {
@@ -103,10 +103,12 @@ abstract final class AppToolCatalog {
   );
 
   static final _aboutModes =
-      ' modo_da_juju é como você pensa, com os valores '
-      '${_options(AppSetting.mode)}: flash responde mais rápido, pro pensa '
-      'melhor, inteligente escolhe a cada pergunta, e padrao é pro na escrita '
-      'e flash na voz. Mude só quando ela pedir a troca.';
+      ' modelo_do_chat é como você pensa na conversa escrita, e '
+      'modelo_da_voz, na conversa por voz, com os valores '
+      '${_options(AppSetting.chatMode)}: flash responde mais rápido, pro '
+      'pensa melhor e inteligente escolhe a cada pergunta. Se ela não disser '
+      'em qual das duas, mude só a que vocês estão usando agora. Mude só '
+      'quando ela pedir a troca.';
 
   static String _options(AppSetting setting) => setting.options.join(' ou ');
 }

@@ -12,14 +12,11 @@ abstract final class AppWords {
   };
 
   static const _modes = {
-    'padrao': 'Voltei ao modo Padrão: Pro na escrita e Flash na voz.',
-    'flash': 'Pronto, agora respondo no modo Flash, mais rápido.',
-    'pro':
-        'Pronto, agora respondo no modo Pro: penso melhor e demoro um pouco '
-        'mais.',
+    'flash': 'respondo no Juju Flash, mais rápido.',
+    'pro': 'respondo no Juju Pro: penso melhor e demoro um pouco mais.',
     'inteligente':
-        'Pronto, agora escolho a cada pergunta: Flash no que é simples e Pro '
-        'no que pede análise.',
+        'escolho a cada pergunta: Flash no que é simples e Pro no que é '
+        'complexo.',
   };
 
   /// A frase de quem mudou [setting] para [value].
@@ -28,7 +25,8 @@ abstract final class AppWords {
     return switch (setting) {
       AppSetting.theme => 'Pronto, o app está no tema $value.',
       AppSetting.orb => 'Pronto, o orbe agora é ${_orbs[value]}.',
-      AppSetting.mode => _modes[value]!,
+      AppSetting.chatMode => 'Pronto, no chat eu ${_modes[value]}',
+      AppSetting.voiceMode => 'Pronto, na conversa por voz eu ${_modes[value]}',
       AppSetting.sounds => isOn ? 'Liguei os sons.' : 'Desliguei os sons.',
       AppSetting.haptics =>
         isOn ? 'Liguei a vibração.' : 'Desliguei a vibração.',

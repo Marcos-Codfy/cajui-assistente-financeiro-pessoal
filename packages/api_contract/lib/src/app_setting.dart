@@ -24,10 +24,16 @@ enum AppSetting {
   /// O desenho do orbe da conversa por voz.
   orb('orbe', ['vidro', 'nevoa', 'fios', 'polen', 'sempre_viva']),
 
-  /// Qual modelo de IA responde (RN-1209): os valores de `JujuMode`.
-  mode('modo_da_juju', ['padrao', 'flash', 'pro', 'inteligente']);
+  /// Qual modelo responde na conversa escrita (RN-1209): os valores de
+  /// `JujuMode`.
+  chatMode('modelo_do_chat', _modes),
+
+  /// Qual modelo responde na conversa por voz.
+  voiceMode('modelo_da_voz', _modes);
 
   new(this.wire, [this.options = const [on, off]]);
+
+  static const _modes = ['flash', 'pro', 'inteligente'];
 
   /// Ligado, nos ajustes que são uma chave.
   static const on = 'ligado';
@@ -40,6 +46,9 @@ enum AppSetting {
 
   /// Os valores que ele aceita.
   final List<String> options;
+
+  /// Se é a escolha de um modelo. O app de antes não tem nenhuma das duas.
+  bool get isModel => this == chatMode || this == voiceMode;
 
   /// O ajuste escrito como [wire]; `null` quando não existe.
   static AppSetting? parse(Object? wire) =>
