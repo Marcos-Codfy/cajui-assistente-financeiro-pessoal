@@ -20,16 +20,12 @@ class SettingChangeCard extends ConsumerStatefulWidget {
 }
 
 class _SettingChangeCardState extends ConsumerState<SettingChangeCard> {
-  late String _value = ref
-      .read(jujuSettingsProvider)
-      .valueOf(widget.change.setting);
+  String get _value => ref.watch(settingValueProvider(widget.change.setting));
 
   bool get _isSwitch => widget.change.setting.options.contains(AppSetting.on);
 
-  void _set(String value) {
-    ref.read(jujuSettingsProvider).change(widget.change.setting, value);
-    setState(() => _value = value);
-  }
+  void _set(String value) =>
+      ref.read(jujuSettingsProvider).change(widget.change.setting, value);
 
   @override
   Widget build(BuildContext context) {

@@ -29,7 +29,7 @@ class VoiceTalkHeader extends StatelessWidget {
             ),
           ),
         ),
-        Flexible(child: JujuModeChip(JujuChannel.voice, onPressed: onModel)),
+        JujuModeChip(JujuChannel.voice, onPressed: onModel),
         CajuiIconButton(
           icon: CajuiIconData.close,
           semanticLabel: 'Sair da conversa por voz',

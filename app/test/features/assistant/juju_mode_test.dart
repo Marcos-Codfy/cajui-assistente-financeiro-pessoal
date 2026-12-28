@@ -183,6 +183,11 @@ void main() {
     expect(find.text('Modelo do chat'), findsOneWidget);
     expect(find.text(JujuMode.smart.about), findsOneWidget);
 
+    // Trocado em outro lugar, o cartão acompanha.
+    container.read(jujuModeProvider(chat).notifier).choose(JujuMode.flash);
+    await settle(tester);
+    expect(find.text(JujuMode.flash.about), findsOneWidget);
+
     await tester.tap(find.text('Desfazer'));
     await settle(tester);
     expect(container.read(jujuModeProvider(chat)), JujuMode.pro);
@@ -214,6 +219,12 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Conversar por voz'));
     await settle(tester);
     expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
+    final leave = find.bySemanticsLabel('Sair da conversa por voz');
+    expect(
+      tester.getRect(leave).right,
+      greaterThan(tester.view.physicalSize.width - 2 * CajuiSpacing.lg),
+      reason: 'o X encosta na margem direita',
+    );
 
     await tester.tap(find.text('Juju Flash'));
     await settle(tester);

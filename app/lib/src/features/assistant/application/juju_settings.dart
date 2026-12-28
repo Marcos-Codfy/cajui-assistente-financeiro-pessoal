@@ -9,6 +9,7 @@ import 'package:cajui/src/features/assistant/application/voice_orb_look.dart';
 import 'package:cajui/src/features/reminders/application/reminders_switch.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 
 /// Os ajustes que a Juju muda a pedido (RN-1206), pelos mesmos controles da
 /// tela de Ajustes: o que muda aqui muda lá, e continua valendo amanhã.
@@ -32,19 +33,7 @@ class JujuSettings {
   };
 
   /// O valor de [setting] agora.
-  String valueOf(AppSetting setting) => switch (setting) {
-    AppSetting.theme => ref.read(appearanceProvider) ? _dark : _light,
-    AppSetting.sounds => _switch(ref.read(soundSettingsProvider).soundEnabled),
-    AppSetting.haptics => _switch(
-      ref.read(soundSettingsProvider).hapticsEnabled,
-    ),
-    AppSetting.reminders => _switch(ref.read(remindersEnabledProvider)),
-    AppSetting.readsAloud => _switch(ref.read(jujuVoicePrefsProvider).always),
-    AppSetting.bargeIn => _switch(ref.read(jujuVoicePrefsProvider).bargeIn),
-    AppSetting.orb => _orb(ref.read(voiceOrbLookProvider)),
-    AppSetting.chatMode => ref.read(jujuModeProvider(JujuChannel.chat)).wire,
-    AppSetting.voiceMode => ref.read(jujuModeProvider(JujuChannel.voice)).wire,
-  };
+  String valueOf(AppSetting setting) => ref.read(settingValueProvider(setting));
 
   /// Muda [setting] para [value], e devolve o que mudou.
   SettingChange change(AppSetting setting, String value) {
@@ -80,15 +69,38 @@ class JujuSettings {
     if (mode == null) return;
     ref.read(jujuModeProvider(channel).notifier).choose(mode);
   }
-
-  static String _switch(bool enabled) =>
-      enabled ? AppSetting.on : AppSetting.off;
-
-  /// Quem nunca escolheu está com o desenho padrão.
-  static String _orb(String? saved) =>
-      orbs.entries.where((each) => each.value.name == saved).firstOrNull?.key ??
-      orbs.keys.first;
 }
 
 /// Os ajustes que a Juju muda.
 final jujuSettingsProvider = Provider<JujuSettings>(JujuSettings.new);
+
+/// O valor de cada ajuste, que muda junto com ele: o cartão da conversa
+/// continua certo quando a pessoa troca o ajuste em outro lugar.
+final ProviderFamily<String, AppSetting> settingValueProvider = Provider
+    .autoDispose
+    .family(_now);
+
+String _now(Ref ref, AppSetting setting) => switch (setting) {
+  AppSetting.theme =>
+    ref.watch(appearanceProvider) ? JujuSettings._dark : JujuSettings._light,
+  AppSetting.sounds => _switch(ref.watch(soundSettingsProvider).soundEnabled),
+  AppSetting.haptics => _switch(
+    ref.watch(soundSettingsProvider).hapticsEnabled,
+  ),
+  AppSetting.reminders => _switch(ref.watch(remindersEnabledProvider)),
+  AppSetting.readsAloud => _switch(ref.watch(jujuVoicePrefsProvider).always),
+  AppSetting.bargeIn => _switch(ref.watch(jujuVoicePrefsProvider).bargeIn),
+  AppSetting.orb => _orb(ref.watch(voiceOrbLookProvider)),
+  AppSetting.chatMode => ref.watch(jujuModeProvider(JujuChannel.chat)).wire,
+  AppSetting.voiceMode => ref.watch(jujuModeProvider(JujuChannel.voice)).wire,
+};
+
+String _switch(bool enabled) => enabled ? AppSetting.on : AppSetting.off;
+
+/// Quem nunca escolheu está com o desenho padrão.
+String _orb(String? saved) =>
+    JujuSettings.orbs.entries
+        .where((each) => each.value.name == saved)
+        .firstOrNull
+        ?.key ??
+    JujuSettings.orbs.keys.first;
