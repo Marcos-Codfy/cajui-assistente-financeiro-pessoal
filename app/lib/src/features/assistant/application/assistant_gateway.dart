@@ -36,7 +36,7 @@ abstract interface class AssistantGateway {
     String? requestId,
     String? proposalId,
     Future<void>? cancel,
-    JujuMode mode = JujuMode.standard,
+    JujuMode mode = JujuMode.pro,
   });
 
   /// Preenche os campos [values] da ficha [proposalId] (RN-1202). Não passa

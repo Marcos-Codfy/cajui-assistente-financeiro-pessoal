@@ -74,7 +74,7 @@ class ScriptedAssistant implements AssistantGateway {
     String? requestId,
     String? proposalId,
     Future<void>? cancel,
-    JujuMode mode = JujuMode.standard,
+    JujuMode mode = JujuMode.pro,
   }) async {
     final turn = asked.length;
     modes.add(mode);

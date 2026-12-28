@@ -33,7 +33,7 @@ final class HttpAssistantGateway implements AssistantGateway {
     String? requestId,
     String? proposalId,
     Future<void>? cancel,
-    JujuMode mode = JujuMode.standard,
+    JujuMode mode = JujuMode.pro,
   }) async {
     final body = {
       'message': message,

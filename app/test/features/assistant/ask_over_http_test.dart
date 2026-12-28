@@ -74,7 +74,7 @@ void main() {
     final got = await gateway.ask('oi', mode: JujuMode.smart, onPiece: (_) {});
     await gateway.ask('oi', mode: JujuMode.flash);
 
-    expect(sent, ['padrao', 'inteligente', 'flash']);
+    expect(sent, ['pro', 'inteligente', 'flash']);
     expect((got as AssistantAnswered).engine, JujuEngine.pro);
   });
 

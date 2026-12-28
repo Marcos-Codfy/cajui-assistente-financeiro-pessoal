@@ -12,7 +12,8 @@ abstract final class SettingWords {
     AppSetting.readsAloud => 'Juju fala as respostas',
     AppSetting.bargeIn => 'Interromper falando',
     AppSetting.orb => 'Desenho da conversa por voz',
-    AppSetting.mode => 'Modo da Juju',
+    AppSetting.chatMode => 'Modelo do chat',
+    AppSetting.voiceMode => 'Modelo da conversa por voz',
   };
 
   /// O nome de [value].
@@ -29,7 +30,8 @@ abstract final class SettingWords {
     _ => JujuMode.parse(value)?.label ?? value,
   };
 
-  /// O que dizer do valor em uso: no modo da Juju, o que ele muda na conversa.
+  /// O que dizer do valor em uso: no modelo da Juju, o que ele muda
+  /// na conversa.
   static String about(String value) =>
       JujuMode.parse(value)?.about ?? SettingWords.value(value);
 }

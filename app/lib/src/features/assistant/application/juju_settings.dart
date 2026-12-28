@@ -1,6 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/appearance/appearance_controller.dart';
 import 'package:cajui/src/core/feedback/sound_settings_controller.dart';
+import 'package:cajui/src/features/assistant/application/juju_channel.dart';
 import 'package:cajui/src/features/assistant/application/juju_mode_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/setting_change.dart';
@@ -41,7 +42,8 @@ class JujuSettings {
     AppSetting.readsAloud => _switch(ref.read(jujuVoicePrefsProvider).always),
     AppSetting.bargeIn => _switch(ref.read(jujuVoicePrefsProvider).bargeIn),
     AppSetting.orb => _orb(ref.read(voiceOrbLookProvider)),
-    AppSetting.mode => ref.read(jujuModeProvider).wire,
+    AppSetting.chatMode => ref.read(jujuModeProvider(JujuChannel.chat)).wire,
+    AppSetting.voiceMode => ref.read(jujuModeProvider(JujuChannel.voice)).wire,
   };
 
   /// Muda [setting] para [value], e devolve o que mudou.
@@ -65,12 +67,18 @@ class JujuSettings {
         final style = orbs[value];
         if (style == null) break;
         ref.read(voiceOrbLookProvider.notifier).choose(style.name);
-      case AppSetting.mode:
-        final mode = JujuMode.parse(value);
-        if (mode == null) break;
-        ref.read(jujuModeProvider.notifier).choose(mode);
+      case AppSetting.chatMode:
+        _choose(JujuChannel.chat, value);
+      case AppSetting.voiceMode:
+        _choose(JujuChannel.voice, value);
     }
     return SettingChange(setting: setting, before: before, after: value);
+  }
+
+  void _choose(JujuChannel channel, String value) {
+    final mode = JujuMode.parse(value);
+    if (mode == null) return;
+    ref.read(jujuModeProvider(channel).notifier).choose(mode);
   }
 
   static String _switch(bool enabled) =>

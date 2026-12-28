@@ -240,7 +240,7 @@ final class _SilentGateway implements AssistantGateway {
     String? requestId,
     String? proposalId,
     Future<void>? cancel,
-    JujuMode mode = JujuMode.standard,
+    JujuMode mode = JujuMode.pro,
   }) async => const AssistantFailed(ErrorCode.net01);
 
   @override

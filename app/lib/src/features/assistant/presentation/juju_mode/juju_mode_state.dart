@@ -1,20 +1,27 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:meta/meta.dart';
 
-/// Os estados da tela do modo da Juju.
+/// Os estados da escolha do modelo da Juju.
 @immutable
 sealed class JujuModeState {
   const new();
 }
 
-/// O modo em uso e os que dá para escolher.
+/// O modelo em uso e os que dá para escolher.
 final class JujuModeChoosing extends JujuModeState {
-  /// Cria o estado com o modo em uso.
-  const new({required this.current, required this.options});
+  /// Cria o estado com o modelo em uso.
+  const new({
+    required this.current,
+    required this.standard,
+    required this.options,
+  });
 
-  /// O modo em uso.
+  /// O modelo em uso.
   final JujuMode current;
 
-  /// Os modos, na ordem da lista.
+  /// O de fábrica nesta conversa.
+  final JujuMode standard;
+
+  /// Os modelos, na ordem da lista.
   final List<JujuMode> options;
 }

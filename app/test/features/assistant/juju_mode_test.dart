@@ -5,11 +5,13 @@ import 'package:cajui/src/core/settings/preferences.dart';
 import 'package:cajui/src/core/settings/preferences_store.dart';
 import 'package:cajui/src/core/storage/memory_event_store.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/juju_channel.dart';
 import 'package:cajui/src/features/assistant/application/juju_mode_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
-import 'package:cajui/src/features/assistant/presentation/juju_mode/juju_mode_page.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_mode/juju_mode_words.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,6 +25,8 @@ import '../../support/test_scope.dart';
 
 /// O modo da Juju no app: a escolha, para onde ela vai e o que a pessoa vê.
 void main() {
+  const chat = JujuChannel.chat;
+  const voice = JujuChannel.voice;
   late MemoryEventStore store;
 
   setUp(() => store = MemoryEventStore());
@@ -78,32 +82,35 @@ void main() {
       return made;
     }
 
-    test('quem nunca escolheu fica no Padrão', () {
-      expect(container().read(jujuModeProvider), JujuMode.standard);
+    test('de fábrica, Pro no chat e Flash na voz', () {
+      final fresh = container();
+      expect(fresh.read(jujuModeProvider(chat)), JujuMode.pro);
+      expect(fresh.read(jujuModeProvider(voice)), JujuMode.flash);
     });
 
-    test('a escolha vale de novo na abertura seguinte', () async {
+    test('trocar uma não mexe na outra, e vale na abertura seguinte', () async {
       final first = container();
-      first.read(jujuModeProvider.notifier).choose(JujuMode.smart);
-      expect(first.read(jujuModeProvider), JujuMode.smart);
+      first.read(jujuModeProvider(voice).notifier).choose(JujuMode.smart);
       await first.read(preferencesStoreProvider).update((saved) => saved);
 
-      expect(container().read(jujuModeProvider), JujuMode.smart);
+      final next = container();
+      expect(next.read(jujuModeProvider(voice)), JujuMode.smart);
+      expect(next.read(jujuModeProvider(chat)), JujuMode.pro);
     });
 
-    test('um modo que deixou de existir volta ao Padrão', () async {
+    test('um modelo que deixou de existir volta ao de fábrica', () async {
       final first = container();
       await first
           .read(preferencesStoreProvider)
-          .update((saved) => saved.copyWith(jujuMode: 'turbo'));
-      expect(container().read(jujuModeProvider), JujuMode.standard);
+          .update((saved) => saved.copyWith(jujuChatMode: 'turbo'));
+      expect(container().read(jujuModeProvider(chat)), JujuMode.pro);
     });
 
-    test('as preferências de antes, sem o modo, continuam lidas', () {
-      expect(Preferences.fromJson(const {}).jujuMode, isNull);
-      const saved = Preferences(jujuMode: 'pro');
+    test('as preferências de antes, sem os modelos, continuam lidas', () {
+      expect(Preferences.fromJson(const {}).jujuChatMode, isNull);
+      const saved = Preferences(jujuChatMode: 'pro', jujuVoiceMode: 'flash');
       expect(Preferences.fromJson(saved.toJson()), saved);
-      expect(saved, isNot(const Preferences()));
+      expect(saved, isNot(const Preferences(jujuChatMode: 'pro')));
     });
 
     test('cada modo tem nome e explicação próprios', () {
@@ -113,33 +120,49 @@ void main() {
     });
   });
 
-  testWidgets('RN-1209 · em Ajustes, tocar no Pro troca, marca e vai com a '
-      'pergunta seguinte', (tester) async {
+  testWidgets('RN-1209 · o modelo só aparece ao tocar para escrever, e a troca '
+      'vai com a pergunta seguinte', (tester) async {
+    final assistant = ScriptedAssistant([const AssistantAnswered('Certo.')]);
+    final container = await open(tester, assistant);
+    await tester.tap(find.bySemanticsLabel('Conversar'));
+    await settle(tester);
+    expect(find.byType(CajuiPickerChip), findsNothing);
+
+    await tester.tap(find.byType(EditableText));
+    await settle(tester);
+    await tester.tap(find.text('Juju Pro'));
+    await settle(tester);
+    expect(find.bySemanticsLabel('Juju Pro · padrão, em uso'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Inteligente'));
+    await settle(tester);
+    expect(find.byType(CajuiSheet), findsNothing);
+    expect(container.read(jujuModeProvider(voice)), JujuMode.flash);
+
+    await ask(tester);
+    expect(assistant.modes, [JujuMode.smart]);
+  });
+
+  testWidgets('o botão de enviar toma o lugar da conversa por voz quando há '
+      'texto, manda e devolve o lugar', (tester) async {
     final assistant = ScriptedAssistant([const AssistantAnswered('Certo.')]);
     await open(tester, assistant);
     await tester.tap(find.bySemanticsLabel('Conversar'));
     await settle(tester);
-    await ask(tester);
-    expect(assistant.modes, [JujuMode.standard]);
+    expect(find.bySemanticsLabel('Conversar por voz'), findsOneWidget);
+    expect(find.bySemanticsLabel('Enviar'), findsNothing);
 
-    final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
-    // A tela é aberta direto: o caminho por Ajustes tem teste próprio.
-    navigator
-        .push<void>(
-          PageRouteBuilder(pageBuilder: (_, _, _) => const JujuModePage()),
-        )
-        .ignore();
-    await settle(tester);
-    expect(find.bySemanticsLabel('Padrão, em uso'), findsOneWidget);
-    await tester.tap(find.text('Juju Pro'));
-    await settle(tester);
-    expect(find.bySemanticsLabel('Juju Pro, em uso'), findsOneWidget);
-    expect(find.bySemanticsLabel('Padrão, em uso'), findsNothing);
-    navigator.pop();
-    await settle(tester);
+    await tester.enterText(find.byType(EditableText), '   ');
+    await tester.pump();
+    expect(find.bySemanticsLabel('Enviar'), findsNothing);
 
-    await ask(tester);
-    expect(assistant.modes, [JujuMode.standard, JujuMode.pro]);
+    await tester.enterText(find.byType(EditableText), 'me diga uma coisa');
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Enviar'));
+    await settle(tester);
+    expect(assistant.modes, hasLength(1));
+    expect(find.text('Certo.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Conversar por voz'), findsOneWidget);
   });
 
   testWidgets('RN-1206 · a Juju troca o modo, diz o que muda e desfaz', (
@@ -148,7 +171,7 @@ void main() {
     final assistant = ScriptedAssistant([
       const AssistantAnswered(
         'Pronto.',
-        pieces: [SettingPiece(AppSetting.mode, 'inteligente')],
+        pieces: [SettingPiece(AppSetting.chatMode, 'inteligente')],
       ),
     ]);
     final container = await open(tester, assistant);
@@ -156,13 +179,13 @@ void main() {
     await settle(tester);
     await ask(tester);
 
-    expect(container.read(jujuModeProvider), JujuMode.smart);
-    expect(find.text('Modo da Juju'), findsOneWidget);
+    expect(container.read(jujuModeProvider(chat)), JujuMode.smart);
+    expect(find.text('Modelo do chat'), findsOneWidget);
     expect(find.text(JujuMode.smart.about), findsOneWidget);
 
     await tester.tap(find.text('Desfazer'));
     await settle(tester);
-    expect(container.read(jujuModeProvider), JujuMode.standard);
+    expect(container.read(jujuModeProvider(chat)), JujuMode.pro);
   });
 
   testWidgets('RN-1211 · a resposta diz quem respondeu, só quando o servidor '
@@ -183,18 +206,40 @@ void main() {
     expect(find.textContaining('Respondido no'), findsOneWidget);
   });
 
-  testWidgets('RN-1209 · a conversa por voz mostra o modo, menos no Padrão', (
+  testWidgets('RN-1209 · na voz, trocar o modelo pausa e volta a ouvir', (
     tester,
   ) async {
     final assistant = ScriptedAssistant([const AssistantAnswered('Certo.')]);
     final container = await open(tester, assistant);
     await tester.tap(find.bySemanticsLabel('Conversar por voz'));
     await settle(tester);
-    expect(find.text('Conversa com a Juju'), findsOneWidget);
+    expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
 
-    container.read(jujuModeProvider.notifier).choose(JujuMode.flash);
+    await tester.tap(find.text('Juju Flash'));
     await settle(tester);
-    expect(find.text('Conversa com a Juju · Juju Flash'), findsOneWidget);
-    expect(find.byType(CajuiVoiceOrb), findsOneWidget);
+    expect(container.read(voiceTalkProvider), isA<VoiceTalkPaused>());
+
+    await tester.tap(find.bySemanticsLabel('Juju Pro'));
+    await settle(tester);
+    expect(container.read(voiceTalkProvider), isA<VoiceTalkListening>());
+    expect(container.read(jujuModeProvider(voice)), JujuMode.pro);
+    expect(find.text('Juju Pro'), findsOneWidget);
+  });
+
+  testWidgets('RN-1209 · quem já tinha pausado continua em pausa', (
+    tester,
+  ) async {
+    final assistant = ScriptedAssistant([const AssistantAnswered('Certo.')]);
+    final container = await open(tester, assistant);
+    await tester.tap(find.bySemanticsLabel('Conversar por voz'));
+    await settle(tester);
+    await tester.tap(find.text('Pausar'));
+    await settle(tester);
+
+    await tester.tap(find.text('Juju Flash'));
+    await settle(tester);
+    await tester.tap(find.bySemanticsLabel('Juju Pro'));
+    await settle(tester);
+    expect(container.read(voiceTalkProvider), isA<VoiceTalkPaused>());
   });
 }

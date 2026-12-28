@@ -2,15 +2,20 @@ import 'dart:async';
 
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
+import 'package:cajui/src/features/assistant/application/juju_channel.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/application/speech_input.dart';
 import 'package:cajui/src/features/assistant/application/voice_listener.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_mode/juju_mode_chip.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart' show TextInputAction;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// O campo de pergunta, com o microfone dentro.
+/// O campo de pergunta, com o microfone dentro e o botão de enviar ao lado.
+///
+/// Tocar no campo mostra embaixo o modelo que responde (RN-1209): fora da
+/// hora de escrever, ele só ocuparia a tela.
 ///
 /// Enquanto a resposta chega, dá para ir escrevendo a próxima pergunta, e o
 /// microfone dá lugar ao botão de parar. Continua uma pergunta por vez: o
@@ -60,6 +65,9 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   bool _canDictate = false;
   bool _canTalk = false;
   bool _listening = false;
+
+  /// O campo está com o foco, e o teclado, aberto.
+  bool _isWriting = false;
 
   /// O último ditado voltou sem texto: a tela diz, em vez de ficar parada.
   bool _heardNothing = false;
@@ -120,7 +128,8 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
   }
 
   void _onFocus() {
-    if (_focus.hasFocus) widget.onFocused?.call();
+    setState(() => _isWriting = _focus.hasFocus);
+    if (_isWriting) widget.onFocused?.call();
   }
 
   void _send({bool spoken = false}) {
@@ -145,9 +154,15 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
         if (_listening) _listeningLine(context),
         if (_heardNothing) _nothingLine(context),
         _row(),
+        CajuiUnfold(child: _isWriting ? _model() : null),
       ],
     );
   }
+
+  Widget _model() => const Align(
+    alignment: Alignment.centerLeft,
+    child: JujuModeChip(JujuChannel.chat),
+  );
 
   /// "Ouvindo", com os pontos que respiram: a pessoa sabe que pode falar.
   Widget _listeningLine(BuildContext context) {
@@ -179,18 +194,15 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     ),
   );
 
-  /// O campo, com o microfone dentro, e a conversa por voz ao lado. Sem a
-  /// seta de enviar (dono, 07/12/2026): a pergunta digitada vai pela tecla
-  /// "enviar" do teclado, e a falada vai sozinha.
+  /// O campo e, ao lado, o que cabe fazer agora: com algo escrito, enviar;
+  /// com o campo vazio, conversar por voz.
   Widget _row() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         Expanded(child: _field()),
-        if (_showTalk) ...[
-          const SizedBox(width: CajuiSpacing.sm),
-          _talkButton(),
-        ],
+        const SizedBox(width: CajuiSpacing.sm),
+        if (_showTalk && !_hasText) _talkButton() else _sendButton(),
       ],
     );
   }
@@ -212,6 +224,15 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     );
   }
 
+  bool get _hasText => _text.text.trim().isNotEmpty;
+
+  Widget _sendButton() => CajuiIconButton(
+    icon: CajuiIconData.arrowUp,
+    semanticLabel: 'Enviar',
+    variant: CajuiButtonVariant.primary,
+    onPressed: _canAsk && _hasText ? _send : null,
+  );
+
   Widget _talkButton() => CajuiIconButton(
     icon: CajuiIconData.voiceWave,
     semanticLabel: 'Conversar por voz',
@@ -227,7 +248,7 @@ class _AssistantComposerState extends ConsumerState<AssistantComposer> {
     controller: _text,
     focusNode: _focus,
     onChanged: (_) => setState(() => _heardNothing = false),
-    // Mandar pela tecla do teclado, sem procurar o botão.
+    // A tecla do teclado manda também, sem procurar o botão.
     textInputAction: TextInputAction.send,
     onSubmitted: (_) => _send(),
     trailing: _trailing,

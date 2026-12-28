@@ -28,7 +28,8 @@ final class Preferences {
     this.jujuBargeIn = false,
     this.jujuPersona,
     this.dismissedHeadsUps = const [],
-    this.jujuMode,
+    this.jujuChatMode,
+    this.jujuVoiceMode,
   });
 
   /// Lê o que foi gravado. Campo que falta volta ao padrão: um registro
@@ -47,7 +48,8 @@ final class Preferences {
     dismissedHeadsUps: [
       ...?(json['dismissedHeadsUps'] as List<Object?>?)?.whereType<String>(),
     ],
-    jujuMode: json['jujuMode'] as String?,
+    jujuChatMode: json['jujuChatMode'] as String?,
+    jujuVoiceMode: json['jujuVoiceMode'] as String?,
   );
 
   /// Se os sons tocam.
@@ -91,8 +93,11 @@ final class Preferences {
   /// Os avisos da Juju que a pessoa já dispensou (RN-1208).
   final List<String> dismissedHeadsUps;
 
-  /// O modo da Juju (RN-1209), ou `null` para o Padrão.
-  final String? jujuMode;
+  /// O modelo da conversa escrita (RN-1209), ou `null` para o de fábrica.
+  final String? jujuChatMode;
+
+  /// O modelo da conversa por voz, ou `null` para o de fábrica.
+  final String? jujuVoiceMode;
 
   /// As mesmas preferências com as partes dadas trocadas.
   Preferences copyWith({
@@ -107,7 +112,8 @@ final class Preferences {
     bool? jujuBargeIn,
     String? jujuPersona,
     List<String>? dismissedHeadsUps,
-    String? jujuMode,
+    String? jujuChatMode,
+    String? jujuVoiceMode,
   }) => Preferences(
     soundEnabled: soundEnabled ?? this.soundEnabled,
     hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
@@ -120,7 +126,8 @@ final class Preferences {
     jujuBargeIn: jujuBargeIn ?? this.jujuBargeIn,
     jujuPersona: jujuPersona ?? this.jujuPersona,
     dismissedHeadsUps: dismissedHeadsUps ?? this.dismissedHeadsUps,
-    jujuMode: jujuMode ?? this.jujuMode,
+    jujuChatMode: jujuChatMode ?? this.jujuChatMode,
+    jujuVoiceMode: jujuVoiceMode ?? this.jujuVoiceMode,
   );
 
   /// O que gravar.
@@ -136,7 +143,8 @@ final class Preferences {
     'jujuPersona': ?jujuPersona,
     'jujuBargeIn': jujuBargeIn,
     'dismissedHeadsUps': dismissedHeadsUps,
-    'jujuMode': ?jujuMode,
+    'jujuChatMode': ?jujuChatMode,
+    'jujuVoiceMode': ?jujuVoiceMode,
   };
 
   @override
@@ -151,7 +159,8 @@ final class Preferences {
       other.jujuSpeaks == jujuSpeaks &&
       other.voiceOrbLook == voiceOrbLook &&
       other.jujuBargeIn == jujuBargeIn &&
-      other.jujuMode == jujuMode;
+      other.jujuChatMode == jujuChatMode &&
+      other.jujuVoiceMode == jujuVoiceMode;
 
   @override
   int get hashCode => Object.hash(
@@ -164,6 +173,7 @@ final class Preferences {
     jujuSpeaks,
     voiceOrbLook,
     jujuBargeIn,
-    jujuMode,
+    jujuChatMode,
+    jujuVoiceMode,
   );
 }
