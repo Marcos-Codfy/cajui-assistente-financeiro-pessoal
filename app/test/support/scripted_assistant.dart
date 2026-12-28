@@ -31,6 +31,9 @@ class ScriptedAssistant implements AssistantGateway {
   /// Se cada pergunta veio da conversa por voz.
   final List<bool> voices = [];
 
+  /// O modo da Juju que veio com cada pergunta.
+  final List<JujuMode> modes = [];
+
   /// O identificador que veio com cada pergunta.
   final List<String?> requestIds = [];
 
@@ -71,8 +74,10 @@ class ScriptedAssistant implements AssistantGateway {
     String? requestId,
     String? proposalId,
     Future<void>? cancel,
+    JujuMode mode = JujuMode.standard,
   }) async {
     final turn = asked.length;
+    modes.add(mode);
     asked.add(message);
     requestIds.add(requestId);
     proposalIds.add(proposalId);

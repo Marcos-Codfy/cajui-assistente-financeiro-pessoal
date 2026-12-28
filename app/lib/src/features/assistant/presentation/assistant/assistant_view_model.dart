@@ -9,6 +9,7 @@ import 'package:cajui/src/features/assistant/application/assistant_ledger.dart';
 import 'package:cajui/src/features/assistant/application/assistant_question.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/book_delivery.dart';
+import 'package:cajui/src/features/assistant/application/juju_mode_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_settings.dart';
 import 'package:cajui/src/features/assistant/application/juju_talk_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
@@ -214,6 +215,7 @@ class AssistantViewModel extends Notifier<AssistantState> {
           requestId: question.id,
           proposalId: question.proposalId,
           cancel: turn.stopped,
+          mode: ref.read(jujuModeProvider),
         );
   }
 

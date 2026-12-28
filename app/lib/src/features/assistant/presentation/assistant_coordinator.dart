@@ -1,5 +1,6 @@
 import 'package:cajui/src/core/navigation/navigation_providers.dart';
 import 'package:cajui/src/core/navigation/scene_navigator.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_mode/juju_mode_page.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_voice/juju_voice_page.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_page.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_page.dart';
@@ -14,6 +15,9 @@ final class AssistantCoordinator {
 
   /// A conversa por voz, em tela cheia (06/12/2026).
   Future<void> openVoiceTalk() => _navigator.push<void>(const VoiceTalkPage());
+
+  /// O modo da Juju, aberto de Ajustes.
+  Future<void> openJujuMode() => _navigator.push<void>(const JujuModePage());
 
   /// O visual do orbe da conversa por voz, aberto de Ajustes (07/12/2026).
   Future<void> openJujuVoice() => _navigator.push<void>(const JujuVoicePage());

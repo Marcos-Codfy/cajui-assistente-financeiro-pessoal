@@ -62,7 +62,7 @@ class _SettingChangeCardState extends ConsumerState<SettingChangeCard> {
         style: theme.typography.bodyStrong,
       ),
       Text(
-        SettingWords.value(_value),
+        SettingWords.about(_value),
         style: theme.typography.caption.copyWith(
           color: theme.colors.text.muted,
         ),
@@ -78,6 +78,7 @@ class _SettingChangeCardState extends ConsumerState<SettingChangeCard> {
 
   Widget _options() => Wrap(
     spacing: CajuiSpacing.sm,
+    runSpacing: CajuiSpacing.sm,
     children: [
       for (final option in widget.change.setting.options)
         CajuiChip(

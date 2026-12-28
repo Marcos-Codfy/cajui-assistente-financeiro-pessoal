@@ -1,6 +1,7 @@
 import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/appearance/appearance_controller.dart';
 import 'package:cajui/src/core/feedback/sound_settings_controller.dart';
+import 'package:cajui/src/features/assistant/application/juju_mode_controller.dart';
 import 'package:cajui/src/features/assistant/application/juju_voice_prefs.dart';
 import 'package:cajui/src/features/assistant/application/setting_change.dart';
 import 'package:cajui/src/features/assistant/application/voice_orb_look.dart';
@@ -40,6 +41,7 @@ class JujuSettings {
     AppSetting.readsAloud => _switch(ref.read(jujuVoicePrefsProvider).always),
     AppSetting.bargeIn => _switch(ref.read(jujuVoicePrefsProvider).bargeIn),
     AppSetting.orb => _orb(ref.read(voiceOrbLookProvider)),
+    AppSetting.mode => ref.read(jujuModeProvider).wire,
   };
 
   /// Muda [setting] para [value], e devolve o que mudou.
@@ -63,6 +65,10 @@ class JujuSettings {
         final style = orbs[value];
         if (style == null) break;
         ref.read(voiceOrbLookProvider.notifier).choose(style.name);
+      case AppSetting.mode:
+        final mode = JujuMode.parse(value);
+        if (mode == null) break;
+        ref.read(jujuModeProvider.notifier).choose(mode);
     }
     return SettingChange(setting: setting, before: before, after: value);
   }

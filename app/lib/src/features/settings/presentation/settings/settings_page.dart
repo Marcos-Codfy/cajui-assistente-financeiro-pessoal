@@ -1,4 +1,5 @@
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_mode_row.dart';
 import 'package:cajui/src/features/assistant/presentation/juju_voice_row.dart';
 import 'package:cajui/src/features/home_widget/presentation/home_widget_row.dart';
 import 'package:cajui/src/features/notifications/presentation/bank_notifications_row.dart';
@@ -46,6 +47,7 @@ class SettingsPage extends ConsumerWidget {
     ..._feedback(ref, state),
     if (state.isPhone) ...[
       const CajuiSectionTitle('Juju'),
+      const JujuModeRow(),
       const JujuVoiceRow(),
       const CajuiSectionTitle('Automático'),
       const BankNotificationsRow(),

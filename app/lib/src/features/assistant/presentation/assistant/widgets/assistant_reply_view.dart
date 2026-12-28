@@ -7,11 +7,13 @@ import 'package:cajui/src/features/assistant/application/assistant_action_done.d
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
 import 'package:cajui/src/features/assistant/application/confirmation_ask.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_listen_button.dart';
+import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_note_line.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_quick_replies.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_undo_list.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/forms/assistant_forms_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/forms/proposal_answers.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/pieces/answer_pieces_view.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_mode/juju_mode_words.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
@@ -144,7 +146,7 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (partial.isNotEmpty) CajuiChatBubble(partial, streamed: true),
-        _stoppedLine(context),
+        const AssistantNoteLine('Resposta interrompida'),
         ..._undoRows(actions),
       ],
     ),
@@ -161,6 +163,7 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
     final isPlain =
         actions.isEmpty && reply.proposals.isEmpty && reply.pieces.isEmpty;
     return [
+      if (reply.engine case final engine?) AssistantNoteLine(engine.answeredBy),
       if (widget.onListen case final listen?)
         AssistantListenButton(onPressed: listen, isSpeaking: widget.speaking),
       ..._undoRows(actions),
@@ -197,21 +200,6 @@ class _AssistantReplyViewState extends State<AssistantReplyView> {
       if (widget.canUndo && undoable.isNotEmpty)
         AssistantUndoList(actions: undoable, onUndo: widget.onUndo),
     ];
-  }
-
-  /// A pessoa parou: a fala fica como estava, e a linha diz por que acaba
-  /// ali.
-  Widget _stoppedLine(BuildContext context) {
-    final theme = CajuiTheme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: CajuiSpacing.md),
-      child: Text(
-        'Resposta interrompida',
-        style: theme.typography.caption.copyWith(
-          color: theme.colors.text.muted,
-        ),
-      ),
-    );
   }
 
   Widget _failed(ErrorCode code, int? retryAfterSeconds) => Padding(

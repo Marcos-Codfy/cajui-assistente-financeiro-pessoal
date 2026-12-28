@@ -17,8 +17,11 @@ final class HttpAssistantGateway implements AssistantGateway {
   final CajuiApi _api;
 
   /// Diz ao servidor que este app sabe desenhar fichas e cartões (RN-1200).
-  /// O servidor de antes ignora o cabeçalho.
-  static const Map<String, String> _draws = {AnswerPiece.header: '1'};
+  /// Vai junto o modo da Juju (RN-1209). O servidor de antes ignora os dois.
+  static Map<String, String> _headers(JujuMode mode) => {
+    AnswerPiece.header: '1',
+    JujuMode.header: mode.wire,
+  };
 
   @override
   Future<AssistantReply> ask(
@@ -30,6 +33,7 @@ final class HttpAssistantGateway implements AssistantGateway {
     String? requestId,
     String? proposalId,
     Future<void>? cancel,
+    JujuMode mode = JujuMode.standard,
   }) async {
     final body = {
       'message': message,
@@ -37,8 +41,8 @@ final class HttpAssistantGateway implements AssistantGateway {
       if (voice) 'voice': true,
     };
     Future<AssistantReply> send(Map<String, Object?> body) => onPiece == null
-        ? _whole(body)
-        : _streamed(body, onPiece, onReset, cancel);
+        ? _whole(body, mode)
+        : _streamed(body, mode, onPiece, onReset, cancel);
 
     final reply = await send({
       ...body,
@@ -78,7 +82,10 @@ final class HttpAssistantGateway implements AssistantGateway {
   }
 
   /// A resposta inteira de uma vez, o caminho de sempre.
-  Future<AssistantReply> _whole(Map<String, Object?> body) async {
+  Future<AssistantReply> _whole(
+    Map<String, Object?> body,
+    JujuMode mode,
+  ) async {
     final outcome = await _api.authenticated(
       // A conversa pode levar várias chamadas à IA, e o servidor tem um
       // prazo de 45 s para ela inteira: o app espera mais que isso, para a
@@ -89,7 +96,7 @@ final class HttpAssistantGateway implements AssistantGateway {
         '/v1/assistant/ask',
         body,
         token: token,
-        headers: _draws,
+        headers: _headers(mode),
         waitFor: CajuiApi.readingTimeout,
       ),
     );
@@ -111,6 +118,7 @@ final class HttpAssistantGateway implements AssistantGateway {
   /// a última linha é a resposta inteira (`answer`) ou o erro (`error`).
   Future<AssistantReply> _streamed(
     Map<String, Object?> body,
+    JujuMode mode,
     void Function(String piece) onPiece,
     void Function()? onReset,
     Future<void>? cancel,
@@ -120,7 +128,7 @@ final class HttpAssistantGateway implements AssistantGateway {
         '/v1/assistant/ask',
         {...body, 'stream': true},
         token: token,
-        headers: _draws,
+        headers: _headers(mode),
         waitFor: CajuiApi.readingTimeout,
         cancel: cancel,
         onLine: (line) {
@@ -153,6 +161,7 @@ final class HttpAssistantGateway implements AssistantGateway {
     actions: _actions(json),
     proposals: AssistantProposal.readAll(json),
     batchId: json['lote'] as String?,
+    engine: JujuEngine.parse(json['modelo']),
     pieces: [
       if (json['pecas'] case final List<Object?> pieces)
         for (final piece in pieces) ?AnswerPiece.read(piece),

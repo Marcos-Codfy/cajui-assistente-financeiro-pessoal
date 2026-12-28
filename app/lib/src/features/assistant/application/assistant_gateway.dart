@@ -25,7 +25,8 @@ abstract interface class AssistantGateway {
   /// interrompido de verdade, e não só esquecido pela tela.
   ///
   /// [proposalId] vai com o sim ou o não de um botão: a resposta vale só
-  /// para aquela proposta (RN-1170).
+  /// para aquela proposta (RN-1170). [mode] diz como a Juju deve pensar
+  /// (RN-1209).
   Future<AssistantReply> ask(
     String message, {
     MonthFigures? month,
@@ -35,6 +36,7 @@ abstract interface class AssistantGateway {
     String? requestId,
     String? proposalId,
     Future<void>? cancel,
+    JujuMode mode = JujuMode.standard,
   });
 
   /// Preenche os campos [values] da ficha [proposalId] (RN-1202). Não passa

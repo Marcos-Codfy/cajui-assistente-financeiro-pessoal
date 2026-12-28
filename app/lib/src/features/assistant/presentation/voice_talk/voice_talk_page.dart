@@ -4,6 +4,7 @@ import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/juju_mode_controller.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
@@ -11,6 +12,7 @@ import 'package:cajui/src/features/assistant/presentation/assistant/widgets/form
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/forms/proposal_answers.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/pieces/answer_pieces_view.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant_coordinator.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_mode/juju_mode_words.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_orb_look/voice_orb_look_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_state.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_view_model.dart';
@@ -127,6 +129,14 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     );
   }
 
+  /// No alto, o modo em uso, quando não é o Padrão: na voz ele se ouve na
+  /// espera, e a pessoa sabe por quê.
+  String _title() {
+    const title = 'Conversa com a ${AssistantIdentity.name}';
+    final mode = ref.watch(jujuModeProvider);
+    return mode == JujuMode.standard ? title : '$title · ${mode.label}';
+  }
+
   Widget _header() => Builder(
     builder: (context) {
       final theme = CajuiTheme.of(context);
@@ -134,7 +144,7 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
         children: [
           Expanded(
             child: Text(
-              'Conversa com a ${AssistantIdentity.name}',
+              _title(),
               style: theme.typography.label.copyWith(
                 color: theme.colors.text.muted,
               ),
