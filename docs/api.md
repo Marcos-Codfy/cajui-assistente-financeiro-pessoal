@@ -574,7 +574,7 @@ Content-Type: application/json
 
 **Parâmetros:** nenhum de caminho nem de consulta. A conversa é separada por aparelho (cabeçalho opcional `X-Cajui-Device`, seção 4.1).
 
-**Cabeçalho opcional `x-cajui-modo`:** qual modelo responde. `padrao` usa o mais capaz na escrita e o rápido na voz; `flash` e `pro` fixam um dos dois; `inteligente` deixa o servidor escolher. Sem o cabeçalho, ou com outro valor, vale `padrao`. No `inteligente`, a resposta traz o campo `modelo`, com `flash` ou `pro`.
+**Cabeçalho opcional `x-cajui-modo`:** qual modelo responde. `flash` e `pro` fixam um dos dois; `inteligente` deixa o servidor escolher. O app manda o da conversa em uso, escrita ou por voz. Sem o cabeçalho, ou com outro valor, a escrita usa o mais capaz e a voz, o rápido. No `inteligente`, a resposta traz o campo `modelo`, com `flash` ou `pro`.
 
 **Request**
 

@@ -96,4 +96,4 @@ Conferido na [página oficial](https://api-docs.deepseek.com/quick_start/pricing
 
 ## Atualização de 28/12/2026 — o modelo da conversa pode ser escolhido
 
-A tabela acima passou a ser o modo Padrão. A pessoa pode fixar um dos dois modelos ou deixar a escolha para cada pergunta ([ADR-038](ADR-038-modos-da-juju.md)). Os nomes dos modelos e as variáveis não mudaram.
+A tabela acima passou a ser a escolha de fábrica. Em cada conversa, a pessoa pode fixar um dos dois modelos ou deixar a escolha para cada pergunta ([ADR-038](ADR-038-modos-da-juju.md)). Os nomes dos modelos e as variáveis não mudaram.
