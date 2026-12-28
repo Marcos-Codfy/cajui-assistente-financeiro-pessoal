@@ -29,7 +29,7 @@ abstract final class MoneyBlocks {
     intent: CajuiNoticeIntent.info,
     what: 'Já existe um lançamento parecido.',
     meaning:
-        'Internet, ${BrlFormatter.format(9990)}, em 14 de out. Se for este '
+        'Internet, em 14 de out., ${BrlFormatter.format(9990)}. Se for este '
         'pagamento, ele já saiu do saldo.',
     primaryAction: CajuiNoticeAction(
       label: 'É este',
