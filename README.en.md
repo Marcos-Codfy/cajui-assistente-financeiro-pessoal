@@ -183,7 +183,8 @@ cd app && flutter run -t lib/main_demo.dart   # the demo, with the embedded serv
 | `dart run tool/code_metrics/bin/check.dart` | Runs the size and layer checker                                 |
 
 Tests: `flutter test` in `app` and `packages/design_system`; `dart test` in `packages/domain`, `packages/api_contract`,
-`packages/persistence` and `server`. Operations are described in the [runbook](docs/ops/runbook.md).
+`packages/persistence` and `server`. Operations are described in the [runbook](docs/ops/runbook.md),
+and moving to another computer in [pc-novo.md](docs/ops/pc-novo.md) (in Portuguese).
 
 ## Credits and license
 
