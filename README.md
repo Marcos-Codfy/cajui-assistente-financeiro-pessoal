@@ -194,7 +194,8 @@ cd app && flutter run -t lib/main_demo.dart   # a demonstração, com o servidor
 | `dart run tool/code_metrics/bin/check.dart` | Roda o verificador de tamanho e camadas                           |
 
 Testes: `flutter test` em `app` e `packages/design_system`; `dart test` em `packages/domain`, `packages/api_contract`,
-`packages/persistence` e `server`. O passo a passo de operação está no [runbook](docs/ops/runbook.md).
+`packages/persistence` e `server`. O passo a passo de operação está no [runbook](docs/ops/runbook.md),
+e o de trocar de computador em [pc-novo.md](docs/ops/pc-novo.md).
 
 ## Créditos e licença
 
