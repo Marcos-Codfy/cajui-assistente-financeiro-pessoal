@@ -10,6 +10,8 @@ typedef ExamRun = ({
   Map<String, int> written,
   List<String> pieces,
   int missing,
+  List<String> models,
+  bool isSmart,
   bool isFallback,
   Duration took,
 });
@@ -35,6 +37,10 @@ abstract final class ExamGrade {
         if (!run.pieces.contains(piece)) 'não desenhou $piece',
       if (run.missing != asked.missing)
         'deixou ${run.missing} dados em aberto, e não ${asked.missing}',
+      if (run.isSmart &&
+          asked.engine != null &&
+          asked.engine != run.models.lastOrNull)
+        'terminou no ${run.models.lastOrNull}, e não no ${asked.engine}',
       ..._writes(asked.writes, run.written),
     ];
   }

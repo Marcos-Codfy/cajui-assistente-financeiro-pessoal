@@ -1,5 +1,6 @@
 import 'package:design_system/src/components/button/cajui_button_tokens.dart';
 import 'package:design_system/src/components/button/cajui_button_variant.dart';
+import 'package:design_system/src/components/button/icon_badge.dart';
 import 'package:design_system/src/icons/cajui_icon.dart';
 import 'package:design_system/src/icons/cajui_icon_data.dart';
 import 'package:design_system/src/interaction/cajui_pressable.dart';
@@ -21,6 +22,7 @@ class CajuiIconButton extends StatelessWidget {
     required this.onPressed,
     this.variant = CajuiButtonVariant.ghost,
     this.caption,
+    this.badge = 0,
     super.key,
   });
 
@@ -38,6 +40,10 @@ class CajuiIconButton extends StatelessWidget {
 
   /// O nome curto, escrito embaixo do ícone: "Foto", "Ajustes".
   final String? caption;
+
+  /// Quantas coisas esperam ali, no canto do ícone. Com zero, nada aparece.
+  /// Diga o número também em [semanticLabel].
+  final int badge;
 
   static const _radius = BorderRadius.all(CajuiRadius.md);
 
@@ -62,7 +68,8 @@ class CajuiIconButton extends StatelessWidget {
           child: CajuiIcon(icon, color: tokens.foreground),
         );
         final text = caption;
-        return text == null ? box : _captioned(context, box, text);
+        final marked = IconBadge(count: badge, child: box);
+        return text == null ? marked : _captioned(context, marked, text);
       },
     );
   }

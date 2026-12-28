@@ -199,6 +199,34 @@ void drawTarget(Path p) {
   }
 }
 
+/// Haste com a ponta para cima.
+void drawArrowUp(Path p) {
+  _line(p, 12, 19.5, 12, 4.5);
+  p
+    ..moveTo(5.5, 11)
+    ..lineTo(12, 4.5)
+    ..lineTo(18.5, 11);
+}
+
+/// A ponta para baixo de quem abre uma lista.
+void drawChevronDown(Path p) => p
+  ..moveTo(5, 9)
+  ..lineTo(12, 16)
+  ..lineTo(19, 9);
+
+/// Sino: a cúpula, a aba e o badalo.
+void drawBell(Path p) => p
+  ..moveTo(4, 17)
+  ..lineTo(20, 17)
+  ..moveTo(6, 17)
+  ..lineTo(6, 11)
+  ..arcToPoint(const Offset(18, 11), radius: const Radius.circular(6))
+  ..lineTo(18, 17)
+  ..moveTo(12, 5)
+  ..lineTo(12, 3)
+  ..moveTo(10, 20)
+  ..quadraticBezierTo(12, 22, 14, 20);
+
 Rect _box(double l, double t, double w, double h) => Rect.fromLTWH(l, t, w, h);
 
 void _line(Path p, double x1, double y1, double x2, double y2) => p

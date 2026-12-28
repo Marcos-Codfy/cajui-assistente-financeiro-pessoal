@@ -19,6 +19,7 @@ final class AssistantAnswer {
     this.isFallback = false,
     this.proposals,
     this.pieces = const [],
+    this.engine,
   });
 
   /// A resposta de formato fixo, para quando a IA não conseguiu responder
@@ -72,16 +73,21 @@ final class AssistantAnswer {
   /// O que o app desenha ou faz junto do texto (RN-1200).
   final List<AnswerPiece> pieces;
 
-  /// A mesma resposta, com as peças ou as propostas dadas.
+  /// Qual modelo a escreveu, quando a escolha foi do servidor (RN-1211).
+  final JujuEngine? engine;
+
+  /// A mesma resposta, com as partes dadas trocadas.
   AssistantAnswer copyWith({
     List<AnswerPiece>? pieces,
     ProposalBatch? proposals,
+    JujuEngine? engine,
   }) => AssistantAnswer(
     text: text,
     actions: actions,
     isFallback: isFallback,
     proposals: proposals ?? this.proposals,
     pieces: pieces ?? this.pieces,
+    engine: engine ?? this.engine,
   );
 
   /// A resposta a partir de [content], o texto cru da IA, ou `null` quando
@@ -120,6 +126,7 @@ final class AssistantAnswer {
     'fallback': isFallback,
     'sources': const <Object?>[],
     'actions': [for (final action in actions) action.toJson()],
+    'modelo': ?engine?.wire,
     ...?proposals?.toJson(),
     if (pieces.isNotEmpty)
       'pecas': [for (final piece in pieces) piece.toJson()],

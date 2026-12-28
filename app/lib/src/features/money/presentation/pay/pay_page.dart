@@ -95,8 +95,9 @@ class PayPage extends ConsumerWidget {
         intent: CajuiNoticeIntent.info,
         what: 'Já existe um lançamento parecido.',
         meaning:
-            '${entry.description}, ${BrlFormatter.format(entry.amount.cents)}, '
-            'em ${DateLabels.dayMonth(entry.occurredOn)}. Se for este '
+            // O mês abreviado já leva ponto: a data não fecha a frase.
+            '${entry.description}, em ${DateLabels.dayMonth(entry.occurredOn)}, '
+            '${BrlFormatter.format(entry.amount.cents)}. Se for este '
             'pagamento, ele já saiu do saldo.',
         primaryAction: CajuiNoticeAction(
           label: 'É este',

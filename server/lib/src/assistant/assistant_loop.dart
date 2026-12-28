@@ -5,38 +5,17 @@ import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_message.dart';
 import 'package:server/src/ai/chat_reply.dart';
 import 'package:server/src/ai/chat_tool.dart';
+import 'package:server/src/ai/chat_unavailable.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
-import 'package:server/src/ai/tool_call.dart';
-import 'package:server/src/assistant/amount_check.dart';
 import 'package:server/src/assistant/answer_flaw.dart';
-import 'package:server/src/assistant/ask_cancellation.dart';
-import 'package:server/src/assistant/ask_trace.dart';
+import 'package:server/src/assistant/ask_turn.dart';
 import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/assistant_answer.dart';
-import 'package:server/src/assistant/assistant_context.dart';
-import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/proposal/proposal_answer.dart';
 import 'package:server/src/assistant/proposal/proposal_batch.dart';
-import 'package:server/src/assistant/spoken_gate.dart';
 import 'package:server/src/assistant/tool_outcome.dart';
-import 'package:server/src/assistant/turn_drafts.dart';
 import 'package:server/src/assistant/write_receipt.dart';
-
-/// O que acompanha uma pergunta pelo laço inteiro: o mês, as ferramentas,
-/// os valores que a resposta pode citar, a porta das frases (aos pedaços), o
-/// pedido de parar, as medidas, o que foi gravado, para o histórico, e o que
-/// espera o sim da pessoa e o que o app vai desenhar.
-typedef AskTurn = ({
-  AssistantContext context,
-  AssistantTools tools,
-  Set<int> known,
-  SpokenGate? gate,
-  bool quick,
-  AskCancellation cancellation,
-  AskTrace trace,
-  TurnDrafts drafts,
-});
 
 /// O laço da conversa (ADR-021): o modelo responde em texto, ou pede
 /// ferramentas; cada pedido é atendido e devolvido a ele, até
@@ -87,6 +66,9 @@ final class AssistantLoop {
   ///
   /// Do mesmo jeito volta a resposta que diz ter gravado sem que nada tenha
   /// sido gravado (RN-1156). Insistindo, a pessoa lê que não foi gravado.
+  ///
+  /// No Inteligente, com nada gravado, o erro do rápido passa a pergunta ao mais capaz, que
+  /// responde do zero e ainda tem direito à própria correção.
   Future<AssistantAnswer> run(
     List<ChatMessage> messages,
     AskTurn turn,
@@ -94,12 +76,12 @@ final class AssistantLoop {
   ) async {
     final elapsed = Stopwatch()..start();
     AnswerFlaw? flaw;
-    // A resposta refeita ganha uma volta a mais que as das ferramentas.
-    int last() => maxToolRounds + (flaw == null ? 0 : 1);
-    for (var round = 0; round <= last(); round++) {
+    // Cada resposta refeita ganha uma volta a mais que as das ferramentas.
+    var extra = 0;
+    for (var round = 0; round <= maxToolRounds + extra; round++) {
       // Na última rodada, sem ferramentas: o modelo responde com o que tem.
       final canAsk = round < maxToolRounds;
-      final reply = await _call(messages, turn, elapsed, canAsk: canAsk);
+      final reply = await _reply(messages, turn, elapsed, canAsk: canAsk);
       if (reply.wantsTools) {
         final says = await _runTools(reply, messages, turn, actions);
         if (says == null) continue;
@@ -112,9 +94,27 @@ final class AssistantLoop {
       if (flaw == null) return _answer(_whole(reply.content, turn), actions);
       turn.gate?.close();
       if (again) break;
-      messages.addAll(flaw.askAgain(reply.content));
+      extra++;
+      flaw = _redo(flaw, reply, messages, turn, wrote: wrote);
     }
     return _gaveUp(turn, actions, claimed: flaw?.claimed ?? false);
+  }
+
+  /// Prepara a segunda tentativa: o mais capaz responde do zero, e o mesmo
+  /// modelo recebe o defeito [flaw] apontado. Devolve o que já foi corrigido.
+  ///
+  /// Com algo já gravado, só falta acertar a frase: não vale a espera da
+  /// troca.
+  static AnswerFlaw? _redo(
+    AnswerFlaw flaw,
+    ChatReply reply,
+    List<ChatMessage> messages,
+    AskTurn turn, {
+    required bool wrote,
+  }) {
+    if (!wrote && turn.engine.rise()) return null;
+    messages.addAll(flaw.askAgain(reply.content));
+    return flaw;
   }
 
   /// As voltas acabaram sem uma resposta que possa sair.
@@ -140,7 +140,7 @@ final class AssistantLoop {
         : ProposalBatch([...turn.drafts.proposals]),
     actions,
     gate: turn.gate,
-    isVoice: turn.quick,
+    isVoice: turn.engine.isVoice,
     isRich: turn.tools.draws,
     says: says,
   );
@@ -177,10 +177,11 @@ final class AssistantLoop {
     for (final call in reply.toolCalls) {
       turn.cancellation.check();
       final outcome = await turn.tools.run(call, known: turn.known);
+      turn.engine.ran(call, refused: outcome.isRefused);
       if (outcome.says case final text?) says.add(text);
       if (outcome.missed(call) case final note?) missed.add(note);
       isAnswered &= outcome.says != null || outcome.action != null;
-      _note(call, outcome, turn, actions);
+      turn.note(call, outcome, actions);
       messages.add(ChatMessage.tool(_told(outcome, turn), toolCallId: call.id));
     }
     // Com propostas prontas, a que foi recusada não some calada.
@@ -188,42 +189,37 @@ final class AssistantLoop {
     return isAnswered && says.isNotEmpty ? says : null;
   }
 
-  /// Anota em [turn] e em [actions] o que [outcome] trouxe.
-  static void _note(
-    ToolCall call,
-    ToolOutcome outcome,
-    AskTurn turn,
-    List<AssistantAction> actions,
-  ) {
-    if (outcome.piece case final piece?) turn.drafts.pieces.add(piece);
-    if (outcome.proposal case final proposal?) {
-      turn.drafts.proposals.add(proposal);
-    }
-    if (outcome.action case final action?) {
-      actions.add(action);
-      turn.gate?.recordWrite();
-      turn.drafts.written.addAll(_exchange(call, outcome));
-    }
-    turn.known
-      ..addAll(AmountCheck.intsIn(call.arguments))
-      ..addAll(AmountCheck.intsIn(outcome.result));
-  }
-
   /// O resultado que volta ao modelo. Na voz, o que foi gravado já é
   /// confirmado aqui, e o modelo fica sabendo o que a pessoa ouviu.
   static String _told(ToolOutcome outcome, AskTurn turn) {
     final (action, gate) = (outcome.action, turn.gate);
-    if (action == null || gate == null || !turn.quick) return outcome.json;
+    if (action == null || gate == null || !turn.engine.isVoice) {
+      return outcome.json;
+    }
     final receipt = WriteReceipt.of(action);
     gate.tell(receipt);
     return jsonEncode({...outcome.result, 'ja_falado': receipt});
   }
 
-  /// O pedido [call] e o resultado dele, como ficam no histórico.
-  static List<ChatMessage> _exchange(ToolCall call, ToolOutcome outcome) => [
-    ChatMessage.assistant('', toolCalls: [call]),
-    ChatMessage.tool(outcome.json, toolCallId: call.id),
-  ];
+  /// A resposta de quem deve responder agora. No Inteligente, o rápido pode
+  /// passar a vez; e, com o mais capaz lotado, o rápido responde: melhor uma
+  /// análise mais simples que nenhuma.
+  Future<ChatReply> _reply(
+    List<ChatMessage> messages,
+    AskTurn turn,
+    Stopwatch elapsed, {
+    required bool canAsk,
+  }) async {
+    try {
+      final reply = await _call(messages, turn, elapsed, canAsk: canAsk);
+      if (!turn.engine.risesWith(reply)) return reply;
+    } on ChatUnavailable catch (failure) {
+      if (failure.rejected || !turn.engine.fallsBack()) rethrow;
+    }
+    // O que a troca descartou não é começo da resposta.
+    turn.gate?.endRound(answered: false);
+    return await _reply(messages, turn, elapsed, canAsk: canAsk);
+  }
 
   /// Uma chamada à IA, com o que sobra do prazo da pergunta inteira. Quem
   /// manda parar não espera a chamada que está no ar.
@@ -233,7 +229,9 @@ final class AssistantLoop {
     Stopwatch elapsed, {
     required bool canAsk,
   }) async {
-    final tools = canAsk ? turn.tools.offered : const <ChatTool>[];
+    final tools = canAsk
+        ? turn.engine.offering(turn.tools.offered)
+        : const <ChatTool>[];
     turn.cancellation.check();
     final left = deadline - elapsed.elapsed;
     if (left <= Duration.zero) throw TimeoutException('prazo da pergunta');
@@ -245,6 +243,7 @@ final class AssistantLoop {
       ).timeout(left < timeout ? left : timeout),
     );
     turn.trace.replied(reply, askedAt: askedAt);
+    turn.engine.replied(reply);
     return reply;
   }
 
@@ -257,14 +256,15 @@ final class AssistantLoop {
     return reply;
   }
 
-  /// O pedido à IA; com a porta das frases, aos pedaços.
+  /// O pedido à IA; com a porta das frases, aos pedaços. O modelo rápido só
+  /// se pede por esse caminho, mesmo sem ninguém ouvindo as frases.
   Future<ChatReply> _ask(
     List<ChatMessage> messages,
     List<ChatTool> tools,
     AskTurn turn,
   ) {
     final gate = turn.gate;
-    if (gate == null) {
+    if (gate == null && !turn.engine.isQuick) {
       return client.converse(
         messages: messages,
         tools: tools,
@@ -275,8 +275,8 @@ final class AssistantLoop {
       messages: messages,
       tools: tools,
       maxTokens: _maxTokens,
-      onText: gate.add,
-      quick: turn.quick,
+      onText: gate?.add ?? (_) {},
+      quick: turn.engine.isQuick,
     );
   }
 }

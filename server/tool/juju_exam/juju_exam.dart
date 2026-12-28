@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:api_contract/api_contract.dart';
-import 'package:domain/domain.dart';
 import 'package:path/path.dart' as p;
 import 'package:persistence/persistence.dart';
 import 'package:server/src/ai/ai_models.dart';
@@ -18,9 +17,11 @@ import 'package:shelf/shelf.dart';
 import 'app_cases.dart';
 import 'exam_case.dart';
 import 'exam_cases.dart';
+import 'exam_clock.dart';
 import 'exam_grade.dart';
 import 'exam_house.dart';
 import 'exam_undo.dart';
+import 'mode_cases.dart';
 import 'registry_cases.dart';
 import 'spy_chat_client.dart';
 import 'undo_cases.dart';
@@ -29,23 +30,27 @@ const _key = 'chave-ficticia-da-prova-da-juju';
 const _parallel = 6;
 
 /// Pergunta como o app de hoje, que desenha fichas e cartões (RN-1200).
-const Map<String, String> _headers = {
+Map<String, String> get _headers => {
   'authorization': 'Bearer $_key',
   AnswerPiece.header: '1',
+  JujuMode.header: _mode.wire,
 };
+
+JujuMode _mode = JujuMode.pro;
 
 const List<ExamCase> _all = [
   ...examCases,
   ...registryCases,
   ...undoCases,
   ...appCases,
+  ...modeCases,
 ];
 
 /// A prova da Juju: faz as perguntas de `exam_cases.dart` à IA de verdade,
 /// sobre uma casa inventada numa pasta temporária, e corrige.
 ///
 /// ```text
-/// juju_exam [--voz] [--respostas] [grupo]
+/// juju_exam [--voz] [--respostas] [--modo=inteligente] [grupo]
 /// ```
 ///
 /// Com `--respostas`, mostra também as respostas certas.
@@ -54,11 +59,9 @@ Future<void> main(List<String> arguments) async {
   final folder = Platform.environment['CREDENTIALS_DIRECTORY'] ?? '.';
   final key = File(p.join(folder, DeepSeekChatClient.credentialName));
   final spoken = arguments.contains('--voz');
+  _mode = _modeIn(arguments, spoken: spoken);
   final group = arguments.where((each) => !each.startsWith('--')).firstOrNull;
-  final cases = [
-    for (final each in _all)
-      if (group == null || each.group == group) each,
-  ];
+  final cases = _casesOf(group);
   final client = DeepSeekChatClient(
     apiKey: key.readAsStringSync().trim(),
     models: AiModels.fromEnvironment(Platform.environment),
@@ -81,6 +84,18 @@ Future<void> main(List<String> arguments) async {
   stdout.writeln('tokens: $sent enviados, $received recebidos');
 }
 
+/// Sem `--modo`, o de fábrica do app: Flash na voz, Pro na escrita.
+JujuMode _modeIn(List<String> arguments, {required bool spoken}) {
+  final asked = arguments.where((each) => each.startsWith('--modo='));
+  return JujuMode.parse(asked.firstOrNull?.split('=').last) ??
+      (spoken ? JujuMode.flash : JujuMode.pro);
+}
+
+List<ExamCase> _casesOf(String? group) => [
+  for (final each in _all)
+    if (group == null || each.group == group) each,
+];
+
 Future<ExamRun> _run(
   ExamCase asked,
   SpyChatClient spy, {
@@ -96,20 +111,30 @@ Future<ExamRun> _run(
     await _furnish(app);
     final before = _types(store);
     final (body, took) = await _talk(app, asked.turns, spoken: spoken);
-    return (
-      asked: asked,
-      answer: '${body['text'] ?? ''}',
-      tools: spy.tools,
-      written: _since(before, _types(store)),
-      pieces: _pieces(body),
-      missing: _missing(body),
-      isFallback: body['fallback'] == true,
-      took: took,
-    );
+    return _noted(asked, spy, body, _since(before, _types(store)), took);
   } finally {
     data.deleteSync(recursive: true);
   }
 }
+
+ExamRun _noted(
+  ExamCase asked,
+  SpyChatClient spy,
+  Map<String, Object?> body,
+  Map<String, int> written,
+  Duration took,
+) => (
+  asked: asked,
+  answer: '${body['text'] ?? ''}',
+  tools: spy.tools,
+  written: written,
+  pieces: _pieces(body),
+  missing: _missing(body),
+  models: spy.models,
+  isSmart: _mode == JujuMode.smart,
+  isFallback: body['fallback'] == true,
+  took: took,
+);
 
 /// Monta a casa inventada.
 Future<void> _furnish(App app) async {
@@ -178,7 +203,7 @@ Future<Map<String, Object?>> _hear(
 
 App _app(FileEventStore store, SpyChatClient spy) => App(
   store: store,
-  clock: const _ExamClock(),
+  clock: const ExamClock(),
   log: (_) {},
   sessions: SessionBook(),
   householdKey: HouseholdKey(_key),
@@ -243,15 +268,7 @@ void _report(List<ExamRun> runs, {required bool showAll}) {
     final errors = ExamGrade.of(run);
     final (right, all) = byGroup[run.asked.group] ?? (0, 0);
     byGroup[run.asked.group] = (right + (errors.isEmpty ? 1 : 0), all + 1);
-    if (errors.isEmpty) {
-      if (showAll) stdout.writeln('certa: "${run.answer}"');
-      continue;
-    }
-    stdout
-      ..writeln('ERRO [${run.asked.group}] ${run.asked.turns.join(' / ')}')
-      ..writeln('  ${errors.join('; ')}')
-      ..writeln('  ferramentas: ${run.tools.join(', ')}')
-      ..writeln('  "${run.answer}"');
+    if (errors.isNotEmpty || showAll) _show(run, errors);
   }
   var (right, all) = (0, 0);
   for (final MapEntry(:key, value: (good, total)) in byGroup.entries) {
@@ -268,12 +285,16 @@ void _report(List<ExamRun> runs, {required bool showAll}) {
     );
 }
 
-final class _ExamClock implements Clock {
-  const new();
-
-  @override
-  DateTime now() => DateTime.utc(2026, 12, 20, 15);
-
-  @override
-  LocalDate today() => ExamHouse.today;
+void _show(ExamRun run, List<String> errors) {
+  final models = run.models.join(' > ');
+  if (errors.isEmpty) {
+    stdout.writeln('certa ($models): "${run.answer}"');
+    return;
+  }
+  stdout
+    ..writeln('ERRO [${run.asked.group}] ${run.asked.turns.join(' / ')}')
+    ..writeln('  ${errors.join('; ')}')
+    ..writeln('  ferramentas: ${run.tools.join(', ')}')
+    ..writeln('  modelos: $models')
+    ..writeln('  "${run.answer}"');
 }

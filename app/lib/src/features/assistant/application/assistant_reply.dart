@@ -23,6 +23,7 @@ final class AssistantAnswered extends AssistantReply {
     this.changes = const [],
     this.busyId,
     this.problem,
+    this.engine,
   });
 
   /// O texto. É mostrado como texto puro: nenhum endereço vira link (RN-948).
@@ -52,6 +53,9 @@ final class AssistantAnswered extends AssistantReply {
   /// Por que o último toque não chegou; a ficha continua como estava.
   final ErrorCode? problem;
 
+  /// Qual modelo escreveu, quando quem escolheu foi o servidor (RN-1211).
+  final JujuEngine? engine;
+
   /// A resposta depois de um toque na ficha: o texto e as propostas são os de
   /// [next], e o que já tinha sido feito continua com o próprio Desfazer.
   AssistantAnswered followedBy(AssistantAnswered next) => AssistantAnswered(
@@ -61,6 +65,7 @@ final class AssistantAnswered extends AssistantReply {
     batchId: next.batchId,
     pieces: [...pieces, ...next.pieces],
     changes: changes,
+    engine: engine,
   );
 
   /// A mesma resposta com um toque a caminho em [id].
@@ -86,6 +91,7 @@ final class AssistantAnswered extends AssistantReply {
     changes: changes ?? this.changes,
     busyId: busyId,
     problem: problem,
+    engine: engine,
   );
 }
 

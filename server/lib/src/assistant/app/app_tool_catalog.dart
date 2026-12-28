@@ -19,8 +19,23 @@ abstract final class AppToolCatalog {
   /// Leva a pessoa a uma tela.
   static const openScreen = 'abrir_tela';
 
-  /// As ferramentas, como vão para o modelo.
-  static final List<ChatTool> tools = [
+  /// As ferramentas, como vão para o modelo. Só com [modes] ele fica sabendo
+  /// da escolha do modelo: o app de antes diria que trocou sem trocar.
+  static List<ChatTool> toolsWith({required bool modes}) =>
+      modes ? tools : _withoutModes;
+
+  /// Todas as ferramentas do app.
+  static final List<ChatTool> tools = [..._fixed, _settings(AppSetting.values)];
+
+  static final List<ChatTool> _withoutModes = [
+    ..._fixed,
+    _settings([
+      for (final setting in AppSetting.values)
+        if (!setting.isModel) setting,
+    ]),
+  ];
+
+  static final List<ChatTool> _fixed = [
     const ChatTool(
       name: showBills,
       description:
@@ -45,26 +60,6 @@ abstract final class AppToolCatalog {
       },
     ),
     ChatTool(
-      name: changeSetting,
-      description:
-          'Muda um ajuste do app na hora: "deixa escuro", "tira o som". '
-          'Valores de tema: ${_options(AppSetting.theme)}; de orbe: '
-          '${_options(AppSetting.orb)}; dos outros: '
-          '${_options(AppSetting.sounds)}. ler_respostas é ler em voz alta o '
-          'que foi digitado; lembretes são os de conta a vencer.',
-      parameters: {
-        'type': 'object',
-        'properties': {
-          'ajuste': {
-            'type': 'string',
-            'enum': [for (final setting in AppSetting.values) setting.wire],
-          },
-          'valor': const {'type': 'string'},
-        },
-        'required': const ['ajuste', 'valor'],
-      },
-    ),
-    ChatTool(
       name: openScreen,
       description:
           'Abre uma tela do app: "me mostra a fatura do Neon", "abre as '
@@ -83,6 +78,37 @@ abstract final class AppToolCatalog {
       },
     ),
   ];
+
+  /// A ferramenta que muda um dos ajustes de [offered].
+  static ChatTool _settings(List<AppSetting> offered) => ChatTool(
+    name: changeSetting,
+    description:
+        'Muda um ajuste do app na hora: "deixa escuro", "tira o som". '
+        'Valores de tema: ${_options(AppSetting.theme)}; de orbe: '
+        '${_options(AppSetting.orb)}; dos outros: '
+        '${_options(AppSetting.sounds)}. ler_respostas é ler em voz alta o '
+        'que foi digitado; lembretes são os de conta a vencer.'
+        '${offered.contains(AppSetting.chatMode) ? _aboutModes : ''}',
+    parameters: {
+      'type': 'object',
+      'properties': {
+        'ajuste': {
+          'type': 'string',
+          'enum': [for (final setting in offered) setting.wire],
+        },
+        'valor': const {'type': 'string'},
+      },
+      'required': const ['ajuste', 'valor'],
+    },
+  );
+
+  static final _aboutModes =
+      ' modelo_do_chat é como você pensa na conversa escrita, e '
+      'modelo_da_voz, na conversa por voz, com os valores '
+      '${_options(AppSetting.chatMode)}: flash responde mais rápido, pro '
+      'pensa melhor e inteligente escolhe a cada pergunta. Se ela não disser '
+      'em qual das duas, mude só a que vocês estão usando agora. Mude só '
+      'quando ela pedir a troca.';
 
   static String _options(AppSetting setting) => setting.options.join(' ou ');
 }

@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:cajui/src/core/format/date_labels.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/budget/presentation/budget_coordinator.dart';
-import 'package:cajui/src/features/coach/presentation/next_step_notice.dart';
 import 'package:cajui/src/features/home/presentation/home/home_state.dart';
 import 'package:cajui/src/features/home/presentation/home/home_view_model.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_actions.dart';
+import 'package:cajui/src/features/home/presentation/home/widgets/home_bell.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_cards.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_links.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/home_next_bill.dart';
@@ -15,19 +15,17 @@ import 'package:cajui/src/features/home/presentation/home/widgets/month_celebrat
 import 'package:cajui/src/features/home/presentation/home/widgets/sync_badge.dart';
 import 'package:cajui/src/features/home/presentation/home/widgets/web_empty_view.dart';
 import 'package:cajui/src/features/home_widget/presentation/widget_arrival.dart';
-import 'package:cajui/src/features/ledger/presentation/ledger_coordinator.dart';
 import 'package:cajui/src/features/money/presentation/money_coordinator.dart';
 import 'package:cajui/src/features/receipts/presentation/shared/capture_tools.dart';
 import 'package:cajui/src/features/settings/presentation/settings_coordinator.dart';
 import 'package:design_system/design_system.dart';
-import 'package:domain/domain.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// O Painel: o mês da planilha de relance e as portas para o resto.
 ///
-/// Responde primeiro quanto há de saldo e qual é a próxima conta. Um aviso
-/// por vez, e só quando há o que fazer.
+/// Responde primeiro quanto há de saldo e qual é a próxima conta. Os avisos
+/// ficam no sino do alto, que só aparece quando há o que fazer.
 class HomePage extends ConsumerWidget {
   /// Cria o Início.
   const new({super.key});
@@ -91,7 +89,11 @@ class HomePage extends ConsumerWidget {
     // mês: a entrada roda de novo quando ele vira, e não a cada lançamento.
     return CajuiScreen(
       title: month[0].toUpperCase() + month.substring(1),
-      trailing: _tools(context, readOnly: state.readOnly),
+      trailing: _tools(
+        context,
+        readOnly: state.readOnly,
+        notices: state.notices,
+      ),
       footer: state.readOnly ? null : const HomeActions(),
       depth: true,
       cinematic: true,
@@ -113,7 +115,6 @@ class HomePage extends ConsumerWidget {
     return [
       if (state.sync case final sync?)
         SyncBadge(status: sync.status, now: sync.now, onSync: model.syncNow),
-      ..._notice(context, model, state),
       _cards(context, ref, state, visible: visible),
       const SizedBox(height: CajuiSpacing.lg),
       HomeNextBill(
@@ -156,10 +157,16 @@ class HomePage extends ConsumerWidget {
   }
 
   /// A câmera e a galeria no alto — fotografar ou escolher um comprovante é
-  /// o caminho mais comum de um lançamento — e os ajustes.
-  Widget _tools(BuildContext context, {required bool readOnly}) => CaptureTools(
+  /// o caminho mais comum de um lançamento —, o sino quando há [notices] e os
+  /// ajustes.
+  Widget _tools(
+    BuildContext context, {
+    required bool readOnly,
+    int notices = 0,
+  }) => CaptureTools(
     readOnly: readOnly,
     extra: [
+      if (notices > 0) HomeBell(count: notices),
       CajuiIconButton(
         icon: CajuiIconData.gear,
         semanticLabel: 'Ajustes',
@@ -169,69 +176,4 @@ class HomePage extends ConsumerWidget {
       ),
     ],
   );
-
-  /// O aviso que vem antes dos números — um só: comprovante esperando, ou a
-  /// sugestão de contas depois de um mês sem plano (RN-1050) ou a próxima
-  /// atitude (RN-1151).
-  List<Widget> _notice(
-    BuildContext context,
-    HomeViewModel model,
-    HomeReady state,
-  ) {
-    final suggestion = state.view.suggestion;
-    final notice = switch (state) {
-      HomeReady(pendingCaptures: > 0) => _waiting(context, state),
-      HomeReady(readOnly: false) when suggestion != null => _suggest(
-        context,
-        model,
-        suggestion,
-      ),
-      _ => NextStepNotice.of(context, state.view.nextStep),
-    };
-    if (notice == null) return const [];
-    return [notice, const SizedBox(height: CajuiSpacing.lg)];
-  }
-
-  Widget _waiting(BuildContext context, HomeReady state) {
-    final pending = state.pendingCaptures;
-    return CajuiNotice(
-      intent: CajuiNoticeIntent.info,
-      what: pending == 1
-          ? '1 comprovante esperando conferência.'
-          : '$pending comprovantes esperando conferência.',
-      meaning: 'Só entra nos números depois que você confirmar.',
-      primaryAction: state.readOnly
-          ? null
-          : CajuiNoticeAction(
-              label: 'Conferir agora',
-              onPressed: () =>
-                  context.coordinator(ledgerCoordinatorProvider).openEntries(),
-            ),
-    );
-  }
-
-  Widget _suggest(
-    BuildContext context,
-    HomeViewModel model,
-    PlanSuggestion suggestion,
-  ) {
-    final first = suggestion.lines.first;
-    final amount = BrlFormatter.format(first.amount.cents);
-    return CajuiNotice(
-      intent: CajuiNoticeIntent.info,
-      what: 'Você gasta uns $amount por mês em ${first.name}.',
-      meaning:
-          'Dá para usar o que você já gastou como suas contas do mês: '
-          '${suggestion.lines.length} linhas, e você ajusta depois.',
-      primaryAction: CajuiNoticeAction(
-        label: 'Usar como minhas contas',
-        onPressed: () => unawaited(model.acceptSuggestion(suggestion)),
-      ),
-      secondaryAction: CajuiNoticeAction(
-        label: 'Ver minhas contas',
-        onPressed: () =>
-            context.coordinator(budgetCoordinatorProvider).openMyBills(),
-      ),
-    );
-  }
 }

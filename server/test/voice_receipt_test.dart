@@ -112,6 +112,17 @@ void main() {
     expect(answer['text'], '$receipt O mês segue tranquilo.');
   });
 
+  test('a resposta refeita não confirma de novo o que já se ouviu', () async {
+    final (_, answer, _) = await talk(
+      saying([
+        jujuText(r'Sobram R$ 123,45.'),
+        jujuText(r'Lancei R$ 45,00 de mercado no pix. O mês segue tranquilo.'),
+      ]),
+    );
+
+    expect(answer['text'], '$receipt O mês segue tranquilo.');
+  });
+
   test('na escrita, a frase continua sendo a da IA', () async {
     final (pieces, answer, _) = await talk(
       saying([jujuText(r'Lancei R$ 45,00 no Mercado.')]),

@@ -4,6 +4,7 @@ import 'package:api_contract/api_contract.dart';
 import 'package:cajui/src/core/errors/error_texts.g.dart';
 import 'package:cajui/src/core/navigation/coordinator_access.dart';
 import 'package:cajui/src/features/assistant/application/assistant_reply.dart';
+import 'package:cajui/src/features/assistant/application/juju_channel.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_state.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/assistant_view_model.dart';
 import 'package:cajui/src/features/assistant/presentation/assistant/widgets/assistant_reply_view.dart';
@@ -17,6 +18,7 @@ import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_
 import 'package:cajui/src/features/assistant/presentation/voice_talk/voice_talk_words.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_ear_offer.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_talk_caption.dart';
+import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_talk_header.dart';
 import 'package:cajui/src/features/assistant/presentation/voice_talk/widgets/voice_talk_stage.dart';
 import 'package:design_system/design_system.dart';
 import 'package:domain/domain.dart';
@@ -111,7 +113,10 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     final cards = _cards();
     return Column(
       children: [
-        _header(),
+        VoiceTalkHeader(
+          onModel: () => unawaited(_chooseModel()),
+          onLeave: () => unawaited(_talk.end()),
+        ),
         Expanded(
           child: VoiceTalkStage(orb: _orb(state), cards: cards),
         ),
@@ -127,28 +132,17 @@ class _VoiceTalkPageState extends ConsumerState<VoiceTalkPage> {
     );
   }
 
-  Widget _header() => Builder(
-    builder: (context) {
-      final theme = CajuiTheme.of(context);
-      return Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Conversa com a ${AssistantIdentity.name}',
-              style: theme.typography.label.copyWith(
-                color: theme.colors.text.muted,
-              ),
-            ),
-          ),
-          CajuiIconButton(
-            icon: CajuiIconData.close,
-            semanticLabel: 'Sair da conversa por voz',
-            onPressed: () => unawaited(_talk.end()),
-          ),
-        ],
-      );
-    },
-  );
+  /// A escolha do modelo por cima da conversa. Ela pausa sozinha, como com
+  /// qualquer tela por cima, e volta a ouvir se era a pessoa quem falava com
+  /// ela: trocar de modelo não é querer parar.
+  Future<void> _chooseModel() async {
+    final wasPaused = ref.read(voiceTalkProvider) is VoiceTalkPaused;
+    await context
+        .coordinator(assistantCoordinatorProvider)
+        .openJujuMode(JujuChannel.voice);
+    if (!mounted || wasPaused) return;
+    if (ref.read(voiceTalkProvider) is VoiceTalkPaused) _talk.resume();
+  }
 
   Widget _orb(VoiceTalkState state) => CajuiVoiceOrb(
     mood: state.mood,

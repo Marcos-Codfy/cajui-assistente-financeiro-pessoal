@@ -11,12 +11,22 @@ abstract final class AppWords {
     'sempre_viva': 'a sempre-viva',
   };
 
+  static const _modes = {
+    'flash': 'respondo no Juju Flash, mais rápido.',
+    'pro': 'respondo no Juju Pro: penso melhor e demoro um pouco mais.',
+    'inteligente':
+        'escolho a cada pergunta: Flash no que é simples e Pro no que é '
+        'complexo.',
+  };
+
   /// A frase de quem mudou [setting] para [value].
   static String changed(AppSetting setting, String value) {
     final isOn = value == AppSetting.on;
     return switch (setting) {
       AppSetting.theme => 'Pronto, o app está no tema $value.',
       AppSetting.orb => 'Pronto, o orbe agora é ${_orbs[value]}.',
+      AppSetting.chatMode => 'Pronto, no chat eu ${_modes[value]}',
+      AppSetting.voiceMode => 'Pronto, na conversa por voz eu ${_modes[value]}',
       AppSetting.sounds => isOn ? 'Liguei os sons.' : 'Desliguei os sons.',
       AppSetting.haptics =>
         isOn ? 'Liguei a vibração.' : 'Desliguei a vibração.',

@@ -22,6 +22,7 @@ import 'package:gallery/src/docs/components/list_row_doc.dart';
 import 'package:gallery/src/docs/components/meter_doc.dart';
 import 'package:gallery/src/docs/components/nav_bar_doc.dart';
 import 'package:gallery/src/docs/components/notice_doc.dart';
+import 'package:gallery/src/docs/components/picker_chip_doc.dart';
 import 'package:gallery/src/docs/components/progress_ring_doc.dart';
 import 'package:gallery/src/docs/components/proposal_card_doc.dart';
 import 'package:gallery/src/docs/components/report_doc.dart';
@@ -139,6 +140,7 @@ final Map<GalleryDestination, Widget Function(String? state)> _pages = {
   GalleryDestination.iconButton: (_) => ComponentDocPage(doc: iconButtonDoc),
   GalleryDestination.chip: (_) => ComponentDocPage(doc: chipDoc),
   GalleryDestination.chipRow: (_) => ComponentDocPage(doc: chipRowDoc),
+  GalleryDestination.pickerChip: (_) => ComponentDocPage(doc: pickerChipDoc),
   GalleryDestination.stepper: (_) => ComponentDocPage(doc: stepperDoc),
   GalleryDestination.creditCard: (_) => ComponentDocPage(doc: creditCardDoc),
   GalleryDestination.bankMark: (_) => ComponentDocPage(doc: bankMarkDoc),

@@ -51,6 +51,9 @@ enum GalleryDestination {
   /// Uma opção entre poucas, com todas à vista.
   chipRow('Escolha em chips', GalleryGroup.components, 'escolha-em-chips'),
 
+  /// O valor em uso, que abre a lista para trocá-lo.
+  pickerChip('Seletor em pílula', GalleryGroup.components, 'seletor-em-pilula'),
+
   /// Liga e desliga uma opção.
   toggle('Interruptor', GalleryGroup.components, 'interruptor'),
 

@@ -1,3 +1,4 @@
+import 'package:api_contract/api_contract.dart';
 import 'package:server/src/demo/demo_chat_client.dart';
 import 'package:test/test.dart';
 
@@ -35,6 +36,31 @@ void main() {
       }
     });
   }
+
+  test('RN-1209 · o modelo trocado é o da conversa em uso, ou o que a pessoa '
+      'disse', () async {
+    Future<Object?> changed(String phrase, {required bool voice}) async {
+      final house = await RegistryHouse.open(const [], demo: DemoChatClient());
+      final body = await house.say(
+        phrase,
+        draws: true,
+        mode: JujuMode.smart,
+        voice: voice,
+      );
+      return piece(body)?['ajuste'];
+    }
+
+    expect(await changed('usa o modo pro', voice: false), 'modelo_do_chat');
+    expect(await changed('usa o modo pro', voice: true), 'modelo_da_voz');
+    expect(
+      await changed('usa o modo flash na voz', voice: false),
+      'modelo_da_voz',
+    );
+    expect(
+      await changed('usa o modo inteligente no chat', voice: true),
+      'modelo_do_chat',
+    );
+  });
 
   test('RN-1205 · o relatório vem com a leitura, e o app desenha', () async {
     final body = await say('me faz o relatório do mês');

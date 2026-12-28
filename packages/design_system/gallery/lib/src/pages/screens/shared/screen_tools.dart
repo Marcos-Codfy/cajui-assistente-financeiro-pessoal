@@ -12,13 +12,25 @@ import 'package:gallery/src/pages/screens/shared/demo_route.dart';
 /// aparecem: só leitura, sem botão que não leva a nada.
 class ScreenTools extends StatelessWidget {
   /// Cria os botões; [readOnly] tira a captura, [settings] põe os ajustes.
-  const new({this.readOnly = false, this.settings = false, super.key});
+  const new({
+    this.readOnly = false,
+    this.settings = false,
+    this.notices = 0,
+    this.onNotices,
+    super.key,
+  });
 
   /// A tela só consulta: sem câmera nem galeria.
   final bool readOnly;
 
   /// Se os ajustes vêm depois da captura, como no Painel.
   final bool settings;
+
+  /// Quantos avisos o sino do Painel guarda. Sem nenhum, ele não aparece.
+  final int notices;
+
+  /// Abre os avisos.
+  final VoidCallback? onNotices;
 
   void _nothing() {}
 
@@ -27,20 +39,8 @@ class ScreenTools extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!readOnly) ...[
-          CajuiIconButton(
-            icon: CajuiIconData.camera,
-            semanticLabel: 'Fotografar comprovante',
-            caption: 'Foto',
-            onPressed: _nothing,
-          ),
-          CajuiIconButton(
-            icon: CajuiIconData.image,
-            semanticLabel: 'Escolher da galeria ou dos arquivos',
-            caption: 'Galeria',
-            onPressed: _nothing,
-          ),
-        ],
+        if (!readOnly) ..._capture(),
+        if (notices > 0) _bell(),
         if (settings)
           CajuiIconButton(
             icon: CajuiIconData.gear,
@@ -51,4 +51,27 @@ class ScreenTools extends StatelessWidget {
       ],
     );
   }
+
+  List<Widget> _capture() => [
+    CajuiIconButton(
+      icon: CajuiIconData.camera,
+      semanticLabel: 'Fotografar comprovante',
+      caption: 'Foto',
+      onPressed: _nothing,
+    ),
+    CajuiIconButton(
+      icon: CajuiIconData.image,
+      semanticLabel: 'Escolher da galeria ou dos arquivos',
+      caption: 'Galeria',
+      onPressed: _nothing,
+    ),
+  ];
+
+  Widget _bell() => CajuiIconButton(
+    icon: CajuiIconData.bell,
+    semanticLabel: notices == 1 ? 'Ver 1 aviso' : 'Ver $notices avisos',
+    caption: 'Avisos',
+    badge: notices,
+    onPressed: onNotices ?? _nothing,
+  );
 }

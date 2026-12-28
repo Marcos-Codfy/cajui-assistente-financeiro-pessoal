@@ -103,6 +103,12 @@ class VoiceTalkReplica extends StatelessWidget {
           ),
         ),
       ),
+      CajuiPickerChip(
+        label: 'Juju Flash',
+        semanticLabel: 'Modelo da conversa por voz: Juju Flash. Trocar',
+        onPressed: () {},
+      ),
+      const SizedBox(width: CajuiSpacing.sm),
       CajuiIconButton(
         icon: CajuiIconData.close,
         semanticLabel: 'Sair da conversa por voz',

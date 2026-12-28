@@ -23,6 +23,8 @@ export 'src/household_codec.dart';
 export 'src/income_cancellation_codec.dart';
 export 'src/income_codec.dart';
 export 'src/json_reader.dart';
+export 'src/juju_engine.dart';
+export 'src/juju_mode.dart';
 export 'src/learned_answer_codec.dart';
 export 'src/money_fact_codec.dart';
 export 'src/month_close_codec.dart';

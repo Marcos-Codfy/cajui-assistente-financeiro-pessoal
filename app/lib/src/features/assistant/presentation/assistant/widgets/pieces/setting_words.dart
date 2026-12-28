@@ -1,4 +1,5 @@
 import 'package:api_contract/api_contract.dart';
+import 'package:cajui/src/features/assistant/presentation/juju_mode/juju_mode_words.dart';
 
 /// O nome de cada ajuste e de cada valor, como a conversa os escreve.
 abstract final class SettingWords {
@@ -11,6 +12,8 @@ abstract final class SettingWords {
     AppSetting.readsAloud => 'Juju fala as respostas',
     AppSetting.bargeIn => 'Interromper falando',
     AppSetting.orb => 'Desenho da conversa por voz',
+    AppSetting.chatMode => 'Modelo do chat',
+    AppSetting.voiceMode => 'Modelo da conversa por voz',
   };
 
   /// O nome de [value].
@@ -24,6 +27,11 @@ abstract final class SettingWords {
     'sempre_viva' => 'Sempre-viva',
     AppSetting.on => 'Ligado',
     AppSetting.off => 'Desligado',
-    _ => value,
+    _ => JujuMode.parse(value)?.label ?? value,
   };
+
+  /// O que dizer do valor em uso: no modelo da Juju, o que ele muda
+  /// na conversa.
+  static String about(String value) =>
+      JujuMode.parse(value)?.about ?? SettingWords.value(value);
 }

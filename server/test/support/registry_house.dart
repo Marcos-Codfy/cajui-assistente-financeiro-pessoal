@@ -2,6 +2,7 @@ import 'package:api_contract/api_contract.dart';
 import 'package:domain/domain.dart';
 import 'package:server/src/ai/chat_client.dart';
 import 'package:server/src/ai/chat_reply.dart';
+import 'package:server/src/ai/chat_unavailable.dart';
 import 'package:server/src/ai/circuit_breaker.dart';
 import 'package:server/src/ai/token_budget.dart';
 import 'package:server/src/ai/tool_call.dart';
@@ -27,8 +28,9 @@ final class RegistryHouse {
     ProposalDesk? desk,
     ChatClient? demo,
     int monthlyLimit = 1000000,
+    Map<int, ChatUnavailable> failures = const {},
   }) async {
-    final client = ToolChatClient(replies);
+    final client = ToolChatClient(replies, failures: failures);
     final server = await TestApp.start(
       assistant: (store) => AssistantService(
         client: demo ?? client,
@@ -110,6 +112,7 @@ final class RegistryHouse {
     String? proposalId,
     bool draws = false,
     bool voice = false,
+    JujuMode? mode,
   }) async {
     final (status, body) = await server.call(
       'POST',
@@ -120,7 +123,11 @@ final class RegistryHouse {
         if (voice) 'voice': true,
       },
       token: server.token(),
-      headers: {'x-cajui-device': device, if (draws) AnswerPiece.header: '1'},
+      headers: {
+        'x-cajui-device': device,
+        if (draws) AnswerPiece.header: '1',
+        JujuMode.header: ?mode?.wire,
+      },
     );
     if (status != 200) throw StateError('ask: $status $body');
     return body;

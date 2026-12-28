@@ -93,3 +93,7 @@ Conferido na [página oficial](https://api-docs.deepseek.com/quick_start/pricing
 - Imagem recusada deixa um aviso no registro do servidor, sem conteúdo.
 - O disjuntor passou a ser um por uso (conversa, comprovante e extrato): foto que falha não interrompe a conversa. O orçamento de tokens continua um só.
 - Cada pergunta deixa uma linha de medidas no registro: modelo, tempo até o primeiro byte da IA, até a primeira frase e total, rodadas de ferramenta e tokens, com os que vieram do cache. Nada do que foi perguntado ou respondido entra nela.
+
+## Atualização de 28/12/2026 — o modelo da conversa pode ser escolhido
+
+A tabela acima passou a ser a escolha de fábrica. Em cada conversa, a pessoa pode fixar um dos dois modelos ou deixar a escolha para cada pergunta ([ADR-038](ADR-038-modos-da-juju.md)). Os nomes dos modelos e as variáveis não mudaram.

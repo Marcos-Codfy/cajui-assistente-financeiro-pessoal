@@ -59,6 +59,25 @@ void main() {
     expect(calls.single.$2, containsPair('requestId', 'p1'));
   });
 
+  test('RN-1209 · o modo vai no cabeçalho, aos pedaços ou de uma vez, e a '
+      'resposta traz quem respondeu', () async {
+    final sent = <String?>[];
+    answer = (request, body) {
+      sent.add(request.headers.value(JujuMode.header));
+      final said = {'text': 'Certo.', 'actions': <Object?>[], 'modelo': 'pro'};
+      // Aos pedaços, a resposta vem dentro da última linha.
+      final isStreamed = body['stream'] == true;
+      return reply(request, isStreamed ? {'answer': said} : said);
+    };
+
+    await gateway.ask('oi', onPiece: (_) {});
+    final got = await gateway.ask('oi', mode: JujuMode.smart, onPiece: (_) {});
+    await gateway.ask('oi', mode: JujuMode.flash);
+
+    expect(sent, ['pro', 'inteligente', 'flash']);
+    expect((got as AssistantAnswered).engine, JujuEngine.pro);
+  });
+
   test('RN-1170 · a proposta chega com as linhas, e o botão responde a '
       'ela pelo id', () async {
     answer = (request, _) => reply(request, {

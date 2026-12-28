@@ -11,6 +11,7 @@ import 'package:gallery/src/pages/screens/shared/app_tabs.dart';
 import 'package:gallery/src/pages/screens/shared/screen_state_page.dart';
 import 'package:gallery/src/pages/screens/shared/screen_tools.dart';
 import 'package:gallery/src/pages/screens/shared/screen_variant.dart';
+import 'package:gallery/src/pages/screens/shared/sheet_over.dart';
 
 /// O Painel, em todos os estados que o app tem, montado como o app o monta:
 /// o esqueleto de tela do design system com a rolagem em profundidade e a
@@ -34,7 +35,8 @@ class HomePage extends StatelessWidget {
   static const lead =
       'O dinheiro de relance e as portas para o resto do app. Responde '
       'primeiro o saldo, depois o que falta pagar, com a próxima conta logo '
-      'abaixo e um aviso por vez, só quando há o que fazer.';
+      'abaixo. Os avisos ficam no sino do alto, que só aparece quando há o '
+      'que fazer.';
 
   /// O nome da aba no app, que vira título quando ainda não há mês a
   /// mostrar: carregando, ou a web antes de chegar qualquer lançamento.
@@ -124,9 +126,8 @@ class HomePage extends StatelessWidget {
     label: label,
     note: note,
     moving: moving,
-    builder: (_) => _screen(readOnly: readOnly, [
+    builder: (_) => _screen(readOnly: readOnly, notice: notice, [
       if (!readOnly) HomeSyncLine(failing: failing),
-      if (notice != null) ...[notice, const SizedBox(height: CajuiSpacing.lg)],
       HomeMoney(
         pages: pages,
         labels: labels,
@@ -138,18 +139,39 @@ class HomePage extends StatelessWidget {
     ]),
   );
 
-  /// A tela, na ordem do app: a linha de sincronização, o aviso, o
-  /// carrossel, a próxima conta, os primeiros passos e as portas.
-  static Widget _screen(List<Widget> children, {required bool readOnly}) =>
-      CajuiScreen(
-        title: _month,
-        trailing: ScreenTools(readOnly: readOnly, settings: true),
-        footer: readOnly ? null : const HomeActions(),
-        depth: true,
-        cinematic: true,
-        replayKey: _month,
-        children: children,
-      );
+  /// A tela, na ordem do app: a linha de sincronização, o carrossel, a
+  /// próxima conta, os primeiros passos e as portas. O aviso fica atrás do
+  /// sino, e o painel dele já aparece aberto.
+  static Widget _screen(
+    List<Widget> children, {
+    required bool readOnly,
+    Widget? notice,
+  }) {
+    Widget screen([VoidCallback? show]) => CajuiScreen(
+      title: _month,
+      trailing: ScreenTools(
+        readOnly: readOnly,
+        settings: true,
+        notices: notice == null ? 0 : 1,
+        onNotices: show,
+      ),
+      footer: readOnly ? null : const HomeActions(),
+      depth: true,
+      cinematic: true,
+      replayKey: _month,
+      children: children,
+    );
+    if (notice == null) return screen();
+    return SheetOver(screen: screen, sheet: (_) => _notices(notice));
+  }
+
+  static Widget _notices(Widget notice) => CajuiSheet(
+    title: 'Avisos',
+    children: [
+      notice,
+      const SizedBox(height: CajuiSpacing.lg),
+    ],
+  );
 
   static ScreenVariant _firstUse() => _ready(
     'Primeiro uso',
@@ -182,7 +204,8 @@ class HomePage extends StatelessWidget {
   static ScreenVariant _toReview() => _ready(
     'Para conferir',
     'Comprovantes recebidos e ainda não confirmados: só entram nos números '
-        'depois da conferência.',
+        'depois da conferência. O sino do alto diz quantos avisos há e abre '
+        'o painel, sem empurrar o saldo.',
     HomeNumbers.closing,
     notice: CajuiNotice(
       intent: CajuiNoticeIntent.info,
@@ -198,7 +221,7 @@ class HomePage extends StatelessWidget {
   static ScreenVariant _nextStep() => _ready(
     'Próxima atitude',
     'RN-1151: uma só, a que mais importa hoje, com o motivo e o botão que '
-        'leva até ela. Sem nada para fazer, o aviso não aparece.',
+        'leva até ela, no painel do sino. Sem nada para fazer, o sino some.',
     HomeNumbers.closing,
     notice: CoachBlocks.nextStep(),
   );
