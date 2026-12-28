@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/widgets.dart';
 import 'package:gallery/src/docs/samples/live_card_form.dart';
+import 'package:gallery/src/pages/screens/assistant/juju_mode_replica.dart';
 import 'package:gallery/src/pages/screens/assistant/juju_voice_rows_replica.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_orb_look_replica.dart';
 import 'package:gallery/src/pages/screens/assistant/voice_talk_replica.dart';
@@ -22,6 +23,7 @@ abstract final class VoiceTalkVariants {
     _unheard(),
     _look(),
     _persona(),
+    _mode(),
   ];
 
   static ScreenVariant _listening() => _talk(
@@ -109,6 +111,15 @@ abstract final class VoiceTalkVariants {
         'com a chave de acesso; a Dora fica como segunda opção. Embaixo, como '
         'ela ouve: o reconhecedor de fala do Cajui, igual em todo celular.',
     builder: (_) => const JujuVoiceRowsReplica(),
+  );
+
+  static ScreenVariant _mode() => ScreenVariant(
+    label: 'Modo da Juju',
+    note:
+        'Em Ajustes: mais rápida, mais completa ou escolhida a cada pergunta. '
+        'No Inteligente, uma linha discreta embaixo da resposta diz qual das '
+        'duas respondeu; na conversa por voz, o modo aparece no título.',
+    builder: (_) => const JujuModeReplica(),
   );
 
   static ScreenVariant _talk(String label, String note, Widget screen) =>
