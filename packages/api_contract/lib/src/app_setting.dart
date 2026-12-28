@@ -22,7 +22,10 @@ enum AppSetting {
   bargeIn('interromper_falando'),
 
   /// O desenho do orbe da conversa por voz.
-  orb('orbe', ['vidro', 'nevoa', 'fios', 'polen', 'sempre_viva']);
+  orb('orbe', ['vidro', 'nevoa', 'fios', 'polen', 'sempre_viva']),
+
+  /// Qual modelo de IA responde (RN-1209): os valores de `JujuMode`.
+  mode('modo_da_juju', ['padrao', 'flash', 'pro', 'inteligente']);
 
   new(this.wire, [this.options = const [on, off]]);
 

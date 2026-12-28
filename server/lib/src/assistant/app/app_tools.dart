@@ -16,7 +16,12 @@ import 'package:server/src/ledger/ledger_state.dart';
 /// resposta leva a peça, e quem desenha ou executa é o celular (RN-1200).
 final class AppTools {
   /// Cria as ferramentas sobre [state] e [clock].
-  const new({required this.state, required this.clock, required this.isVoice});
+  const new({
+    required this.state,
+    required this.clock,
+    required this.isVoice,
+    this.hasModes = false,
+  });
 
   /// A projeção do livro.
   final LedgerState state;
@@ -27,6 +32,9 @@ final class AppTools {
   /// Se a pessoa está na conversa por voz: abrir uma tela a tiraria de lá, e
   /// por isso a Juju deixa o botão pronto em vez de abrir.
   final bool isVoice;
+
+  /// Se o app sabe trocar o modo da Juju.
+  final bool hasModes;
 
   /// Atende [call]; nulo quando a ferramenta é de outro.
   Future<ToolOutcome>? run(ToolCall call) {
@@ -90,9 +98,9 @@ final class AppTools {
     }, piece: ReportPiece(month));
   }
 
-  static ToolOutcome _setting(Map<String, Object?> args) {
+  ToolOutcome _setting(Map<String, Object?> args) {
     final setting = AppSetting.parse(args['ajuste']);
-    if (setting == null) {
+    if (setting == null || setting == AppSetting.mode && !hasModes) {
       throw const ToolRefusal(
         'este ajuste não muda pela conversa: diga à pessoa que ele fica em '
         'Ajustes, ou use abrir_tela',

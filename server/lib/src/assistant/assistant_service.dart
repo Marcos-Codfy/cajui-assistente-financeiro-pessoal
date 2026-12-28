@@ -11,6 +11,7 @@ import 'package:server/src/assistant/amount_check.dart';
 import 'package:server/src/assistant/ask_cancellation.dart';
 import 'package:server/src/assistant/ask_cancelled.dart';
 import 'package:server/src/assistant/ask_trace.dart';
+import 'package:server/src/assistant/ask_turn.dart';
 import 'package:server/src/assistant/assistant_action.dart';
 import 'package:server/src/assistant/assistant_answer.dart';
 import 'package:server/src/assistant/assistant_context.dart';
@@ -19,6 +20,7 @@ import 'package:server/src/assistant/assistant_prompt.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/coach_context.dart';
 import 'package:server/src/assistant/conversation_window.dart';
+import 'package:server/src/assistant/engine/engine_choice.dart';
 import 'package:server/src/assistant/proposal/proposal_desk.dart';
 import 'package:server/src/assistant/spoken_gate.dart';
 import 'package:server/src/assistant/turn_drafts.dart';
@@ -79,8 +81,8 @@ final class AssistantService {
   /// "mandei 500 para o Marcos" vai sem o Marcos. Com [onPiece], cada frase
   /// já conferida da resposta sai enquanto a IA escreve (BL-138); a resposta
   /// inteira continua vindo no fim. [onReset] avisa que as frases já
-  /// soltas eram de uma rodada que pediu ferramentas. [quick] pede o modelo
-  /// rápido, o da resposta falada; [cancellation] interrompe, e [trace]
+  /// soltas eram de uma rodada que pediu ferramentas. [engine] diz
+  /// qual modelo responde; [cancellation] interrompe, e [trace]
   /// recebe as medidas de tempo. [changes] conta o que mudou no app depois
   /// da conversa (RN-1178). O limite de tokens é conferido antes de
   /// qualquer chamada sair (RN-962).
@@ -91,10 +93,10 @@ final class AssistantService {
     required Map<String, Object?> catalog,
     required AssistantTools tools,
     required AskTrace trace,
+    required EngineChoice engine,
     List<String> householdNames = const [],
     void Function(String piece)? onPiece,
     void Function()? onReset,
-    bool quick = false,
     AskCancellation? cancellation,
     List<ChatMessage> changes = const [],
   }) async {
@@ -106,7 +108,7 @@ final class AssistantService {
       tools: tools,
       known: known,
       gate: SpokenGate.traced(known, onPiece, onReset, trace),
-      quick: quick,
+      engine: engine,
       cancellation: cancellation ?? AskCancellation(),
       trace: trace,
       drafts: TurnDrafts(),
@@ -168,7 +170,7 @@ final class AssistantService {
       final said = await _loop.run(messages, turn, actions);
       final answer = _settled(
         sessionId,
-        said.copyWith(pieces: turn.drafts.pieces),
+        said.copyWith(pieces: turn.drafts.pieces, engine: turn.engine.told),
       );
       _remember(sessionId, question, answer, turn.drafts.written);
       return (answer: answer, error: null, retryAfterSeconds: null);

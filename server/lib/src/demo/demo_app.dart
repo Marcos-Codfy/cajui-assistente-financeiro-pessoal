@@ -65,6 +65,16 @@ abstract final class DemoApp {
       AppSetting.theme,
       'claro',
     ),
+    RegExp(r'\b(?:modo|juju)\b.*\bflash\b|\bmodo rapido\b'): (
+      AppSetting.mode,
+      'flash',
+    ),
+    RegExp(r'\b(?:modo|juju)\b.*\bpro\b'): (AppSetting.mode, 'pro'),
+    RegExp(r'\bmodo\b.*\b(?:inteligente|automatico)\b'): (
+      AppSetting.mode,
+      'inteligente',
+    ),
+    RegExp(r'\bmodo (?:padrao|normal)\b'): (AppSetting.mode, 'padrao'),
     RegExp(r'\borbe\b.*\bvidro\b'): (AppSetting.orb, 'vidro'),
     RegExp(r'\borbe\b.*\bnevoa\b'): (AppSetting.orb, 'nevoa'),
     RegExp(r'\borbe\b.*\b(?:fios|fitas)\b'): (AppSetting.orb, 'fios'),

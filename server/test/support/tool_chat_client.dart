@@ -11,7 +11,10 @@ import 'package:server/src/ai/chat_unavailable.dart';
 final class ToolChatClient extends ChatClient {
   /// Cria o cliente com as respostas [replies]. Com [failWith], toda
   /// chamada falha como a IA fora do ar.
-  new(this.replies, {this.failWith = false});
+  new(this.replies, {this.failWith = false, this.failures = const {}});
+
+  /// As chamadas que falham, pela ordem, e como.
+  final Map<int, ChatUnavailable> failures;
 
   /// Se toda chamada falha.
   final bool failWith;
@@ -70,6 +73,7 @@ final class ToolChatClient extends ChatClient {
     jsonModes.add(json);
     if (failWith) throw const ChatUnavailable();
     final index = conversations.length - 1;
+    if (failures[index] case final failure?) throw failure;
     return index < replies.length ? replies[index] : replies.last;
   }
 }

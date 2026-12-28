@@ -10,9 +10,11 @@ import 'package:server/src/assistant/assistant_service.dart';
 import 'package:server/src/assistant/assistant_stream.dart';
 import 'package:server/src/assistant/assistant_tools.dart';
 import 'package:server/src/assistant/context/assistant_catalog.dart';
+import 'package:server/src/assistant/engine/engine_choice.dart';
 import 'package:server/src/assistant/proposal/form_route.dart';
 import 'package:server/src/assistant/server_finances.dart';
 import 'package:server/src/assistant/sheet_numbers.dart';
+import 'package:server/src/assistant/talk_notices.dart';
 import 'package:server/src/assistant/undone_since.dart';
 import 'package:server/src/auth/authenticate.dart';
 import 'package:server/src/auth/session_scope.dart';
@@ -77,30 +79,6 @@ final class AssistantRoutes {
   /// muda.
   late final _catalog = AssistantCatalog(state: state, clock: clock);
 
-  /// O aviso que vai no cadastro quando a conversa vem da consulta pela web
-  /// (RN-906). As instruções fixas não mudam — são o começo que a IA guarda
-  /// em cache (RN-916) —, e sem o aviso a Juju diria que lançou o que não
-  /// pôde lançar.
-  static const _consultOnly =
-      'esta conversa vem da consulta pela web, que só lê. Você não lança, '
-      'não cancela, não registra renda, não muda categoria e não mexe no '
-      'cadastro daqui; se a '
-      'pessoa pedir, diga numa frase que isso se faz no celular.';
-
-  /// O aviso que vai no cadastro quando a pergunta vem da conversa por
-  /// voz (BL-139, 07/12/2026): a resposta é ouvida, e ouvir cansa mais que
-  /// ler. Vai no cadastro, e não nas instruções fixas, pelo mesmo motivo do
-  /// aviso da consulta: o começo das instruções fica em cache (RN-916).
-  static const _voiceMode =
-      'a pessoa está conversando por voz e vai ouvir a resposta. Responda em '
-      'uma ou duas frases curtas, como quem fala: sem lista, sem tabela e só '
-      'com os valores que respondem a pergunta. Escreva os valores como '
-      r'sempre, em R$ 0,00, e nunca por extenso: quem lê em voz alta é o '
-      'app. O detalhe ela lê na tela. Quando o resultado de uma ferramenta '
-      'trouxer "ja_falado", ela já ouviu essa confirmação: não a repita. Se '
-      'ela perguntou mais alguma coisa, responda; se não, diga em uma frase '
-      'curta algo útil sobre isso, ou só "ok".';
-
   /// O roteador, montado em `/v1/assistant`.
   Router get router => Router()
     ..post('/ask', _ask)
@@ -158,7 +136,7 @@ final class AssistantRoutes {
           householdNames: HouseholdFacts.namesIn(state),
           onPiece: wires.onPiece,
           onReset: wires.onReset,
-          quick: question.voice,
+          engine: _engineFor(request, question, assistant),
           cancellation: wires.cancellation,
           trace: wires.trace,
           changes: UndoneSince(state)
@@ -175,8 +153,8 @@ final class AssistantRoutes {
   ) => {
     ..._catalog.now,
     ...assistant.proposals.contextOf(sessionId),
-    if (sessionId == null) 'acesso': _consultOnly,
-    if (question.voice) 'modo': _voiceMode,
+    if (sessionId == null) 'acesso': TalkNotices.consultOnly,
+    if (question.voice) 'modo': TalkNotices.voiceMode,
   };
 
   /// O sim ou o não a uma proposta. Sem [sessionId] é a sessão da web, que só
@@ -269,7 +247,27 @@ final class AssistantRoutes {
     readOnly: readOnly,
     draws: !readOnly && request.headers[AnswerPiece.header] != null,
     isVoice: question.voice,
+    hasModes: _modeOf(request) != null,
   );
+
+  static EngineChoice _engineFor(
+    Request request,
+    _Question question,
+    AssistantService assistant,
+  ) {
+    final talk = assistant.window.of(Authenticate.sessionOf(request).deviceId);
+    return EngineChoice.of(
+      _modeOf(request),
+      isVoice: question.voice,
+      question: question.message,
+      previous: talk.lastOrNull?.question,
+    );
+  }
+
+  /// Como a pessoa quer que a Juju pense (RN-1209); `null` do app que ainda
+  /// não tem essa escolha.
+  static JujuMode? _modeOf(Request request) =>
+      JujuMode.parse(request.headers[JujuMode.header]);
 }
 
 typedef _Question = ({

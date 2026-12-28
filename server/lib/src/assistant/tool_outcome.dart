@@ -61,6 +61,9 @@ final class ToolOutcome {
         : 'Não consegui preparar $name.';
   }
 
+  /// Se a ferramenta recusou o pedido.
+  bool get isRefused => result.containsKey('erro');
+
   /// O resultado em texto, que é o que volta na mensagem da ferramenta.
   String get json => jsonEncode(result);
 }

@@ -15,6 +15,9 @@ final class SpyChatClient extends ChatClient {
   /// As ferramentas pedidas.
   final Set<String> tools = {};
 
+  /// Os modelos que atenderam as chamadas, na ordem.
+  final List<String> models = [];
+
   /// Os tokens enviados e recebidos.
   int prompt = 0;
 
@@ -64,6 +67,7 @@ final class SpyChatClient extends ChatClient {
 
   ChatReply _noted(ChatReply reply) {
     tools.addAll([for (final call in reply.toolCalls) call.name]);
+    models.add((reply.model ?? '?').contains('pro') ? 'pro' : 'flash');
     prompt += reply.promptTokens;
     completion += reply.completionTokens;
     return reply;

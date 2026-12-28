@@ -41,6 +41,7 @@ final class AssistantTools {
     this.readOnly = false,
     this.draws = false,
     this.isVoice = false,
+    this.hasModes = false,
   }) : _actions = AssistantActions(state: state, store: store, clock: clock);
 
   late final DebtPaydown _paydown = DebtPaydown(
@@ -71,6 +72,9 @@ final class AssistantTools {
 
   /// Se a pessoa está na conversa por voz.
   final bool isVoice;
+
+  /// Se o app sabe trocar o modo da Juju (RN-1209).
+  final bool hasModes;
 
   final AssistantActions _actions;
 
@@ -103,6 +107,7 @@ final class AssistantTools {
     state: state,
     clock: clock,
     isVoice: isVoice,
+    hasModes: hasModes,
   );
 
   late final SettlementUndo _settlements = SettlementUndo(_writer);
@@ -129,7 +134,7 @@ final class AssistantTools {
           for (final tool in _all)
             if (_reading.contains(tool.name)) tool,
         ]
-      : [..._all, if (draws) ...AppToolCatalog.tools];
+      : [..._all, if (draws) ...AppToolCatalog.toolsWith(modes: hasModes)];
 
   /// Atende [call]. Na sessão só de leitura, o que grava é recusado aqui
   /// também, para o caso de o modelo pedir o que não lhe foi oferecido.

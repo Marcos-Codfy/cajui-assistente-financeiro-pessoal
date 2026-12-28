@@ -11,12 +11,24 @@ abstract final class AppWords {
     'sempre_viva': 'a sempre-viva',
   };
 
+  static const _modes = {
+    'padrao': 'Voltei ao modo Padrão: Pro na escrita e Flash na voz.',
+    'flash': 'Pronto, agora respondo no modo Flash, mais rápido.',
+    'pro':
+        'Pronto, agora respondo no modo Pro: penso melhor e demoro um pouco '
+        'mais.',
+    'inteligente':
+        'Pronto, agora escolho a cada pergunta: Flash no que é simples e Pro '
+        'no que pede análise.',
+  };
+
   /// A frase de quem mudou [setting] para [value].
   static String changed(AppSetting setting, String value) {
     final isOn = value == AppSetting.on;
     return switch (setting) {
       AppSetting.theme => 'Pronto, o app está no tema $value.',
       AppSetting.orb => 'Pronto, o orbe agora é ${_orbs[value]}.',
+      AppSetting.mode => _modes[value]!,
       AppSetting.sounds => isOn ? 'Liguei os sons.' : 'Desliguei os sons.',
       AppSetting.haptics =>
         isOn ? 'Liguei a vibração.' : 'Desliguei a vibração.',

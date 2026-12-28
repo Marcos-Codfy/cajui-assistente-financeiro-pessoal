@@ -59,6 +59,9 @@ final class SpokenGate {
   /// procura (revisão de 07/12/2026).
   static final _end = RegExp(r'(?<!R\$[\s*_~`]*)(?:[.!?]+\s+|\n+)');
 
+  /// Separa uma frase da outra; não aparece em texto nenhum.
+  static const _cut = '\u0000';
+
   /// O que a IA diz quando não tem nada a acrescentar à confirmação.
   static final _nothing = RegExp(
     r'^(?:ok|pronto|certo)\W*$',
@@ -86,10 +89,20 @@ final class SpokenGate {
 
   /// A resposta inteira, com o texto [content] da última rodada: depois de
   /// uma confirmação, é o que se ouviu, e mais o texto refeito, que não
-  /// passa pela porta.
+  /// passa pela porta, sem confirmar de novo o mesmo.
   String whole(String content) => _told
-      ? [..._spoken, if (_closed) AssistantAnswer.plain(content)].join(' ')
+      ? [..._spoken, if (_closed) ..._unsaid(content)].join(' ')
       : content;
+
+  /// As frases de [content] que não repetem a confirmação.
+  Iterable<String> _unsaid(String content) => content
+      .splitMapJoin(_end, onMatch: (end) => '${end[0]!.trimRight()}$_cut')
+      .split(_cut)
+      .map(AssistantAnswer.plain)
+      .where((part) => part.isNotEmpty && !_repeats(part));
+
+  static bool _repeats(String plain) =>
+      _nothing.hasMatch(plain) || ClaimCheck.isIn(plain);
 
   /// Mais um pedaço do texto da IA.
   void add(String text) {
@@ -131,7 +144,7 @@ final class SpokenGate {
   void _offer(String sentence) {
     final plain = AssistantAnswer.plain(sentence);
     if (plain.isEmpty || _held) return;
-    if (_told && (_nothing.hasMatch(plain) || ClaimCheck.isIn(plain))) return;
+    if (_told && _repeats(plain)) return;
     if (!_wrote && ClaimCheck.isIn(plain)) {
       _held = true;
       return;

@@ -11,6 +11,7 @@ final class ExamCase {
     this.writes = const {},
     this.pieces = const [],
     this.missing = 0,
+    this.engine,
   });
 
   /// O assunto, para a nota por grupo.
@@ -45,4 +46,7 @@ final class ExamCase {
 
   /// Quantos dados as fichas da última resposta precisam deixar em aberto.
   final int missing;
+
+  /// Em qual modelo a resposta precisa terminar, no modo Inteligente.
+  final String? engine;
 }
