@@ -41,6 +41,7 @@ export 'src/components/chat/cajui_chat_prompt.dart';
 export 'src/components/chat/cajui_proposal_card.dart';
 export 'src/components/chip/cajui_chip.dart';
 export 'src/components/chip/cajui_chip_row.dart';
+export 'src/components/chip/cajui_picker_chip.dart';
 export 'src/components/confidence/cajui_confidence_indicator.dart';
 export 'src/components/confidence/cajui_confidence_level.dart';
 export 'src/components/credit_card/cajui_bank_mark.dart';

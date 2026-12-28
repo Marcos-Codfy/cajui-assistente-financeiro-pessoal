@@ -110,7 +110,16 @@ enum CajuiIconData {
   vibrate(drawVibrate),
 
   /// Alvo: as metas.
-  target(drawTarget);
+  target(drawTarget),
+
+  /// Seta para cima: enviar a mensagem.
+  arrowUp(drawArrowUp),
+
+  /// Abre uma lista de opções.
+  chevronDown(drawChevronDown),
+
+  /// Sino: os avisos.
+  bell(drawBell);
 
   new(this.build);
 
