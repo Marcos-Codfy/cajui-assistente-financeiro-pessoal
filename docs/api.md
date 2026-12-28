@@ -192,7 +192,7 @@ Fonte: `server/lib/src/http/rate_limiter.dart`, `middlewares.dart`.
 ### 5.3 CORS
 
 - Só a **origem configurada** para a web de consulta recebe os cabeçalhos CORS. Qualquer outra origem passa sem cabeçalho nenhum, e o navegador dela bloqueia sozinho.
-- O `OPTIONS` (pergunta prévia do navegador) dessa origem recebe `204`, com `access-control-allow-methods: GET, POST, PUT, DELETE`, `access-control-allow-headers: authorization, content-type, x-cajui-device` e `access-control-max-age: 600`.
+- O `OPTIONS` (pergunta prévia do navegador) dessa origem recebe `204`, com `access-control-allow-methods: GET, POST, PUT, DELETE`, `access-control-allow-headers: authorization, content-type, x-cajui-device, x-cajui-pecas, x-cajui-modo` e `access-control-max-age: 600`.
 - O `OPTIONS` é respondido **antes** do limite de taxa e da autenticação.
 - Não há cookie: a sessão web é um token em memória.
 
@@ -573,6 +573,8 @@ Content-Type: application/json
 **Autenticação:** token (chave de API **ou** sessão do código). Junto com `/v1/assistant/stop`, é a única rota `POST` liberada para a sessão só de leitura. Nessa sessão, o assistente só consulta e responde que lançar se faz no celular.
 
 **Parâmetros:** nenhum de caminho nem de consulta. A conversa é separada por aparelho (cabeçalho opcional `X-Cajui-Device`, seção 4.1).
+
+**Cabeçalho opcional `x-cajui-modo`:** qual modelo responde. `padrao` usa o mais capaz na escrita e o rápido na voz; `flash` e `pro` fixam um dos dois; `inteligente` deixa o servidor escolher. Sem o cabeçalho, ou com outro valor, vale `padrao`. No `inteligente`, a resposta traz o campo `modelo`, com `flash` ou `pro`.
 
 **Request**
 
