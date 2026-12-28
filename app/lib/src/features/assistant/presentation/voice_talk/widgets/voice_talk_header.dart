@@ -21,15 +21,23 @@ class VoiceTalkHeader extends StatelessWidget {
     return Row(
       spacing: CajuiSpacing.sm,
       children: [
+        // Com a letra grande, a pílula desce em vez de espremer o título.
         Expanded(
-          child: Text(
-            'Conversa com a ${AssistantIdentity.name}',
-            style: theme.typography.label.copyWith(
-              color: theme.colors.text.muted,
-            ),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: CajuiSpacing.sm,
+            children: [
+              Text(
+                'Conversa com a ${AssistantIdentity.name}',
+                style: theme.typography.label.copyWith(
+                  color: theme.colors.text.muted,
+                ),
+              ),
+              JujuModeChip(JujuChannel.voice, onPressed: onModel),
+            ],
           ),
         ),
-        JujuModeChip(JujuChannel.voice, onPressed: onModel),
         CajuiIconButton(
           icon: CajuiIconData.close,
           semanticLabel: 'Sair da conversa por voz',
