@@ -163,7 +163,11 @@ void main() {
       _bakery(41000, LocalDate(2026, 9, 2), id: 'setembro'),
     ]);
 
-    expect(find.text('Usar como minhas contas'), findsOneWidget);
+    // O aviso fica no sino, e não na frente dos números (28/12/2026).
+    expect(find.text('Usar como minhas contas'), findsNothing);
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Ver \d+ avisos?$')));
+    await settleAfterTap(tester);
+    expect(find.text('Avisos'), findsWidgets);
 
     await tester.tap(find.text('Usar como minhas contas'));
     await settleAfterTap(tester);
@@ -171,6 +175,6 @@ void main() {
     final defined = (await journal.readAll()).whereType<BudgetDefined>();
     expect(defined, hasLength(1));
     expect(defined.single.plan.lines, isNotEmpty);
-    expect(find.text('Usar como minhas contas'), findsNothing);
+    expect(find.byType(CajuiSheet), findsNothing);
   });
 }

@@ -11,25 +11,28 @@ import 'package:flutter/widgets.dart';
 /// A próxima atitude em forma de aviso, com o botão que leva até ela
 /// (RN-1151). A mesma no Painel e no relatório.
 abstract final class NextStepNotice {
-  /// O aviso de [step]; nulo quando nada pede atenção.
-  static Widget? of(BuildContext context, NextStep step) {
+  /// O aviso de [step]; nulo quando nada pede atenção. Dentro de um painel,
+  /// [leave] o fecha antes de o botão abrir a tela.
+  static Widget? of(
+    BuildContext context,
+    NextStep step, {
+    VoidCallback? leave,
+  }) {
     final title = CoachWords.stepTitle(step);
-    if (title == null || _isOnNextBill(step.kind)) return null;
+    if (title == null || !CoachWords.hasNotice(step)) return null;
     return CajuiNotice(
       intent: CajuiNoticeIntent.info,
       what: title,
       meaning: CoachWords.stepReason(step),
       primaryAction: CajuiNoticeAction(
         label: CoachWords.stepAction(step),
-        onPressed: () => unawaited(_open(context, step.kind)),
+        onPressed: () {
+          leave?.call();
+          unawaited(_open(context, step.kind));
+        },
       ),
     );
   }
-
-  /// A conta a pagar já aparece logo abaixo do saldo, com o "Paguei": o aviso
-  /// diria o mesmo duas vezes e empurraria os números para baixo.
-  static bool _isOnNextBill(NextStepKind kind) =>
-      kind == NextStepKind.payLate || kind == NextStepKind.payNext;
 
   static Future<void> _open(BuildContext context, NextStepKind kind) {
     final coach = context.coordinator(coachCoordinatorProvider);

@@ -1,3 +1,4 @@
+import 'package:cajui/src/features/coach/application/coach_words.dart';
 import 'package:cajui/src/features/home/application/home_view.dart';
 import 'package:cajui/src/features/home/application/setup_steps.dart';
 import 'package:cajui/src/features/ledger/application/sync_status.dart';
@@ -49,4 +50,11 @@ final class HomeReady extends HomeState {
   /// A conversa com o servidor, para o selo do alto, e o instante em que
   /// foi lida; `null` na consulta pela web, que não sincroniza.
   final ({SyncStatus status, DateTime now})? sync;
+
+  /// Quantos avisos o sino guarda.
+  int get notices => [
+    pendingCaptures > 0,
+    !readOnly && view.suggestion != null,
+    CoachWords.hasNotice(view.nextStep),
+  ].where((waits) => waits).length;
 }

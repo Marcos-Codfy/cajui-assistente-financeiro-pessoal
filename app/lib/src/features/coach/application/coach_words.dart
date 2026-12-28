@@ -21,6 +21,15 @@ abstract final class CoachWords {
     NextStepKind.carryOn => null,
   };
 
+  /// Se [step] vira aviso. A conta a pagar já aparece logo abaixo do saldo,
+  /// com o "Paguei": o aviso diria o mesmo duas vezes.
+  static bool hasNotice(NextStep step) => switch (step.kind) {
+    NextStepKind.payLate ||
+    NextStepKind.payNext ||
+    NextStepKind.carryOn => false,
+    _ => true,
+  };
+
   /// Por que é essa a próxima atitude.
   static String stepReason(NextStep step) => switch (step.kind) {
     NextStepKind.payLate =>
