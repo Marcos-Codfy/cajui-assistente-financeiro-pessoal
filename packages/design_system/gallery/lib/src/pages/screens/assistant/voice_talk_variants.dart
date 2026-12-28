@@ -114,11 +114,12 @@ abstract final class VoiceTalkVariants {
   );
 
   static ScreenVariant _mode() => ScreenVariant(
-    label: 'Modo da Juju',
+    label: 'Escolher o modelo',
     note:
-        'Em Ajustes: mais rápida, mais completa ou escolhida a cada pergunta. '
-        'No Inteligente, uma linha discreta embaixo da resposta diz qual das '
-        'duas respondeu; na conversa por voz, o modo aparece no título.',
+        'RN-1209: a pílula aparece embaixo do campo quando a pessoa toca para '
+        'escrever, e abre a escolha. O chat vem no Pro e a conversa por voz, '
+        'que tem a mesma pílula no alto, no Flash. No Inteligente, uma linha '
+        'discreta embaixo da resposta diz qual dos dois respondeu.',
     builder: (_) => const JujuModeReplica(),
   );
 

@@ -50,6 +50,17 @@ final ComponentDoc iconButtonDoc = ComponentDoc(
         onPressed: _nothing,
       ),
     ),
+    (
+      label: 'Com contagem',
+      api: 'badge: 2',
+      builder: (_) => const CajuiIconButton(
+        icon: CajuiIconData.bell,
+        semanticLabel: 'Ver 2 avisos',
+        caption: 'Avisos',
+        badge: 2,
+        onPressed: _nothing,
+      ),
+    ),
   ],
   states: [
     (
@@ -105,6 +116,14 @@ final ComponentDoc iconButtonDoc = ComponentDoc(
       meaning:
           'O nome curto escrito embaixo do ícone: "Foto", "Ajustes". O leitor '
           'de tela não o repete, porque já ouve o semanticLabel.',
+    ),
+    (
+      name: 'badge',
+      type: 'int',
+      byDefault: '0',
+      meaning:
+          'Quantas coisas esperam ali, no canto do ícone; acima de nove, '
+          '"9+". Diga o número também no semanticLabel.',
     ),
   ],
   code: '''
